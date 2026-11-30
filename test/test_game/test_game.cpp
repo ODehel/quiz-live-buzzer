@@ -302,6 +302,17 @@ TEST_F(BuzzerBehaviorTest, QuestionOpenArmsASpeedBuzzerThatWasAlreadyArmedInMcq)
     buzzerBehavior.OnBuzzPressed();
 }
 
+TEST_F(BuzzerBehaviorTest, QuestionOpenArmsASpeedBuzzerThatWasAlreadyArmedInSpeed)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    buzzerBehavior.OnQuestionOpen();
+    buzzerBehavior.OnQuestionOpen();
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
 TEST_F(BuzzerBehaviorTest, McqArmedBuzzerIgnoresBuzzUnlocked)
 {
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
