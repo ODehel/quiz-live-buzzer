@@ -2200,3 +2200,18 @@ Alternatives écartées :
 - US-FW-018 : CA-1 à CA-6 tenus par des tests natifs, CA-7 en partie (rien à remplacer tant que US-FW-014 n'existe pas), CA-9 implémenté et non constaté.
 - Dette « Classement final et fin de partie : preuves manquantes » remplacée par « Podium : dessin jamais constaté… » ; nouvelle dette « Marge de 10 px écrite deux fois » ; mentions mises à jour dans « Table de rendu §8.2 », « Messages du hub vers les buzzers », « Classement intermédiaire », « `TappableZonesScreen` », « Flash de l'env `esp32` » et « Classements maquettés ».
 - Preuves en tests natifs exécutés avec googletest 1.17.0 et ArduinoJson 7.4.3 (le registre PlatformIO est injoignable depuis la session) ; build `esp32` non exécuté, `GfxScreen` contrôlé en syntaxe seulement ; la CI de la PR (native-tests, esp32-build) fait foi. Impact flash attendu : quelques Ko sur 1 235 383 octets (94,3 %), à lire dans le build de la CI.
+
+## #105 — chore(ci): pin the esp32 platform to the version flashed on the buzzer
+
+**Contexte** — Le PC d'Olivier construit l'env `esp32` en espressif32 6.12.0 (framework Arduino 2.0.17, GCC 8.4 ; Flash 82,2 %, 1 077 953 octets) ; la CI le construisait en 8.0.0 (framework 3.3.12, GCC 14.2 ; Flash 94,8 %, 1 242 203 octets), parce que `platform = espressif32` n'était pas figée dans `platformio.ini`. Les quatre bibliothèques étaient identiques des deux côtés. Aucun CA de CDC (outillage).
+
+**Décision** —
+- **Plateforme figée en `espressif32@6.12.0`** : c'est ce qui est flashé sur le buzzer, la CI doit construire la même chose. La mesure de Flash de la CI redevient celle du binaire réel.
+- **`src/` exclu de la couverture Sonar** (`sonar.coverage.exclusions=src/**`) : le rapport de couverture ne contient que `lib/` alors que `sonar.sources=lib,src` ; le code neuf de `src/`, dont `GfxScreen.h`, comptait pour 0 %. Les adaptateurs restent validés au smoke test (cohérent avec la #92). Le commentaire « Aucune exclusion » de `sonar-project.properties` est corrigé.
+- **Porte Sonar toujours informative** (#95) : le câblage n'est pas touché.
+- **Clé de cache PlatformIO inchangée** (`hashFiles('platformio.ini')`) : la modification de `platformio.ini` la change d'elle-même, un run à froid est accepté.
+- **Pas de smoke test** : le comportement à l'exécution est inchangé, le buzzer tourne déjà en 6.12.0.
+
+**Conséquences** —
+- Mesure en CI sur la plateforme figée (run 46538435213, job `esp32-build` 142270479835) : Flash 82,3 % (1 078 401 octets sur 1 310 720), RAM 14,9 % (48 724 sur 327 680), toolchain xtensa-esp32s3 8.4.0, framework arduinoespressif32 3.20017.241212 (Arduino 2.0.17), aucun avertissement du compilateur dans le journal. Les mesures de 94,3 % citées plus haut dans ce fichier (#94 et suivantes) venaient de la plateforme 8.0.0 : elles restent exactes pour leur date.
+- `DEBTS.md` : dette « Flash de l'env `esp32` » corrigée (82,3 %) ; la dette « Dépendances flottantes » ne cite plus la plateforme comme flottante.
