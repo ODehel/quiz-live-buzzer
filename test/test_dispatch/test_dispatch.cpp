@@ -260,6 +260,23 @@ class KnownTypeWithoutEffectOnTheModeTest : public ModeUnchangedByHubTypeTest
 {
 };
 
+// Un message qui ouvre ou ferme une question remet le buzzer à Inerte, sans rien émettre (US-FW-002 CA-11, décision #101) ;
+// reçu par un buzzer Inerte ou Éliminé, il ne l'arme jamais.
+class QuestionBoundaryDisarmsTheBuzzerTest : public ModeUnchangedByHubTypeTest
+{
+protected:
+    void ExpectNothingIsSentOrAcknowledgedOnAnyPress()
+    {
+        EXPECT_FALSE(buzzerBehavior.IsArmed());
+        EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+        EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+        EXPECT_CALL(mockLocalFeedback, AcknowledgeAnswer(::testing::_)).Times(0);
+        EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
+        buzzerBehavior.OnMcqPressed('A');
+        buzzerBehavior.OnBuzzPressed();
+    }
+};
+
 class UnrecognizedTypeIsIgnoredTest : public ModeUnchangedByHubTypeTest
 {
 };
@@ -277,6 +294,24 @@ TEST_P(KnownTypeWithoutEffectOnTheModeTest, KeepsSpeedArmedBuzzerArmed)
 TEST_P(KnownTypeWithoutEffectOnTheModeTest, KeepsInertBuzzerInert)
 {
     ExpectInertStaysInert(GetParam().type);
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, DisarmsMcqArmedBuzzer)
+{
+    dispatcher.Dispatch("question_choices");
+
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, DisarmsSpeedArmedBuzzer)
+{
+    dispatcher.Dispatch("question_open");
+
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
 }
 
 TEST_P(UnrecognizedTypeIsIgnoredTest, KeepsMcqArmedBuzzerArmed)
@@ -303,7 +338,6 @@ INSTANTIATE_TEST_SUITE_P(
     EveryKnownTypeWithoutEffect,
     KnownTypeWithoutEffectOnTheModeTest,
     ::testing::Values(
-        HubTypeCase{"QuestionTitle", "question_title"},
         HubTypeCase{"TimerTick", "timer_tick"},
         HubTypeCase{"AnswerReceived", "answer_received"},
         HubTypeCase{"BuzzAccepted", "buzz_accepted"},
@@ -313,6 +347,13 @@ INSTANTIATE_TEST_SUITE_P(
         HubTypeCase{"TokenExpired", "token_expired"},
         HubTypeCase{"PlaySoundUrl", "play_sound_url"},
         HubTypeCase{"PlaySystemSound", "play_system_sound"}),
+    HubTypeCaseName);
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryTypeThatOpensOrClosesAQuestion,
+    QuestionBoundaryDisarmsTheBuzzerTest,
+    ::testing::Values(
+        HubTypeCase{"QuestionTitle", "question_title"}),
     HubTypeCaseName);
 
 INSTANTIATE_TEST_SUITE_P(
