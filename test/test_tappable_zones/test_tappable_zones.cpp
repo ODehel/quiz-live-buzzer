@@ -146,6 +146,21 @@ TEST_F(TappableZonesScreenTest, TheWaitForAQuestionScreenOfAGameResumedDeactivat
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
+// Le podium n'a aucune zone tactile (US-FW-018 CA-5) : les quatre zones d'une question qui le précède sont désactivées, partout sur la dalle.
+TEST_F(TappableZonesScreenTest, AGameCompletedPodiumDeactivatesTheZonesAndForwardsItsTopBar)
+{
+    ShowTheFourZones();
+    const ScreenModel podium = ScreenPresenter{}.ScreenFor(HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {2, "Louis", 120, 51000}}), true);
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), podium));
+    screen.Display(TopBar::ForPlayer("Camille"), podium);
+
+    EXPECT_EQ(TouchedAt(100, 100), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 100), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AnOutOfGameScreenDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();
