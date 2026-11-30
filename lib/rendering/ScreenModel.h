@@ -104,6 +104,31 @@ struct LoginRefusedScreen
     }
 };
 
+// Une marche du podium (US-FW-018 CA-3) : le rang du hub, le nom et le score cumulé de la ligne du classement.
+struct PodiumRow
+{
+    int rank;
+    std::string name;
+    int score;
+
+    bool operator==(const PodiumRow &other) const
+    {
+        return rank == other.rank && name == other.name && score == other.score;
+    }
+};
+
+// Le podium de `game_completed` (US-FW-018 CA-2) : l'en-tête et les lignes du classement dans l'ordre du hub.
+struct PodiumScreen
+{
+    std::string title;
+    std::vector<PodiumRow> rows;
+
+    bool operator==(const PodiumScreen &other) const
+    {
+        return title == other.title && rows == other.rows;
+    }
+};
+
 // Ce que l'écran de coupure atténue : le dernier écran affiché, sans son texte d'en-tête (le bandeau rouge en prend la place).
 // Un texte plein écran, ou des propositions dont l'une peut être en évidence ; tout vide : rien à atténuer.
 struct DimmedScreen
@@ -137,6 +162,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen>;
 
 #endif

@@ -91,7 +91,8 @@ public:
                        [this, &topBar](const BannerScreen &bannerScreen) { ShowBanner(topBar, bannerScreen); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
-                       [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); }},
+                       [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
+                       [](const PodiumScreen &) {}}, // le dessin du podium suit (US-FW-018 CA-9)
                    screenModel);
     }
 

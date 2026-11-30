@@ -19,6 +19,8 @@ public:
         // Un buzzer déjà armé ignore `buzz_unlocked` en entier (US-FW-002 CA-2) : l'écran ne bouge pas. `question_open`, lui, remet le buzzer à zéro : il est toujours rendu (US-FW-012 CA-13, décision #101).
         if (questionArmed && message.Type() == "buzz_unlocked")
             return ScreenUnchanged{};
+        if (message.Type() == "game_completed" && message.HasRanking())
+            return PodiumFor(message);
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
         // Un buzzer déjà armé ignore `question_choices` (US-FW-002 CA-2) : ses zones ne seraient pas actives, l'écran ne bouge pas (US-FW-011 CA-6).
         if (!zones.empty())
@@ -81,6 +83,15 @@ public:
         if (zone == DisplayState::NoZone)
             return ScreenUnchanged{};
         return ChosenZoneScreen{static_cast<size_t>(zone)};
+    }
+
+private:
+    ScreenModel PodiumFor(const HubMessage &message) const
+    {
+        PodiumScreen podium{displayState.PodiumTitle(), {}};
+        for (const RankingLine &line : message.Ranking())
+            podium.rows.push_back({line.rank, line.participantName, line.cumulativeScore});
+        return podium;
     }
 };
 
