@@ -168,6 +168,31 @@ TEST_F(PodiumLayoutTest, OnlyTheFirstThreeRowsAreLaidOut)
     EXPECT_EQ(columns[2].name, "C");
 }
 
+// Hauteurs (CA-2, CA-3, géométrie de la spec) : les marches posent leur pied sur la ligne y 380 ; au-dessus de chacune, le score (44 px), le nom (44 px)
+// et, pour la première, la couronne (28 px). La première colonne mesure 244 px dans la bande de 256 px (y 124 à 380) : rien ne déborde vers le haut.
+TEST_F(PodiumLayoutTest, EachColumnStacksTheStepTheScoreTheNameAndTheCrownFromTheLineOfTheStepsUp)
+{
+    const std::vector<PodiumColumn> columns = layout.Compute({{1, "Camille", 195}, {2, "Louis", 120}, {3, "Inès", 20}});
+
+    EXPECT_EQ(columns[0].stepTop, 292); // 380 − 88
+    EXPECT_EQ(columns[0].scoreTop, 248);
+    EXPECT_EQ(columns[0].nameTop, 204);
+    EXPECT_EQ(columns[1].stepTop, 252); // 380 − 128
+    EXPECT_EQ(columns[1].scoreTop, 208);
+    EXPECT_EQ(columns[1].nameTop, 164);
+    EXPECT_EQ(columns[1].crownTop, 136);
+    EXPECT_EQ(columns[2].stepTop, 320); // 380 − 60
+    EXPECT_EQ(columns[2].scoreTop, 276);
+    EXPECT_EQ(columns[2].nameTop, 232);
+}
+
+TEST_F(PodiumLayoutTest, TheTallestColumnStaysInsideTheBandOfThePodium)
+{
+    const std::vector<PodiumColumn> columns = layout.Compute({{1, "Camille", 195}});
+
+    EXPECT_GE(columns[0].crownTop, PodiumLayout::BandTop);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
