@@ -26,6 +26,11 @@ private:
             mode = armedMode;
     }
 
+    void Disarm()
+    {
+        mode = Mode::Inert;
+    }
+
     // Le verrou est resté posé jusqu'au retour de l'envoi (US-FW-002 CA-3) ; un message qui n'est pas parti est réarmé dans le mode d'origine,
     // l'écran de la question revient, sans réessai : le joueur rappuie s'il le veut (US-FW-002 CA-10, US-FW-003 CA-11, décision #91).
     void RearmAfterUnsentPress(Mode pressedMode)
@@ -77,14 +82,31 @@ public:
         ArmFromInert(Mode::McqArmed);
     }
 
+    // Une question qui s'ouvre remet le buzzer à zéro avant de l'armer, même déjà armé (US-FW-003 CA-12, décision #101) ; un Éliminé ne s'arme pas.
     void OnQuestionOpen()
     {
+        Disarm();
         ArmFromInert(Mode::SpeedArmed);
+    }
+
+    void OnQuestionTitle()
+    {
+        Disarm();
+    }
+
+    void OnQuestionResult()
+    {
+        Disarm();
+    }
+
+    void OnGameCompleted()
+    {
+        Disarm();
     }
 
     void OnTimerEnd()
     {
-        mode = Mode::Inert;
+        Disarm();
     }
 
     void OnBuzzLocked()

@@ -751,7 +751,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedSpeedB
     handler.OnMessageReceived("{\"type\":\"timer_end\"}");
 }
 
-class ArmingOpeningMessageRenderingTest : public ::testing::TestWithParam<std::string>
+// Le vrai `BuzzerBehavior`, le vrai `LcdRenderer` et le vrai `ConnectionEventHandler`, avec un écran simulé : le socle des tests de bout en bout ci-dessous.
+class ConnectedBuzzerTest : public ::testing::Test
 {
 protected:
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
@@ -768,19 +769,26 @@ protected:
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
 };
 
-TEST_P(ArmingOpeningMessageRenderingTest, ReceivedByAnArmedSpeedBuzzerIsNotRenderedAndKeepsItsMode)
+// `buzz_unlocked` reste ignoré en entier par un buzzer déjà armé : ni écran, ni changement de mode (US-FW-002 CA-2, US-FW-012 CA-13).
+class ArmingOpeningMessageRenderingTest : public ConnectedBuzzerTest
+{
+protected:
+    const std::string buzzUnlocked{"{\"type\":\"buzz_unlocked\"}"};
+};
+
+TEST_F(ArmingOpeningMessageRenderingTest, ReceivedByAnArmedSpeedBuzzerIsNotRenderedAndKeepsItsMode)
 {
     buzzerBehavior.OnQuestionOpen();
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
-    handler.OnMessageReceived(GetParam());
+    handler.OnMessageReceived(buzzUnlocked);
     buzzerBehavior.OnMcqPressed('A');
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_P(ArmingOpeningMessageRenderingTest, ReceivedByAnArmedMcqBuzzerIsNotRenderedAndKeepsItsMode)
+TEST_F(ArmingOpeningMessageRenderingTest, ReceivedByAnArmedMcqBuzzerIsNotRenderedAndKeepsItsMode)
 {
     buzzerBehavior.OnQuestionChoices();
 
@@ -788,17 +796,86 @@ TEST_P(ArmingOpeningMessageRenderingTest, ReceivedByAnArmedMcqBuzzerIsNotRendere
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(1);
 
-    handler.OnMessageReceived(GetParam());
+    handler.OnMessageReceived(buzzUnlocked);
     buzzerBehavior.OnBuzzPressed();
     buzzerBehavior.OnMcqPressed('A');
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    QuestionOpenAndBuzzUnlocked,
-    ArmingOpeningMessageRenderingTest,
-    ::testing::Values(
-        std::string{"{\"type\":\"question_open\",\"title\":\"Quelle est la capitale du Portugal ?\"}"},
-        std::string{"{\"type\":\"buzz_unlocked\"}"}));
+// `question_open` n'est plus ignoré par un buzzer armé : il le remet à zéro puis l'arme en SPEED (US-FW-003 CA-12, décision #101).
+class QuestionOpenReceivedByAnArmedBuzzerTest : public ConnectedBuzzerTest
+{
+protected:
+    void ReceiveQuestionOpen()
+    {
+        handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quelle est la capitale du Portugal ?\"}");
+    }
+};
+
+TEST_F(QuestionOpenReceivedByAnArmedBuzzerTest, ArmsASpeedBuzzerThatWasArmedInMcq)
+{
+    buzzerBehavior.OnQuestionChoices();
+
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    ReceiveQuestionOpen();
+    buzzerBehavior.OnMcqPressed('A');
+    buzzerBehavior.OnBuzzPressed();
+}
+
+TEST_F(QuestionOpenReceivedByAnArmedBuzzerTest, ShowsTheOpeningScreenToAnArmedMcqBuzzer)
+{
+    buzzerBehavior.OnQuestionChoices();
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+
+    ReceiveQuestionOpen();
+}
+
+TEST_F(QuestionOpenReceivedByAnArmedBuzzerTest, ShowsTheOpeningScreenToAnArmedSpeedBuzzer)
+{
+    buzzerBehavior.OnQuestionOpen();
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+
+    ReceiveQuestionOpen();
+}
+
+// Une question à choix multiples commence par `question_title`, qui remet le buzzer à Inerte : le `question_choices` qui suit affiche ses zones
+// et arme, même si le buzzer était resté armé (`timer_end` perdu, partie abandonnée, mode conservé à la reconnexion : US-FW-002 CA-11, US-FW-011 CA-6).
+class QuestionTitleThenChoicesTest : public ConnectedBuzzerTest
+{
+protected:
+    void ExpectTheTitleThenTheZonesAndTheAnswerToBeSent()
+    {
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Question 2 : Capitale ?"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
+        EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
+    }
+
+    void ReceiveTheTitleThenTheChoices()
+    {
+        handler.OnMessageReceived("{\"type\":\"question_title\",\"question_index\":1,\"title\":\"Capitale ?\"}");
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"]}");
+        buzzerBehavior.OnMcqPressed('B');
+    }
+};
+
+TEST_F(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInMcq)
+{
+    buzzerBehavior.OnQuestionChoices();
+    ExpectTheTitleThenTheZonesAndTheAnswerToBeSent();
+
+    ReceiveTheTitleThenTheChoices();
+}
+
+TEST_F(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInSpeed)
+{
+    buzzerBehavior.OnQuestionOpen();
+    ExpectTheTitleThenTheZonesAndTheAnswerToBeSent();
+
+    ReceiveTheTitleThenTheChoices();
+}
 
 // Un `timer_tick` ne remplace jamais l'écran (US-FW-011 CA-8, US-FW-012 CA-4) et ne change pas le mode (US-FW-004 CA-5) : le vrai `BuzzerBehavior` le prouve par l'appui qui suit.
 class TimerTickRenderingTest : public ::testing::Test

@@ -16,8 +16,8 @@ public:
     {
         if (message.Type() == "timer_end")
             return questionArmed ? ScreenModel{TextScreen{displayState.LcdTextForTimeUp()}} : ScreenModel{ScreenUnchanged{}};
-        // Un buzzer déjà armé ignore `question_open` et `buzz_unlocked` en entier (US-FW-002 CA-2) : l'écran ne bouge pas, seul un message qui arme est rendu (US-FW-012 CA-13).
-        if (questionArmed && (message.Type() == "question_open" || message.Type() == "buzz_unlocked"))
+        // Un buzzer déjà armé ignore `buzz_unlocked` en entier (US-FW-002 CA-2) : l'écran ne bouge pas. `question_open`, lui, remet le buzzer à zéro : il est toujours rendu (US-FW-012 CA-13, décision #101).
+        if (questionArmed && message.Type() == "buzz_unlocked")
             return ScreenUnchanged{};
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
         // Un buzzer déjà armé ignore `question_choices` (US-FW-002 CA-2) : ses zones ne seraient pas actives, l'écran ne bouge pas (US-FW-011 CA-6).

@@ -18,6 +18,22 @@ TEST(HubMessageDispatcherTest, QuestionOpenArmsSpeed)
     buzzerBehavior.OnBuzzPressed();
 }
 
+TEST(HubMessageDispatcherTest, QuestionOpenArmsSpeedAnMcqArmedBuzzer)
+{
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    dispatcher.Dispatch("question_choices");
+    dispatcher.Dispatch("question_open");
+    buzzerBehavior.OnMcqPressed('A');
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST(HubMessageDispatcherTest, QuestionChoicesArmsMcq)
 {
     MockHubMessageSender mockHubMessageSender;
@@ -260,6 +276,23 @@ class KnownTypeWithoutEffectOnTheModeTest : public ModeUnchangedByHubTypeTest
 {
 };
 
+// Un message qui ouvre ou ferme une question remet le buzzer à Inerte, sans rien émettre (US-FW-002 CA-11, décision #101) ;
+// reçu par un buzzer Inerte ou Éliminé, il ne l'arme jamais.
+class QuestionBoundaryDisarmsTheBuzzerTest : public ModeUnchangedByHubTypeTest
+{
+protected:
+    void ExpectNothingIsSentOrAcknowledgedOnAnyPress()
+    {
+        EXPECT_FALSE(buzzerBehavior.IsArmed());
+        EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+        EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+        EXPECT_CALL(mockLocalFeedback, AcknowledgeAnswer(::testing::_)).Times(0);
+        EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
+        buzzerBehavior.OnMcqPressed('A');
+        buzzerBehavior.OnBuzzPressed();
+    }
+};
+
 class UnrecognizedTypeIsIgnoredTest : public ModeUnchangedByHubTypeTest
 {
 };
@@ -277,6 +310,40 @@ TEST_P(KnownTypeWithoutEffectOnTheModeTest, KeepsSpeedArmedBuzzerArmed)
 TEST_P(KnownTypeWithoutEffectOnTheModeTest, KeepsInertBuzzerInert)
 {
     ExpectInertStaysInert(GetParam().type);
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, DisarmsMcqArmedBuzzer)
+{
+    dispatcher.Dispatch("question_choices");
+
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, DisarmsSpeedArmedBuzzer)
+{
+    dispatcher.Dispatch("question_open");
+
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, KeepsAnInertBuzzerInert)
+{
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, KeepsAnEliminatedBuzzerInert)
+{
+    dispatcher.OnEliminated();
+
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
 }
 
 TEST_P(UnrecognizedTypeIsIgnoredTest, KeepsMcqArmedBuzzerArmed)
@@ -303,16 +370,23 @@ INSTANTIATE_TEST_SUITE_P(
     EveryKnownTypeWithoutEffect,
     KnownTypeWithoutEffectOnTheModeTest,
     ::testing::Values(
-        HubTypeCase{"QuestionTitle", "question_title"},
         HubTypeCase{"TimerTick", "timer_tick"},
         HubTypeCase{"AnswerReceived", "answer_received"},
         HubTypeCase{"BuzzAccepted", "buzz_accepted"},
         HubTypeCase{"BuzzInvalidated", "buzz_invalidated"},
-        HubTypeCase{"QuestionResult", "question_result"},
         HubTypeCase{"GameResumed", "game_resumed"},
         HubTypeCase{"TokenExpired", "token_expired"},
         HubTypeCase{"PlaySoundUrl", "play_sound_url"},
         HubTypeCase{"PlaySystemSound", "play_system_sound"}),
+    HubTypeCaseName);
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryTypeThatOpensOrClosesAQuestion,
+    QuestionBoundaryDisarmsTheBuzzerTest,
+    ::testing::Values(
+        HubTypeCase{"QuestionTitle", "question_title"},
+        HubTypeCase{"QuestionResult", "question_result"},
+        HubTypeCase{"GameCompleted", "game_completed"}),
     HubTypeCaseName);
 
 INSTANTIATE_TEST_SUITE_P(

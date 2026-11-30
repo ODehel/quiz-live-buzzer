@@ -267,17 +267,8 @@ TEST(LcdRendererTest, QuestionChoicesLeavesTheScreenUnchangedWhenAQuestionIsAlre
     lcdRenderer.Apply(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
 }
 
-struct ArmingOpeningCase
-{
-    HubMessage message;
-    std::string openingText;
-};
-
-class ArmingOpeningMessageTest : public ::testing::TestWithParam<ArmingOpeningCase>
-{
-};
-
-TEST_P(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
+// `buzz_unlocked` n'est rendu que par un buzzer Inerte (US-FW-002 CA-2, US-FW-012 CA-13).
+TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
 {
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
@@ -285,10 +276,10 @@ TEST_P(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyA
     VisibleTopBar visibleTopBar;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
 
-    lcdRenderer.Apply(GetParam().message);
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
 }
 
-TEST_P(ArmingOpeningMessageTest, ShowsTheOpeningScreenWhenNoQuestionIsArmed)
+TEST(ArmingOpeningMessageTest, ShowsTheOpeningScreenWhenNoQuestionIsArmed)
 {
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
@@ -296,17 +287,33 @@ TEST_P(ArmingOpeningMessageTest, ShowsTheOpeningScreenWhenNoQuestionIsArmed)
     VisibleTopBar visibleTopBar;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{GetParam().openingText}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"À nouveau possible de buzzer"}})).Times(1);
 
-    lcdRenderer.Apply(GetParam().message);
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+// `question_open` est rendu même par un buzzer armé : il le remet à zéro (US-FW-012 CA-13, décision #101).
+class QuestionOpenRenderingTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(QuestionOpenRenderingTest, ShowsTheOpeningScreenWhetherOrNotAQuestionIsArmed)
+{
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(GetParam()));
+    VisibleTopBar visibleTopBar;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    QuestionOpenAndBuzzUnlocked,
-    ArmingOpeningMessageTest,
-    ::testing::Values(
-        ArmingOpeningCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), "Quelle est la capitale du Portugal ?"},
-        ArmingOpeningCase{HubMessage{"buzz_unlocked"}, "À nouveau possible de buzzer"}));
+    ArmedOrNot,
+    QuestionOpenRenderingTest,
+    ::testing::Values(false, true));
 
 TEST(LcdRendererTest, McqQuestionResultHighlightsTheCorrectZoneWithTheResultText)
 {

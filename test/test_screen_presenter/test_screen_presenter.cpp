@@ -65,32 +65,43 @@ TEST(ScreenPresenterTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-class ArmingOpeningMessageTest : public ::testing::TestWithParam<HubMessage>
-{
-};
-
-TEST_P(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
+// `buzz_unlocked` n'est rendu que par un buzzer Inerte (US-FW-002 CA-2, US-FW-012 CA-13).
+TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(GetParam(), true);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-TEST_P(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
+TEST(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(GetParam(), false);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, false);
 
     EXPECT_TRUE(std::holds_alternative<TextScreen>(screen));
 }
 
+// `question_open` est le début d'une question, jamais un doublon : il est rendu buzzer armé ou non (US-FW-012 CA-13, décision #101).
+class QuestionOpenTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(QuestionOpenTest, PresentsTheTitleWhetherOrNotAQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
+
+    EXPECT_EQ(ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}}, screen);
+}
+
 INSTANTIATE_TEST_SUITE_P(
-    QuestionOpenAndBuzzUnlocked,
-    ArmingOpeningMessageTest,
-    ::testing::Values(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), HubMessage{"buzz_unlocked"}));
+    ArmedOrNot,
+    QuestionOpenTest,
+    ::testing::Values(false, true));
 
 // Un `timer_tick` ne remplace jamais l'écran, armé ou non, avec ou sans `remaining_seconds` (US-FW-011 CA-8, US-FW-012 CA-4).
 class TimerTickTest : public ::testing::TestWithParam<std::tuple<bool, HubMessage>>
