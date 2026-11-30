@@ -131,12 +131,37 @@ TEST(DisplayStateTest, SpeedQuestionResultThatIsCorrectShouldDisplayValideOnScre
     EXPECT_EQ(displayState.LcdTextFor(message), "Validé");
 }
 
-TEST(DisplayStateTest, SpeedQuestionResultThatIsNotCorrectShouldDisplayRateOnScreen)
+// US-FW-013 CA-8 et CA-9 : le verdict d'un résultat SPEED qui n'est pas correct dépend de l'état « ce buzzer a buzzé » (US-FW-012 CA-7), passé en second argument.
+TEST(DisplayStateTest, SpeedQuestionResultThatIsNotCorrectShouldDisplayRateOnScreenWhenTheBuzzerBuzzed)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false);
-    EXPECT_EQ(displayState.LcdTextFor(message), "Raté");
+    EXPECT_EQ(displayState.LcdTextFor(message, true), "Raté");
 }
+
+TEST(DisplayStateTest, SpeedQuestionResultThatIsNotCorrectShouldDisplayQuestionTermineeOnScreenWhenTheBuzzerDidNotBuzz)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false);
+    EXPECT_EQ(displayState.LcdTextFor(message, false), "Question terminée");
+}
+
+// Verrou de la règle « `correct: true` fait foi » (US-FW-013 CA-7) : l'état « a buzzé » n'est pas lu.
+class SpeedResultThatIsCorrectTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(SpeedResultThatIsCorrectTest, ShouldDisplayValideWhateverTheBuzzerDid)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true);
+    EXPECT_EQ(displayState.LcdTextFor(message, GetParam()), "Validé");
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    BuzzedOrNot,
+    SpeedResultThatIsCorrectTest,
+    ::testing::Values(true, false));
 
 TEST(DisplayStateTest, QuestionResultWithoutCorrectAnswerShouldLeaveTheScreenUnchanged)
 {
