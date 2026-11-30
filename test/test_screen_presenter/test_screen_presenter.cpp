@@ -348,6 +348,61 @@ TEST(ScreenPresenterGameCompletedTest, PresentsOnlyTheFirstThreeRowsOfALongerRan
     EXPECT_EQ(expected, screen);
 }
 
+// Moins de trois lignes (US-FW-018 CA-4) : autant de marches que de lignes, rien de plus.
+class ShortRankingTest : public ::testing::TestWithParam<size_t>
+{
+};
+
+TEST_P(ShortRankingTest, PresentsAsManyRowsAsTheRankingHas)
+{
+    ScreenPresenter presenter;
+    std::vector<RankingLine> ranking;
+    std::vector<PodiumRow> expectedRows;
+    for (size_t i = 0; i < GetParam(); ++i)
+    {
+        const int rank = static_cast<int>(i) + 1;
+        ranking.push_back({rank, "Joueur " + std::to_string(rank), 10 * rank, 0});
+        expectedRows.push_back({rank, "Joueur " + std::to_string(rank), 10 * rank});
+    }
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_completed"}.WithRanking(ranking), false);
+
+    const ScreenModel expected = PodiumScreen{"Classement final", expectedRows};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(OneAndTwoRows, ShortRankingTest, ::testing::Values(size_t{1}, size_t{2}));
+
+// Le buzzer armé (MCQ non répondu, SPEED non buzzé) ou non, le podium est le même : seul le désarmement dépend du mode (US-FW-018 CA-6).
+TEST(ScreenPresenterGameCompletedTest, PresentsThePodiumWhetherOrNotAQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+    const HubMessage message = HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}});
+
+    EXPECT_EQ(presenter.ScreenFor(message, false), presenter.ScreenFor(message, true));
+    EXPECT_TRUE(std::holds_alternative<PodiumScreen>(presenter.ScreenFor(message, true)));
+}
+
+// Un `game_completed` inexploitable (US-FW-018 CA-1, constat 5) laisse l'écran inchangé.
+TEST(ScreenPresenterGameCompletedTest, LeavesTheScreenUnchangedWithoutUsableRanking)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_completed"}, false);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// Seul `game_completed` produit un podium : un autre message qui porterait un tableau `ranking` (le classement intermédiaire, US-FW-017) n'en produit pas.
+TEST(ScreenPresenterGameCompletedTest, AMessageOfAnotherTypeCarryingARankingDoesNotPresentThePodium)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"intermediate_ranking"}.WithRanking({{1, "Camille", 195, 42000}}), false);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
