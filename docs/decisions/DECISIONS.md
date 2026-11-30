@@ -2167,3 +2167,18 @@ Alternatives écartées :
 - Avec un seul buzzer, « Question terminée » se produit à chaque SPEED que personne ne buzze : `timer_end` et `question_result` arrivent dans le même tour, « Trop tard » n'est pas lu (surplus S1).
 - Un MCQ sans réponse reçoit `player_answer: null` : « Bonne réponse : B » seul (US-FW-013 CA-2 : le contenu est tenu, sur deux lignes aujourd’hui).
 - Tranche `fix(rendering): tell a player who did not buzz that the question is over` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7) et CA-9.
+
+## #103 — fix(game): reset the buzzer at the start and at the end of a question
+
+**Contexte** — La décision #101 fige le périmètre (chaque question remet le buzzer à zéro) ; cette session l'implémente. Quatre choix d'implémentation ne viennent pas du CDC.
+
+**Décision** —
+- **Un seul désarmement, trois points d'entrée** : `BuzzerBehavior::Disarm()` (privé, remet le mode à Inerte) est partagé par `OnTimerEnd`, `OnQuestionTitle`, `OnQuestionResult` et `OnGameCompleted`. Chaque type garde sa méthode `On…` (convention existante : une méthode par type aiguillé, lisible au dispatcher) ; le corps est unique (DRY).
+- **`OnQuestionOpen` = `Disarm()` puis `ArmFromInert(SpeedArmed)`**, littéralement « désarme puis arme » : le garde-fou existant de `ArmFromInert` (un Éliminé ne s'arme pas) est réutilisé, sans second test d'état.
+- **`ScreenPresenter::ScreenFor`** : seul `buzz_unlocked` reste ignoré d'un buzzer armé ; `question_open` suit le chemin commun (rendu du titre). `LcdRenderer` n'a pas changé : il délègue au presenter et lit toujours l'état armé avant l'aiguillage (décision #5).
+- **L'état « ce buzzer a buzzé » n'est pas touché** : il n'existe pas dans le code (US-FW-012 CA-7, non implémenté), il n'y a donc rien à remettre à faux. Le remettre à faux à chaque `question_open` rendu revient à la session qui l'implémente (tranche `fix(rendering): tell a player who did not buzz that the question is over`).
+
+**Conséquences** —
+- Dette « Remise à zéro du mode à chaque question » soldée (supprimée de `DEBTS.md`) ; les mentions de la remise à zéro dans les dettes « Première partie réelle » (A2, S4) et « Table de rendu §8.2 » sont mises à jour.
+- Statuts de US-FW-002 CA-2 et CA-11, US-FW-003 CA-12, US-FW-004 CA-5, US-FW-011 CA-6, US-FW-012 CA-13, US-FW-013 CA-12 et US-FW-018 CA-6 (désarmement seulement ; le podium reste à faire) mis à jour.
+- Non constaté sur le matériel : preuves en tests natifs seulement (aucun fichier de `src/` touché ; build `esp32` non exécuté dans cette session).

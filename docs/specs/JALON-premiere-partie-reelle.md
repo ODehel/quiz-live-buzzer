@@ -26,18 +26,18 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 |---|---|---|
 | `auth_success` {username, role, expires_in} (`:303`) | D4 « En attente du maître du jeu / La partie va bientôt commencer », bandeau avec `username` | D4 s'affiche aussi à une reconnexion en pleine partie (A2, S2) |
 | *(rien au `POST /start`)* (`default-game-service.ts` `startGame`) | D5 `game_started` (US-FW-019 CA-2 à CA-4) : non implémenté | Le buzzer reste sur D4 jusqu'à la première question ; D5 hors jalon |
-| `question_title` {question_index, "MCQ", title, time_limit} (`:107`) | « Question N : titre » ; `time_limit` non lu | **Doit désarmer** (#101, US-FW-002 CA-11) : non implémenté |
+| `question_title` {question_index, "MCQ", title, time_limit} (`:107`) | « Question N : titre » ; `time_limit` non lu | Désarme (#101, US-FW-002 CA-11) : implémenté le 2026-11-30 |
 | `question_choices` {question_index, choices[4], started_at, time_limit} (`:121`) | Quatre zones « A : … », arme le MCQ ; `question_index`, `time_limit`, `started_at` ignorés | Ignoré si déjà armé (US-FW-002 CA-2) ; en-tête et chrono hors jalon |
-| `question_open` {question_index, "SPEED", title, started_at, time_limit} (`:109`) | Titre plein écran, arme le SPEED depuis Inerte seulement | **Doit désarmer puis armer, toujours rendu** (#101, US-FW-003 CA-12, US-FW-012 CA-13) : non implémenté |
+| `question_open` {question_index, "SPEED", title, started_at, time_limit} (`:109`) | Titre plein écran, désarme puis arme le SPEED, toujours rendu (implémenté le 2026-11-30) | Désarme puis arme, toujours rendu (#101, US-FW-003 CA-12, US-FW-012 CA-13) : implémenté |
 | `answer_received` (`:245`) | « Réponse enregistrée », zones conservées | Conforme à US-FW-011 CA-11 |
 | `buzz_accepted` (`:221`) | « À toi ! » plein écran, sans effet sur le mode | Bandeau, titre retenu et pied hors jalon (US-FW-012 CA-8) |
 | `buzz_locked` {buzzer_username, participant_order, participant_name}, aux **autres** buzzers (`:223`) | « X a buzzé », désarme un SPEED armé | Jamais reçu avec un seul buzzer ; `participant_name` en dette (#99) |
 | `buzz_invalidated` (`:188`) | « Raté » | Avec un seul buzzer la question se ferme aussitôt, `question_result` dans le même tour : l'écran « Éliminé pour cette question » n'est pas lu |
 | `buzz_unlocked` {remaining_seconds} (`:194`) | Réarme le SPEED depuis Inerte ; `remaining_seconds` non lu | Jamais reçu avec un seul buzzer |
 | `timer_end` (`:83`, `:93`) | « Trop tard » si armé, puis Inerte | MCQ : « Trop tard » reste jusqu'à la correction ; SPEED sans buzz : `question_result` suit dans le même tour (S1) |
-| `question_result` MCQ {correct_answer: lettre, player_answer (`null` sans réponse), correct, points_earned, cumulative_score} (`:197`) | Zone de la bonne réponse en évidence, « Bonne réponse : B » puis « Votre réponse : C » ; `correct`, points non lus | **Doit désarmer** (#101) ; double cadre et points repoussés (#102) |
-| `question_result` SPEED {correct_answer: texte, correct, points_earned, cumulative_score}, à chaque participant assigné (`:157`) | « Validé » ou « Raté » d'après `correct` seul | « Question terminée » (US-FW-013 CA-9, tranche 2) et état « ce buzzer a buzzé » (US-FW-012 CA-7) non implémentés ; **doit désarmer** (#101) |
-| `game_completed` {ranking:[{rank, participant_name, cumulative_score, total_time_ms}]}, à **tous** les buzzers connectés (`:149`) | **Inconnu** : aucun écran, aucun désarmement, `ranking` non lu | Podium (#100, tranche 1) ; **doit désarmer** (#101) |
+| `question_result` MCQ {correct_answer: lettre, player_answer (`null` sans réponse), correct, points_earned, cumulative_score} (`:197`) | Zone de la bonne réponse en évidence, « Bonne réponse : B » puis « Votre réponse : C » ; `correct`, points non lus | Désarme (#101, implémenté le 2026-11-30) ; double cadre et points repoussés (#102) |
+| `question_result` SPEED {correct_answer: texte, correct, points_earned, cumulative_score}, à chaque participant assigné (`:157`) | « Validé » ou « Raté » d'après `correct` seul | « Question terminée » (US-FW-013 CA-9, tranche 2) et état « ce buzzer a buzzé » (US-FW-012 CA-7) non implémentés ; désarme (#101, implémenté le 2026-11-30) |
+| `game_completed` {ranking:[{rank, participant_name, cumulative_score, total_time_ms}]}, à **tous** les buzzers connectés (`:149`) | Désarme (implémenté le 2026-11-30) ; aucun écran, `ranking` non lu | Podium (#100, tranche 1) ; désarmement (#101) : implémenté |
 | `game_state_sync`, `error`, `buzzer_connected` | Jamais envoyés à un buzzer ; le firmware n'envoie jamais `request_game_state` | Sans objet |
 | `game_resumed`, `game_started`, `timer_tick`, `intermediate_ranking`, `question_media`, `play_*`, `token_*` | Non émis (aucune occurrence dans `src/` du hub) | Hors jalon (A3) |
 
@@ -46,8 +46,8 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | US-FW | CA nécessaires au jalon | CA repoussés |
 |---|---|---|
 | 001 détecter un appui | tous (bouton rouge branché par Olivier ; appui SPEED jamais constaté sur le matériel) | |
-| 002 répondre à un QCM | CA-1, CA-3 à CA-10 ; **CA-2 (réécrit) et CA-11 (nouveau)** à implémenter | |
-| 003 buzzer en SPEED | CA-1 à CA-11 ; **CA-12 (nouveau)** à implémenter | |
+| 002 répondre à un QCM | CA-1, CA-3 à CA-10 ; CA-2 (réécrit) et CA-11 (nouveau), implémentés le 2026-11-30 | |
+| 003 buzzer en SPEED | CA-1 à CA-11 ; CA-12 (nouveau), implémenté le 2026-11-30 | |
 | 004 dialoguer avec le hub | CA-1 à CA-12 ; CA-5 réécrit (#101) | |
 | 005, 006, 007 démarrage, reconnexion, session | inchangés (chemin de renouvellement de token mort de bout en bout : A7) | |
 | 009 bandeau du haut | CA-1, CA-3 (nom du compte) | CA-2 (nom du participant, dette « Nom du participant absent du protocole ») |
@@ -75,9 +75,9 @@ Une ligne par tranche, une PR chacune. Les trois premières attendent la fin du 
 | 1 | `feat(rendering): show the final ranking when the game is completed` | feat | US-FW-018 CA-1 à CA-7, CA-9 ; lecture du tableau `ranking` | oui (faux hub étendu) | 0, jalon Angular |
 | 2 | `fix(rendering): tell a player who did not buzz that the question is over` | fix | US-FW-013 CA-9 ; état « ce buzzer a buzzé » (US-FW-012 CA-7) | oui | 0, jalon Angular |
 | 3 | `chore(scripts): play a whole game against the real hub` | chore | une partie de 10 questions, un buzzer, jusqu'à `game_completed` ; constats A1, A5, A6 | oui | 1, 2, jalon Angular |
-| (proposée) | `fix(game): reset the buzzer at the start and at the end of a question` | fix | US-FW-002 CA-2, CA-11 ; US-FW-003 CA-12 ; US-FW-011 CA-6 ; US-FW-012 CA-13 | non | 0 |
+| (hors lot, livrée le 2026-11-30) | `fix(game): reset the buzzer at the start and at the end of a question` | fix | US-FW-002 CA-2, CA-11 ; US-FW-003 CA-12 ; US-FW-011 CA-6 ; US-FW-012 CA-13 | non | 0 |
 
-La tranche proposée n'est pas dans le lot validé : à décider par Olivier. Elle devrait précéder la tranche 3 si une coupure ou un abandon est possible pendant la partie réelle.
+Cette tranche, hors du lot validé, est livrée (PR du 2026-11-30) : elle précède la tranche 3.
 
 ## 6. Constats reportés d'office (A1 à A9)
 
