@@ -130,16 +130,17 @@ struct PodiumScreen
 };
 
 // Ce que l'écran de coupure atténue : le dernier écran affiché, sans son texte d'en-tête (le bandeau rouge en prend la place).
-// Un texte plein écran, ou des propositions dont l'une peut être en évidence ; tout vide : rien à atténuer.
+// Un texte plein écran, des propositions dont l'une peut être en évidence, ou les lignes d'un podium (sans son en-tête) ; tout vide : rien à atténuer.
 struct DimmedScreen
 {
     std::string text = "";
     std::vector<std::string> zoneTexts = {};
     std::optional<size_t> highlightedZone = std::nullopt;
+    std::vector<PodiumRow> podium = {};
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium;
     }
 };
 
