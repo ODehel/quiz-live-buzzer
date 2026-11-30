@@ -342,7 +342,6 @@ INSTANTIATE_TEST_SUITE_P(
         HubTypeCase{"AnswerReceived", "answer_received"},
         HubTypeCase{"BuzzAccepted", "buzz_accepted"},
         HubTypeCase{"BuzzInvalidated", "buzz_invalidated"},
-        HubTypeCase{"QuestionResult", "question_result"},
         HubTypeCase{"GameResumed", "game_resumed"},
         HubTypeCase{"TokenExpired", "token_expired"},
         HubTypeCase{"PlaySoundUrl", "play_sound_url"},
@@ -353,7 +352,8 @@ INSTANTIATE_TEST_SUITE_P(
     EveryTypeThatOpensOrClosesAQuestion,
     QuestionBoundaryDisarmsTheBuzzerTest,
     ::testing::Values(
-        HubTypeCase{"QuestionTitle", "question_title"}),
+        HubTypeCase{"QuestionTitle", "question_title"},
+        HubTypeCase{"QuestionResult", "question_result"}),
     HubTypeCaseName);
 
 INSTANTIATE_TEST_SUITE_P(
