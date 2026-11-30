@@ -358,6 +358,22 @@ INSTANTIATE_TEST_SUITE_P(
         std::string{"error"},
         std::string{"ERROR"}));
 
+// `game_completed` (US-FW-018 CA-1) : le classement est lu en lignes, `rank`, `participant_name`, `cumulative_score` et `total_time_ms` de chacune.
+TEST(MessageDeserializerRankingTest, ParsedGameCompletedHasItsRankingLine)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"game_completed\",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000}]}").value();
+
+    ASSERT_TRUE(message.HasRanking());
+    ASSERT_EQ(message.Ranking().size(), 1u);
+    EXPECT_EQ(message.Ranking()[0].rank, 1);
+    EXPECT_EQ(message.Ranking()[0].participantName, "Camille");
+    EXPECT_EQ(message.Ranking()[0].cumulativeScore, 195);
+    EXPECT_EQ(message.Ranking()[0].totalTimeMs, 42000);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
