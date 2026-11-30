@@ -2182,3 +2182,21 @@ Alternatives écartées :
 - Dette « Remise à zéro du mode à chaque question » soldée (supprimée de `DEBTS.md`) ; les mentions de la remise à zéro dans les dettes « Première partie réelle » (A2, S4) et « Table de rendu §8.2 » sont mises à jour.
 - Statuts de US-FW-002 CA-2 et CA-11, US-FW-003 CA-12, US-FW-004 CA-5, US-FW-011 CA-6, US-FW-012 CA-13, US-FW-013 CA-12 et US-FW-018 CA-6 (désarmement seulement ; le podium reste à faire) mis à jour.
 - Non constaté sur le matériel : preuves en tests natifs seulement (aucun fichier de `src/` touché ; build `esp32` non exécuté dans cette session).
+
+## #104 — feat(rendering): show the final ranking when the game is completed
+
+**Contexte** — Tranche 1 du jalon « première partie réelle » (décisions #99 et #100) : à `game_completed` le buzzer montre le podium de 1 à 3 marches, sans minuterie, dans tous les modes sauf Éliminé (US-FW-018 CA-1 à CA-7, CA-9). Le désarmement existait déjà (#103). Des choix d'implémentation ne viennent pas du CDC.
+
+**Décision** —
+- **Lecture** : `MessageDeserializer::Parse` lit le tableau `ranking` pour tout type de message (comme `choices`), tout ou rien : tableau absent, vide ou non tableau, ligne non objet, `rank`, `cumulative_score` ou `total_time_ms` absent ou non entier, `participant_name` absent ou non texte : aucun classement. `HubMessage::Ranking()` rend des `RankingLine`, dans l'ordre et avec les rangs du hub ; `participant_order` n'est pas lu. US-FW-017 réutilisera ces lignes.
+- **Modèle** : `PodiumScreen{title, rows}` (en-tête « Classement final », trois lignes au plus). `ScreenPresenter` ne le produit que pour `game_completed` portant un classement exploitable ; sinon `ScreenUnchanged`. Le mode armé n'est pas lu : le podium se rend armé ou non (CA-6).
+- **Mise en page dans `lib/`** : `PodiumLayout` (colonnes de 250 px dans la bande de 776 px, première ligne au centre, deuxième à gauche, troisième à droite, marches de 128, 88 et 60 px, ordonnées du score, du nom et de la couronne, nom tronqué sur les 230 px utiles par les largeurs réelles). `GfxScreen::ShowPodium` ne fait que dessiner ce qu'elle rend. La troncature est extraite de `TopBarName::Fit` dans `EllipsizedText` (une seule règle pour le bandeau et le podium).
+- **Coupure (CA-7)** : `RetainingScreen` retient le podium ; `DimmedScreen.podium` porte ses lignes (sans l'en-tête, que le bandeau rouge remplace), `GfxScreen::DrawDimmed` les redessine en gris.
+- **Choix de session non observables dans la spec** : rayon des coins hauts des marches 12 px, rang en 38 px (la boîte d'encre de 50 px tient dans la marche de 60 px), couronne dessinée en un bandeau et trois pointes, score « N pts » sans singulier (la spec écrit « N pts »).
+- **Constat 5 conservé tel quel** : un `game_completed` inexploitable laisse l'écran inchangé mais désarme ; un test de bout en bout le fige (`GameCompletedWiringTest`).
+- **Non touchés** : `scripts/fake-hub.ps1` (pas de touche podium), CA-8 et CA-10 (`game_end`, en dette), la place du joueur, les couleurs, les sons.
+
+**Conséquences** —
+- US-FW-018 : CA-1 à CA-6 tenus par des tests natifs, CA-7 en partie (rien à remplacer tant que US-FW-014 n'existe pas), CA-9 implémenté et non constaté.
+- Dette « Classement final et fin de partie : preuves manquantes » remplacée par « Podium : dessin jamais constaté… » ; nouvelle dette « Marge de 10 px écrite deux fois » ; mentions mises à jour dans « Table de rendu §8.2 », « Messages du hub vers les buzzers », « Classement intermédiaire », « `TappableZonesScreen` », « Flash de l'env `esp32` » et « Classements maquettés ».
+- Preuves en tests natifs exécutés avec googletest 1.17.0 et ArduinoJson 7.4.3 (le registre PlatformIO est injoignable depuis la session) ; build `esp32` non exécuté, `GfxScreen` contrôlé en syntaxe seulement ; la CI de la PR (native-tests, esp32-build) fait foi. Impact flash attendu : quelques Ko sur 1 235 383 octets (94,3 %), à lire dans le build de la CI.

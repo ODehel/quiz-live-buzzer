@@ -1,0 +1,86 @@
+#ifndef PODIUM_LAYOUT_H
+#define PODIUM_LAYOUT_H
+
+#include <string>
+#include <vector>
+#include "EllipsizedText.h"
+#include "ScreenModel.h"
+#include "TextMeasurer.h"
+
+// Une colonne du podium, prête à dessiner : la marche, et au-dessus d'elle le score, le nom et, pour la première, la couronne.
+// Les ordonnées sont celles du haut de chaque élément ; le score et le nom occupent chacun une boîte de la hauteur de `PodiumLayout`.
+struct PodiumColumn
+{
+    int x;
+    int width;
+    int stepTop;
+    int stepHeight;
+    int scoreTop;
+    int nameTop;
+    int crownTop; // sans objet quand la colonne n'est pas couronnée
+    std::string rank;
+    std::string name;
+    std::string score;
+    bool crowned;
+};
+
+// La mise en page du podium (US-FW-018 CA-2 à CA-4, géométrie de la spec) : `GfxScreen` ne fait que dessiner ce qu'elle rend.
+class PodiumLayout
+{
+public:
+    // La bande du podium (776 px de large à x 12) coupée en trois colonnes de 250 px, écart de 12 px (le reste, 2 px, tombe à droite).
+    static constexpr int BandX = 12;
+    static constexpr int BandWidth = 776;
+    static constexpr int ColumnGap = 12;
+    static constexpr int ColumnCount = 3;
+    static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
+    static constexpr int BandTop = 124;    // la bande du podium s'étend de y 124 à y 380 : sous le bandeau du haut et l'en-tête de 60 px
+    static constexpr int BandBottom = 380; // la ligne où les marches posent leur pied
+    static constexpr int ScoreBoxHeight = 44;
+    static constexpr int NameBoxHeight = 44;
+    static constexpr int CrownHeight = 28;
+    static constexpr int TextMargin = 10; // la marge que `GfxScreen::DrawTextIn` retire de chaque côté d'une zone : 230 px utiles
+
+private:
+    // Rang d'arrivée dans le classement reçu : la colonne où il se pose (0 à gauche, 1 au centre, 2 à droite) et la hauteur de sa marche.
+    struct Place
+    {
+        int column;
+        int stepHeight;
+    };
+    static constexpr Place Places[ColumnCount] = {{1, 128}, {0, 88}, {2, 60}};
+
+    const TextMeasurer &measurer;
+    int fontSize;
+
+public:
+    PodiumLayout(const TextMeasurer &measurer, int fontSize) : measurer(measurer), fontSize(fontSize)
+    {
+    }
+
+    // Les colonnes remplies, de gauche à droite : une par ligne reçue (trois au plus), les autres colonnes restent vides (CA-4).
+    std::vector<PodiumColumn> Compute(const std::vector<PodiumRow> &rows) const
+    {
+        std::vector<PodiumColumn> columns;
+        for (int column = 0; column < ColumnCount; ++column)
+            for (size_t i = 0; i < rows.size() && i < static_cast<size_t>(ColumnCount); ++i)
+                if (Places[i].column == column)
+                    columns.push_back(ColumnFor(rows[i], i));
+        return columns;
+    }
+
+private:
+    PodiumColumn ColumnFor(const PodiumRow &row, size_t place) const
+    {
+        const int column = Places[place].column;
+        const int stepTop = BandBottom - Places[place].stepHeight;
+        const int scoreTop = stepTop - ScoreBoxHeight;
+        const int nameTop = scoreTop - NameBoxHeight;
+        return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, stepTop, Places[place].stepHeight, scoreTop, nameTop, nameTop - CrownHeight,
+                std::to_string(row.rank),
+                EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextMargin),
+                std::to_string(row.score) + " pts", place == 0};
+    }
+};
+
+#endif

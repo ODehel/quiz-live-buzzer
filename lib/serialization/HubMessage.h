@@ -5,6 +5,20 @@
 #include <utility>
 #include <vector>
 
+// Une ligne du classement du hub (`game_completed`) : le rang est celui du hub, jamais recalculé (US-FW-018 CA-1).
+struct RankingLine
+{
+    int rank;
+    std::string participantName;
+    int cumulativeScore;
+    int totalTimeMs;
+
+    bool operator==(const RankingLine &other) const
+    {
+        return rank == other.rank && participantName == other.participantName && cumulativeScore == other.cumulativeScore && totalTimeMs == other.totalTimeMs;
+    }
+};
+
 class HubMessage
 {
 private:
@@ -25,6 +39,8 @@ private:
     bool correct = false;
     bool hasPlayerAnswer = false;
     std::string playerAnswer;
+    bool hasRanking = false;
+    std::vector<RankingLine> ranking;
 
 public:
     explicit HubMessage(std::string type) : type(std::move(type))
@@ -184,6 +200,24 @@ public:
     const std::string &PlayerAnswer() const
     {
         return playerAnswer;
+    }
+
+    HubMessage WithRanking(std::vector<RankingLine> rankingLines) const
+    {
+        HubMessage copy = *this;
+        copy.hasRanking = true;
+        copy.ranking = std::move(rankingLines);
+        return copy;
+    }
+
+    bool HasRanking() const
+    {
+        return hasRanking;
+    }
+
+    const std::vector<RankingLine> &Ranking() const
+    {
+        return ranking;
     }
 };
 

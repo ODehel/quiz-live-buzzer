@@ -109,6 +109,12 @@ public:
         return "Préviens le maître du jeu";
     }
 
+    // L'en-tête du podium de `game_completed` (US-FW-018 CA-2).
+    std::string PodiumTitle() const
+    {
+        return "Classement final";
+    }
+
     std::string ConnectionLostTitle() const
     {
         return "Connexion perdue";

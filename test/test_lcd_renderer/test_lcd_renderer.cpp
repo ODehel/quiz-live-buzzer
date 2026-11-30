@@ -315,6 +315,43 @@ INSTANTIATE_TEST_SUITE_P(
     QuestionOpenRenderingTest,
     ::testing::Values(false, true));
 
+// `game_completed` est rendu dans tous les modes sauf Éliminé, buzzer armé ou non (US-FW-018 CA-6) : le podium remplace l'écran, sous le bandeau
+// du haut de l'`auth_success` (nom retenu, US-FW-018 CA-2). Un classement inexploitable ne change pas l'écran.
+class GameCompletedRenderingTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(GameCompletedRenderingTest, ShowsThePodiumUnderTheTopBarWhetherOrNotAQuestionIsArmed)
+{
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(GetParam()));
+    VisibleTopBar visibleTopBar;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}));
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+
+    const ScreenModel podium = PodiumScreen{"Classement final", {{1, "Camille", 195}, {2, "Louis", 120}}};
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), podium)).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {2, "Louis", 120, 51000}}));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ArmedOrNot,
+    GameCompletedRenderingTest,
+    ::testing::Values(false, true));
+
+TEST(LcdRendererTest, GameCompletedWithoutUsableRankingLeavesTheScreenUnchanged)
+{
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+
+    lcdRenderer.Apply(HubMessage{"game_completed"});
+}
+
 TEST(LcdRendererTest, McqQuestionResultHighlightsTheCorrectZoneWithTheResultText)
 {
     testing::StrictMock<MockScreen> mockScreen;

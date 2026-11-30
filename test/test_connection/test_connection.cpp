@@ -1929,6 +1929,91 @@ TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsT
     handler.OnConnectionLost();
 }
 
+// `game_completed` de bout en bout, câblage de `main.cpp` (US-FW-018 CA-2, CA-6, CA-7) : le message JSON du hub, lu puis rendu et aiguillé.
+class GameCompletedWiringTest : public ConnectionLostRenderingTest
+{
+protected:
+    const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
+    const char *const gameCompleted =
+        "{\"type\":\"game_completed\",\"ranking\":["
+        "{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000},"
+        "{\"rank\":2,\"participant_name\":\"Louis\",\"cumulative_score\":120,\"total_time_ms\":51000}]}";
+    const ScreenModel podium = PodiumScreen{"Classement final", {{1, "Camille", 195}, {2, "Louis", 120}}};
+
+    void ArmAnMcqQuestion()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    }
+
+    void ArmASpeedQuestion()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}");
+    }
+};
+
+TEST_F(GameCompletedWiringTest, AnArmedMcqBuzzerShowsThePodiumAndIsDisarmedWithoutSendingAnything)
+{
+    ArmAnMcqQuestion();
+    ASSERT_TRUE(buzzerBehavior.IsArmed());
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(topBar, podium)).Times(1);
+
+    handler.OnMessageReceived(gameCompleted);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(GameCompletedWiringTest, AnArmedSpeedBuzzerShowsThePodiumAndIsDisarmedWithoutSendingAnything)
+{
+    ArmASpeedQuestion();
+    ASSERT_TRUE(buzzerBehavior.IsArmed());
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(topBar, podium)).Times(1);
+
+    handler.OnMessageReceived(gameCompleted);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+// Constat 5 de US-FW-018 : le dispatcher ne reçoit que le type, un `game_completed` inexploitable laisse l'écran inchangé mais désarme quand même.
+TEST_F(GameCompletedWiringTest, AGameCompletedWithoutUsableRankingLeavesTheScreenUnchangedButStillDisarmsTheBuzzer)
+{
+    ArmAnMcqQuestion();
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"game_completed\",\"ranking\":[]}");
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+// Tout message qui produit un écran remplace le podium, un second `game_completed` compris (US-FW-018 CA-7).
+TEST_F(GameCompletedWiringTest, ASecondGameCompletedReplacesThePodium)
+{
+    ArmAnMcqQuestion();
+    handler.OnMessageReceived(gameCompleted);
+
+    const ScreenModel secondPodium = PodiumScreen{"Classement final", {{1, "Inès", 300}}};
+    EXPECT_CALL(mockScreen, Display(topBar, secondPodium)).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"game_completed\",\"ranking\":[{\"rank\":1,\"participant_name\":\"Inès\",\"cumulative_score\":300,\"total_time_ms\":1}]}");
+}
+
+TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows)
+{
+    ArmAnMcqQuestion();
+    handler.OnMessageReceived(gameCompleted);
+    DimmedScreen dimmed;
+    dimmed.podium = {{1, "Camille", 195}, {2, "Louis", 120}};
+
+    EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), Lost(1, dimmed))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

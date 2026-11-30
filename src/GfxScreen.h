@@ -3,6 +3,7 @@
 
 #include "GfxFontMetrics.h"
 #include "Overloaded.h"
+#include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "Screen.h"
 #include "ScreenModel.h"
@@ -62,9 +63,18 @@ private:
     static constexpr float padlockShackleLegX = 13.5f;  // axe de chaque jambe, de part et d'autre du centre
     static constexpr float padlockShackleCenterY = -14.2f; // centre du demi-cercle de l'arceau
 
+    // Le podium (US-FW-018 CA-9) : l'en-tête de 60 px sous le bandeau du haut, les colonnes de `PodiumLayout` sur la ligne y 380. Le rayon des coins hauts des marches,
+    // la taille du rang (38 px : la boîte d'encre de 50 px tient dans la plus basse marche, 60 px) et la forme de la couronne sont des choix de session : la spec ne les donne pas.
+    static const int podiumHeaderHeight = 60;
+    static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
+    static const int podiumRankFontSize = 1;
+    static const int stepCornerRadius = 12;
+    static const int crownWidth = 32;
+
     lgfx::LGFX_Device &lcd;
     const lgfx::GFXfont *fonts[3]; // de la plus grande taille (0) à la plus petite
     ProportionalTextMeasurer measurer;
+    PodiumLayout podiumLayout;
 
 public:
     GfxScreen(lgfx::LGFX_Device &lcd)
@@ -72,7 +82,8 @@ public:
           fonts{&OswaldRegular48, &OswaldRegular38, &OswaldRegular30},
           measurer({ReadFontMetrics(OswaldRegular48, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular38, QuizLineSpacingPercent),
-                    ReadFontMetrics(OswaldRegular30, QuizLineSpacingPercent)})
+                    ReadFontMetrics(OswaldRegular30, QuizLineSpacingPercent)}),
+          podiumLayout(measurer, podiumNameFontSize)
     {
     }
 
@@ -91,7 +102,8 @@ public:
                        [this, &topBar](const BannerScreen &bannerScreen) { ShowBanner(topBar, bannerScreen); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
-                       [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); }},
+                       [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
+                       [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); }},
                    screenModel);
     }
 
@@ -271,6 +283,53 @@ private:
         }
     }
 
+    // Le podium : fond noir, bandeau du haut, l'en-tête centré à 30 px (800 × 60 px), puis les colonnes (US-FW-018 CA-9). La bande de 100 px du bas reste vide.
+    void ShowPodium(const TopBar &topBar, const PodiumScreen &screen)
+    {
+        ClearAndDrawTopBar(topBar);
+        DrawTextIn(screen.title, 0, topBarHeight, lcd.width(), podiumHeaderHeight);
+        DrawPodiumColumns(screen.rows, colorWhite);
+    }
+
+    // Les colonnes posées par `PodiumLayout`, de la couleur `color` (blanc, ou gris pour la coupure) : la marche aux coins hauts arrondis, le rang en noir
+    // au centre de la marche, le score puis le nom au-dessus, centrés, et la couronne au-dessus du nom de la première.
+    void DrawPodiumColumns(const std::vector<PodiumRow> &rows, uint32_t color)
+    {
+        for (const PodiumColumn &column : podiumLayout.Compute(rows))
+        {
+            DrawStep(column, color);
+            DrawTextIn(column.score, column.x, column.scoreTop, column.width, PodiumLayout::ScoreBoxHeight, color);
+            DrawTextIn(column.name, column.x, column.nameTop, column.width, PodiumLayout::NameBoxHeight, color);
+            if (column.crowned)
+                DrawCrown(column.x + column.width / 2, column.crownTop, color);
+        }
+    }
+
+    // `fillRoundRect` arrondit les quatre coins : la marche est dessinée plus haute du rayon, puis le pied est recouvert de noir sous la ligne des marches.
+    void DrawStep(const PodiumColumn &column, uint32_t color)
+    {
+        lcd.fillRoundRect(column.x, column.stepTop, column.width, column.stepHeight + stepCornerRadius, stepCornerRadius, color);
+        lcd.fillRect(column.x, PodiumLayout::BandBottom, column.width, stepCornerRadius, TFT_BLACK);
+        lcd.setFont(fonts[podiumRankFontSize]);
+        lcd.setTextSize(1);
+        lcd.setTextColor(colorBlack);
+        lcd.setTextDatum(middle_center);
+        lcd.drawString(column.rank.c_str(), column.x + column.width / 2, column.stepTop + column.stepHeight / 2);
+    }
+
+    // La couronne de 32 × 28 px : un bandeau plein en bas et trois pointes (deux aux bords, une au centre) ; `top` est le haut de la boîte de 28 px.
+    void DrawCrown(int centerX, int top, uint32_t color)
+    {
+        const int left = centerX - crownWidth / 2;
+        const int right = centerX + crownWidth / 2;
+        const int bandTop = top + 16;
+        const int bottom = top + PodiumLayout::CrownHeight;
+        lcd.fillRect(left, bandTop, crownWidth, bottom - bandTop, color);
+        lcd.fillTriangle(left, top + 2, left, bandTop, left + 12, bandTop, color);
+        lcd.fillTriangle(centerX - 8, bandTop, centerX, top, centerX + 8, bandTop, color);
+        lcd.fillTriangle(right, top + 2, right, bandTop, right - 12, bandTop, color);
+    }
+
     // La coupure : fond noir, bandeau du haut (liaison barrée), le dernier écran atténué sous le bandeau rouge, puis le bandeau.
     // Quand la coupure est déjà à l'écran (`bannerOnly`), seul le bandeau est repeint : ni le bandeau du haut ni le contenu n'ont changé.
     void ShowConnectionLost(const TopBar &topBar, const ConnectionLostScreen &screen)
@@ -285,13 +344,15 @@ private:
     }
 
     // Le dernier écran, redessiné en gris sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
-    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir). Le texte d'en-tête d'un résultat n'est pas redessiné :
+    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête. Le texte d'en-tête d'un résultat n'est pas redessiné :
     // le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
         const int top = topBarHeight + lostBannerHeight;
         const int height = lcd.height() - top;
-        if (!dimmed.zoneTexts.empty())
+        if (!dimmed.podium.empty())
+            DrawPodiumColumns(dimmed.podium, colorDimmed);
+        else if (!dimmed.zoneTexts.empty())
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone.value_or(noZone), colorDimmed);
         else if (!dimmed.text.empty())
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
