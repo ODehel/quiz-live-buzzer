@@ -388,6 +388,54 @@ TEST(MessageDeserializerRankingTest, ParsedRankingKeepsTheOrderAndTheRanksOfTheH
     EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 195, 42000}, {1, "Louis", 195, 42000}, {3, "Inès", 0, 0}}));
 }
 
+// Un classement inexploitable (US-FW-018 CA-1) n'est pas lu en entier : tableau absent, d'un autre type ou vide, ligne qui n'est pas un objet,
+// `rank`, `cumulative_score` ou `total_time_ms` absent ou non entier, `participant_name` absent ou non texte. Une seule ligne mauvaise suffit.
+class UnusableRankingTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableRankingTest, IsNotRead)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"game_completed\"" + GetParam() + "}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_FALSE(message->HasRanking());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayARankingCanBeUnusable,
+    UnusableRankingTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"ranking\":null"},
+        std::string{",\"ranking\":\"Camille\""},
+        std::string{",\"ranking\":{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000}"},
+        std::string{",\"ranking\":[]"},
+        std::string{",\"ranking\":[\"Camille\"]"},
+        std::string{",\"ranking\":[{\"rank\":\"1\",\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"rank\":1.5,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":7,\"cumulative_score\":195,\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"cumulative_score\":195,\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":\"195\",\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"total_time_ms\":42000}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":null}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195}]"},
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000},{\"rank\":2,\"participant_name\":\"Louis\",\"cumulative_score\":\"0\",\"total_time_ms\":0}]"}));
+
+// Une seule ligne est exploitable.
+TEST(MessageDeserializerRankingTest, ARankingOfASingleLineIsRead)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"game_completed\",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":0,\"total_time_ms\":0}]}").value();
+
+    EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 0, 0}}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
