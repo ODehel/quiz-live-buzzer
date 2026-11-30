@@ -302,11 +302,33 @@ TEST_P(ArmingOpeningMessageTest, ShowsTheOpeningScreenWhenNoQuestionIsArmed)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    QuestionOpenAndBuzzUnlocked,
+    BuzzUnlocked,
     ArmingOpeningMessageTest,
     ::testing::Values(
-        ArmingOpeningCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), "Quelle est la capitale du Portugal ?"},
         ArmingOpeningCase{HubMessage{"buzz_unlocked"}, "À nouveau possible de buzzer"}));
+
+// `question_open` est rendu même par un buzzer armé : il le remet à zéro (US-FW-012 CA-13, décision #101).
+class QuestionOpenRenderingTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(QuestionOpenRenderingTest, ShowsTheOpeningScreenWhetherOrNotAQuestionIsArmed)
+{
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(GetParam()));
+    VisibleTopBar visibleTopBar;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ArmedOrNot,
+    QuestionOpenRenderingTest,
+    ::testing::Values(false, true));
 
 TEST(LcdRendererTest, McqQuestionResultHighlightsTheCorrectZoneWithTheResultText)
 {

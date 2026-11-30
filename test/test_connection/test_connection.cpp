@@ -821,6 +821,24 @@ TEST_P(QuestionOpenReceivedByAnArmedBuzzerTest, ArmsASpeedBuzzerThatWasArmedInMc
     buzzerBehavior.OnBuzzPressed();
 }
 
+TEST_P(QuestionOpenReceivedByAnArmedBuzzerTest, ShowsTheOpeningScreenToAnArmedMcqBuzzer)
+{
+    buzzerBehavior.OnQuestionChoices();
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+
+    ReceiveQuestionOpen();
+}
+
+TEST_P(QuestionOpenReceivedByAnArmedBuzzerTest, ShowsTheOpeningScreenToAnArmedSpeedBuzzer)
+{
+    buzzerBehavior.OnQuestionOpen();
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+
+    ReceiveQuestionOpen();
+}
+
 INSTANTIATE_TEST_SUITE_P(
     QuestionOpen,
     QuestionOpenReceivedByAnArmedBuzzerTest,

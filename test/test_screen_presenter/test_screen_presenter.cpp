@@ -88,9 +88,28 @@ TEST_P(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    QuestionOpenAndBuzzUnlocked,
+    BuzzUnlocked,
     ArmingOpeningMessageTest,
-    ::testing::Values(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), HubMessage{"buzz_unlocked"}));
+    ::testing::Values(HubMessage{"buzz_unlocked"}));
+
+// `question_open` est le début d'une question, jamais un doublon : il est rendu buzzer armé ou non (US-FW-012 CA-13, décision #101).
+class QuestionOpenTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(QuestionOpenTest, PresentsTheTitleWhetherOrNotAQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
+
+    EXPECT_EQ(ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}}, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ArmedOrNot,
+    QuestionOpenTest,
+    ::testing::Values(false, true));
 
 // Un `timer_tick` ne remplace jamais l'écran, armé ou non, avec ou sans `remaining_seconds` (US-FW-011 CA-8, US-FW-012 CA-4).
 class TimerTickTest : public ::testing::TestWithParam<std::tuple<bool, HubMessage>>
