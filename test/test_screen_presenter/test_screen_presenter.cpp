@@ -65,32 +65,24 @@ TEST(ScreenPresenterTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-class ArmingOpeningMessageTest : public ::testing::TestWithParam<HubMessage>
-{
-};
-
-TEST_P(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
+// `buzz_unlocked` n'est rendu que par un buzzer Inerte (US-FW-002 CA-2, US-FW-012 CA-13).
+TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(GetParam(), true);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-TEST_P(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
+TEST(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(GetParam(), false);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, false);
 
     EXPECT_TRUE(std::holds_alternative<TextScreen>(screen));
 }
-
-INSTANTIATE_TEST_SUITE_P(
-    BuzzUnlocked,
-    ArmingOpeningMessageTest,
-    ::testing::Values(HubMessage{"buzz_unlocked"}));
 
 // `question_open` est le début d'une question, jamais un doublon : il est rendu buzzer armé ou non (US-FW-012 CA-13, décision #101).
 class QuestionOpenTest : public ::testing::TestWithParam<bool>
