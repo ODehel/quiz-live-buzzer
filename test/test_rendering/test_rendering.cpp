@@ -163,6 +163,14 @@ INSTANTIATE_TEST_SUITE_P(
     SpeedResultThatIsCorrectTest,
     ::testing::Values(true, false));
 
+// Né vert (contrat) : le verdict dépend du contenu SPEED seulement ; un résultat MCQ ne lit ni `correct` ni l'état « a buzzé » (US-FW-013 CA-2).
+TEST(DisplayStateTest, McqQuestionResultShouldNotDependOnWhetherTheBuzzerBuzzed)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithCorrect(false);
+    EXPECT_EQ(displayState.LcdTextFor(message, false), "Bonne réponse : B");
+}
+
 TEST(DisplayStateTest, QuestionResultWithoutCorrectAnswerShouldLeaveTheScreenUnchanged)
 {
     DisplayState displayState;
