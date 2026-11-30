@@ -132,6 +132,17 @@ TEST_F(PodiumNameTest, AnAccentedCharacterIsNeverCutInTwo)
     EXPECT_EQ(NameShownFor(name), expected + "…");
 }
 
+// Les deux côtés de la borne de 230 px : 230 px tient (test plus haut), 231 px (4 « W » et 11 « e ») est tronqué.
+TEST_F(PodiumNameTest, ANameOfTwoHundredAndThirtyOnePixelsIsTruncated)
+{
+    const std::string name = "WWWW" + std::string(11, 'e');
+    ASSERT_EQ(measurer.Width(name, 0), 231);
+
+    const std::string shown = NameShownFor(name);
+
+    EXPECT_EQ(shown, "WWWW" + std::string(9, 'e') + "…"); // 88 + 117 + 17 = 222 px ; une lettre de plus : 235 px
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
