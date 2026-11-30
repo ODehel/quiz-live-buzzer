@@ -123,6 +123,29 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsThePodiumWithoutItsTitle)
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// Le podium est retenu comme tout écran (US-FW-018 CA-7, US-FW-015 CA-2) : transmis tel quel avec son bandeau du haut, et c'est le dernier écran affiché.
+TEST_F(RetainingScreenTest, ForwardsThePodiumAsItIsAndRetainsItAsTheLastScreen)
+{
+    const LastScreenReader &reader = screen;
+    const ScreenModel podium = PodiumScreen{"Classement final", {{1, "Camille", 195}}};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), podium)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), podium);
+
+    EXPECT_EQ(reader.LastScreen(), podium);
+}
+
+// Tout message qui produit un écran remplace le podium (US-FW-018 CA-7) : ce qui est atténué ensuite n'est plus le podium.
+TEST_F(RetainingScreenTest, ATextScreenAfterThePodiumReplacesItInTheConnectionLostScreen)
+{
+    screen.Display(TopBar::Hidden(), PodiumScreen{"Classement final", {{1, "Camille", 195}}});
+    screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});
+
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 TEST_F(RetainingScreenTest, TheResultOfAQuestionIsDimmedAsTheZonesWithTheRightAnswerHighlightedWithoutItsBanner)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
