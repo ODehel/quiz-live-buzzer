@@ -12,7 +12,8 @@ private:
     DisplayState displayState;
 
 public:
-    ScreenModel ScreenFor(const HubMessage &message, bool questionArmed) const
+    // `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), que lit le texte d'un résultat SPEED (US-FW-013 CA-8, CA-9).
+    ScreenModel ScreenFor(const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false) const
     {
         if (message.Type() == "timer_end")
             return questionArmed ? ScreenModel{TextScreen{displayState.LcdTextForTimeUp()}} : ScreenModel{ScreenUnchanged{}};
@@ -25,7 +26,7 @@ public:
         // Un buzzer déjà armé ignore `question_choices` (US-FW-002 CA-2) : ses zones ne seraient pas actives, l'écran ne bouge pas (US-FW-011 CA-6).
         if (!zones.empty())
             return questionArmed ? ScreenModel{ScreenUnchanged{}} : ScreenModel{ZonesScreen{zones}};
-        const std::string text = displayState.LcdTextFor(message);
+        const std::string text = displayState.LcdTextFor(message, buzzerBuzzed);
         if (displayState.KeepsZonesFor(message))
             return BannerScreen{text};
         const int highlightedZone = displayState.HighlightedZoneFor(message);
