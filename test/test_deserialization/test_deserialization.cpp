@@ -423,7 +423,8 @@ INSTANTIATE_TEST_SUITE_P(
         std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"total_time_ms\":42000}]"},
         std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":null}]"},
         std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195}]"},
-        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000},{\"rank\":2,\"participant_name\":\"Louis\",\"cumulative_score\":\"0\",\"total_time_ms\":0}]"}));
+        std::string{",\"ranking\":[{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000},{\"rank\":2,\"participant_name\":\"Louis\",\"cumulative_score\":\"0\",\"total_time_ms\":0}]"},
+        std::string{",\"ranking\":[{\"rank\":\"1\",\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000},{\"rank\":2,\"participant_name\":\"Louis\",\"cumulative_score\":0,\"total_time_ms\":0}]"}));
 
 // Une seule ligne est exploitable.
 TEST(MessageDeserializerRankingTest, ARankingOfASingleLineIsRead)
