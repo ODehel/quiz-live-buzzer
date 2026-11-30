@@ -111,6 +111,18 @@ TEST_F(RetainingScreenTest, ThereIsNothingToDimBeforeAnyScreen)
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// La coupure atténue le podium (US-FW-018 CA-7, US-FW-015 CA-11) : ses lignes, sans l'en-tête que le bandeau rouge remplace.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsThePodiumWithoutItsTitle)
+{
+    screen.Display(TopBar::ForPlayer("Camille"), PodiumScreen{"Classement final", {{1, "Camille", 195}, {2, "Louis", 120}}});
+    DimmedScreen dimmed;
+    dimmed.podium = {{1, "Camille", 195}, {2, "Louis", 120}};
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, dimmed)})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 TEST_F(RetainingScreenTest, TheResultOfAQuestionIsDimmedAsTheZonesWithTheRightAnswerHighlightedWithoutItsBanner)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
