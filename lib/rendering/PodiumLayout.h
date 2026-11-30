@@ -46,22 +46,23 @@ public:
     {
     }
 
+    // Les colonnes remplies, de gauche à droite : une par ligne reçue (trois au plus), les autres colonnes restent vides (CA-4).
     std::vector<PodiumColumn> Compute(const std::vector<PodiumRow> &rows) const
     {
-        std::vector<PodiumColumn> columns(ColumnCount, PodiumColumn{});
-        std::vector<bool> filled(ColumnCount, false);
-        for (size_t i = 0; i < rows.size() && i < static_cast<size_t>(ColumnCount); ++i)
-        {
-            const Place &place = Places[i];
-            columns[place.column] = {BandX + place.column * (ColumnWidth + ColumnGap), ColumnWidth, place.stepHeight, std::to_string(rows[i].rank),
-                                     rows[i].name, std::to_string(rows[i].score) + " pts", i == 0};
-            filled[place.column] = true;
-        }
-        std::vector<PodiumColumn> shown;
+        std::vector<PodiumColumn> columns;
         for (int column = 0; column < ColumnCount; ++column)
-            if (filled[column])
-                shown.push_back(columns[column]);
-        return shown;
+            for (size_t i = 0; i < rows.size() && i < static_cast<size_t>(ColumnCount); ++i)
+                if (Places[i].column == column)
+                    columns.push_back(ColumnFor(rows[i], i));
+        return columns;
+    }
+
+private:
+    PodiumColumn ColumnFor(const PodiumRow &row, size_t place) const
+    {
+        const int column = Places[place].column;
+        return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, Places[place].stepHeight, std::to_string(row.rank), row.name,
+                std::to_string(row.score) + " pts", place == 0};
     }
 };
 
