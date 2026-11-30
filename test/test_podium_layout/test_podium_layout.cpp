@@ -143,6 +143,31 @@ TEST_F(PodiumNameTest, ANameOfTwoHundredAndThirtyOnePixelsIsTruncated)
     EXPECT_EQ(shown, "WWWW" + std::string(9, 'e') + "…"); // 88 + 117 + 17 = 222 px ; une lettre de plus : 235 px
 }
 
+// Le score (CA-3) : « N pts », sans singulier (« 1 pts »), « 0 pts » pour zéro ; le rang écrit est un entier lu tel quel.
+TEST_F(PodiumLayoutTest, TheScoreIsWrittenAsPointsEvenForZero)
+{
+    EXPECT_EQ(layout.Compute({{1, "Camille", 0}})[0].score, "0 pts");
+    EXPECT_EQ(layout.Compute({{1, "Camille", 1200}})[0].score, "1200 pts"); // 97 px
+    EXPECT_EQ(layout.Compute({{1, "Camille", 195}})[0].score, "195 pts");
+}
+
+// Aucune ligne, aucune colonne (le presenter ne produit pas de podium vide).
+TEST_F(PodiumLayoutTest, NoRowsGiveNoColumns)
+{
+    EXPECT_TRUE(layout.Compute({}).empty());
+}
+
+// Au-delà de trois lignes, les suivantes ne sont pas posées (CA-2).
+TEST_F(PodiumLayoutTest, OnlyTheFirstThreeRowsAreLaidOut)
+{
+    const std::vector<PodiumColumn> columns = layout.Compute({{1, "A", 4}, {2, "B", 3}, {3, "C", 2}, {4, "D", 1}});
+
+    ASSERT_EQ(columns.size(), 3u);
+    EXPECT_EQ(columns[0].name, "B");
+    EXPECT_EQ(columns[1].name, "A");
+    EXPECT_EQ(columns[2].name, "C");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
