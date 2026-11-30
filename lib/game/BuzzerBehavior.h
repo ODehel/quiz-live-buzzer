@@ -82,6 +82,11 @@ public:
         ArmFromInert(Mode::SpeedArmed);
     }
 
+    void OnQuestionTitle()
+    {
+        mode = Mode::Inert;
+    }
+
     void OnTimerEnd()
     {
         mode = Mode::Inert;

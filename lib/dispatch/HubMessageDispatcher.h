@@ -35,6 +35,8 @@ public:
             buzzerBehavior.OnQuestionOpen();
         else if (type == "question_choices")
             buzzerBehavior.OnQuestionChoices();
+        else if (type == "question_title")
+            buzzerBehavior.OnQuestionTitle();
         else if (type == "timer_end")
             buzzerBehavior.OnTimerEnd();
         else if (type == "buzz_unlocked")
