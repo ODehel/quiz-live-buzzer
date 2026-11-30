@@ -766,6 +766,8 @@ Alternatives écartées :
 
 ## #45 — docs(specs): write US-FW-002, answer a multiple-choice question
 
+> **Remplacée en partie par #101** (2026-11-30) : l'armement hors Inerte n'est plus ignoré pour `question_open` (il désarme puis arme). Reste valable pour `question_choices` et `buzz_unlocked`.
+
 **Contexte** — Le CDC §8.1 n'arme un mode que depuis Inerte (colonne « Mode(s) pertinents » de `question_choices`, `question_open`, `buzz_unlocked`) et le §6 n'a de transition d'armement que depuis Inerte. Le code, lui, écrase le mode sans condition (`OnQuestionChoices` pose `McqArmed` quelle que soit la source). La lecture du code a aussi montré que `BuzzerBehavior::OnEliminated()` n'a aucun appelant hors tests : le mode Éliminé du §4.4 n'est pas tenu en production.
 
 **Décision** (cadrage validé par Olivier, 2026-11-22) —
@@ -786,6 +788,8 @@ Alternatives écartées :
 - Le CDC §4.1, §4.2 et §6 sont migrés pour la part MCQ, Inerte et Éliminé-appui ; la part SPEED reste à US-FW-003.
 
 ## #46 — docs(specs): write US-FW-003, buzz on a speed question
+
+> **Remplacée en partie par #101** (2026-11-30) : « `question_result` ne désarme pas » est remplacé (il désarme). `buzz_locked`, `buzz_accepted` et `buzz_invalidated` gardent leur effet décidé ici.
 
 **Contexte** — Le CDC §8.1 donne à `buzz_locked` « aucun effet sur le mode (un autre a buzzé ; ce buzzer est déjà passif) ». C'est vrai du buzzer qui a appuyé (il est Inerte par le lock-first), faux des autres : le hub envoie `buzz_locked` à tous les autres buzzers (US-012 CA-16), qui sont encore SPEED armés, et n'envoie pas `timer_end` aux buzzers pendant `QUESTION_BUZZED` (CA-11). Le code ignore `buzz_locked` dans `HubMessageDispatcher`.
 
@@ -2101,3 +2105,65 @@ Alternatives écartées :
 **Condition de réouverture** — `pio test -e native` sur le PC d'Olivier après la fusion : un échec (suite qui ne compile pas, « only available from C++17 onwards » toujours présent) rouvre la décision ; un passage à C++20 sur `native` ne se discute que si le GCC de ce PC passe à 13 ou plus (ou si TDM-GCC est abandonné), et pas avant qu'une session dédiée ait constaté le build `esp32` en C++20 (les deux envs gardent le même standard) ; une montée de googletest qui relèverait le plancher (au-delà de C++17) ; une montée de PlatformIO ou de la toolchain `esp32`.
 
 **À challenger** — « C++17 maintenant, C++20 plus tard » : constaté, tout le dépôt compile et passe en C++20 et C++23 avec g++ 13 et clang++ 18, mais le g++ 10.3 de Windows exclut C++23 et rend C++20 risqué (support partiel, lu), et les deux envs doivent garder le même standard : C++17 est donc le plus haut standard commun sûr, C++20 reste à gagner côté `esp32` (non mesuré) et côté Windows ; `gnu++17` plutôt que `c++17` ; `[env:native]` plutôt que `[env]` ; effet nul sur la couverture et sur Sonar (AutoConfig) ; googletest flottant (`^1.17.0`, installé par PlatformIO) fixe déjà C++17 comme plancher ; compilation à la main : g++ 10.5 de Linux n'est pas TDM-GCC 10.3, et mes flags reproduisent `compiler-warnings.py`, pas PlatformIO ; rouge masqué en partie par googletest 1.17.
+
+## #99 — docs(specs): frame the first real game on the buzzer
+
+**Contexte** — Jalon commun « première partie réelle » : un seul buzzer physique joue une partie complète (10 questions, 7 QCM et 3 SPEED créées par un script) contre le hub réel, piloté par l'écran Angular, jusqu'au classement final. Le hub a livré son jalon « première partie jouable » (décisions hub #116 à #156) : il émet maintenant vers un buzzer `question_title`, `question_choices`, `question_open`, `answer_received`, `buzz_accepted`, `buzz_locked`, `buzz_invalidated`, `buzz_unlocked`, `timer_end`, `question_result` et `game_completed` (`src/websocket/ws-route.ts`, lu le 2026-11-30). Les US-FW de rendu, rédigées le 2026-11-22, le supposaient muet.
+
+**Décision** (choix d'Olivier, 2026-11-29 et 2026-11-30, tous sur la recommandation de Claude) —
+- **Pas de chrono sur le buzzer** dans le jalon : il vit sur l'écran Angular. US-FW-011 CA-3 (partie chrono), CA-7, CA-8, CA-15 et US-FW-012 CA-3, CA-4, CA-16 sont repoussés ; `time_limit` et `started_at` restent ignorés.
+- **Bouton rouge** branché par Olivier ; cadrage firmware maintenant, code firmware après le jalon Angular.
+- **« Question terminée »** s'affiche pour un joueur qui n'a pas buzzé (US-FW-013 CA-9, inchangé).
+- **Un seul buzzer physique** pour la première partie.
+- **`participant_name` de `buzz_locked`** en dette, rouverte au deuxième buzzer (jamais reçu avec un seul buzzer).
+- **Tranches firmware** après ce cadrage, dans cet ordre, les trois attendent Angular : `feat(rendering): show the final ranking when the game is completed`, `fix(rendering): tell a player who did not buzz that the question is over`, `chore(scripts): play a whole game against the real hub`.
+- Le cadrage est consigné dans `docs/specs/JALON-premiere-partie-reelle.md` (tableau message par message, CA nécessaires et repoussés, constats A1 à A9).
+
+**Conséquences** —
+- Les trois questions « partie jouée » de la session sont tranchées par #100, #101 et #102.
+- `DEBTS.md` : la dette « jamais émis par le hub » est réécrite ; constats A1 à A9 et surplus S1 à S5 inscrits avec leur condition de réouverture.
+- Aucun code, aucun `fake-hub.ps1` touché : la session est `docs`.
+
+## #100 — docs(specs): frame the first real game on the buzzer, final ranking
+
+**Contexte** — US-FW-018 supposait deux messages, `final_ranking` puis `game_end`, et deux déclencheurs du maître du jeu (constat 2, décision #37). Le hub émet **un seul** message de fin, `game_completed` (`ranking` : `rank`, `participant_name`, `cumulative_score`, `total_time_ms`), à tous les buzzers connectés, par `trigger_next_question` après la dernière question (US-011 CA-31). Le firmware ne le connaît pas : type inconnu, écran inchangé, aucun désarmement.
+
+**Décision** (choix d'Olivier, 2026-11-30, recommandation de Claude) —
+- **Un seul écran à `game_completed`** : le podium de 1 à 3 marches, en-tête « Classement final », sans minuterie, buzzer désarmé (US-FW-018 CA-1 à CA-7, CA-9 sur `game_completed` ; lecture du tableau `ranking`).
+- **`game_end` et « Merci d’avoir joué ! » repoussés** (US-FW-018 CA-8 et CA-10), en dette, avec une condition de réouverture : un message et un déclencheur côté hub et Angular.
+- **Écartés** : une minuterie du firmware du podium vers K3 (contredit #37, demande une horloge absente) ; K3 seul sans classement (perd le podium).
+
+**Conséquences** —
+- US-FW-018 réécrite : `final_ranking` devient `game_completed`, constats 2, 4 et 7 mis à jour ; le titre du fichier reste.
+- Précise #37 (« K3 vient à la suite de K2 ») : sans déclencheur, le podium reste jusqu'au prochain message.
+- Place du joueur : toujours bloquée (message identique pour tous, constat 1) ; sans effet avec un seul participant.
+- Écart de code : aucun CA n'est implémenté ; tranche `feat(rendering): show the final ranking when the game is completed`.
+
+## #101 — docs(specs): frame the first real game on the buzzer, reset the mode at each question
+
+**Contexte** — La décision #45 fait ignorer un message d'armement par un buzzer déjà armé ; la décision #46 fait que `question_result` ne désarme pas (YAGNI). Le code actuel : `OnQuestionOpen` et `OnQuestionChoices` n'arment que depuis Inerte (`ArmFromInert`), `OnLinkEstablished` ne touche pas au mode. Avec un hub qui émet maintenant ces messages, un `timer_end` perdu pendant une coupure, une partie abandonnée en pleine question (`DELETE` : aucun message aux buzzers) ou un mode armé conservé à la reconnexion (US-FW-015 CA-4) laissent le buzzer armé : le `question_choices` suivant est ignoré, aucune zone ne s'affiche, le joueur est bloqué.
+
+**Décision** (choix d'Olivier, 2026-11-30, recommandation de Claude) —
+- **Chaque question remet le buzzer à zéro** : `question_title` désarme ; `question_open` désarme puis arme en SPEED, **même déjà armé**, et est toujours rendu ; `question_result` et `game_completed` désarment. Sans effet sur un buzzer Éliminé.
+- **Inchangé** : `question_choices` et `buzz_unlocked` n'arment que depuis Inerte (US-FW-002 CA-2 restreint à ces deux messages).
+- **Écartés** : seuls `question_result` et `game_completed` désarment (ne couvre pas l'abandon : aucun résultat n'arrive) ; ne rien changer (dette, sortie par redémarrage du buzzer).
+
+**Conséquences** —
+- **Remplace** en partie #45 (armement hors Inerte pour `question_open`) et #46 (« `question_result` ne désarme pas ») ; les deux sont marquées dans leur en-tête, sans réécriture de leur texte.
+- US-FW-002 CA-2 réécrit et CA-11 ajouté ; US-FW-003 CA-1 précisé et CA-12 ajouté ; US-FW-011 CA-6 réduit à un second `question_choices` ; US-FW-012 CA-13 réécrit (`question_open` toujours rendu) ; US-FW-004 CA-5 : `question_title` et `question_result` quittent la liste des messages sans effet ; US-FW-013 CA-12 corrigé.
+- Écart de code, en dette : dispatcher, `BuzzerBehavior::OnQuestionOpen`, `ScreenPresenter`, et les tests qui figent l'ancien comportement (`KnownTypeWithoutEffectOnTheModeTest`, `McqArmedBuzzerIgnoresQuestionOpen`, `ArmingOpeningMessage*`).
+- Tranche `fix(game): reset the buzzer at the start and at the end of a question` **proposée**, pas ajoutée au lot : elle doit précéder le jeu réel si une coupure ou un abandon est possible.
+
+## #102 — docs(specs): frame the first real game on the buzzer, result of a question
+
+**Contexte** — Le hub envoie `points_earned` et `cumulative_score` dans `question_result` ; le firmware ne les lit pas (`HubMessage` n'a pas de champ) et n'affiche ni verdict ni points en MCQ. US-FW-013 spécifiait un gain « Validé · +N pts » (CA-7) et un double cadre sur la zone fausse du joueur (CA-4), non implémentés.
+
+**Décision** (choix d'Olivier, 2026-11-30, recommandation de Claude) —
+- **Rien de plus sur le buzzer** : MCQ, la bonne réponse mise en évidence et « Bonne réponse : B / Votre réponse : C » ; SPEED, « Validé », « Raté » ou « Question terminée » (CA-9, décision 3 du jalon). Les points se lisent sur l'écran Angular.
+- **US-FW-013 CA-4 (double cadre) et le gain de CA-7 repoussés** en dette ; `points_earned` et `cumulative_score` restent non lus.
+- **Écartés** : « +N pts » en SPEED seulement (asymétrie avec le MCQ) ; verdict et points sur les deux modes (lecture de `correct` et `points_earned`, tranche plus lourde).
+
+**Conséquences** —
+- Avec un seul buzzer, « Question terminée » se produit à chaque SPEED que personne ne buzze : `timer_end` et `question_result` arrivent dans le même tour, « Trop tard » n'est pas lu (surplus S1).
+- Un MCQ sans réponse reçoit `player_answer: null` : « Bonne réponse : B » seul (US-FW-013 CA-2 : le contenu est tenu, sur deux lignes aujourd’hui).
+- Tranche `fix(rendering): tell a player who did not buzz that the question is over` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7) et CA-9.
