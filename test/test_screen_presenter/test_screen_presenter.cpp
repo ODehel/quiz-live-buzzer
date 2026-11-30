@@ -321,6 +321,19 @@ TEST(TopBarTest, AHiddenTopBarHasNoCutLink)
     EXPECT_FALSE(TopBar::Hidden().linkCut);
 }
 
+// `game_completed` (US-FW-018 CA-2, CA-3) : l'écran du podium, l'en-tête « Classement final » et les lignes du classement dans l'ordre du hub.
+// Le rang affiché est celui du hub (ici une égalité, 1, 1, 3), pas la position ; le temps total n'est pas porté.
+TEST(ScreenPresenterGameCompletedTest, PresentsThePodiumWithTheRowsOfTheRankingAsTheHubGaveThem)
+{
+    ScreenPresenter presenter;
+    const HubMessage message = HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {1, "Louis", 195, 43000}, {3, "Inès", 0, 0}});
+
+    const ScreenModel screen = presenter.ScreenFor(message, false);
+
+    const ScreenModel expected = PodiumScreen{"Classement final", {{1, "Camille", 195}, {1, "Louis", 195}, {3, "Inès", 0}}};
+    EXPECT_EQ(expected, screen);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
