@@ -26,6 +26,11 @@ private:
             mode = armedMode;
     }
 
+    void Disarm()
+    {
+        mode = Mode::Inert;
+    }
+
     // Le verrou est resté posé jusqu'au retour de l'envoi (US-FW-002 CA-3) ; un message qui n'est pas parti est réarmé dans le mode d'origine,
     // l'écran de la question revient, sans réessai : le joueur rappuie s'il le veut (US-FW-002 CA-10, US-FW-003 CA-11, décision #91).
     void RearmAfterUnsentPress(Mode pressedMode)
@@ -84,22 +89,22 @@ public:
 
     void OnQuestionTitle()
     {
-        mode = Mode::Inert;
+        Disarm();
     }
 
     void OnQuestionResult()
     {
-        mode = Mode::Inert;
+        Disarm();
     }
 
     void OnGameCompleted()
     {
-        mode = Mode::Inert;
+        Disarm();
     }
 
     void OnTimerEnd()
     {
-        mode = Mode::Inert;
+        Disarm();
     }
 
     void OnBuzzLocked()
