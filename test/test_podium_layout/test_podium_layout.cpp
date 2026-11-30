@@ -74,6 +74,64 @@ TEST_F(PodiumLayoutTest, TwoRowsLeaveTheRightColumnEmpty)
     EXPECT_EQ(columns[1].x, 274);
 }
 
+// Le nom (CA-3) : entier s'il tient dans les 230 px utiles de la colonne (250 px moins la marge de 10 px de chaque côté), sinon tronqué par « … »
+// selon les largeurs réelles. « W » avance de 22 px et « e » de 13 px : « W » + 16 « e » mesure exactement 230 px.
+class PodiumNameTest : public PodiumLayoutTest
+{
+protected:
+    std::string NameShownFor(const std::string &name)
+    {
+        return layout.Compute({{1, name, 0}})[0].name;
+    }
+};
+
+TEST_F(PodiumNameTest, ANameThatFitsIsShownWhole)
+{
+    EXPECT_EQ(NameShownFor("Camille"), "Camille"); // 81 px
+    EXPECT_EQ(NameShownFor("WWWWWWWWWW"), "WWWWWWWWWW"); // 10 W : 220 px
+}
+
+TEST_F(PodiumNameTest, ANameExactlyAsWideAsTheUsableWidthIsShownWhole)
+{
+    const std::string exact = "W" + std::string(16, 'e');
+    ASSERT_EQ(measurer.Width(exact, 0), 230);
+
+    EXPECT_EQ(NameShownFor(exact), exact);
+}
+
+TEST_F(PodiumNameTest, ANameOnePixelWiderThanTheUsableWidthIsTruncated)
+{
+    const std::string tooWide = "W" + std::string(17, 'e'); // 243 px
+
+    EXPECT_EQ(NameShownFor(tooWide), "W" + std::string(14, 'e') + "…"); // 22 + 14 × 13 + 17 = 221 px ; une lettre de plus : 234 px
+}
+
+TEST_F(PodiumNameTest, ATooWideNameOfTwelveWideLettersKeepsTheLongestBeginningThatFitsWithTheEllipsis)
+{
+    EXPECT_EQ(NameShownFor("WWWWWWWWWWWW"), "WWWWWWWWW…"); // 9 W + « … » : 215 px ; 10 W + « … » : 237 px
+}
+
+TEST_F(PodiumNameTest, ANameOfFiftyFiveCharactersIsTruncatedAndStaysWithinTheUsableWidth)
+{
+    const std::string shown = NameShownFor("Jean-Baptiste Alexandre Dupont-Martin de la Fontaine-Lef");
+
+    ASSERT_EQ(shown.substr(shown.size() - std::string("…").size()), "…");
+    EXPECT_LE(measurer.Width(shown, 0), 230);
+}
+
+// Un caractère UTF-8 n'est jamais coupé en deux (même règle que le bandeau du haut) : « É » avance de 12 px, 17 É et « … » mesurent 221 px, 18 É et « … » 233 px.
+TEST_F(PodiumNameTest, AnAccentedCharacterIsNeverCutInTwo)
+{
+    std::string name;
+    for (int i = 0; i < 25; ++i)
+        name += "É";
+
+    std::string expected;
+    for (int i = 0; i < 17; ++i)
+        expected += "É";
+    EXPECT_EQ(NameShownFor(name), expected + "…");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
