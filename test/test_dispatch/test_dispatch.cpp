@@ -330,6 +330,22 @@ TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, DisarmsSpeedArmedBuzzer)
     ExpectNothingIsSentOrAcknowledgedOnAnyPress();
 }
 
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, KeepsAnInertBuzzerInert)
+{
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
+}
+
+TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, KeepsAnEliminatedBuzzerInert)
+{
+    dispatcher.OnEliminated();
+
+    DispatchLeavesNothingSent(GetParam().type);
+
+    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
+}
+
 TEST_P(UnrecognizedTypeIsIgnoredTest, KeepsMcqArmedBuzzerArmed)
 {
     ExpectMcqArmedStaysArmed(GetParam().type);
