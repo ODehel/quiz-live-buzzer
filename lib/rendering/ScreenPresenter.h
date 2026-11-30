@@ -86,11 +86,16 @@ public:
     }
 
 private:
+    static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2)
+
     ScreenModel PodiumFor(const HubMessage &message) const
     {
         PodiumScreen podium{displayState.PodiumTitle(), {}};
-        for (const RankingLine &line : message.Ranking())
+        for (size_t i = 0; i < message.Ranking().size() && i < PodiumStepCount; ++i)
+        {
+            const RankingLine &line = message.Ranking()[i];
             podium.rows.push_back({line.rank, line.participantName, line.cumulativeScore});
+        }
         return podium;
     }
 };
