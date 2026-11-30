@@ -374,6 +374,20 @@ TEST(MessageDeserializerRankingTest, ParsedGameCompletedHasItsRankingLine)
     EXPECT_EQ(message.Ranking()[0].totalTimeMs, 42000);
 }
 
+// Les lignes gardent l'ordre et les rangs du hub : égalités comprises (1, 1, 3), rien n'est recalculé ni retrié ; `participant_order` n'est pas lu.
+TEST(MessageDeserializerRankingTest, ParsedRankingKeepsTheOrderAndTheRanksOfTheHub)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"game_completed\",\"ranking\":["
+        "{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000,\"participant_order\":3},"
+        "{\"rank\":1,\"participant_name\":\"Louis\",\"cumulative_score\":195,\"total_time_ms\":42000,\"participant_order\":1},"
+        "{\"rank\":3,\"participant_name\":\"Inès\",\"cumulative_score\":0,\"total_time_ms\":0,\"participant_order\":2}]}").value();
+
+    EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 195, 42000}, {1, "Louis", 195, 42000}, {3, "Inès", 0, 0}}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
