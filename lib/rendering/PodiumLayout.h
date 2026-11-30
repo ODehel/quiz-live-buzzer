@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include "EllipsizedText.h"
 #include "ScreenModel.h"
 #include "TextMeasurer.h"
 
@@ -28,6 +29,7 @@ public:
     static constexpr int ColumnGap = 12;
     static constexpr int ColumnCount = 3;
     static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
+    static constexpr int TextMargin = 10; // la marge que `GfxScreen::DrawTextIn` retire de chaque côté d'une zone : 230 px utiles
 
 private:
     // Rang d'arrivée dans le classement reçu : la colonne où il se pose (0 à gauche, 1 au centre, 2 à droite) et la hauteur de sa marche.
@@ -61,7 +63,8 @@ private:
     PodiumColumn ColumnFor(const PodiumRow &row, size_t place) const
     {
         const int column = Places[place].column;
-        return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, Places[place].stepHeight, std::to_string(row.rank), row.name,
+        return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, Places[place].stepHeight, std::to_string(row.rank),
+                EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextMargin),
                 std::to_string(row.score) + " pts", place == 0};
     }
 };
