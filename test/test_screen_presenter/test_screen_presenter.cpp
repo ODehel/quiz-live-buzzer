@@ -181,6 +181,24 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultPresentsItsTextWithoutHighlig
     EXPECT_EQ(ScreenModel{TextScreen{"Validé"}}, screen);
 }
 
+TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateWhenTheBuzzerBuzzed)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, true);
+
+    EXPECT_EQ(ScreenModel{TextScreen{"Raté"}}, screen);
+}
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuestionTermineeWhenTheBuzzerDidNotBuzz)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, false);
+
+    EXPECT_EQ(ScreenModel{TextScreen{"Question terminée"}}, screen);
+}
+
 TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextInABannerKeepingTheZones)
 {
     ScreenPresenter presenter;
