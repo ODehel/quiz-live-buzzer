@@ -845,6 +845,48 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         std::string{"{\"type\":\"question_open\",\"title\":\"Quelle est la capitale du Portugal ?\"}"}));
 
+// Une question à choix multiples commence par `question_title`, qui remet le buzzer à Inerte : le `question_choices` qui suit affiche ses zones
+// et arme, même si le buzzer était resté armé (`timer_end` perdu, partie abandonnée, mode conservé à la reconnexion : US-FW-002 CA-11, US-FW-011 CA-6).
+class QuestionTitleThenChoicesTest : public ArmingOpeningMessageRenderingTest
+{
+protected:
+    void ExpectTheTitleThenTheZonesAndTheAnswerToBeSent()
+    {
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Question 2 : Capitale ?"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
+        EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
+    }
+
+    void ReceiveTheTitleThenTheChoices()
+    {
+        handler.OnMessageReceived("{\"type\":\"question_title\",\"question_index\":1,\"title\":\"Capitale ?\"}");
+        handler.OnMessageReceived(GetParam());
+        buzzerBehavior.OnMcqPressed('B');
+    }
+};
+
+TEST_P(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInMcq)
+{
+    buzzerBehavior.OnQuestionChoices();
+    ExpectTheTitleThenTheZonesAndTheAnswerToBeSent();
+
+    ReceiveTheTitleThenTheChoices();
+}
+
+TEST_P(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInSpeed)
+{
+    buzzerBehavior.OnQuestionOpen();
+    ExpectTheTitleThenTheZonesAndTheAnswerToBeSent();
+
+    ReceiveTheTitleThenTheChoices();
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    QuestionChoices,
+    QuestionTitleThenChoicesTest,
+    ::testing::Values(
+        std::string{"{\"type\":\"question_choices\",\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"]}"}));
+
 // Un `timer_tick` ne remplace jamais l'écran (US-FW-011 CA-8, US-FW-012 CA-4) et ne change pas le mode (US-FW-004 CA-5) : le vrai `BuzzerBehavior` le prouve par l'appui qui suit.
 class TimerTickRenderingTest : public ::testing::Test
 {
