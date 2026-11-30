@@ -82,8 +82,10 @@ public:
         ArmFromInert(Mode::McqArmed);
     }
 
+    // Une question qui s'ouvre remet le buzzer à zéro avant de l'armer, même déjà armé (US-FW-003 CA-12, décision #101) ; un Éliminé ne s'arme pas.
     void OnQuestionOpen()
     {
+        Disarm();
         ArmFromInert(Mode::SpeedArmed);
     }
 
