@@ -87,6 +87,11 @@ public:
         mode = Mode::Inert;
     }
 
+    void OnQuestionResult()
+    {
+        mode = Mode::Inert;
+    }
+
     void OnTimerEnd()
     {
         mode = Mode::Inert;
