@@ -2173,7 +2173,7 @@ Alternatives écartées :
 **Contexte** — La décision #101 fige le périmètre (chaque question remet le buzzer à zéro) ; cette session l'implémente. Quatre choix d'implémentation ne viennent pas du CDC.
 
 **Décision** —
-- **Un seul désarmement, trois points d'entrée** : `BuzzerBehavior::Disarm()` (privé, remet le mode à Inerte) est partagé par `OnTimerEnd`, `OnQuestionTitle`, `OnQuestionResult` et `OnGameCompleted`. Chaque type garde sa méthode `On…` (convention existante : une méthode par type aiguillé, lisible au dispatcher) ; le corps est unique (DRY).
+- **Un seul désarmement, quatre points d'entrée** : `BuzzerBehavior::Disarm()` (privé, remet le mode à Inerte) est partagé par `OnTimerEnd`, `OnQuestionTitle`, `OnQuestionResult` et `OnGameCompleted`. Chaque type garde sa méthode `On…` (convention existante : une méthode par type aiguillé, lisible au dispatcher) ; le corps est unique (DRY).
 - **`OnQuestionOpen` = `Disarm()` puis `ArmFromInert(SpeedArmed)`**, littéralement « désarme puis arme » : le garde-fou existant de `ArmFromInert` (un Éliminé ne s'arme pas) est réutilisé, sans second test d'état.
 - **`ScreenPresenter::ScreenFor`** : seul `buzz_unlocked` reste ignoré d'un buzzer armé ; `question_open` suit le chemin commun (rendu du titre). `LcdRenderer` n'a pas changé : il délègue au presenter et lit toujours l'état armé avant l'aiguillage (décision #5).
 - **L'état « ce buzzer a buzzé » n'est pas touché** : il n'existe pas dans le code (US-FW-012 CA-7, non implémenté), il n'y a donc rien à remettre à faux. Le remettre à faux à chaque `question_open` rendu revient à la session qui l'implémente (tranche `fix(rendering): tell a player who did not buzz that the question is over`).
