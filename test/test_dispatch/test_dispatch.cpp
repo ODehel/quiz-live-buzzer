@@ -18,6 +18,22 @@ TEST(HubMessageDispatcherTest, QuestionOpenArmsSpeed)
     buzzerBehavior.OnBuzzPressed();
 }
 
+TEST(HubMessageDispatcherTest, QuestionOpenArmsSpeedAnMcqArmedBuzzer)
+{
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    dispatcher.Dispatch("question_choices");
+    dispatcher.Dispatch("question_open");
+    buzzerBehavior.OnMcqPressed('A');
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST(HubMessageDispatcherTest, QuestionChoicesArmsMcq)
 {
     MockHubMessageSender mockHubMessageSender;
