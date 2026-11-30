@@ -794,11 +794,38 @@ TEST_P(ArmingOpeningMessageRenderingTest, ReceivedByAnArmedMcqBuzzerIsNotRendere
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    QuestionOpenAndBuzzUnlocked,
+    BuzzUnlocked,
     ArmingOpeningMessageRenderingTest,
     ::testing::Values(
-        std::string{"{\"type\":\"question_open\",\"title\":\"Quelle est la capitale du Portugal ?\"}"},
         std::string{"{\"type\":\"buzz_unlocked\"}"}));
+
+// `question_open` n'est plus ignoré par un buzzer armé : il le remet à zéro puis l'arme en SPEED (US-FW-003 CA-12, décision #101).
+class QuestionOpenReceivedByAnArmedBuzzerTest : public ArmingOpeningMessageRenderingTest
+{
+protected:
+    void ReceiveQuestionOpen()
+    {
+        handler.OnMessageReceived(GetParam());
+    }
+};
+
+TEST_P(QuestionOpenReceivedByAnArmedBuzzerTest, ArmsASpeedBuzzerThatWasArmedInMcq)
+{
+    buzzerBehavior.OnQuestionChoices();
+
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    ReceiveQuestionOpen();
+    buzzerBehavior.OnMcqPressed('A');
+    buzzerBehavior.OnBuzzPressed();
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    QuestionOpen,
+    QuestionOpenReceivedByAnArmedBuzzerTest,
+    ::testing::Values(
+        std::string{"{\"type\":\"question_open\",\"title\":\"Quelle est la capitale du Portugal ?\"}"}));
 
 // Un `timer_tick` ne remplace jamais l'écran (US-FW-011 CA-8, US-FW-012 CA-4) et ne change pas le mode (US-FW-004 CA-5) : le vrai `BuzzerBehavior` le prouve par l'appui qui suit.
 class TimerTickRenderingTest : public ::testing::Test

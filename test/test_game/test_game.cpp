@@ -291,22 +291,15 @@ TEST_F(BuzzerBehaviorTest, SpeedArmedBuzzerStaysSpeedArmedOnQuestionChoices)
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(BuzzerBehaviorTest, McqArmedBuzzerIgnoresQuestionOpen)
+TEST_F(BuzzerBehaviorTest, QuestionOpenArmsASpeedBuzzerThatWasAlreadyArmedInMcq)
 {
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
-
-    buzzerBehavior.OnQuestionChoices();
-    buzzerBehavior.OnQuestionOpen();
-    buzzerBehavior.OnBuzzPressed();
-}
-
-TEST_F(BuzzerBehaviorTest, McqArmedBuzzerStaysMcqArmedOnQuestionOpen)
-{
-    EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(1);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
 
     buzzerBehavior.OnQuestionChoices();
     buzzerBehavior.OnQuestionOpen();
     buzzerBehavior.OnMcqPressed('A');
+    buzzerBehavior.OnBuzzPressed();
 }
 
 TEST_F(BuzzerBehaviorTest, McqArmedBuzzerIgnoresBuzzUnlocked)
