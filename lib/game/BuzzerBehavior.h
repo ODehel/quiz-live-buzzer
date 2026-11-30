@@ -92,6 +92,11 @@ public:
         mode = Mode::Inert;
     }
 
+    void OnGameCompleted()
+    {
+        mode = Mode::Inert;
+    }
+
     void OnTimerEnd()
     {
         mode = Mode::Inert;
