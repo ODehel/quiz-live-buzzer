@@ -8,11 +8,16 @@
 #include "TextMeasurer.h"
 
 // Une colonne du podium, prête à dessiner : la marche, et au-dessus d'elle le score, le nom et, pour la première, la couronne.
+// Les ordonnées sont celles du haut de chaque élément ; le score et le nom occupent chacun une boîte de la hauteur de `PodiumLayout`.
 struct PodiumColumn
 {
     int x;
     int width;
+    int stepTop;
     int stepHeight;
+    int scoreTop;
+    int nameTop;
+    int crownTop; // sans objet quand la colonne n'est pas couronnée
     std::string rank;
     std::string name;
     std::string score;
@@ -29,6 +34,11 @@ public:
     static constexpr int ColumnGap = 12;
     static constexpr int ColumnCount = 3;
     static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
+    static constexpr int BandTop = 124;    // la bande du podium s'étend de y 124 à y 380 : sous le bandeau du haut et l'en-tête de 60 px
+    static constexpr int BandBottom = 380; // la ligne où les marches posent leur pied
+    static constexpr int ScoreBoxHeight = 44;
+    static constexpr int NameBoxHeight = 44;
+    static constexpr int CrownHeight = 28;
     static constexpr int TextMargin = 10; // la marge que `GfxScreen::DrawTextIn` retire de chaque côté d'une zone : 230 px utiles
 
 private:
@@ -63,7 +73,11 @@ private:
     PodiumColumn ColumnFor(const PodiumRow &row, size_t place) const
     {
         const int column = Places[place].column;
-        return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, Places[place].stepHeight, std::to_string(row.rank),
+        const int stepTop = BandBottom - Places[place].stepHeight;
+        const int scoreTop = stepTop - ScoreBoxHeight;
+        const int nameTop = scoreTop - NameBoxHeight;
+        return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, stepTop, Places[place].stepHeight, scoreTop, nameTop, nameTop - CrownHeight,
+                std::to_string(row.rank),
                 EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextMargin),
                 std::to_string(row.score) + " pts", place == 0};
     }
