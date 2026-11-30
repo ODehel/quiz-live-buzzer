@@ -334,6 +334,20 @@ TEST(ScreenPresenterGameCompletedTest, PresentsThePodiumWithTheRowsOfTheRankingA
     EXPECT_EQ(expected, screen);
 }
 
+// Le podium n'a que les trois premières lignes (US-FW-018 CA-2) : le maître du jeu donne le reste à voix haute.
+TEST(ScreenPresenterGameCompletedTest, PresentsOnlyTheFirstThreeRowsOfALongerRanking)
+{
+    ScreenPresenter presenter;
+    std::vector<RankingLine> ranking;
+    for (int rank = 1; rank <= 10; ++rank)
+        ranking.push_back({rank, "Joueur " + std::to_string(rank), 100 - rank, 1000 * rank});
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_completed"}.WithRanking(ranking), false);
+
+    const ScreenModel expected = PodiumScreen{"Classement final", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}}};
+    EXPECT_EQ(expected, screen);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
