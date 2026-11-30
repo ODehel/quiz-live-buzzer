@@ -353,7 +353,8 @@ INSTANTIATE_TEST_SUITE_P(
     QuestionBoundaryDisarmsTheBuzzerTest,
     ::testing::Values(
         HubTypeCase{"QuestionTitle", "question_title"},
-        HubTypeCase{"QuestionResult", "question_result"}),
+        HubTypeCase{"QuestionResult", "question_result"},
+        HubTypeCase{"GameCompleted", "game_completed"}),
     HubTypeCaseName);
 
 INSTANTIATE_TEST_SUITE_P(
