@@ -3,6 +3,7 @@
 
 #include <variant>
 #include "ArmedModeReader.h"
+#include "BuzzedState.h"
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
 #include "OutOfGameDisplay.h"
@@ -16,11 +17,12 @@ private:
     Screen &screen;
     const ArmedModeReader &armedModeReader;
     VisibleTopBar &visibleTopBar;
+    BuzzedState &buzzedState;
     ScreenPresenter presenter;
 
 public:
-    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar)
-        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar)
+    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState)
+        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState)
     {
     }
 
@@ -28,9 +30,15 @@ public:
     {
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
-        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed());
-        if (!std::holds_alternative<ScreenUnchanged>(screenModel))
-            screen.Display(topBar, screenModel);
+        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed());
+        if (std::holds_alternative<ScreenUnchanged>(screenModel))
+            return;
+        screen.Display(topBar, screenModel);
+        // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé ; l'`auth_success` d'une connexion ou d'une reconnexion
+        // efface aussi l'état (US-FW-012 CA-7, limite de la décision #26). Un message ignoré ne le touche pas, ni `buzz_unlocked`.
+        // La réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
+        if (message.Type() == "question_open" || message.Type() == "auth_success")
+            buzzedState.Reset();
     }
 
     // « Hors jeu » est terminal (US-FW-015 CA-8) : le bandeau cesse d'être redessiné, donc l'état partagé n'a pas à retenir la coupure.

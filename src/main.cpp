@@ -12,6 +12,7 @@
 #include "BuzzerBehavior.h"
 #include "ScreenLocalFeedback.h"
 #include "VisibleTopBar.h"
+#include "BuzzedState.h"
 #include "TokenSessionMessageSender.h"
 #include "LoginRefusalHalt.h"
 #include "NetworkHalt.h"
@@ -124,14 +125,16 @@ TouchZoneReader touchZoneReader{tappableZonesScreen.Zones()};
 TouchButtonReader touchButtonReader{gt911, touchZoneReader};
 // Le bandeau du haut visible, partagé : `LcdRenderer` l'écrit, `ScreenLocalFeedback` le lit (US-FW-009 CA-3).
 VisibleTopBar visibleTopBar;
-ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen};
+// L'état « ce buzzer a buzzé », partagé : `ScreenLocalFeedback` le pose à l'appui, `LcdRenderer` le lit à un `question_result` SPEED (US-FW-012 CA-7).
+BuzzedState buzzedState;
+ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
 ReconnectionPolicy reconnectionPolicy;
 WebSocketsClient client;
 WebSocketPayloadSocketWriter payloadSocketWriter{client};
 WebSocketMessageSender messageSender{MessageSerializer{}, client};
 PhysicalButtonReader physicalButtonReader{pinBuzzReader};
 BuzzerBehavior buzzerBehavior{messageSender, localFeedback};
-LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar};
+LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
 ArduinoHttpPoster arduinoHttpPoster;
 HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, "http://192.168.1.183:3000", ServerCredentials{HUB_USERNAME, HUB_PASSWORD}};
 // Passe par `tappableZonesScreen` pour que les zones tactiles restent masquées sur l'écran de refus.

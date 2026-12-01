@@ -10,7 +10,9 @@ class DisplayState
 public:
     static constexpr int NoZone = -1; // pas d'`std::optional` : le toolchain esp32 n'est pas en C++17
 
-    std::string LcdTextFor(const HubMessage &message) const
+    // `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), lu par le seul `question_result` SPEED (US-FW-013 CA-8, CA-9) ; faux par défaut
+    // pour les messages qui ne le lisent pas.
+    std::string LcdTextFor(const HubMessage &message, bool buzzerBuzzed = false) const
     {
         const std::string &type = message.Type();
         if (type == "buzz_locked")
@@ -20,7 +22,7 @@ public:
         if (type == "question_title")
             return LcdTextForQuestionTitle(message);
         if (type == "question_result")
-            return LcdTextForQuestionResult(message);
+            return LcdTextForQuestionResult(message, buzzerBuzzed);
         if (type == "game_resumed")
             return LcdTextForGameResumed();
         if (type == "auth_success")
@@ -156,7 +158,7 @@ private:
         return answer.size() == 1 && ZoneIndexForAnswer(answer[0]) != NoZone;
     }
 
-    std::string LcdTextForQuestionResult(const HubMessage &message) const
+    std::string LcdTextForQuestionResult(const HubMessage &message, bool buzzerBuzzed) const
     {
         if (!message.HasCorrectAnswer())
             return "";
@@ -164,7 +166,9 @@ private:
             return LcdTextForMcqResult(message);
         if (!message.HasCorrect())
             return "";
-        return message.Correct() ? "Validé" : "Raté";
+        if (message.Correct())
+            return "Validé";
+        return buzzerBuzzed ? "Raté" : "Question terminée";
     }
 
     std::string LcdTextForMcqResult(const HubMessage &message) const

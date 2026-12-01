@@ -2215,3 +2215,22 @@ Alternatives écartées :
 **Conséquences** —
 - Mesure en CI sur la plateforme figée (run 46538435213, job `esp32-build` 142270479835) : Flash 82,3 % (1 078 401 octets sur 1 310 720), RAM 14,9 % (48 724 sur 327 680), toolchain xtensa-esp32s3 8.4.0, framework arduinoespressif32 3.20017.241212 (Arduino 2.0.17), aucun avertissement du compilateur dans le journal. Les mesures de 94,3 % citées plus haut dans ce fichier (#94 et suivantes) venaient de la plateforme 8.0.0 : elles restent exactes pour leur date.
 - `DEBTS.md` : dette « Flash de l'env `esp32` » corrigée (82,3 %) ; la dette « Dépendances flottantes » ne cite plus la plateforme comme flottante.
+
+## #106 — fix(rendering): tell a player who did not buzz that the question is over
+
+**Contexte** — Tranche 2 du jalon « première partie réelle » (décisions #99 et #102) : avec un seul buzzer, un SPEED que personne ne buzze se ferme sur `timer_end` puis `question_result` (`correct: false`) dans le même tour, et le joueur voyait « Raté » alors qu'il n'avait rien tenté. US-FW-013 CA-9 veut « Question terminée » ; elle lit l'état « ce buzzer a buzzé » de US-FW-012 CA-7, que rien ne portait (dette « Deux instances de `DisplayState` »). Des choix d'implémentation ne viennent pas du CDC.
+
+**Décision** —
+- **Un état, pas trois** : seul « ce buzzer a buzzé » est retenu. Le titre et le numéro de la dernière question de rapidité (autres parts de CA-7) ne le sont pas : leurs lecteurs (en-tête, bandeaux de CA-8, CA-9 et CA-11) sont en dette dans le jalon, rien ne les réclame (YAGNI).
+- **`BuzzedState`** (`lib/rendering/BuzzedState.h`) : objet concret partagé, sur le modèle de `VisibleTopBar`, que `main.cpp` passe à `ScreenLocalFeedback` (qui le pose dans `AcknowledgeBuzz`, à l'appui local, avant l'envoi) et à `LcdRenderer` (qui le lit et le remet à faux). Pas d'interface : un seul consommateur par opération, aucun second adaptateur. `DisplayState` reste sans état.
+- **Transitions dans `LcdRenderer::Apply`**, après l'affichage : un `question_open` **rendu** (un message ignoré ne touche pas l'état) et un `auth_success` remettent l'état à faux. La réponse à un `auth_refresh` n'y arrive pas (`ConnectionEventHandler` la retient, US-FW-007 CA-6) ; `buzz_unlocked` ne le touche jamais.
+- **Lecture** : `DisplayState::LcdTextFor(message, buzzerBuzzed)` et `ScreenPresenter::ScreenFor(message, questionArmed, buzzerBuzzed)` ; pour un SPEED, `correct: true` donne « Validé » (l'état n'est pas lu), sinon « Raté » si le buzzer a buzzé, « Question terminée » sinon. Un MCQ ne lit ni `correct` ni l'état. Le paramètre est **à faux par défaut** : un seul appelant de production le renseigne (`LcdRenderer`), et les messages qui ne le lisent pas n'ont pas à le porter.
+- **Rendu** : texte plein écran, comme « Validé » et « Raté » avant. Bandeau d'état, « Bonne réponse » et réponse attendue (CA-7, CA-8, CA-11, CA-14) restent en dette (#102). Le surplus S1 (« Trop tard » invisible en SPEED sans buzz) est inchangé.
+- **Écartés** : un état porté par `DisplayState` partagé par une instance unique (le rendu, le feedback et l'init créent chacun leur `ScreenPresenter`, il faudrait l'injecter partout) ; une interface par consommateur (`BuzzMarker`, `BuzzReader`) sans second implémenteur.
+
+**Conséquences** —
+- Un buzzer qui a appuyé voit « Raté », un buzzer qui n'a pas appuyé voit « Question terminée » ; limite assumée de la décision #26 : après une reconnexion en cours de question, « Question terminée » pour tous.
+- **Cas non tranché par le CDC** : un `buzz` dont l'envoi échoue (US-FW-003 CA-11) réarme le buzzer sans remettre l'état à faux ; nouvelle dette « A buzzé » posé même si le `buzz` n'est pas parti (comportement littéral de « posé à l'appui local »).
+- Un `question_open` à titre vide laisse l'écran inchangé (existant) : il ne remet pas l'état à faux ; le hub exige un titre.
+- Dette « Deux instances de `DisplayState` » réécrite (trois états partagés soldés, trois restent) ; `DEBTS.md` : « Table de rendu §8.2 », « Écran de rapidité », « Écran de résultat », A9 mis à jour. Statuts de US-FW-013 CA-8 et CA-9, US-FW-012 CA-7 et CA-13, et tableau du jalon mis à jour.
+- Preuves en tests natifs (29 suites, googletest 1.17.0 et ArduinoJson 7.4.3 ; le registre PlatformIO est injoignable depuis la session) ; `src/main.cpp` n'a gagné que le câblage de l'objet partagé : build `esp32` non exécuté, la CI de la PR fait foi ; rendu non constaté sur la dalle (smoke test).

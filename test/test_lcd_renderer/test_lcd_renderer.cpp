@@ -16,7 +16,8 @@ TEST(LcdRendererTest, AuthSuccessMessageShowsTheWaitForTheGameMasterOnScreen)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}})).Times(1);
 
@@ -28,7 +29,8 @@ TEST(LcdRendererTest, GameResumedMessageShowsTheWaitForAQuestionOnScreenUnderThe
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"Partie en cours\nEn attente d’une question"}})).Times(1);
@@ -47,7 +49,8 @@ TEST_P(MessageWithFixedTextTest, ShowsItsFixedTextOnScreen)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{GetParam().second}})).Times(1);
 
@@ -68,7 +71,8 @@ TEST(LcdRendererTimerEndTest, ShowsTooLateWhenAQuestionIsArmed)
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
 
@@ -81,7 +85,8 @@ TEST(LcdRendererTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -100,7 +105,8 @@ TEST_P(TimerTickTest, LeavesTheScreenUnchanged)
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(std::get<0>(GetParam())));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     lcdRenderer.Apply(HubMessage{"timer_tick"}.WithRemainingSeconds(std::get<1>(GetParam())));
 }
@@ -117,7 +123,8 @@ TEST(LcdRendererTimerTickTest, LeavesTheScreenUnchangedWithoutRemainingSeconds)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -135,7 +142,8 @@ TEST_P(BuzzLockedTest, ShowsWhoBuzzedFirstOnScreen)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{GetParam().second}})).Times(1);
 
@@ -154,7 +162,8 @@ TEST(LcdRendererBuzzLockedTest, LeavesTheScreenUnchangedWithoutBuzzerUsername)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -172,7 +181,8 @@ TEST_P(QuestionOpenTest, ShowsTheQuestionTitleOnScreen)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{GetParam().second}})).Times(1);
 
@@ -191,7 +201,8 @@ TEST(LcdRendererQuestionOpenTest, LeavesTheScreenUnchangedWithoutTitle)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -203,7 +214,8 @@ TEST(LcdRendererQuestionTitleTest, ShowsTheQuestionNumberAndTitleOnScreen)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Question 3 : Quel fleuve traverse Lisbonne ?"}})).Times(1);
 
@@ -215,7 +227,8 @@ TEST(LcdRendererQuestionTitleTest, LeavesTheScreenUnchangedWithoutQuestionIndex)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -231,7 +244,8 @@ TEST_P(MessageWithoutDisplayTest, LeavesTheScreenUnchanged)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -249,7 +263,8 @@ TEST(LcdRendererTest, QuestionChoicesShowsTheFourChoicesAsZonesOnScreen)
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
 
@@ -262,7 +277,8 @@ TEST(LcdRendererTest, QuestionChoicesLeavesTheScreenUnchangedWhenAQuestionIsAlre
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     lcdRenderer.Apply(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
 }
@@ -274,7 +290,8 @@ TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArm
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
 }
@@ -285,7 +302,8 @@ TEST(ArmingOpeningMessageTest, ShowsTheOpeningScreenWhenNoQuestionIsArmed)
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"À nouveau possible de buzzer"}})).Times(1);
 
@@ -303,7 +321,8 @@ TEST_P(QuestionOpenRenderingTest, ShowsTheOpeningScreenWhetherOrNotAQuestionIsAr
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(GetParam()));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
 
@@ -327,7 +346,8 @@ TEST_P(GameCompletedRenderingTest, ShowsThePodiumUnderTheTopBarWhetherOrNotAQues
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(GetParam()));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
@@ -347,7 +367,8 @@ TEST(LcdRendererTest, GameCompletedWithoutUsableRankingLeavesTheScreenUnchanged)
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     lcdRenderer.Apply(HubMessage{"game_completed"});
 }
@@ -357,7 +378,8 @@ TEST(LcdRendererTest, McqQuestionResultHighlightsTheCorrectZoneWithTheResultText
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"}})).Times(1);
 
@@ -369,7 +391,8 @@ TEST(LcdRendererTest, McqQuestionResultWithCorrectAnswerAHighlightsTheFirstZone)
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{HighlightedZoneScreen{0, "Bonne réponse : A"}})).Times(1);
 
@@ -381,19 +404,101 @@ TEST(LcdRendererTest, SpeedQuestionResultShowsItsTextWithoutHighlightingAZone)
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Validé"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true));
 }
 
+// L'état « ce buzzer a buzzé » (US-FW-012 CA-7), partagé avec `ScreenLocalFeedback` : un résultat SPEED qui n'est pas correct le lit (US-FW-013 CA-8, CA-9).
+class SpeedResultVerdictTest : public ::testing::Test
+{
+protected:
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
+    const HubMessage notCorrectSpeedResult = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false);
+};
+
+TEST_F(SpeedResultVerdictTest, ANotCorrectResultShowsRateWhenTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+TEST_F(SpeedResultVerdictTest, ANotCorrectResultShowsQuestionTermineeWhenTheBuzzerDidNotBuzz)
+{
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Question terminée"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+TEST_F(SpeedResultVerdictTest, ARenderedQuestionOpenForgetsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Question terminée"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+TEST_F(SpeedResultVerdictTest, AnAuthSuccessForgetsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Question terminée"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+// Nés verts (contrat, US-FW-012 CA-7) : seuls un `question_open` rendu et un `auth_success` remettent l'état à faux ; `buzz_unlocked` le conserve (jamais remis
+// à faux), de même qu'un message ignoré.
+TEST_F(SpeedResultVerdictTest, AQuestionOpenWithoutTitleIsIgnoredAndKeepsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"question_open"});
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+class MessageThatKeepsTheBuzzedStateTest : public SpeedResultVerdictTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(MessageThatKeepsTheBuzzedStateTest, KeepsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{GetParam()});
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryOtherMessage,
+    MessageThatKeepsTheBuzzedStateTest,
+    ::testing::Values("buzz_unlocked", "buzz_accepted", "buzz_locked", "buzz_invalidated", "timer_end", "timer_tick", "answer_received", "question_title",
+                      "question_choices", "game_resumed", "game_completed"));
+
 TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
 {
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     lcdRenderer.Apply(HubMessage{"question_choices"});
 }
@@ -403,7 +508,8 @@ TEST(LcdRendererTest, AnswerReceivedShowsItsTextInABannerKeepingTheZones)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{BannerScreen{"Réponse enregistrée"}})).Times(1);
 
@@ -440,7 +546,8 @@ TEST_P(ChangingScreenKeepsTheTopBarTest, ShowsTheNameOfTheAuthSuccessInTheTopBar
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(GetParam().armed));
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), GetParam().screen)).Times(1);
@@ -469,7 +576,8 @@ TEST(LcdRendererTopBarTest, TheNameOfALaterAuthSuccessReplacesThePreviousOneOnTh
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
 
@@ -483,7 +591,8 @@ TEST(LcdRendererTopBarTest, AnAuthSuccessWithoutUsernameLeavesTheTopBarVisibleWi
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.Apply(HubMessage{"auth_success"});
 
@@ -497,7 +606,8 @@ TEST(LcdRendererTopBarTest, TheScreensThatFollowALossOfTheLinkKeepTheCutLinkUnti
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.ShowLinkLost(1);
 
@@ -511,7 +621,8 @@ TEST(LcdRendererTopBarTest, TheLossOfTheLinkIsSharedWithTheOtherUsersOfTheVisibl
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     lcdRenderer.ShowLinkLost(1);
@@ -524,7 +635,8 @@ TEST(LcdRendererTopBarTest, AMessageThatLeavesTheScreenUnchangedLeavesTheTopBarU
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(1);
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
@@ -543,7 +655,8 @@ TEST(LcdRendererOutOfGameTest, ShowsTheOutOfGameScreenWithTheLastKnownName)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
@@ -556,7 +669,8 @@ TEST(LcdRendererOutOfGameTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessage
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
@@ -572,7 +686,8 @@ TEST(LcdRendererOutOfGameTest, ShowsAnEmptyNameWhenNoAuthSuccessWasEverReceived)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
 
@@ -584,7 +699,8 @@ TEST(LcdRendererLinkLostTest, ShowsTheConnectionLostScreenWithTheCutLinkAndTheLa
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForConnectionLost(1))).Times(1);
@@ -597,7 +713,8 @@ TEST(LcdRendererLinkLostTest, NumbersTheAttemptItIsGiven)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ScreenPresenter{}.ScreenForConnectionLost(3))).Times(1);
 
@@ -609,7 +726,8 @@ TEST(LcdRendererLinkLostTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessages
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 
@@ -623,7 +741,8 @@ TEST(LcdRendererLinkLostTest, ShowsAnEmptyNameWhenNoAuthSuccessWasEverReceived)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ::testing::_)).Times(1);
 
@@ -635,7 +754,8 @@ TEST(LcdRendererLinkLostTest, AnAuthSuccessAfterTheLossShowsALinkedTopBarAgain)
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.ShowLinkLost(1);
 

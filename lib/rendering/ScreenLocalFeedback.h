@@ -2,6 +2,7 @@
 #define SCREEN_LOCAL_FEEDBACK_H
 
 #include <variant>
+#include "BuzzedState.h"
 #include "LastScreenReader.h"
 #include "LocalFeedback.h"
 #include "Screen.h"
@@ -14,12 +15,13 @@ private:
     Screen &screen;
     const VisibleTopBar &visibleTopBar;
     const LastScreenReader &lastScreenReader;
+    BuzzedState &buzzedState;
     ScreenPresenter presenter;
     ScreenModel screenBeforePress = ScreenUnchanged{};
 
 public:
-    ScreenLocalFeedback(Screen &screen, const VisibleTopBar &visibleTopBar, const LastScreenReader &lastScreenReader)
-        : screen(screen), visibleTopBar(visibleTopBar), lastScreenReader(lastScreenReader)
+    ScreenLocalFeedback(Screen &screen, const VisibleTopBar &visibleTopBar, const LastScreenReader &lastScreenReader, BuzzedState &buzzedState)
+        : screen(screen), visibleTopBar(visibleTopBar), lastScreenReader(lastScreenReader), buzzedState(buzzedState)
     {
     }
 
@@ -33,6 +35,7 @@ public:
 
     void AcknowledgeBuzz() override
     {
+        buzzedState.MarkBuzzed();
         screenBeforePress = lastScreenReader.LastScreen();
         screen.Display(visibleTopBar.Current(), presenter.ScreenForBuzzSent());
     }

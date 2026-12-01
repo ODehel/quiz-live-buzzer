@@ -15,7 +15,8 @@ TEST_P(AcknowledgeAnswerTest, AcknowledgeAnswerHighlightsTheChosenZoneWithoutTex
     VisibleTopBar visibleTopBar;
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{ChosenZoneScreen{GetParam().second}})).Times(1);
 
@@ -32,7 +33,8 @@ TEST(ScreenLocalFeedbackTest, AcknowledgeAnswerWithAnUnknownLetterLeavesTheScree
     MockScreen mockScreen;
     VisibleTopBar visibleTopBar;
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
 
@@ -45,11 +47,38 @@ TEST(ScreenLocalFeedbackTest, AcknowledgeBuzzShowsBuzzEnvoyeOnScreen)
     VisibleTopBar visibleTopBar;
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
 
     screenLocalFeedback.AcknowledgeBuzz();
+}
+
+TEST(ScreenLocalFeedbackTest, AcknowledgeBuzzRecordsThatTheBuzzerBuzzed)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    VisibleTopBar visibleTopBar;
+    FakeLastScreen lastScreen;
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
+
+    screenLocalFeedback.AcknowledgeBuzz();
+
+    EXPECT_TRUE(buzzedState.HasBuzzed());
+}
+
+TEST(ScreenLocalFeedbackTest, AcknowledgeAnswerDoesNotRecordABuzz)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    VisibleTopBar visibleTopBar;
+    FakeLastScreen lastScreen;
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
+
+    screenLocalFeedback.AcknowledgeAnswer('C');
+
+    EXPECT_FALSE(buzzedState.HasBuzzed());
 }
 
 TEST(ScreenLocalFeedbackTest, AcknowledgeBuzzKeepsTheCutLinkOfTheVisibleTopBar)
@@ -58,7 +87,8 @@ TEST(ScreenLocalFeedbackTest, AcknowledgeBuzzKeepsTheCutLinkOfTheVisibleTopBar)
     VisibleTopBar visibleTopBar;
     visibleTopBar.Set(TopBar::ForPlayer("Camille").WithLinkCut());
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille").WithLinkCut(), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
 
@@ -70,7 +100,8 @@ TEST(ScreenLocalFeedbackTest, TheTopBarBeforeAnyAuthSuccessIsTheInitTopBar)
     MockScreen mockScreen;
     VisibleTopBar visibleTopBar;
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
 
@@ -82,7 +113,8 @@ TEST(ScreenLocalFeedbackTest, ATopBarChangedAfterConstructionIsTheOneShownByTheN
     MockScreen mockScreen;
     VisibleTopBar visibleTopBar;
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{ChosenZoneScreen{0}})).Times(1);
@@ -97,7 +129,8 @@ TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressShowsTheQuestionZonesAgain
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
     const ScreenModel zones = ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}};
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
     lastScreen.Set(zones);
 
     screenLocalFeedback.AcknowledgeAnswer('C');
@@ -114,7 +147,8 @@ TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressShowsTheOpenQuestionAgainA
     VisibleTopBar visibleTopBar;
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
     FakeLastScreen lastScreen;
-    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
     lastScreen.Set(TextScreen{"Quel est le plus long fleuve ?"});
 
     screenLocalFeedback.AcknowledgeBuzz();
