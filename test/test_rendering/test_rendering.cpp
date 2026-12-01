@@ -110,6 +110,13 @@ TEST(DisplayStateTest, QuestionTitleWithoutTitleShouldHaveNoTextToDisplay)
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"question_title"}.WithQuestionIndex(0)), "");
 }
 
+TEST(DisplayStateTest, QuestionChoicesHeaderShouldNumberTheQuestionFromItsIndexPlusOne)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_choices"}.WithQuestionIndex(4);
+    EXPECT_EQ(displayState.QuestionHeaderFor(message), "Question 5");
+}
+
 TEST(DisplayStateTest, McqQuestionResultShouldDisplayTheCorrectAndThePlayerAnswerOnScreen)
 {
     DisplayState displayState;
