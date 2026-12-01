@@ -2234,3 +2234,20 @@ Alternatives écartées :
 - Un `question_open` à titre vide laisse l'écran inchangé (existant) : il ne remet pas l'état à faux ; le hub exige un titre.
 - Dette « Deux instances de `DisplayState` » réécrite (trois états partagés soldés, trois restent) ; `DEBTS.md` : « Table de rendu §8.2 », « Écran de rapidité », « Écran de résultat », A9 mis à jour. Statuts de US-FW-013 CA-8 et CA-9, US-FW-012 CA-7 et CA-13, et tableau du jalon mis à jour.
 - Preuves en tests natifs (29 suites, googletest 1.17.0 et ArduinoJson 7.4.3 ; le registre PlatformIO est injoignable depuis la session) ; `src/main.cpp` n'a gagné que le câblage de l'objet partagé : build `esp32` non exécuté, la CI de la PR fait foi ; rendu non constaté sur la dalle (smoke test).
+
+## #107 — feat(rendering): show the question number above the choices
+
+**Contexte** — Le hub émet désormais `question_index` dans `question_choices` (lu le 2026-11-30), et le jalon « première partie réelle » (décision #99) écarte le chrono du buzzer. US-FW-011 CA-3 (en-tête « Question N ») et CA-4 (zones sous le bandeau et l'en-tête) pouvaient donc être faites sans chrono. Le firmware lisait déjà `question_index` pour tout message (`MessageDeserializer`). Des choix d'implémentation ne viennent pas du CDC.
+
+**Décision** —
+- **L'en-tête est une donnée du modèle d'écran** : `ZonesScreen` gagne `headerText`, produit par `DisplayState::QuestionHeaderFor` (« Question N », N = `question_index` + 1 **du message `question_choices`** ; sans `question_index` entier, « Question » seul, libellé proposé par le CA). Aucun état retenu (#54 ; `DisplayState` reste sans état).
+- **Une seule hauteur, partagée** : `ZonesScreen::HeaderHeight` (60 px), lue par `TappableZonesScreen` et `GfxScreen` : un seul découpage (`ZoneGrid`, #18). Sous un bandeau visible, les zones font 800 × 360 px (400 × 180 px, utiles 380 × 160 px) ; aucun point du bandeau ni de l'en-tête n'est tactile.
+- **L'en-tête est réservé quel que soit son texte**, y compris sans bandeau du haut (cas mort depuis #73) : la mise en page de l'écran des propositions ne dépend pas du message.
+- **Dessin** : « Question N » en Oswald 38 px, aligné à gauche (marge de 10 px), centré dans les 60 px ; pas de chrono à droite (#99). Taille et marge sont des choix de session (le CA ne les donne pas ; 38 px est la taille du bandeau de coupure).
+- **Hors périmètre, inchangé** : CA-12 (les écrans après un appui local ou `answer_received` ne gardent pas l'en-tête), CA-7, CA-8 et CA-15 (chrono), l'habillage de la maquette, le débordement de 40 `¼` en 160 px (constat connu).
+- **Écartés** : `headerText` retenu par `RetainingScreen` pour les écrans de CA-10 à CA-12 (c'est CA-12) ; un type `QuestionHeader` séparé (un seul consommateur, un seul texte : YAGNI).
+
+**Conséquences** —
+- Visible sur une partie jouée : après un appui, l'écran passe des zones de 180 px sous l'en-tête aux zones de 210 px sans en-tête (saut de mise en page, CA-12 non fait). `scripts/fake-hub.ps1` émet `question_choices` sans `question_index` : l'en-tête n'y porte que « Question ».
+- Dette « Contrat hub : `question_index` absent de `question_choices` » **soldée** (supprimée) ; dette « Écran de question : preuves manquantes et tests à réécrire » mise à jour. Statuts de US-FW-011 CA-3 (sans chrono), CA-4 et CA-14, et du jalon (tableau § 3, § 4, § 5) mis à jour.
+- Preuves en tests natifs (29 suites, googletest 1.17.0 et ArduinoJson 7.4.3 ; le registre PlatformIO est injoignable depuis la session) ; `src/GfxScreen.h` contrôlé en syntaxe contre LovyanGFX 1.3.0 (backend framebuffer) seulement : build `esp32` non exécuté, la CI de la PR fait foi ; dessin non constaté sur la dalle (smoke test à venir, écrit par un autre agent).

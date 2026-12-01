@@ -27,7 +27,7 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | `auth_success` {username, role, expires_in} (`:303`) | D4 « En attente du maître du jeu / La partie va bientôt commencer », bandeau avec `username` | D4 s'affiche aussi à une reconnexion en pleine partie (A2, S2) |
 | *(rien au `POST /start`)* (`default-game-service.ts` `startGame`) | D5 `game_started` (US-FW-019 CA-2 à CA-4) : non implémenté | Le buzzer reste sur D4 jusqu'à la première question ; D5 hors jalon |
 | `question_title` {question_index, "MCQ", title, time_limit} (`:107`) | « Question N : titre » ; `time_limit` non lu | Désarme (#101, US-FW-002 CA-11) : implémenté le 2026-11-30 |
-| `question_choices` {question_index, choices[4], started_at, time_limit} (`:121`) | Quatre zones « A : … », arme le MCQ ; `question_index`, `time_limit`, `started_at` ignorés | Ignoré si déjà armé (US-FW-002 CA-2) ; en-tête et chrono hors jalon |
+| `question_choices` {question_index, choices[4], started_at, time_limit} (`:121`) | Quatre zones « A : … » sous l'en-tête « Question N » (N = `question_index` + 1), arme le MCQ ; `time_limit` et `started_at` ignorés | Ignoré si déjà armé (US-FW-002 CA-2) ; en-tête implémenté le 2026-12-01 (décision #107), chrono hors jalon |
 | `question_open` {question_index, "SPEED", title, started_at, time_limit} (`:109`) | Titre plein écran, désarme puis arme le SPEED, toujours rendu (implémenté le 2026-11-30) | Désarme puis arme, toujours rendu (#101, US-FW-003 CA-12, US-FW-012 CA-13) : implémenté |
 | `answer_received` (`:245`) | « Réponse enregistrée », zones conservées | Conforme à US-FW-011 CA-11 |
 | `buzz_accepted` (`:221`) | « À toi ! » plein écran, sans effet sur le mode | Bandeau, titre retenu et pied hors jalon (US-FW-012 CA-8) |
@@ -52,7 +52,7 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | 005, 006, 007 démarrage, reconnexion, session | inchangés (chemin de renouvellement de token mort de bout en bout : A7) | |
 | 009 bandeau du haut | CA-1, CA-3 (nom du compte) | CA-2 (nom du participant, dette « Nom du participant absent du protocole ») |
 | 010 init et attente | CA-1 à CA-4 (D4 à chaque `auth_success`) | CA-5, CA-6 (`game_resumed` non émis) |
-| 011 QCM à l'écran | CA-1, CA-2, CA-4 à CA-6, CA-9 à CA-14 (CA-6 réduit au cas résiduel) | CA-3 (chrono), CA-7, CA-8, CA-15 |
+| 011 QCM à l'écran | CA-1, CA-2, CA-4 à CA-6, CA-9 à CA-14 (CA-6 réduit au cas résiduel) ; CA-3 sans chrono et CA-4 (en-tête et zones dessous) : décision #107, 2026-12-01 | CA-3 (chrono), CA-7, CA-8, CA-15 |
 | 012 SPEED à l'écran | CA-1, CA-2, CA-5 à CA-8, CA-10 à CA-15 (sans chrono ; CA-8 à CA-11 jamais exercés avec un seul buzzer ; CA-13 réécrit) | CA-3, CA-4, CA-16 |
 | 013 résultat | CA-1 à CA-3, CA-5, CA-6, CA-7 (sans gain), CA-8 à CA-14 ; **CA-9 : tranche 2** | CA-4 et gain de CA-7 |
 | 014 réactions | | tous (l'écran du message s'affiche d'emblée) |
@@ -63,7 +63,7 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | 019 attente du maître | CA-1 (D4) | CA-2 à CA-8 (`game_started` non émis) |
 | 020, 021, 022 média, sons, configuration | | tous |
 
-Les CA de rendu « non implémentés » listés comme nécessaires (par exemple l'en-tête « Question N » de US-FW-011 CA-3, les bandeaux d'état de US-FW-012 CA-8 et CA-9, le modèle d'écran SPEED de US-FW-013 CA-11) suivent la lecture du § 1 : le rendu plein écran actuel suffit pour jouer ; leur mise en page cible reste en dette (`DEBTS.md`, « Écran de question », « Écran de rapidité », « Écran de résultat »).
+Les CA de rendu « non implémentés » listés comme nécessaires (par exemple les bandeaux d'état de US-FW-012 CA-8 et CA-9, le modèle d'écran SPEED de US-FW-013 CA-11) suivent la lecture du § 1 : le rendu plein écran actuel suffit pour jouer ; leur mise en page cible reste en dette (`DEBTS.md`, « Écran de question », « Écran de rapidité », « Écran de résultat »).
 
 ## 5. Tranches ordonnées
 
@@ -76,6 +76,7 @@ Une ligne par tranche, une PR chacune. Les trois premières attendent la fin du 
 | 2 | `fix(rendering): tell a player who did not buzz that the question is over` | fix | US-FW-013 CA-9 ; état « ce buzzer a buzzé » (US-FW-012 CA-7) | oui | 0, jalon Angular (implémentée le 2026-12-01, décision #106 ; smoke test à faire) |
 | 3 | `chore(scripts): play a whole game against the real hub` | chore | une partie de 10 questions, un buzzer, jusqu'à `game_completed` ; constats A1, A5, A6 | oui | 1, 2, jalon Angular |
 | (hors lot, livrée le 2026-11-30) | `fix(game): reset the buzzer at the start and at the end of a question` | fix | US-FW-002 CA-2, CA-11 ; US-FW-003 CA-12 ; US-FW-011 CA-6 ; US-FW-012 CA-13 | non | 0 |
+| (hors lot, livrée le 2026-12-01) | `feat(rendering): show the question number above the choices` | feat | US-FW-011 CA-3 (sans chrono), CA-4 | à venir | 0 |
 
 Cette tranche, hors du lot validé, est livrée (PR du 2026-11-30) : elle précède la tranche 3.
 
