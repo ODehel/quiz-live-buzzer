@@ -2078,6 +2078,16 @@ TEST_F(BuzzedStateWiringTest, ABuzzerThatDidNotPressShowsQuestionTermineeOnANotC
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
 }
 
+TEST_F(BuzzedStateWiringTest, TheNextQuestionOpenForgetsThatTheBuzzerBuzzed)
+{
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnMessageReceived(notCorrectSpeedResult);
+    handler.OnMessageReceived(questionOpen);
+
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

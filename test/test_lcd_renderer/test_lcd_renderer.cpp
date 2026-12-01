@@ -440,6 +440,16 @@ TEST_F(SpeedResultVerdictTest, ANotCorrectResultShowsQuestionTermineeWhenTheBuzz
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
 
+TEST_F(SpeedResultVerdictTest, ARenderedQuestionOpenForgetsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Question terminée"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
 TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
 {
     testing::StrictMock<MockScreen> mockScreen;
