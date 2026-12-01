@@ -450,6 +450,16 @@ TEST_F(SpeedResultVerdictTest, ARenderedQuestionOpenForgetsThatTheBuzzerBuzzed)
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
 
+TEST_F(SpeedResultVerdictTest, AnAuthSuccessForgetsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Question terminée"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
 TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
 {
     testing::StrictMock<MockScreen> mockScreen;

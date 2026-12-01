@@ -2088,6 +2088,19 @@ TEST_F(BuzzedStateWiringTest, TheNextQuestionOpenForgetsThatTheBuzzerBuzzed)
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
 }
 
+// Limite assumée (décision #26) : une reconnexion en cours de question efface l'état, le joueur qui avait buzzé voit « Question terminée ».
+TEST_F(BuzzedStateWiringTest, TheAuthSuccessOfAReconnectionForgetsThatTheBuzzerBuzzed)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
