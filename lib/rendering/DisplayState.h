@@ -48,9 +48,12 @@ public:
         return zones;
     }
 
-    // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices`.
+    // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices` ;
+    // sans `question_index`, « Question » seul.
     std::string QuestionHeaderFor(const HubMessage &message) const
     {
+        if (!message.HasQuestionIndex())
+            return "Question";
         return "Question " + std::to_string(message.QuestionIndex() + 1);
     }
 
