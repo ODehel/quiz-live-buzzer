@@ -3,6 +3,7 @@
 
 #include <variant>
 #include "ArmedModeReader.h"
+#include "BuzzedState.h"
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
 #include "OutOfGameDisplay.h"
@@ -16,11 +17,12 @@ private:
     Screen &screen;
     const ArmedModeReader &armedModeReader;
     VisibleTopBar &visibleTopBar;
+    const BuzzedState &buzzedState;
     ScreenPresenter presenter;
 
 public:
-    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar)
-        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar)
+    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, const BuzzedState &buzzedState)
+        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState)
     {
     }
 
@@ -28,7 +30,7 @@ public:
     {
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
-        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed());
+        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed());
         if (!std::holds_alternative<ScreenUnchanged>(screenModel))
             screen.Display(topBar, screenModel);
     }
