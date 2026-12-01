@@ -2101,6 +2101,29 @@ TEST_F(BuzzedStateWiringTest, TheAuthSuccessOfAReconnectionForgetsThatTheBuzzerB
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
 }
 
+// Nés verts (contrat, US-FW-012 CA-7) : `buzz_unlocked` ne remet pas l'état à faux ; l'`auth_success` qui répond à un `auth_refresh` ne l'efface pas (US-FW-007 CA-6).
+TEST_F(BuzzedStateWiringTest, ABuzzUnlockedAfterThePressKeepsThatTheBuzzerBuzzed)
+{
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnMessageReceived("{\"type\":\"buzz_unlocked\"}");
+
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+}
+
+TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBuzzerBuzzed)
+{
+    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+    handler.OnMessageReceived(AuthSuccess);
+
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

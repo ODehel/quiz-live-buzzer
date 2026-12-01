@@ -460,6 +460,38 @@ TEST_F(SpeedResultVerdictTest, AnAuthSuccessForgetsThatTheBuzzerBuzzed)
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
 
+// Nés verts (contrat, US-FW-012 CA-7) : seuls un `question_open` rendu et un `auth_success` remettent l'état à faux ; `buzz_unlocked` le conserve (jamais remis
+// à faux), de même qu'un message ignoré.
+TEST_F(SpeedResultVerdictTest, AQuestionOpenWithoutTitleIsIgnoredAndKeepsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"question_open"});
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+class MessageThatKeepsTheBuzzedStateTest : public SpeedResultVerdictTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(MessageThatKeepsTheBuzzedStateTest, KeepsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{GetParam()});
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryOtherMessage,
+    MessageThatKeepsTheBuzzedStateTest,
+    ::testing::Values("buzz_unlocked", "buzz_accepted", "buzz_locked", "buzz_invalidated", "timer_end", "timer_tick", "answer_received", "question_title",
+                      "question_choices", "game_resumed", "game_completed"));
+
 TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
 {
     testing::StrictMock<MockScreen> mockScreen;
