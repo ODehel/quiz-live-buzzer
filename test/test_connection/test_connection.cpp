@@ -2124,6 +2124,17 @@ TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBu
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
 }
 
+// Né vert (contrat, US-FW-013 CA-7) : `correct: true` fait foi, l'état « a buzzé » n'est pas lu ; feedback local réel et rendu réel.
+TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
+{
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Validé"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
