@@ -117,6 +117,12 @@ TEST(DisplayStateTest, QuestionChoicesHeaderShouldNumberTheQuestionFromItsIndexP
     EXPECT_EQ(displayState.QuestionHeaderFor(message), "Question 5");
 }
 
+TEST(DisplayStateTest, QuestionChoicesHeaderOfTheFirstQuestionShouldBeNumberedOne)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.QuestionHeaderFor(HubMessage{"question_choices"}.WithQuestionIndex(0)), "Question 1");
+}
+
 TEST(DisplayStateTest, QuestionChoicesHeaderWithoutQuestionIndexShouldHaveNoNumber)
 {
     DisplayState displayState;
