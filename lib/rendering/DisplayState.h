@@ -48,6 +48,15 @@ public:
         return zones;
     }
 
+    // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices` ;
+    // sans `question_index`, « Question » seul.
+    std::string QuestionHeaderFor(const HubMessage &message) const
+    {
+        if (!message.HasQuestionIndex())
+            return "Question";
+        return QuestionLabel(message.QuestionIndex());
+    }
+
     int HighlightedZoneFor(const HubMessage &message) const
     {
         if (message.Type() != "question_result" || !IsLetterAnswer(message.CorrectAnswer()))
@@ -150,7 +159,13 @@ private:
     {
         if (!message.HasQuestionIndex() || message.Title().empty())
             return "";
-        return "Question " + std::to_string(message.QuestionIndex() + 1) + " : " + message.Title();
+        return QuestionLabel(message.QuestionIndex()) + " : " + message.Title();
+    }
+
+    // « Question N » : le hub numérote à partir de 0, l'écran à partir de 1.
+    static std::string QuestionLabel(int questionIndex)
+    {
+        return "Question " + std::to_string(questionIndex + 1);
     }
 
     static bool IsLetterAnswer(const std::string &answer)

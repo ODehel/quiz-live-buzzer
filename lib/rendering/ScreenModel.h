@@ -26,14 +26,19 @@ struct ScreenUnchanged
     }
 };
 
-// Les propositions d'une question, une zone tactile par texte.
+// Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
 struct ZonesScreen
 {
+    // Hauteur de l'en-tête, sous le bandeau du haut : les zones occupent la dalle moins le bandeau et cet en-tête (US-FW-011 CA-4).
+    // `GfxScreen` le dessine, `TappableZonesScreen` découpe les zones tactiles dessous.
+    static constexpr int HeaderHeight = 60;
+
     std::vector<std::string> zoneTexts;
+    std::string headerText = {};
 
     bool operator==(const ZonesScreen &other) const
     {
-        return zoneTexts == other.zoneTexts;
+        return zoneTexts == other.zoneTexts && headerText == other.headerText;
     }
 };
 

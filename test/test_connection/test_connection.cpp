@@ -724,7 +724,7 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedMcqBuz
     NetworkHalt networkHalt{mockConnectionCloser};
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"]}");
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"Rome\",\"Pise\",\"Turin\",\"Gênes\"]}");
@@ -854,7 +854,7 @@ protected:
     void ExpectTheTitleThenTheZonesAndTheAnswerToBeSent()
     {
         EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Question 2 : Capitale ?"}})).Times(1);
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
         EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
     }
 
@@ -882,6 +882,14 @@ TEST_F(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInSp
     ReceiveTheTitleThenTheChoices();
 }
 
+// Le `question_index` de `question_choices` (le hub l'émet) numérote l'en-tête des propositions, du JSON reçu à l'écran (US-FW-011 CA-3).
+TEST_F(ConnectedBuzzerTest, QuestionChoicesWithItsQuestionIndexShowsTheZonesUnderAHeaderNumberedFromIt)
+{
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question 3"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"],\"started_at\":\"2026-11-30T10:00:00.000Z\",\"time_limit\":30}");
+}
+
 // Un `timer_tick` ne remplace jamais l'écran (US-FW-011 CA-8, US-FW-012 CA-4) et ne change pas le mode (US-FW-004 CA-5) : le vrai `BuzzerBehavior` le prouve par l'appui qui suit.
 class TimerTickRenderingTest : public ::testing::Test
 {
@@ -903,7 +911,7 @@ protected:
 
 TEST_F(TimerTickRenderingTest, ReceivedByAnArmedMcqBuzzerKeepsTheZonesAndTheMode)
 {
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(1);
 
@@ -1159,7 +1167,7 @@ TEST_F(SharedTopBarRenderingTest, EveryScreenOfTheGameKeepsTheTopBarFromTheAuthS
     const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<ChosenZoneScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<BannerScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
@@ -1899,12 +1907,25 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsTheQuestionZonesBack
 
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
 
     EXPECT_EQ(tappableZonesScreen.Zones().size(), 4u);
     EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsBackTheNumberedHeaderOfTheQuestion)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
+
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question 3"}})).Times(1);
+
+    buzzerBehavior.OnMcqPressed('C');
 }
 
 TEST_F(UnsentPressRenderingTest, AnAnswerThatIsSentLeavesTheChosenZoneAndTheZonesInactive)

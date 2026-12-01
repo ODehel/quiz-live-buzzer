@@ -266,7 +266,7 @@ TEST(LcdRendererTest, QuestionChoicesShowsTheFourChoicesAsZonesOnScreen)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
 }
@@ -561,7 +561,7 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         ChangingScreenCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), TextScreen{"Quelle est la capitale du Portugal ?"}, false},
         ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), TextScreen{"Question 3 : Quel fleuve ?"}, false},
-        ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices}, false},
+        ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
         ChangingScreenCase{HubMessage{"answer_received"}, BannerScreen{"Réponse enregistrée"}, true},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"}, false},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), TextScreen{"Validé"}, false},

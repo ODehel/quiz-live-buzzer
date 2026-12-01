@@ -317,6 +317,18 @@ TEST_F(RetainingScreenTest, TheLastScreenCarriesTheZonesAndTheChosenZoneItWasFor
     EXPECT_EQ(reader.LastScreen(), chosen);
 }
 
+TEST_F(RetainingScreenTest, TheZonesScreenIsForwardedAndRetainedWithItsHeader)
+{
+    const LastScreenReader &reader = screen;
+    const ScreenModel zonesWithHeader = ZonesScreen{FourZones, "Question 3"};
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), zonesWithHeader)).Times(1);
+
+    screen.Display(TopBar::Hidden(), zonesWithHeader);
+
+    EXPECT_EQ(reader.LastScreen(), zonesWithHeader);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
