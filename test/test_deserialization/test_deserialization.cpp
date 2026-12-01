@@ -141,6 +141,23 @@ TEST(MessageDeserializerTest, ParsedQuestionTitleWithATextQuestionIndexHasNone)
     EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_title\",\"question_index\":\"2\"}")->HasQuestionIndex());
 }
 
+TEST(MessageDeserializerTest, ParsedQuestionChoicesHasItsQuestionIndex)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"a\",\"b\",\"c\",\"d\"],\"started_at\":\"2026-11-30T10:00:00.000Z\",\"time_limit\":30}").value();
+
+    EXPECT_TRUE(message.HasQuestionIndex());
+    EXPECT_EQ(message.QuestionIndex(), 2);
+}
+
+TEST(MessageDeserializerTest, ParsedQuestionChoicesWithATextQuestionIndexHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_choices\",\"question_index\":\"2\",\"choices\":[\"a\",\"b\",\"c\",\"d\"]}")->HasQuestionIndex());
+}
+
 TEST(MessageDeserializerTest, ParsedQuestionChoicesHasItsFourChoicesInOrder)
 {
     MessageDeserializer deserializer;
