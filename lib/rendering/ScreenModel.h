@@ -26,14 +26,15 @@ struct ScreenUnchanged
     }
 };
 
-// Les propositions d'une question, une zone tactile par texte.
+// Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
 struct ZonesScreen
 {
     std::vector<std::string> zoneTexts;
+    std::string headerText = {};
 
     bool operator==(const ZonesScreen &other) const
     {
-        return zoneTexts == other.zoneTexts;
+        return zoneTexts == other.zoneTexts && headerText == other.headerText;
     }
 };
 
