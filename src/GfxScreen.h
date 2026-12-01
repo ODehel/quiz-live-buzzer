@@ -95,7 +95,7 @@ public:
         std::visit(Overloaded{
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
-                       [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen.zoneTexts); },
+                       [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const HighlightedZoneScreen &highlightedZoneScreen)
                        { HighlightZone(topBar, highlightedZoneScreen.zoneTexts, highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText); },
                        [this, &topBar](const ChosenZoneScreen &chosenZoneScreen) { HighlightChosenZone(topBar, chosenZoneScreen.zoneTexts, chosenZoneScreen.zoneIndex); },
@@ -394,12 +394,25 @@ private:
         return topBarHeight;
     }
 
-    // Une zone par texte, en grille 2x2 sous le bandeau du haut : A en haut à gauche, B en haut à droite, C en bas à gauche, D en bas à droite
-    // (`ZoneGrid`, le même découpage que les zones tactiles de `TappableZonesScreen`). Au-delà de quatre textes, les suivants ne sont pas dessinés.
-    void ShowZones(const TopBar &topBar, const std::vector<std::string> &zoneTexts)
+    // Sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99), puis une zone par texte en grille 2x2 dans la bande restante :
+    // A en haut à gauche, B en haut à droite, C en bas à gauche, D en bas à droite (`ZoneGrid`, le même découpage que les zones tactiles de `TappableZonesScreen`).
+    // Au-delà de quatre textes, les suivants ne sont pas dessinés.
+    void ShowZones(const TopBar &topBar, const ZonesScreen &screen)
     {
-        const int areaTop = ClearAndDrawTopBar(topBar);
-        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, noZone);
+        const int headerTop = ClearAndDrawTopBar(topBar);
+        DrawQuestionHeader(screen.headerText, headerTop);
+        const int areaTop = headerTop + ZonesScreen::HeaderHeight;
+        DrawZones(screen.zoneTexts, areaTop, lcd.height() - areaTop, noZone);
+    }
+
+    // Le texte de l'en-tête, en 38 px, aligné à gauche (marge de 10 px) et centré dans les 60 px qui commencent à `top`.
+    void DrawQuestionHeader(const std::string &text, int top)
+    {
+        lcd.setFont(fonts[1]);
+        lcd.setTextSize(1);
+        lcd.setTextColor(colorWhite);
+        lcd.setTextDatum(middle_left);
+        lcd.drawString(text.c_str(), margin, top + ZonesScreen::HeaderHeight / 2);
     }
 
     // Sous le bandeau du haut : texte dans un bandeau en haut (un quart de la hauteur de la dalle, inchangé), les dernières zones affichées dessous
