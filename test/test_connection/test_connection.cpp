@@ -667,7 +667,8 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndIsRenderedWithTheModeOfBeforeT
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -688,7 +689,8 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndReceivedByAnArmedBuzzerOnceEli
     ::testing::NiceMock<MockScreen> mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -714,7 +716,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedMcqBuz
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -735,7 +738,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedSpeedB
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -761,7 +765,8 @@ protected:
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -887,7 +892,8 @@ protected:
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -939,7 +945,8 @@ protected:
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -975,7 +982,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessIsRenderedWithTheUsernameOf
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -995,7 +1003,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessThenGameResumedAreRenderedA
     MockScreen mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1018,7 +1027,8 @@ TEST(ConnectionEventHandlerRenderingTest, ThirdFailedReconnectionShowsTheOutOfGa
     ::testing::NiceMock<MockScreen> mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1054,7 +1064,8 @@ protected:
     RetainingScreen retainingScreen{mockScreen};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1101,7 +1112,8 @@ TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithT
 
 TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheConnectionLostScreenDims)
 {
-    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
     localFeedback.AcknowledgeAnswer('C');
@@ -1117,7 +1129,8 @@ TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheCo
 class SharedTopBarRenderingTest : public ConnectionLostRenderingTest
 {
 protected:
-    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
 };
 
 TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheAuthSuccess)
@@ -1217,7 +1230,8 @@ protected:
     RetainingScreen retainingScreen{tappableZonesScreen};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
     LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
     FakeAsyncLogin login;
     FakeClock clock;
@@ -1502,7 +1516,8 @@ protected:
     ::testing::NiceMock<MockScreen> mockScreen;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar};
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1856,9 +1871,10 @@ protected:
     TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
     RetainingScreen retainingScreen{tappableZonesScreen};
     VisibleTopBar visibleTopBar;
-    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen};
+    BuzzedState buzzedState;
+    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -2012,6 +2028,54 @@ TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows
     EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), Lost(1, dimmed))).Times(1);
 
     handler.OnConnectionLost();
+}
+
+namespace
+{
+// Le câblage de `main.cpp` pour l'état « ce buzzer a buzzé » (US-FW-012 CA-7) : le feedback local réel le pose à l'appui, le rendu réel le lit
+// à un `question_result` SPEED (US-FW-013 CA-8, CA-9), un seul `BuzzedState` partagé. Le joueur appuie par `BuzzerBehavior`.
+class BuzzedStateWiringTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
+    ::testing::NiceMock<MockScreen> mockScreen;
+    RetainingScreen retainingScreen{mockScreen};
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+    ReconnectionPolicy policy;
+    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
+    NetworkHalt networkHalt{mockConnectionCloser};
+    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
+
+    const std::string questionOpen{"{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}"};
+    const std::string notCorrectSpeedResult{"{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":false}"};
+
+    void ExpectTheVerdictOfTheNextNotCorrectSpeedResult(const std::string &verdict)
+    {
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{verdict}})).Times(1);
+        handler.OnMessageReceived(notCorrectSpeedResult);
+    }
+};
+}
+
+TEST_F(BuzzedStateWiringTest, AFreshBuzzerThatPressedShowsRateOnANotCorrectSpeedResult)
+{
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+}
+
+TEST_F(BuzzedStateWiringTest, ABuzzerThatDidNotPressShowsQuestionTermineeOnANotCorrectSpeedResult)
+{
+    handler.OnMessageReceived(questionOpen);
+
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
 }
 
 int main(int argc, char **argv)
