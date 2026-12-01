@@ -36,7 +36,7 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | `buzz_unlocked` {remaining_seconds} (`:194`) | Réarme le SPEED depuis Inerte ; `remaining_seconds` non lu | Jamais reçu avec un seul buzzer |
 | `timer_end` (`:83`, `:93`) | « Trop tard » si armé, puis Inerte | MCQ : « Trop tard » reste jusqu'à la correction ; SPEED sans buzz : `question_result` suit dans le même tour (S1) |
 | `question_result` MCQ {correct_answer: lettre, player_answer (`null` sans réponse), correct, points_earned, cumulative_score} (`:197`) | Zone de la bonne réponse en évidence, « Bonne réponse : B » puis « Votre réponse : C » ; `correct`, points non lus | Désarme (#101, implémenté le 2026-11-30) ; double cadre et points repoussés (#102) |
-| `question_result` SPEED {correct_answer: texte, correct, points_earned, cumulative_score}, à chaque participant assigné (`:157`) | « Validé » ou « Raté » d'après `correct` seul | « Question terminée » (US-FW-013 CA-9, tranche 2) et état « ce buzzer a buzzé » (US-FW-012 CA-7) non implémentés ; désarme (#101, implémenté le 2026-11-30) |
+| `question_result` SPEED {correct_answer: texte, correct, points_earned, cumulative_score}, à chaque participant assigné (`:157`) | « Validé » si `correct`, sinon « Raté » (ce buzzer a buzzé) ou « Question terminée » (il n'a pas buzzé) | « Question terminée » (US-FW-013 CA-9) et état « ce buzzer a buzzé » (US-FW-012 CA-7) : implémentés le 2026-12-01 (tranche 2, décision #106), texte plein écran, non constaté sur la dalle ; désarme (#101, implémenté le 2026-11-30) |
 | `game_completed` {ranking:[{rank, participant_name, cumulative_score, total_time_ms}]}, à **tous** les buzzers connectés (`:149`) | Désarme (implémenté le 2026-11-30) ; podium de 1 à 3 marches, `ranking` lu (tranche 1, implémentée le 2026-11-30, décision #104) | Podium (#100) : implémenté, dessin non constaté ; désarmement (#101) : implémenté |
 | `game_state_sync`, `error`, `buzzer_connected` | Jamais envoyés à un buzzer ; le firmware n'envoie jamais `request_game_state` | Sans objet |
 | `game_resumed`, `game_started`, `timer_tick`, `intermediate_ranking`, `question_media`, `play_*`, `token_*` | Non émis (aucune occurrence dans `src/` du hub) | Hors jalon (A3) |
@@ -73,7 +73,7 @@ Une ligne par tranche, une PR chacune. Les trois premières attendent la fin du 
 |---|---|---|---|---|---|
 | 0 | `docs(specs): frame the first real game on the buzzer` | docs | ce document, #99 à #102 | non | (cette PR) |
 | 1 | `feat(rendering): show the final ranking when the game is completed` | feat | US-FW-018 CA-1 à CA-7, CA-9 ; lecture du tableau `ranking` | oui (faux hub étendu) | 0, jalon Angular |
-| 2 | `fix(rendering): tell a player who did not buzz that the question is over` | fix | US-FW-013 CA-9 ; état « ce buzzer a buzzé » (US-FW-012 CA-7) | oui | 0, jalon Angular |
+| 2 | `fix(rendering): tell a player who did not buzz that the question is over` | fix | US-FW-013 CA-9 ; état « ce buzzer a buzzé » (US-FW-012 CA-7) | oui | 0, jalon Angular (implémentée le 2026-12-01, décision #106 ; smoke test à faire) |
 | 3 | `chore(scripts): play a whole game against the real hub` | chore | une partie de 10 questions, un buzzer, jusqu'à `game_completed` ; constats A1, A5, A6 | oui | 1, 2, jalon Angular |
 | (hors lot, livrée le 2026-11-30) | `fix(game): reset the buzzer at the start and at the end of a question` | fix | US-FW-002 CA-2, CA-11 ; US-FW-003 CA-12 ; US-FW-011 CA-6 ; US-FW-012 CA-13 | non | 0 |
 
