@@ -48,6 +48,12 @@ public:
         return zones;
     }
 
+    // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices`.
+    std::string QuestionHeaderFor(const HubMessage &message) const
+    {
+        return "Question " + std::to_string(message.QuestionIndex() + 1);
+    }
+
     int HighlightedZoneFor(const HubMessage &message) const
     {
         if (message.Type() != "question_result" || !IsLetterAnswer(message.CorrectAnswer()))
