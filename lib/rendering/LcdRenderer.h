@@ -17,11 +17,11 @@ private:
     Screen &screen;
     const ArmedModeReader &armedModeReader;
     VisibleTopBar &visibleTopBar;
-    const BuzzedState &buzzedState;
+    BuzzedState &buzzedState;
     ScreenPresenter presenter;
 
 public:
-    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, const BuzzedState &buzzedState)
+    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState)
         : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState)
     {
     }
@@ -31,8 +31,12 @@ public:
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
         const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed());
-        if (!std::holds_alternative<ScreenUnchanged>(screenModel))
-            screen.Display(topBar, screenModel);
+        if (std::holds_alternative<ScreenUnchanged>(screenModel))
+            return;
+        screen.Display(topBar, screenModel);
+        // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé (US-FW-012 CA-7). Un message ignoré ne touche pas l'état.
+        if (message.Type() == "question_open")
+            buzzedState.Reset();
     }
 
     // « Hors jeu » est terminal (US-FW-015 CA-8) : le bandeau cesse d'être redessiné, donc l'état partagé n'a pas à retenir la coupure.
