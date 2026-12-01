@@ -4,7 +4,7 @@
 
 ## Jalon « première partie réelle »
 
-Un seul buzzer physique joue une partie complète (10 questions, 7 QCM et 3 SPEED) contre le hub réel, piloté par Angular, jusqu'au classement final : [JALON-premiere-partie-reelle.md](JALON-premiere-partie-reelle.md) (décisions #99 à #102). Il dit quels CA des US ci-dessous sont nécessaires, lesquels sont repoussés, et dans quel ordre livrer les tranches.
+Un seul buzzer physique joue une partie complète (10 questions, 7 QCM et 3 SPEED) contre le hub réel, piloté par Angular, jusqu'au classement final : [JALON-premiere-partie-reelle.md](JALON-premiere-partie-reelle.md) (décisions #99 à #102 ; tranche 3 : #108 à #110). Il dit quels CA des US ci-dessous sont nécessaires, lesquels sont repoussés, et dans quel ordre livrer les tranches.
 
 ## Principes directeurs
 

@@ -1,11 +1,11 @@
 # Jalon — première partie réelle du firmware buzzer
 
-> **Datation** : relevé du 2026-11-30. Firmware à `main` (`6ac07d7`) ; hub lu à `src/websocket/ws-route.ts`, `src/games/default-game-pilot.ts`, `src/games/default-game-service.ts` et `docs/specs/JALON-premiere-partie-jouable.md` (jalon hub bouclé, décisions hub #116 à #156). Le réel fait foi : re-confronter le code avant chaque tranche.
-> Document de cadrage, pas une US : il ne crée aucun CA. Il dit quels CA des US-FW sont nécessaires pour jouer, lesquels sont repoussés, et dans quel ordre livrer les tranches. Décisions : #99 à #102 (`docs/decisions/DECISIONS.md`).
+> **Datation** : relevé du 2026-11-30, cadrage de la tranche 3 mis à jour le 2026-12-01 (décisions #108 à #110). Firmware à `main` (`6de6ca9`) ; hub lu à `src/websocket/ws-route.ts`, `src/games/default-game-pilot.ts`, `src/games/default-game-service.ts` et `docs/specs/JALON-premiere-partie-jouable.md` (jalon hub bouclé, décisions hub #116 à #156). Le réel fait foi : re-confronter le code avant chaque tranche.
+> Document de cadrage, pas une US : il ne crée aucun CA. Il dit quels CA des US-FW sont nécessaires pour jouer, lesquels sont repoussés, et dans quel ordre livrer les tranches. Décisions : #99 à #102, puis #108 à #110 pour la tranche 3 (`docs/decisions/DECISIONS.md`).
 
 ## 1. Objectif
 
-Un **seul buzzer physique** joue une partie complète (10 questions : 7 QCM et 3 SPEED, créées par script) contre le **hub réel**, piloté par l'écran Angular, jusqu'au classement final. Ce cadrage est le côté firmware du jalon commun ; le côté Angular est cadré dans son dépôt, le hub est livré.
+Un **seul buzzer physique** joue une partie complète (10 questions : 7 QCM et 3 SPEED, créées par script) contre le **hub réel**, piloté par l'écran Angular, jusqu'au classement final. La partie a **deux participants** : le buzzer physique et un **second buzzer simulé** par le script de smoke test (client WebSocket, hors dépôt), qui sert à jouer le cas SPEED « un joueur est invalidé, puis un autre buzze » (décisions #109 et #110). Ce cadrage est le côté firmware du jalon commun ; le côté Angular est cadré dans son dépôt, le hub est livré.
 
 Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffit pour jouer (texte, zones des propositions, mise en évidence). La mise en page cible (en-têtes de 60 px, bandeaux d'état, disques, double cadre, dessin du podium au-delà du `feat` de la tranche 1) reste en dette. Les réactions du personnage (US-FW-014) ne sont pas dans les tranches validées : l'écran du message s'affiche d'emblée.
 
@@ -17,6 +17,9 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | #100 | À `game_completed` : un seul écran, le podium (1 à 3 marches), sans minuterie, buzzer désarmé ; `game_end` et « Merci d’avoir joué ! » repoussés | US-FW-018 (CA-1 à CA-7, CA-9 sur `game_completed` ; CA-8, CA-10 repoussés ; constats 2, 4, 7) |
 | #101 | Chaque question remet le buzzer à zéro : `question_title` désarme, `question_open` désarme puis arme, `question_result` et `game_completed` désarment | US-FW-002 CA-2 (réécrit), CA-11 (nouveau) ; US-FW-003 CA-1, CA-12 (nouveau) ; US-FW-004 CA-5 ; US-FW-011 CA-1, CA-6 ; US-FW-012 CA-13 ; US-FW-013 CA-12 ; remplace en partie #45 et #46 |
 | #102 | Rien de plus sur le buzzer d'un résultat : QCM bonne réponse et la sienne ; SPEED « Validé » / « Raté » / « Question terminée » | US-FW-013 CA-4 et gain de CA-7 repoussés |
+| #108 | Tranche 3 : le script de smoke test est hors dépôt (aucune entrée dans `scripts/`), il joue les 10 questions (7 QCM, 3 SPEED) contre le hub réel local, base jetable et comptes seedés avec des mots de passe générés, `src\secrets.h` sauvegardé puis restauré par le script ; la session ne contient que de la documentation ; écarts du hub (`GET /games`, `/health`) après la première partie réelle | Aucune spec (tranche 3 du § 5) |
+| #109 | Un seul buzzer physique, un second buzzer simulé par le script : deux participants, le vrai buzzer se connecte avant le simulé (A1), le podium porte deux lignes | Modifie « un seul buzzer » de #99 et le constat A5 (§ 6) |
+| #110 | Trois SPEED croisées pour le cas « invalidé, puis un autre buzze » : S1 le simulé buzze, est invalidé, le vrai buzze et est validé ; S2 le vrai buzze, est invalidé, le simulé buzze et est validé ; S3 le vrai buzze et est validé | US-FW-012 CA-8 à CA-11 exerçables (§ 4) |
 
 ## 3. Ce que le hub émet vers un buzzer, et ce que le firmware en fait
 
@@ -74,7 +77,7 @@ Une ligne par tranche, une PR chacune. Les trois premières attendent la fin du 
 | 0 | `docs(specs): frame the first real game on the buzzer` | docs | ce document, #99 à #102 | non | (cette PR) |
 | 1 | `feat(rendering): show the final ranking when the game is completed` | feat | US-FW-018 CA-1 à CA-7, CA-9 ; lecture du tableau `ranking` | oui (faux hub étendu) | 0, jalon Angular |
 | 2 | `fix(rendering): tell a player who did not buzz that the question is over` | fix | US-FW-013 CA-9 ; état « ce buzzer a buzzé » (US-FW-012 CA-7) | oui | 0, jalon Angular (implémentée le 2026-12-01, décision #106 ; smoke test à faire) |
-| 3 | `chore(scripts): play a whole game against the real hub` | chore | une partie de 10 questions, un buzzer, jusqu'à `game_completed` ; constats A1, A5, A6 | oui | 1, 2, jalon Angular |
+| 3 | `chore(scripts): play a whole game against the real hub` | chore | une partie de 10 questions (7 QCM, 3 SPEED), un buzzer physique et un buzzer simulé, jusqu'à `game_completed` ; US-FW-012 CA-8 à CA-11 (SPEED croisées S1 à S3) ; constats A1, A5, A6 | oui | 1, 2, jalon Angular (script hors dépôt, cadrage seul : décisions #108 à #110) |
 | (hors lot, livrée le 2026-11-30) | `fix(game): reset the buzzer at the start and at the end of a question` | fix | US-FW-002 CA-2, CA-11 ; US-FW-003 CA-12 ; US-FW-011 CA-6 ; US-FW-012 CA-13 | non | 0 |
 | (hors lot, livrée le 2026-12-01) | `feat(rendering): show the question number above the choices` | feat | US-FW-011 CA-3 (sans chrono), CA-4 | à venir | 0 |
 
@@ -84,11 +87,11 @@ Cette tranche, hors du lot validé, est livrée (PR du 2026-11-30) : elle préc�
 
 Détail, condition de réouverture : `DEBTS.md`, « Première partie réelle : constats reportés d'office ».
 
-- **A1** : l'assignation se fait à `POST /start`, par ordre de connexion ; un buzzer connecté après n'a pas de siège (ni `answer_received` ni `question_result`).
+- **A1** : l'assignation se fait à `POST /start`, par ordre de connexion ; un buzzer connecté après n'a pas de siège (ni `answer_received` ni `question_result`). Le script de la tranche 3 connecte le buzzer physique avant le buzzer simulé (#109).
 - **A2** : une reconnexion en pleine partie ne rejoue rien (pas de `game_resumed`).
 - **A3** : messages jamais émis par le hub (voir § 3).
 - **A4** : pas de chrono sur le buzzer ; `time_limit` et `started_at` ignorés.
-- **A5** : un seul buzzer et N noms de participants : le podium porte N lignes ; créer la partie avec 1 participant.
+- **A5** : un buzzer physique et N noms de participants : le podium porte N lignes ; la partie de la tranche 3 a 2 participants (le buzzer physique et le buzzer simulé), le podium porte deux lignes (#109).
 - **A6** : une `correct_answer` SPEED d'une seule lettre A à D est lue comme un MCQ ; le script de contenu n'en crée pas.
 - **A7** : le hub ne coupe pas la session à l'expiration du token ; `JWT_EXPIRATION` plus grand pour une partie longue.
 - **A8** : `fake-hub.ps1` non étendu dans ce cadrage ; à étendre avec les `feat` de rendu.
