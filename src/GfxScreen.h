@@ -363,12 +363,8 @@ private:
     void DrawLostBanner(const ConnectionLostScreen &screen)
     {
         lcd.fillRect(0, topBarHeight, lcd.width(), lostBannerHeight, colorRed);
-        lcd.setFont(fonts[1]);
-        lcd.setTextSize(1);
-        lcd.setTextColor(colorWhite);
         const int middle = topBarHeight + lostBannerHeight / 2;
-        lcd.setTextDatum(middle_left);
-        lcd.drawString(screen.title.c_str(), margin, middle);
+        DrawLeftAlignedBandText(screen.title, middle);
 
         const int radius = attemptDotDiameter / 2;
         const int dotsWidth = screen.attemptCount * attemptDotDiameter + (screen.attemptCount - 1) * attemptDotGap;
@@ -405,14 +401,21 @@ private:
         DrawZones(screen.zoneTexts, areaTop, lcd.height() - areaTop, noZone);
     }
 
-    // Le texte de l'en-tête, en 38 px, aligné à gauche (marge de 10 px) et centré dans les 60 px qui commencent à `top`.
+    // Le texte de l'en-tête, centré dans les 60 px qui commencent à `top`.
     void DrawQuestionHeader(const std::string &text, int top)
+    {
+        DrawLeftAlignedBandText(text, top + ZonesScreen::HeaderHeight / 2);
+    }
+
+    // Le texte d'un bandeau de 60 px (en-tête des propositions, bandeau de coupure) : 38 px blanc, aligné à gauche (marge de 10 px), centré sur `middleY`.
+    // Laisse le datum à `middle_left` : l'appelant le change s'il dessine d'autres textes.
+    void DrawLeftAlignedBandText(const std::string &text, int middleY)
     {
         lcd.setFont(fonts[1]);
         lcd.setTextSize(1);
         lcd.setTextColor(colorWhite);
         lcd.setTextDatum(middle_left);
-        lcd.drawString(text.c_str(), margin, top + ZonesScreen::HeaderHeight / 2);
+        lcd.drawString(text.c_str(), margin, middleY);
     }
 
     // Sous le bandeau du haut : texte dans un bandeau en haut (un quart de la hauteur de la dalle, inchangé), les dernières zones affichées dessous
