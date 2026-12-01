@@ -54,7 +54,7 @@ public:
     {
         if (!message.HasQuestionIndex())
             return "Question";
-        return "Question " + std::to_string(message.QuestionIndex() + 1);
+        return QuestionLabel(message.QuestionIndex());
     }
 
     int HighlightedZoneFor(const HubMessage &message) const
@@ -159,7 +159,13 @@ private:
     {
         if (!message.HasQuestionIndex() || message.Title().empty())
             return "";
-        return "Question " + std::to_string(message.QuestionIndex() + 1) + " : " + message.Title();
+        return QuestionLabel(message.QuestionIndex()) + " : " + message.Title();
+    }
+
+    // « Question N » : le hub numérote à partir de 0, l'écran à partir de 1.
+    static std::string QuestionLabel(int questionIndex)
+    {
+        return "Question " + std::to_string(questionIndex + 1);
     }
 
     static bool IsLetterAnswer(const std::string &answer)
