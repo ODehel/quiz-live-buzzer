@@ -117,6 +117,12 @@ TEST(DisplayStateTest, QuestionChoicesHeaderShouldNumberTheQuestionFromItsIndexP
     EXPECT_EQ(displayState.QuestionHeaderFor(message), "Question 5");
 }
 
+TEST(DisplayStateTest, QuestionChoicesHeaderWithoutQuestionIndexShouldHaveNoNumber)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.QuestionHeaderFor(HubMessage{"question_choices"}), "Question");
+}
+
 TEST(DisplayStateTest, McqQuestionResultShouldDisplayTheCorrectAndThePlayerAnswerOnScreen)
 {
     DisplayState displayState;
