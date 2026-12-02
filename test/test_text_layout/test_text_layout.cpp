@@ -926,3 +926,10 @@ TEST(StatusBannerTextTest, ANameThatFitsIsFollowedByTheFixedText)
 {
     EXPECT_EQ(FitTheStatusBanner("Camille"), "Camille a buzzé");
 }
+
+// 50 `W` mesurent 1100 px : avec « a buzzé » (85 px), 31 `W` tiennent (767 px) et 32 non (789 px). Dans 780 px − 85 px = 695 px, le nom garde 30 `W` et « … » (677 px) ;
+// « a buzzé » reste entier. (La spec dit « 34 `W` » : ce sont 34 `M`, plus étroits ; l'écart est signalé en revue.)
+TEST(StatusBannerTextTest, ATooWideNameIsTruncatedAndTheFixedTextStaysWhole)
+{
+    EXPECT_EQ(FitTheStatusBanner(std::string(50, 'W')), std::string(30, 'W') + "… a buzzé");
+}
