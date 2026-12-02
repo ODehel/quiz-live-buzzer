@@ -65,6 +65,12 @@ private:
 
     // Le podium (US-FW-018 CA-9) : l'en-tête de 60 px sous le bandeau du haut, les colonnes de `PodiumLayout` sur la ligne y 380. Le rayon des coins hauts des marches,
     // la taille du rang (38 px : la boîte d'encre de 50 px tient dans la plus basse marche, 60 px) et la forme de la couronne sont des choix de session : la spec ne les donne pas.
+    // Le pied de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-15) : un disque blanc plein de 60 px, puis le libellé en 38 px, le groupe centré dans les 80 px du pied.
+    // L'écart entre le disque et le libellé (24 px, la maquette `speed-01-open.html`) est un choix de session : la spec ne le donne pas.
+    static const int openingDiscDiameter = 60;
+    static const int openingDiscLabelGap = 24;
+    static const int openingLabelFontSize = 1; // Oswald 38 px, la taille mesurée par la spec (372 px pour « Appuie sur le bouton rouge »)
+
     static const int podiumHeaderHeight = 60;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
     static const int podiumRankFontSize = 1;
@@ -103,7 +109,8 @@ public:
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
-                       [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); }},
+                       [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
+                       [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); }},
                    screenModel);
     }
 
@@ -388,6 +395,33 @@ private:
             return 0;
         DrawTopBar(topBar);
         return topBarHeight;
+    }
+
+    // L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-5, CA-15) : sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99)
+    // séparé de la bande par un trait, la zone du titre (800 x 280 px, texte centré) puis le pied de 80 px. Les hauteurs sont celles de `SpeedOpeningScreen`, partagées
+    // avec les écrans qui porteront la même zone du titre (« À toi ! », « X a buzzé »).
+    void ShowSpeedOpening(const TopBar &topBar, const SpeedOpeningScreen &screen)
+    {
+        const int headerTop = ClearAndDrawTopBar(topBar);
+        DrawLeftAlignedBandText(screen.headerText, headerTop + SpeedOpeningScreen::HeaderHeight / 2);
+        lcd.drawFastHLine(0, headerTop + SpeedOpeningScreen::HeaderHeight - 1, lcd.width(), colorWhite);
+        const int titleTop = headerTop + SpeedOpeningScreen::HeaderHeight;
+        DrawTextIn(screen.title, 0, titleTop, lcd.width(), SpeedOpeningScreen::TitleZoneHeight);
+        DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
+    }
+
+    // Le pied : le disque blanc plein à gauche du libellé, sur une ligne, le groupe centré sur la dalle et sur la hauteur du pied.
+    void DrawOpeningFooter(const std::string &label, int top)
+    {
+        const int middleY = top + SpeedOpeningScreen::FooterHeight / 2;
+        const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, openingLabelFontSize);
+        const int groupLeft = (lcd.width() - groupWidth) / 2;
+        lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, colorWhite);
+        lcd.setFont(fonts[openingLabelFontSize]);
+        lcd.setTextSize(1);
+        lcd.setTextColor(colorWhite);
+        lcd.setTextDatum(middle_left);
+        lcd.drawString(label.c_str(), groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY);
     }
 
     // Sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99), puis une zone par texte en grille 2x2 dans la bande restante :
