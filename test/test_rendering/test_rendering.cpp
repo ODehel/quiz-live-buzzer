@@ -67,6 +67,57 @@ TEST(DisplayStateTest, BuzzLockedWithAnEmptyParticipantNameDisplaysItAsIsWithout
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("")), " a buzzé");
 }
 
+// Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9, décision #115) : `DisplayState` dit qui a buzzé et porte les trois textes ; le bandeau lui-même est un modèle d'écran.
+TEST(DisplayStateTest, WhoBuzzedIsTheParticipantNameRatherThanTheAccount)
+{
+    DisplayState displayState;
+    const HubMessage message = HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien");
+
+    EXPECT_TRUE(displayState.HasWhoBuzzed(message));
+    EXPECT_EQ(displayState.WhoBuzzed(message), "Julien");
+}
+
+TEST(DisplayStateTest, WhoBuzzedFallsBackOnTheAccountWithoutAParticipantName)
+{
+    DisplayState displayState;
+    const HubMessage message = HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice");
+
+    EXPECT_TRUE(displayState.HasWhoBuzzed(message));
+    EXPECT_EQ(displayState.WhoBuzzed(message), "Alice");
+}
+
+// Lettre du CA-9 : seul un `participant_name` absent ou non textuel (donc non lu) donne le repli ; un nom textuel mais vide est gardé tel quel (constat reporté).
+TEST(DisplayStateTest, WhoBuzzedIsAnEmptyParticipantNameAsIsWithoutFallingBackOnTheAccount)
+{
+    DisplayState displayState;
+    const HubMessage message = HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("");
+
+    EXPECT_TRUE(displayState.HasWhoBuzzed(message));
+    EXPECT_EQ(displayState.WhoBuzzed(message), "");
+}
+
+TEST(DisplayStateTest, NobodyBuzzedWithoutAParticipantNameNorAnAccount)
+{
+    DisplayState displayState;
+
+    EXPECT_FALSE(displayState.HasWhoBuzzed(HubMessage{"buzz_locked"}));
+}
+
+TEST(DisplayStateTest, TheStatusBannerSaysWhoseTurnItIsAndThatSomeoneBuzzed)
+{
+    DisplayState displayState;
+
+    EXPECT_EQ(displayState.YourTurnText(), "À toi !");
+    EXPECT_EQ(displayState.BuzzedSuffix(), " a buzzé");
+}
+
+TEST(DisplayStateTest, TheFooterOfYourTurnTellsToAnswerAloud)
+{
+    DisplayState displayState;
+
+    EXPECT_EQ(displayState.AnswerAloudFooter(), "Réponds à voix haute");
+}
+
 TEST(DisplayStateTest, TimerTickWithRemainingSecondsShouldHaveNoTextToDisplay)
 {
     DisplayState displayState;
