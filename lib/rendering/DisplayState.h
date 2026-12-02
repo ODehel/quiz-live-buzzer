@@ -15,8 +15,6 @@ public:
     std::string LcdTextFor(const HubMessage &message, bool buzzerBuzzed = false) const
     {
         const std::string &type = message.Type();
-        if (type == "buzz_locked")
-            return LcdTextForBuzzLocked(message);
         if (type == "question_title")
             return LcdTextForQuestionTitle(message);
         if (type == "question_result")
@@ -27,8 +25,6 @@ public:
             return LcdTextForWaitingForGameMaster();
         if (type == "answer_received")
             return "Réponse enregistrée";
-        if (type == "buzz_accepted")
-            return "À toi !";
         if (type == "buzz_invalidated")
             return "Raté";
         return "";
@@ -223,20 +219,6 @@ private:
         if (message.HasPlayerAnswer())
             text += "\nVotre réponse : " + message.PlayerAnswer();
         return text;
-    }
-
-    // Le nom du joueur qui a buzzé (US-FW-012 CA-9, décision #112) : `participant_name`, sinon le compte du buzzer (`buzzer_username`) ; les deux absents :
-    // pas de texte. Un `participant_name` textuel mais vide est rendu tel quel, sans repli (lettre du CA).
-    std::string LcdTextForBuzzLocked(const HubMessage &message) const
-    {
-        if (message.HasParticipantName())
-            return LcdTextForBuzzedBy(message.ParticipantName());
-        return message.HasBuzzerUsername() ? LcdTextForBuzzedBy(message.BuzzerUsername()) : "";
-    }
-
-    std::string LcdTextForBuzzedBy(const std::string &username) const
-    {
-        return username + " a buzzé";
     }
 };
 

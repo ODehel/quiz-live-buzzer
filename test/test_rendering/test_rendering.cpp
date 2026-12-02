@@ -48,25 +48,6 @@ TEST(DisplayStateTest, BuzzSentShouldDisplayBuzzEnvoyeOnScreen)
     EXPECT_EQ(displayState.LcdTextForBuzzSent(), "Buzz envoyé");
 }
 
-TEST(DisplayStateTest, BuzzLockedShouldDisplayWhoBuzzedOnScreen)
-{
-    DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice")), "Alice a buzzé");
-}
-
-TEST(DisplayStateTest, BuzzLockedShouldDisplayTheParticipantNameRatherThanTheAccount)
-{
-    DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien")), "Julien a buzzé");
-}
-
-// Lettre du CA-9 : seul un `participant_name` absent ou non textuel (donc non lu) donne le repli ; un nom textuel mais vide est rendu tel quel (constat reporté).
-TEST(DisplayStateTest, BuzzLockedWithAnEmptyParticipantNameDisplaysItAsIsWithoutFallingBackOnTheAccount)
-{
-    DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("")), " a buzzé");
-}
-
 // Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9, décision #115) : `DisplayState` dit qui a buzzé et porte les trois textes ; le bandeau lui-même est un modèle d'écran.
 TEST(DisplayStateTest, WhoBuzzedIsTheParticipantNameRatherThanTheAccount)
 {
@@ -128,12 +109,6 @@ TEST(DisplayStateTest, TimerTickWithoutRemainingSecondsShouldHaveNoTextToDisplay
 {
     DisplayState displayState;
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"timer_tick"}), "");
-}
-
-TEST(DisplayStateTest, BuzzLockedWithoutBuzzerUsernameShouldHaveNoTextToDisplay)
-{
-    DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}), "");
 }
 
 TEST(DisplayStateTest, QuestionTitleShouldDisplayTheQuestionNumberAndTitleOnScreen)
@@ -356,7 +331,6 @@ INSTANTIATE_TEST_SUITE_P(
     MessageWithFixedTextTest,
     ::testing::Values(
         FixedTextCase{"answer_received", "Réponse enregistrée"},
-        FixedTextCase{"buzz_accepted", "À toi !"},
         FixedTextCase{"buzz_invalidated", "Raté"}));
 
 class MessageWithoutDisplayTest : public ::testing::TestWithParam<std::string>
@@ -372,7 +346,7 @@ TEST_P(MessageWithoutDisplayTest, ShouldHaveNoTextToDisplay)
 INSTANTIATE_TEST_SUITE_P(
     MessagesLeavingTheScreenUnchanged,
     MessageWithoutDisplayTest,
-    ::testing::Values("timer_tick", "play_sound_url", "play_system_sound", "token_expiring_soon", "unknown_type"));
+    ::testing::Values("timer_tick", "buzz_accepted", "buzz_locked", "play_sound_url", "play_system_sound", "token_expiring_soon", "unknown_type"));
 
 int main(int argc, char **argv)
 {
