@@ -144,6 +144,26 @@ TEST(HubMessageDispatcherTest, BuzzInvalidatedKeepsInertBuzzerInert)
     buzzerBehavior.OnBuzzPressed();
 }
 
+TEST(HubMessageDispatcherTest, BuzzUnlockedAfterBuzzInvalidatedDoesNotArmTheBuzzer)
+{
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    // Seul l'appui d'avant l'invalidation envoie ; celui d'après `buzz_unlocked` n'envoie rien et ne fait aucun feedback.
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(1);
+
+    dispatcher.Dispatch("question_open");
+    buzzerBehavior.OnBuzzPressed();
+    dispatcher.Dispatch("buzz_invalidated");
+    dispatcher.Dispatch("buzz_unlocked");
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST(HubMessageDispatcherTest, BuzzLockedDisarmsSpeedArmedBuzzer)
 {
     MockHubMessageSender mockHubMessageSender;
