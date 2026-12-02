@@ -352,8 +352,8 @@ private:
     }
 
     // Le dernier écran, redessiné en gris sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
-    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête. Le texte d'en-tête d'un résultat n'est pas redessiné :
-    // le bandeau rouge prend la place de l'en-tête.
+    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête, ou le titre d'un écran de rapidité,
+    // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
         const int top = topBarHeight + lostBannerHeight;
@@ -364,6 +364,8 @@ private:
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone.value_or(noZone), colorDimmed);
         else if (!dimmed.text.empty())
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
+        else if (!dimmed.title.empty())
+            DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, colorDimmed); // la zone du titre de l'écran vivant, sans recentrage dans la bande
     }
 
     // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px

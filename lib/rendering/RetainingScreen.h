@@ -78,10 +78,16 @@ public:
                        },
                        [this, &topBar](const SpeedOpeningScreen &openingScreen)
                        {
-                           dimmed = DimmedScreen{openingScreen.title, {}, std::nullopt};
+                           dimmed = DimmedScreen{};
+                           dimmed.title = openingScreen.title;
                            Forward(topBar, openingScreen);
                        },
-                       [this, &topBar](const StatusBannerScreen &statusBannerScreen) { Forward(topBar, statusBannerScreen); },
+                       [this, &topBar](const StatusBannerScreen &statusBannerScreen)
+                       {
+                           dimmed = DimmedScreen{};
+                           dimmed.title = statusBannerScreen.title;
+                           Forward(topBar, statusBannerScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
