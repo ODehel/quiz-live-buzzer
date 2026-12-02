@@ -690,6 +690,22 @@ TEST_F(BuzzerBehaviorTest, InertBuzzerArmsOnBuzzUnlockedAfterBuzzLocked)
     buzzerBehavior.OnBuzzPressed();
 }
 
+// Drapeau « invalidé pour cette question » (US-FW-003 CA-13, US-FW-012 CA-17, décision #112) : posé par `buzz_invalidated`, ce n'est pas un mode.
+TEST_F(BuzzerBehaviorTest, InvalidatedBuzzerStaysInertOnBuzzUnlocked)
+{
+    // Seul le premier appui (avant l'invalidation) envoie et fait un feedback ; celui d'après `buzz_unlocked` n'envoie rien.
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(1);
+
+    buzzerBehavior.OnQuestionOpen();
+    buzzerBehavior.OnBuzzPressed();
+    buzzerBehavior.OnBuzzInvalidated();
+    buzzerBehavior.OnBuzzUnlocked();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST_F(BuzzerBehaviorTest, McqArmedBuzzerStaysMcqArmedOnBuzzLocked)
 {
     const ArmedModeReader &reader = buzzerBehavior;
