@@ -832,7 +832,7 @@ TEST_F(QuestionOpenReceivedByAnArmedBuzzerTest, ShowsTheOpeningScreenToAnArmedMc
 {
     buzzerBehavior.OnQuestionChoices();
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}})).Times(1);
 
     ReceiveQuestionOpen();
 }
@@ -841,7 +841,7 @@ TEST_F(QuestionOpenReceivedByAnArmedBuzzerTest, ShowsTheOpeningScreenToAnArmedSp
 {
     buzzerBehavior.OnQuestionOpen();
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}})).Times(1);
 
     ReceiveQuestionOpen();
 }
@@ -923,7 +923,7 @@ TEST_F(TimerTickRenderingTest, ReceivedByAnArmedMcqBuzzerKeepsTheZonesAndTheMode
 
 TEST_F(TimerTickRenderingTest, ReceivedByAnArmedSpeedBuzzerKeepsTheTitleAndTheMode)
 {
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}})).Times(1);
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
@@ -1946,7 +1946,7 @@ TEST_F(UnsentPressRenderingTest, ABuzzThatIsNotSentBringsTheOpenQuestionScreenBa
 
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Quel est le plus long fleuve ?"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}})).Times(1);
 
     buzzerBehavior.OnBuzzPressed();
 
