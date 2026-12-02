@@ -28,6 +28,9 @@ public:
 
     void Apply(const HubMessage &message) override
     {
+        // Un buzzer invalidé pour la question garde son écran d'élimination : le message d'un autre joueur ne le remplace pas (US-FW-012 CA-10, CA-17, décision #112).
+        if (armedModeReader.IsInvalidated() && message.Type() == "buzz_locked")
+            return;
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
         const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed());

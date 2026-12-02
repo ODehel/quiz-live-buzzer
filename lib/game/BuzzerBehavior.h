@@ -21,7 +21,7 @@ private:
     bool isEliminated = false;
     bool isLinkCut = false;
     // « Invalidé pour cette question » (US-FW-003 CA-13, US-FW-012 CA-17, décision #112) : posé par `buzz_invalidated`. Ce n'est pas un mode (un appui y est
-    // ignoré comme en Inerte) ; lu par `buzz_unlocked`.
+    // ignoré comme en Inerte) ; lu par `buzz_unlocked` et, par `IsInvalidated`, par le rendu.
     bool isInvalidated = false;
     void ArmFromInert(Mode armedMode)
     {
@@ -50,6 +50,11 @@ public:
     bool IsArmed() const override
     {
         return mode != Mode::Inert;
+    }
+
+    bool IsInvalidated() const override
+    {
+        return isInvalidated;
     }
 
     void OnMcqPressed(char value)
