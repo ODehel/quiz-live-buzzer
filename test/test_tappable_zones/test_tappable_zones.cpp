@@ -183,6 +183,19 @@ TEST_F(TappableZonesScreenTest, ALoginRefusedScreenDeactivatesTheZonesAndForward
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
 
+// Né vert (contrat, US-FW-012 CA-14) : l'écran d'ouverture d'une question de rapidité n'a aucune zone tactile, un appui sur la dalle n'est pas un appui A à D.
+TEST_F(TappableZonesScreenTest, AnOpeningScreenDeactivatesTheZonesAndForwardsItsTopBar)
+{
+    ShowTheFourZones();
+    const ScreenModel opening = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), opening));
+    screen.Display(TopBar::ForPlayer("Camille"), opening);
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AChosenZoneScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
