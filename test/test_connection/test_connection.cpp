@@ -2145,6 +2145,130 @@ TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBu
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
 }
 
+// Le buzzer invalidé pour la question (US-FW-012 CA-17, US-FW-003 CA-13, décision #112), de bout en bout : le vrai `BuzzerBehavior` porte le drapeau, le vrai
+// `LcdRenderer` le lit, le vrai `ConnectionEventHandler` rend puis aiguille. Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent l'ordre
+// « rendre puis aiguiller » (`buzz_invalidated` est rendu avant que le drapeau soit posé, `question_open` et `auth_success` avant qu'il soit remis à faux).
+class InvalidatedBuzzerWiringTest : public BuzzedStateWiringTest
+{
+protected:
+    const std::string buzzInvalidated{"{\"type\":\"buzz_invalidated\"}"};
+    const std::string buzzLocked{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":\"Julien\"}"};
+    const std::string buzzUnlocked{"{\"type\":\"buzz_unlocked\"}"};
+    const std::string timerEnd{"{\"type\":\"timer_end\"}"};
+
+    void PressAndGetInvalidated()
+    {
+        handler.OnMessageReceived(questionOpen);
+        buzzerBehavior.OnBuzzPressed();
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+        handler.OnMessageReceived(buzzInvalidated);
+        ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
+    }
+
+    void ExpectNoScreenFromNowOn()
+    {
+        EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+    }
+};
+
+TEST_F(InvalidatedBuzzerWiringTest, KeepsTheEliminationScreenAndStaysInertUntilTheQuestionResult)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    PressAndGetInvalidated();
+    ExpectNoScreenFromNowOn();
+
+    handler.OnMessageReceived(buzzLocked);
+    handler.OnMessageReceived(buzzUnlocked);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnMessageReceived(buzzLocked);
+    handler.OnMessageReceived(timerEnd);
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+    ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+}
+
+TEST_F(InvalidatedBuzzerWiringTest, TheNextQuestionOpenGivesTheBuzzerItsPlaceBack)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    PressAndGetInvalidated();
+    handler.OnMessageReceived(questionOpen);
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+
+    handler.OnMessageReceived(buzzLocked);
+}
+
+TEST_F(InvalidatedBuzzerWiringTest, TheAuthSuccessOfAReconnectionForgetsTheInvalidation)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    PressAndGetInvalidated();
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+
+    handler.OnMessageReceived(buzzLocked);
+}
+
+TEST_F(InvalidatedBuzzerWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsTheInvalidation)
+{
+    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    PressAndGetInvalidated();
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+    handler.OnMessageReceived(AuthSuccess);
+
+    ExpectNoScreenFromNowOn();
+
+    handler.OnMessageReceived(buzzLocked);
+}
+
+TEST_F(InvalidatedBuzzerWiringTest, ALoserOfTheRaceThatWasNotInvalidatedSeesWhoBuzzedThenIsArmedAgain)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(2);
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+    handler.OnMessageReceived(buzzLocked);
+    ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"À nouveau possible de buzzer"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    handler.OnMessageReceived(buzzUnlocked);
+    buzzerBehavior.OnBuzzPressed();
+}
+
+struct WhoBuzzedCase
+{
+    std::string json;
+    std::string text;
+};
+
+class WhoBuzzedWiringTest : public BuzzedStateWiringTest, public ::testing::WithParamInterface<WhoBuzzedCase>
+{
+};
+
+TEST_P(WhoBuzzedWiringTest, ShowsTheParticipantNameOrFallsBackOnTheAccount)
+{
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{GetParam().text}})).Times(1);
+
+    handler.OnMessageReceived(GetParam().json);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    BuzzLockedNames,
+    WhoBuzzedWiringTest,
+    ::testing::Values(
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":\"Julien\"}", "Julien a buzzé"},
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\"}", "quiz_buzzer_02 a buzzé"},
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":42}", "quiz_buzzer_02 a buzzé"},
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"participant_name\":\"Julien\"}", "Julien a buzzé"}));
+
 // Né vert (contrat, US-FW-013 CA-7) : `correct: true` fait foi, l'état « a buzzé » n'est pas lu ; feedback local réel et rendu réel.
 TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
 {
