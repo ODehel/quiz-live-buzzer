@@ -73,7 +73,7 @@ public:
     }
 
     // Le pied de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1), à côté du bouton rouge dessiné.
-    std::string OpeningFooter() const
+    static std::string OpeningFooter()
     {
         return "Appuie sur le bouton rouge";
     }
