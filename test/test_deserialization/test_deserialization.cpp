@@ -72,6 +72,20 @@ TEST(MessageDeserializerTest, ParsedBuzzLockedHasItsParticipantName)
     EXPECT_EQ(message.BuzzerUsername(), "quiz_buzzer_02");
 }
 
+TEST(MessageDeserializerTest, ParsedBuzzLockedWithoutParticipantNameHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\"}")->HasParticipantName());
+}
+
+TEST(MessageDeserializerTest, ParsedBuzzLockedWithANumericParticipantNameHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"buzz_locked\",\"participant_name\":42}")->HasParticipantName());
+}
+
 TEST(MessageDeserializerTest, ParsedAuthSuccessHasItsUsername)
 {
     MessageDeserializer deserializer;
