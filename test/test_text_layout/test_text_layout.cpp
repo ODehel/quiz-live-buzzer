@@ -7,6 +7,7 @@
 #include "GfxFontMetrics.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
+#include "StatusBannerText.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "../fixtures/OswaldRegular30Advances.h"
@@ -908,4 +909,20 @@ TEST(TitleZoneTest, TheLongTitleOfTheMockupIsOnFiveLinesAt38Pixels)
 
     EXPECT_EQ(1, placed.size);
     EXPECT_EQ(5u, placed.lines.size());
+}
+
+// Le texte du bandeau d'état (US-FW-012 CA-8 et CA-9, décision #115) : « X a buzzé » en 30 px (taille 2 de `ThreeRealFonts`, comme `GfxScreen`), sur une ligne de 780 px
+// (la dalle de 800 px moins les marges de 10 px). La partie fixe, « a buzzé », mesure 85 px avec son espace ; seul le nom est tronqué.
+static const int StatusBannerFontSize = 2;
+static const char *const BuzzedSuffix = " a buzzé";
+
+static std::string FitTheStatusBanner(const std::string &name, const std::string &fixedText = BuzzedSuffix, int panelWidth = PanelWidth)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    return StatusBannerText::Fit(measurer, StatusBannerFontSize, name, fixedText, panelWidth);
+}
+
+TEST(StatusBannerTextTest, ANameThatFitsIsFollowedByTheFixedText)
+{
+    EXPECT_EQ(FitTheStatusBanner("Camille"), "Camille a buzzé");
 }
