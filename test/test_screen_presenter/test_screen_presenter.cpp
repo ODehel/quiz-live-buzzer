@@ -332,6 +332,15 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessShowsALinkedTopBar)
     EXPECT_FALSE(topBar.linkCut);
 }
 
+// La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
+// sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
+TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
+{
+    const int panelHeight = 480;
+
+    EXPECT_EQ(panelHeight, TopBar::Height + SpeedOpeningScreen::HeaderHeight + SpeedOpeningScreen::TitleZoneHeight + SpeedOpeningScreen::FooterHeight);
+}
+
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();
