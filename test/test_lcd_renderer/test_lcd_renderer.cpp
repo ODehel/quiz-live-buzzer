@@ -413,6 +413,26 @@ TEST_F(RetainedQuestionTest, WhoBuzzedCarriesTheTitleOfTheLastQuestionOpen)
     lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithParticipantName("Julien"));
 }
 
+// Nés verts (contrat, US-FW-012 CA-11, décision #115) : ni « À toi ! » ni « X a buzzé » ne remplacent l'écran d'ouverture retenu, un `buzz_unlocked` qui suit redonne
+// le titre et le numéro de la question, pas ceux du bandeau.
+TEST_F(RetainedQuestionTest, YourTurnDoesNotReplaceTheQuestionThatABuzzUnlockedBringsBack)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"buzz_accepted"});
+    ExpectNext(opening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+TEST_F(RetainedQuestionTest, WhoBuzzedDoesNotReplaceTheQuestionThatABuzzUnlockedBringsBack)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithParticipantName("Julien"));
+    ExpectNext(opening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
 TEST_F(RetainedQuestionTest, AnAuthSuccessForgetsTheQuestion)
 {
     ApplyTheQuestionOpen();
