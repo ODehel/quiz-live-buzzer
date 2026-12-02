@@ -411,6 +411,18 @@ TEST(StatusBannerPresenterTest, WhoBuzzedWithoutARetainedTitlePresentsTheBannerA
     EXPECT_EQ(expected, screen);
 }
 
+// Né vert (contrat, décision #115) : le modèle porte le nom entier, même de 50 `W` ; la troncature se mesure à l'adaptateur, qui a la police (`StatusBannerText`).
+TEST(StatusBannerPresenterTest, WhoBuzzedCarriesAVeryLongNameWholeForTheAdapterToTruncate)
+{
+    ScreenPresenter presenter;
+    const std::string name(50, 'W');
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithParticipantName(name), false);
+
+    const ScreenModel expected = StatusBannerScreen{name, " a buzzé", "", ""};
+    EXPECT_EQ(expected, screen);
+}
+
 TEST(StatusBannerPresenterTest, WhoBuzzedLeavesTheScreenUnchangedWithoutAParticipantNameNorAnAccount)
 {
     ScreenPresenter presenter;
