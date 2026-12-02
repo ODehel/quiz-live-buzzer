@@ -85,17 +85,19 @@ TEST(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
 }
 
 // `question_open` est le début d'une question, jamais un doublon : il est rendu buzzer armé ou non (US-FW-012 CA-13, décision #101).
+// L'écran d'ouverture (US-FW-012 CA-1) : « Question N », N = `question_index` + 1, le titre tel quel et le pied.
 class QuestionOpenTest : public ::testing::TestWithParam<bool>
 {
 };
 
-TEST_P(QuestionOpenTest, PresentsTheTitleWhetherOrNotAQuestionIsArmed)
+TEST_P(QuestionOpenTest, PresentsTheOpeningScreenWhetherOrNotAQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}}, screen);
+    const ScreenModel expected = SpeedOpeningScreen{"Question 3", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"};
+    EXPECT_EQ(expected, screen);
 }
 
 INSTANTIATE_TEST_SUITE_P(
