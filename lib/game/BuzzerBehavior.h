@@ -20,6 +20,9 @@ private:
     LocalFeedback &localFeedback;
     bool isEliminated = false;
     bool isLinkCut = false;
+    // « Invalidé pour cette question » (US-FW-003 CA-13, US-FW-012 CA-17, décision #112) : posé par `buzz_invalidated`. Ce n'est pas un mode (un appui y est
+    // ignoré comme en Inerte) ; lu par `buzz_unlocked`.
+    bool isInvalidated = false;
     void ArmFromInert(Mode armedMode)
     {
         if (!isEliminated && mode == Mode::Inert)
@@ -115,9 +118,15 @@ public:
             mode = Mode::Inert;
     }
 
+    void OnBuzzInvalidated()
+    {
+        isInvalidated = true;
+    }
+
     void OnBuzzUnlocked()
     {
-        ArmFromInert(Mode::SpeedArmed);
+        if (!isInvalidated)
+            ArmFromInert(Mode::SpeedArmed);
     }
 
     // Pendant la coupure (de la perte de la connexion établie à l'`auth_success` suivant), un appui est ignoré : ni envoi, ni verrou,
