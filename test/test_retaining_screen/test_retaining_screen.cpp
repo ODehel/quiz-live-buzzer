@@ -329,6 +329,29 @@ TEST_F(RetainingScreenTest, TheZonesScreenIsForwardedAndRetainedWithItsHeader)
     EXPECT_EQ(reader.LastScreen(), zonesWithHeader);
 }
 
+// L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1) : transmis tel quel, il est le dernier écran retenu (US-FW-012 CA-6, restitué après un appui non parti).
+TEST_F(RetainingScreenTest, TheOpeningScreenIsForwardedAndRetainedAsItIs)
+{
+    const LastScreenReader &reader = screen;
+    const ScreenModel opening = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), opening)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), opening);
+
+    EXPECT_EQ(reader.LastScreen(), opening);
+}
+
+// Sous le bandeau rouge, qui prend la place de l'en-tête, l'écran d'ouverture est atténué comme le texte plein écran qu'il remplace : son titre (choix de session).
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheOpeningScreenAsItsTitle)
+{
+    screen.Display(TopBar::Hidden(), SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Quel est le plus long fleuve de France ?", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
