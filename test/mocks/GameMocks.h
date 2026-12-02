@@ -32,6 +32,7 @@ class MockArmedModeReader : public ArmedModeReader
 {
 public:
     MOCK_METHOD(bool, IsArmed, (), (const, override));
+    MOCK_METHOD(bool, IsInvalidated, (), (const, override));
 };
 
 #endif

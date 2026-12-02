@@ -472,6 +472,29 @@ TEST_F(SpeedResultVerdictTest, AQuestionOpenWithoutTitleIsIgnoredAndKeepsThatThe
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
 
+// Un buzzer invalidé pour la question garde son écran d'élimination (US-FW-012 CA-10, CA-17, décision #112) : le drapeau est celui de `BuzzerBehavior`, lu par le rendu.
+class InvalidatedBuzzerRenderingTest : public ::testing::Test
+{
+protected:
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
+
+    void SetUp() override
+    {
+        ON_CALL(armedModeReader, IsInvalidated()).WillByDefault(testing::Return(true));
+    }
+};
+
+TEST_F(InvalidatedBuzzerRenderingTest, BuzzLockedLeavesTheEliminationScreen)
+{
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+
+    lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"));
+}
+
 class MessageThatKeepsTheBuzzedStateTest : public SpeedResultVerdictTest, public ::testing::WithParamInterface<std::string>
 {
 };
