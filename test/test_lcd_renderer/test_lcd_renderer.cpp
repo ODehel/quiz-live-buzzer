@@ -502,6 +502,64 @@ TEST_F(InvalidatedBuzzerRenderingTest, BuzzUnlockedLeavesTheEliminationScreen)
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
 }
 
+// Nés verts (contrat, US-FW-012 CA-17) : le drapeau ne garde que `buzz_locked` et `buzz_unlocked` ; tout autre message est rendu normalement, un `timer_end`
+// laisse l'écran parce que l'invalidé est Inerte (CA-12), et un buzzer non invalidé rend « X a buzzé » (CA-9).
+namespace lcd_renderer_test
+{
+struct StillRenderedCase
+{
+    HubMessage message;
+    ScreenModel screen;
+};
+}
+
+using lcd_renderer_test::StillRenderedCase;
+
+class MessageStillRenderedByAnInvalidatedBuzzerTest : public InvalidatedBuzzerRenderingTest, public ::testing::WithParamInterface<StillRenderedCase>
+{
+};
+
+TEST_P(MessageStillRenderedByAnInvalidatedBuzzerTest, IsShownOnScreen)
+{
+    buzzedState.MarkBuzzed();
+
+    EXPECT_CALL(mockScreen, Display(testing::_, GetParam().screen)).Times(1);
+
+    lcdRenderer.Apply(GetParam().message);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryMessageButBuzzLockedAndBuzzUnlocked,
+    MessageStillRenderedByAnInvalidatedBuzzerTest,
+    ::testing::Values(
+        StillRenderedCase{HubMessage{"buzz_invalidated"}, ScreenModel{TextScreen{"Raté"}}},
+        StillRenderedCase{HubMessage{"buzz_accepted"}, ScreenModel{TextScreen{"À toi !"}}},
+        StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{TextScreen{"Quel est le plus long fleuve ?"}}},
+        StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
+        StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{TextScreen{"Raté"}}}));
+
+TEST_F(InvalidatedBuzzerRenderingTest, TimerEndLeavesTheEliminationScreenBecauseTheBuzzerIsInert)
+{
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+
+    lcdRenderer.Apply(HubMessage{"timer_end"});
+}
+
+TEST(NotInvalidatedBuzzerRenderingTest, BuzzLockedShowsTheParticipantWhoBuzzed)
+{
+    MockScreen mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    ON_CALL(armedModeReader, IsInvalidated()).WillByDefault(testing::Return(false));
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
+
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"));
+}
+
 class MessageThatKeepsTheBuzzedStateTest : public SpeedResultVerdictTest, public ::testing::WithParamInterface<std::string>
 {
 };
