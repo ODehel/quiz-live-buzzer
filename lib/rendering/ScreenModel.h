@@ -46,6 +46,11 @@ struct ZonesScreen
 // (le bouton rouge dessiné et son libellé).
 struct SpeedOpeningScreen
 {
+    // Les trois bandes sous le bandeau du haut (US-FW-012 CA-5) : l'en-tête, la zone du titre (800 x 280 px) et le pied (800 x 80 px). `GfxScreen` les dessine.
+    static constexpr int HeaderHeight = 60;
+    static constexpr int TitleZoneHeight = 280;
+    static constexpr int FooterHeight = 80;
+
     std::string headerText;
     std::string title;
     std::string footerText;
