@@ -731,6 +731,35 @@ TEST_F(BuzzerBehaviorTest, ALinkEstablishedForgetsTheInvalidationSoThatBuzzUnloc
     buzzerBehavior.OnBuzzPressed();
 }
 
+// Nés verts (contrat) : ni `buzz_locked` ni `buzz_unlocked` ne remettent le drapeau à faux.
+TEST_F(BuzzerBehaviorTest, BuzzLockedDoesNotForgetTheInvalidation)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    buzzerBehavior.OnQuestionOpen();
+    buzzerBehavior.OnBuzzPressed();
+    buzzerBehavior.OnBuzzInvalidated();
+    buzzerBehavior.OnBuzzLocked();
+    buzzerBehavior.OnBuzzUnlocked();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+    buzzerBehavior.OnBuzzPressed();
+}
+
+TEST_F(BuzzerBehaviorTest, BuzzUnlockedDoesNotForgetTheInvalidation)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+
+    buzzerBehavior.OnQuestionOpen();
+    buzzerBehavior.OnBuzzPressed();
+    buzzerBehavior.OnBuzzInvalidated();
+    buzzerBehavior.OnBuzzUnlocked();
+    buzzerBehavior.OnBuzzUnlocked();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST_F(BuzzerBehaviorTest, McqArmedBuzzerStaysMcqArmedOnBuzzLocked)
 {
     const ArmedModeReader &reader = buzzerBehavior;
