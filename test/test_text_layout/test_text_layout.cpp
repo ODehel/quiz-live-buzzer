@@ -958,3 +958,30 @@ TEST(StatusBannerTextTest, ANameOnePixelWiderThanTheRoomLeftByTheFixedTextIsTrun
 
     EXPECT_EQ(FitTheStatusBanner(name), std::string(30, 'W') + "B… a buzzé");
 }
+
+// Né vert (contrat de CA-9, revue) : `GfxScreen` place le texte du bandeau avec `DrawTextIn` dans 800 × 60 px, marges de 10 px retirées : une boîte de 780 × 40 px, jeu nul
+// (la hauteur de ligne d'Oswald 30 px est de 40 px). Le bandeau n'est en 30 px sur une ligne que si `TextLayout` choisit ce cas ; une boîte plus haute de 10 px y mettrait
+// 38 px (le bandeau dépendrait alors de la hauteur, et le texte du pied d'ouverture).
+static TextLines PlaceInTheStatusBanner(const std::string &text)
+{
+    const int margin = 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, 800 - 2 * margin, StatusBannerScreen::BannerHeight - 2 * margin);
+    return layout.Compute(text);
+}
+
+TEST(StatusBannerLayoutTest, YourTurnIsOnOneLineAt30Pixels)
+{
+    const TextLines placed = PlaceInTheStatusBanner("À toi !");
+
+    EXPECT_EQ(StatusBannerFontSize, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
+
+TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
+{
+    const TextLines placed = PlaceInTheStatusBanner(FitTheStatusBanner(std::string(50, 'W')));
+
+    EXPECT_EQ(StatusBannerFontSize, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
