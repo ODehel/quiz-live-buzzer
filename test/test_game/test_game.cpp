@@ -719,6 +719,18 @@ TEST_F(BuzzerBehaviorTest, QuestionOpenForgetsTheInvalidationSoThatBuzzUnlockedA
     buzzerBehavior.OnBuzzPressed();
 }
 
+TEST_F(BuzzerBehaviorTest, ALinkEstablishedForgetsTheInvalidationSoThatBuzzUnlockedArmsAgain)
+{
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(2);
+
+    buzzerBehavior.OnQuestionOpen();
+    buzzerBehavior.OnBuzzPressed();
+    buzzerBehavior.OnBuzzInvalidated();
+    buzzerBehavior.OnLinkEstablished();
+    buzzerBehavior.OnBuzzUnlocked();
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST_F(BuzzerBehaviorTest, McqArmedBuzzerStaysMcqArmedOnBuzzLocked)
 {
     const ArmedModeReader &reader = buzzerBehavior;
