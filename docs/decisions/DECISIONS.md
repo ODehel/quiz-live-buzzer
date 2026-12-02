@@ -2251,3 +2251,64 @@ Alternatives écartées :
 - Visible sur une partie jouée : après un appui, l'écran passe des zones de 180 px sous l'en-tête aux zones de 210 px sans en-tête (saut de mise en page, CA-12 non fait). `scripts/fake-hub.ps1` émet `question_choices` sans `question_index` : l'en-tête n'y porte que « Question ».
 - Dette « Contrat hub : `question_index` absent de `question_choices` » **soldée** (supprimée) ; dette « Écran de question : preuves manquantes et tests à réécrire » mise à jour. Statuts de US-FW-011 CA-3 (sans chrono), CA-4 et CA-14, et du jalon (tableau § 3, § 4, § 5) mis à jour.
 - Preuves en tests natifs (29 suites, googletest 1.17.0 et ArduinoJson 7.4.3 ; le registre PlatformIO est injoignable depuis la session) ; `src/GfxScreen.h` contrôlé en syntaxe contre LovyanGFX 1.3.0 (backend framebuffer) hors CI, puis compilé pour l'`esp32` par le job `esp32-build` de la CI de la PR (vert) ; dessin non constaté sur la dalle (smoke test à venir, écrit par un autre agent). Le texte de bandeau aligné à gauche est partagé avec le bandeau de coupure (`DrawLeftAlignedBandText`).
+
+## #108 — chore(scripts): play a whole game against the real hub, framing
+
+**Contexte** — Tranche 3 du jalon « première partie réelle » (décisions #99 à #102 ; tranches 1 et 2 livrées par #104 et #106). Le smoke test écrit pour elle est un script PowerShell lancé par Olivier ; cette session cadre la tranche avant qu'il soit écrit.
+
+**Décision** (choix d'Olivier, 2026-12-01) —
+- **Le script de smoke test est hors dépôt** : aucune entrée dans `scripts/`. Il joue une partie complète de 10 questions (6 QCM, 4 SPEED) contre le **hub réel local**.
+- **Compte temporaire** : base jetable, comptes seedés avec des mots de passe générés, `src\secrets.h` sauvegardé puis restauré par le script (comme pour la PR #162).
+- **Les écarts du hub** (`GET /games`, `/health`) sont **hors session**, traités après la première partie réelle.
+- **Cette session ne contient que de la documentation** : ni `feat` ni `fix`, le comportement du firmware est inchangé.
+
+**Conséquences** —
+- `docs/specs/JALON-premiere-partie-reelle.md` : datation, § 1, § 2, ligne de la tranche 3 du § 5. `DEBTS.md` : mention « script hors dépôt » dans la dette « Messages du hub vers les buzzers… ».
+- Aucun résultat de smoke test n'est consigné ici : la partie n'est pas jouée.
+
+## #109 — chore(scripts): play a whole game against the real hub, two participants
+
+**Contexte** — Le jalon (#99) disait « un seul buzzer » et le constat A5 prescrivait de créer la partie avec 1 participant. Avec un seul buzzer, `buzz_locked` et `buzz_unlocked` ne sont jamais reçus et `buzz_invalidated` ferme la question aussitôt (`docs/specs/JALON-premiere-partie-reelle.md` § 3).
+
+**Décision** (choix d'Olivier, 2026-12-01) —
+- **Un seul buzzer physique, un second buzzer simulé** par le script (client WebSocket) : la partie a **deux participants**.
+- **Le vrai buzzer se connecte avant le simulé** : l'assignation se fait à `POST /start` par ordre de connexion (A1).
+- **Le podium porte deux lignes** (A5).
+
+**Conséquences** —
+- Modifie « un seul buzzer » de #99 (le buzzer physique reste unique) et réécrit le constat A5 dans le jalon (§ 6) et dans `DEBTS.md`.
+- Le buzzer simulé n'est pas un buzzer du dépôt : il ne prouve rien du firmware, seulement des messages que le vrai buzzer reçoit.
+
+## #110 — chore(scripts): play a whole game against the real hub, crossed SPEED questions
+
+**Contexte** — Le cas SPEED « un joueur est invalidé, puis un autre buzze » est une dette du dépôt Angular, jamais constatée sur le vrai hub, cause non établie (information donnée par Olivier, non relue ici). Le deuxième buzzer de #109 permet de le rejouer.
+
+**Décision** (choix d'Olivier, 2026-12-01) — quatre SPEED croisées dans la partie de 10 questions (6 QCM, 4 SPEED ; ajout de S4 le 2026-12-02) :
+- **S1** : le buzzer simulé buzze, est invalidé, le vrai buzze et est validé.
+- **S2** : le vrai buzzer buzze, est invalidé, le simulé buzze et est validé.
+- **S3** : le vrai buzzer buzze et est validé.
+- **S4** : le buzzer simulé buzze et est validé, le vrai buzzer ne buzze pas.
+
+**Conséquences** —
+- Le vrai buzzer reçoit pour la première fois `buzz_locked` (S1), `buzz_unlocked` (S1) et `buzz_invalidated` avec d'autres joueurs (S2) : US-FW-012 CA-8 à CA-11 deviennent exerçables.
+- S4 rend US-FW-013 CA-9 (« Question terminée », tranche 2, décision #106) exerçable au smoke de la tranche 2, resté à faire.
+- Exerçables, pas constatés : aucun CA n'est marqué tenu par cette décision, ni la dette « Messages du hub vers les buzzers… » soldée ; la condition de réouverture de `participant_name` de `buzz_locked` (#99, deuxième buzzer) est réunie par le plan, pas par un constat (constaté ensuite : décision #111).
+
+## #111 — chore(scripts): play a whole game against the real hub, smoke test
+
+**Contexte** — Smoke test de la tranche 3 (cadrage : #108 à #110), joué le 2026-12-02 de 11:59 à 12:07 par Olivier : hub `main` `07a8ccc`, firmware `main` `6de6ca9`, PowerShell 7.7.0, Node 26.13.0, vrai buzzer sur COM4. Le script est hors dépôt, rien n'est poussé. Ce n'est pas une décision de conception : le résultat est consigné ici.
+
+**Constat** —
+- **Partie complète de 10 questions** (6 QCM, 4 SPEED, `time_limit` des SPEED 60 s) jusqu'à `game_completed` : 105 assertions sur 105 PASS, 0 FAIL, 0 SKIP ; 26 observations sur 26 « oui » (rendu plein écran du jalon).
+- **SPEED croisés constatés sur le vrai hub** : S1 (Q3), S2 (Q6, chrono repris à `remaining_seconds` 52, `buzz_accepted` au simulé 6 s après l'invalidation du vrai buzzer), S4 (Q7, « Question terminée », US-FW-013 CA-9), S3 (Q9). US-FW-012 CA-8 à CA-11 exercés avec le rendu plein écran actuel.
+- **Premier appui physique du bouton rouge en SPEED** : le hub a reçu `GAME_BUZZ_RECEIVED` du vrai buzzer (Q3, Q6, Q9) ; l'appui rouge en QCM est ignoré.
+- **Libellé du réarmement** après `buzz_unlocked` : « À nouveau possible de buzzer » (hors CDC cible).
+- **Trou du CDC, non tranché** : le vrai buzzer, invalidé en S2, a affiché « quiz_buzzer_02 a buzzé » quand l'autre a buzzé ; US-012 CA-16 (« tous les autres buzzers ») ne dit pas si un buzzer invalidé reçoit `buzz_locked`.
+- **Premier passage (11:40 à 11:50)** : arrêt à Q6, 63 PASS, 5 FAIL. Le script avait posé une question à Olivier pendant que le chrono SPEED (30 s) courait ; la question était fermée côté hub quand le buzz du simulé est parti (`GAME_BUZZ_IGNORED`, `INVALID_STATE`). Trois observations « NON » attendaient la mise en page cible, hors jalon. Défauts du script, corrigés, partie rejouée en entier.
+- **Limites** : le script ne voit pas l'écran et ne lit pas les messages reçus par le vrai buzzer (preuves indirectes : ce que le hub reçoit, son journal) ; port série capturé brut, aucune ligne interprétée ; aucun anti-rebond asserté ni observé.
+
+**Conséquences** —
+- `docs/specs/JALON-premiere-partie-reelle.md` : tranche 3 « jouée, conforme », smoke de la tranche 2 joué, § 3 et § 4 mis à jour, nouveau § 8.
+- `DEBTS.md` : « Messages du hub vers les buzzers… » réécrite avec ce qui est constaté ; « Appui SPEED jamais testé » réduite à « Buzz envoyé » non constaté ; mentions périmées corrigées dans trois autres dettes. Dette « Anti-rebond du bouton rouge absent » non soldée.
+- Le trou du CDC sur `buzz_locked` reçu par un buzzer invalidé relève d'une session `docs(specs)`.
+- Dette « Le buzz d'un joueur après l'invalidation d'un autre en SPEED n'est pas constaté sur le vrai hub » (dépôt `quiz-live-angular`) : à reporter dans ce dépôt, voir le corps de la PR ; aucune cause n'est établie par cette partie.
