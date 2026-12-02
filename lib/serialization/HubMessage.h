@@ -27,6 +27,8 @@ private:
     int remainingSeconds = 0;
     bool hasBuzzerUsername = false;
     std::string buzzerUsername;
+    bool hasParticipantName = false;
+    std::string participantName;
     std::string username;
     std::string title;
     bool hasQuestionIndex = false;
@@ -86,6 +88,24 @@ public:
     const std::string &BuzzerUsername() const
     {
         return buzzerUsername;
+    }
+
+    HubMessage WithParticipantName(std::string name) const
+    {
+        HubMessage copy = *this;
+        copy.hasParticipantName = true;
+        copy.participantName = std::move(name);
+        return copy;
+    }
+
+    bool HasParticipantName() const
+    {
+        return hasParticipantName;
+    }
+
+    const std::string &ParticipantName() const
+    {
+        return participantName;
     }
 
     HubMessage WithUsername(std::string name) const

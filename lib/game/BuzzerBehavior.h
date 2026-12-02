@@ -20,6 +20,9 @@ private:
     LocalFeedback &localFeedback;
     bool isEliminated = false;
     bool isLinkCut = false;
+    // « Invalidé pour cette question » (US-FW-003 CA-13, US-FW-012 CA-17, décision #112) : posé par `buzz_invalidated`. Ce n'est pas un mode (un appui y est
+    // ignoré comme en Inerte) ; lu par `buzz_unlocked` et, par `IsInvalidated`, par le rendu.
+    bool isInvalidated = false;
     void ArmFromInert(Mode armedMode)
     {
         if (!isEliminated && mode == Mode::Inert)
@@ -47,6 +50,11 @@ public:
     bool IsArmed() const override
     {
         return mode != Mode::Inert;
+    }
+
+    bool IsInvalidated() const override
+    {
+        return isInvalidated;
     }
 
     void OnMcqPressed(char value)
@@ -85,6 +93,7 @@ public:
     // Une question qui s'ouvre remet le buzzer à zéro avant de l'armer, même déjà armé (US-FW-003 CA-12, décision #101) ; un Éliminé ne s'arme pas.
     void OnQuestionOpen()
     {
+        isInvalidated = false;
         Disarm();
         ArmFromInert(Mode::SpeedArmed);
     }
@@ -115,9 +124,15 @@ public:
             mode = Mode::Inert;
     }
 
+    void OnBuzzInvalidated()
+    {
+        isInvalidated = true;
+    }
+
     void OnBuzzUnlocked()
     {
-        ArmFromInert(Mode::SpeedArmed);
+        if (!isInvalidated)
+            ArmFromInert(Mode::SpeedArmed);
     }
 
     // Pendant la coupure (de la perte de la connexion établie à l'`auth_success` suivant), un appui est ignoré : ni envoi, ni verrou,
@@ -130,6 +145,7 @@ public:
     void OnLinkEstablished()
     {
         isLinkCut = false;
+        isInvalidated = false;
     }
 
     void OnEliminated()

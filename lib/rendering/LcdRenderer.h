@@ -28,6 +28,10 @@ public:
 
     void Apply(const HubMessage &message) override
     {
+        // Un buzzer invalidé pour la question garde son écran d'élimination : ni le message d'un autre joueur ni la réouverture ne le remplacent
+        // (US-FW-012 CA-10, CA-17, décision #112). Le drapeau est lu avant le dispatch : `buzz_invalidated` lui-même est rendu normalement.
+        if (armedModeReader.IsInvalidated() && (message.Type() == "buzz_locked" || message.Type() == "buzz_unlocked"))
+            return;
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
         const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed());

@@ -47,6 +47,8 @@ public:
             buzzerBehavior.OnBuzzUnlocked();
         else if (type == "buzz_locked")
             buzzerBehavior.OnBuzzLocked();
+        else if (type == "buzz_invalidated")
+            buzzerBehavior.OnBuzzInvalidated();
     }
 };
 
