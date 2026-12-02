@@ -196,6 +196,29 @@ TEST_F(TappableZonesScreenTest, AnOpeningScreenDeactivatesTheZonesAndForwardsIts
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
+// Nés verts (contrat, US-FW-012 CA-14) : le bandeau d'état (« À toi ! », « X a buzzé ») n'a aucune zone tactile non plus.
+TEST_F(TappableZonesScreenTest, AStatusBannerDeactivatesTheZonesAndForwardsItsTopBar)
+{
+    ShowTheFourZones();
+    const ScreenModel yourTurn = StatusBannerScreen{"", "À toi !", "Quel est le plus long fleuve de France ?", "Réponds à voix haute"};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), yourTurn));
+    screen.Display(TopBar::ForPlayer("Camille"), yourTurn);
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
+TEST_F(TappableZonesScreenTest, TheBannerOfWhoBuzzedDeactivatesTheZones)
+{
+    ShowTheFourZones();
+
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"Julien", " a buzzé", "", ""});
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AChosenZoneScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
