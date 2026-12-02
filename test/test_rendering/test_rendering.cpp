@@ -54,6 +54,12 @@ TEST(DisplayStateTest, BuzzLockedShouldDisplayWhoBuzzedOnScreen)
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice")), "Alice a buzzé");
 }
 
+TEST(DisplayStateTest, BuzzLockedShouldDisplayTheParticipantNameRatherThanTheAccount)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien")), "Julien a buzzé");
+}
+
 TEST(DisplayStateTest, TimerTickWithRemainingSecondsShouldHaveNoTextToDisplay)
 {
     DisplayState displayState;
