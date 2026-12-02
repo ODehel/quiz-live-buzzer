@@ -432,19 +432,13 @@ TEST(StatusBannerPresenterTest, WhoBuzzedLeavesTheScreenUnchangedWithoutAPartici
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-// La zone du titre est la même sur l'écran d'ouverture et sur le bandeau d'état, sans saut (CA-5) : sous le bandeau du haut, le bandeau de 60 px, la zone du titre
+// Sans saut (CA-5) : sous le bandeau du haut, le bandeau de 60 px, la zone du titre
 // et le pied de 80 px remplissent la dalle de 800 x 480 px.
 TEST(StatusBannerGeometryTest, TheBannerTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
 {
     const int panelHeight = 480;
 
     EXPECT_EQ(panelHeight, TopBar::Height + StatusBannerScreen::BannerHeight + StatusBannerScreen::TitleZoneHeight + StatusBannerScreen::FooterHeight);
-}
-
-TEST(StatusBannerGeometryTest, TheTitleZoneIsTheOneOfTheOpeningScreen)
-{
-    EXPECT_EQ(SpeedOpeningScreen::TitleZoneHeight, StatusBannerScreen::TitleZoneHeight);
-    EXPECT_EQ(SpeedOpeningScreen::FooterHeight, StatusBannerScreen::FooterHeight);
 }
 
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)

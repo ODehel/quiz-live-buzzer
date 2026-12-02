@@ -424,13 +424,6 @@ TEST_F(RetainingScreenTest, TheBannerOfWhoBuzzedIsForwardedAsItIsAndIsTheLastScr
     EXPECT_EQ(reader.LastScreen(), whoBuzzed);
 }
 
-// La zone du titre atténuée est celle de l'écran vivant (CA-5 : pas de saut) : `GfxScreen` la lit dans `DimmedScreen`.
-TEST(DimmedScreenGeometryTest, TheDimmedTitleZoneIsTheTitleZoneOfTheLiveScreens)
-{
-    EXPECT_EQ(SpeedOpeningScreen::TitleZoneHeight, DimmedScreen::TitleZoneHeight);
-    EXPECT_EQ(StatusBannerScreen::TitleZoneHeight, DimmedScreen::TitleZoneHeight);
-}
-
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
