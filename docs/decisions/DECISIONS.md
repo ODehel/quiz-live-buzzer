@@ -2257,7 +2257,7 @@ Alternatives écartées :
 **Contexte** — Tranche 3 du jalon « première partie réelle » (décisions #99 à #102 ; tranches 1 et 2 livrées par #104 et #106). Le smoke test écrit pour elle est un script PowerShell lancé par Olivier ; cette session cadre la tranche avant qu'il soit écrit.
 
 **Décision** (choix d'Olivier, 2026-12-01) —
-- **Le script de smoke test est hors dépôt** : aucune entrée dans `scripts/`. Il joue une partie complète de 10 questions (7 QCM, 3 SPEED) contre le **hub réel local**.
+- **Le script de smoke test est hors dépôt** : aucune entrée dans `scripts/`. Il joue une partie complète de 10 questions (6 QCM, 4 SPEED) contre le **hub réel local**.
 - **Compte temporaire** : base jetable, comptes seedés avec des mots de passe générés, `src\secrets.h` sauvegardé puis restauré par le script (comme pour la PR #162).
 - **Les écarts du hub** (`GET /games`, `/health`) sont **hors session**, traités après la première partie réelle.
 - **Cette session ne contient que de la documentation** : ni `feat` ni `fix`, le comportement du firmware est inchangé.
@@ -2283,11 +2283,13 @@ Alternatives écartées :
 
 **Contexte** — Le cas SPEED « un joueur est invalidé, puis un autre buzze » est une dette du dépôt Angular, jamais constatée sur le vrai hub, cause non établie (information donnée par Olivier, non relue ici). Le deuxième buzzer de #109 permet de le rejouer.
 
-**Décision** (choix d'Olivier, 2026-12-01) — trois SPEED croisées dans la partie de 10 questions :
+**Décision** (choix d'Olivier, 2026-12-01) — quatre SPEED croisées dans la partie de 10 questions (6 QCM, 4 SPEED ; ajout de S4 le 2026-12-02) :
 - **S1** : le buzzer simulé buzze, est invalidé, le vrai buzze et est validé.
 - **S2** : le vrai buzzer buzze, est invalidé, le simulé buzze et est validé.
 - **S3** : le vrai buzzer buzze et est validé.
+- **S4** : le buzzer simulé buzze et est validé, le vrai buzzer ne buzze pas.
 
 **Conséquences** —
 - Le vrai buzzer reçoit pour la première fois `buzz_locked` (S1), `buzz_unlocked` (S1) et `buzz_invalidated` avec d'autres joueurs (S2) : US-FW-012 CA-8 à CA-11 deviennent exerçables.
+- S4 rend US-FW-013 CA-9 (« Question terminée », tranche 2, décision #106) exerçable au smoke de la tranche 2, resté à faire.
 - Exerçables, pas constatés : aucun CA n'est marqué tenu par cette décision, ni la dette « Messages du hub vers les buzzers… » soldée ; la condition de réouverture de `participant_name` de `buzz_locked` (#99, deuxième buzzer) est réunie par le plan, pas par un constat.
