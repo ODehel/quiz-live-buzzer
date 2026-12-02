@@ -536,7 +536,11 @@ INSTANTIATE_TEST_SUITE_P(
         StillRenderedCase{HubMessage{"buzz_accepted"}, ScreenModel{TextScreen{"À toi !"}}},
         StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{TextScreen{"Quel est le plus long fleuve ?"}}},
         StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
-        StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{TextScreen{"Raté"}}}));
+        StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{TextScreen{"Raté"}}},
+        StillRenderedCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitales"), ScreenModel{TextScreen{"Question 3 : Capitales"}}},
+        StillRenderedCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}).WithQuestionIndex(2),
+                          ScreenModel{ZonesScreen{{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question 3"}}},
+        StillRenderedCase{HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 1200}}), ScreenModel{PodiumScreen{"Classement final", {{1, "Camille", 195}}}}}));
 
 TEST_F(InvalidatedBuzzerRenderingTest, TimerEndLeavesTheEliminationScreenBecauseTheBuzzerIsInert)
 {
