@@ -70,14 +70,13 @@ private:
     // L'écart entre le disque et le libellé (24 px, la maquette `speed-01-open.html`) est un choix de session : la spec ne le donne pas.
     static const int openingDiscDiameter = 60;
     static const int openingDiscLabelGap = 24;
-    static const int openingLabelFontSize = 1; // Oswald 38 px, la taille mesurée par la spec (372 px pour « Appuie sur le bouton rouge »)
+    static const int openingLabelFontSize = 1; // Oswald 38 px, la taille des pieds (372 px pour « Appuie sur le bouton rouge », 293 px pour « Réponds à voix haute »)
 
     // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
     // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
     // d'ouverture et celui du bandeau du haut) et le retrait du cadre (2 px, comme `zoneBorderInset` des zones de US-FW-011) sont des choix de session : la spec ne les donne pas.
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
     static const int statusBannerFrameInset = 2; // px entre le bord du bandeau et son cadre
-    static const int statusFooterFontSize = 1;   // Oswald 38 px, la taille mesurée par la spec (293 px pour « Réponds à voix haute »)
 
     static const int podiumHeaderHeight = 60;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
@@ -439,11 +438,7 @@ private:
     // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
     void DrawStatusFooter(const std::string &label, int top)
     {
-        lcd.setFont(fonts[statusFooterFontSize]);
-        lcd.setTextSize(1);
-        lcd.setTextColor(colorWhite);
-        lcd.setTextDatum(middle_center);
-        lcd.drawString(label.c_str(), lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2);
+        DrawFooterLabel(label, lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2, middle_center);
     }
 
     // Le pied : le disque blanc plein à gauche du libellé, sur une ligne, le groupe centré sur la dalle et sur la hauteur du pied.
@@ -453,11 +448,17 @@ private:
         const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, openingLabelFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
         lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, colorWhite);
+        DrawFooterLabel(label, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
+    }
+
+    // Le libellé d'un pied, en 38 px blanc (« Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
+    void DrawFooterLabel(const std::string &label, int x, int y, lgfx::textdatum_t datum)
+    {
         lcd.setFont(fonts[openingLabelFontSize]);
         lcd.setTextSize(1);
         lcd.setTextColor(colorWhite);
-        lcd.setTextDatum(middle_left);
-        lcd.drawString(label.c_str(), groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY);
+        lcd.setTextDatum(datum);
+        lcd.drawString(label.c_str(), x, y);
     }
 
     // Sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99), puis une zone par texte en grille 2x2 dans la bande restante :
