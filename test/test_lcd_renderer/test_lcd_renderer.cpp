@@ -495,6 +495,13 @@ TEST_F(InvalidatedBuzzerRenderingTest, BuzzLockedLeavesTheEliminationScreen)
     lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"));
 }
 
+TEST_F(InvalidatedBuzzerRenderingTest, BuzzUnlockedLeavesTheEliminationScreen)
+{
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
 class MessageThatKeepsTheBuzzedStateTest : public SpeedResultVerdictTest, public ::testing::WithParamInterface<std::string>
 {
 };
