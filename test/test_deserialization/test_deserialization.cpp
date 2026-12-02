@@ -132,6 +132,32 @@ TEST(MessageDeserializerTest, ParsedQuestionOpenWithANumericTitleHasAnEmptyTitle
     EXPECT_EQ(deserializer.Parse("{\"type\":\"question_open\",\"title\":42}")->Title(), "");
 }
 
+// Nés verts (US-FW-012 CA-1, CA-2) : le numéro de l'en-tête de l'écran d'ouverture vient du `question_index` d'un `question_open`, lu comme pour les autres messages.
+TEST(MessageDeserializerTest, ParsedQuestionOpenHasItsQuestionIndex)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"question_open\",\"question_index\":2,\"title\":\"Quel fleuve ?\"}").value();
+
+    EXPECT_TRUE(message.HasQuestionIndex());
+    EXPECT_EQ(message.QuestionIndex(), 2);
+}
+
+TEST(MessageDeserializerTest, ParsedQuestionOpenWithoutQuestionIndexHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_open\",\"title\":\"Quel fleuve ?\"}")->HasQuestionIndex());
+}
+
+TEST(MessageDeserializerTest, ParsedQuestionOpenWithANonIntegerQuestionIndexHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_open\",\"question_index\":\"2\"}")->HasQuestionIndex());
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_open\",\"question_index\":2.5}")->HasQuestionIndex());
+}
+
 TEST(MessageDeserializerTest, ParsedQuestionTitleHasItsQuestionIndex)
 {
     MessageDeserializer deserializer;
