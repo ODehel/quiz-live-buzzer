@@ -383,6 +383,47 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheBannerOfWhoBuzzedAsIts
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsNothingWhenTheBannerHasNoRetainedTitle)
+{
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheOpeningScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 2"});
+    screen.Display(TopBar::Hidden(), SpeedOpeningScreen{"Question 3", FleuveTitle, "Appuie sur le bouton rouge"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheBannerReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheBannerOfWhoBuzzedIsForwardedAsItIsAndIsTheLastScreen)
+{
+    const LastScreenReader &reader = screen;
+    const ScreenModel whoBuzzed = StatusBannerScreen{"Julien", " a buzzé", FleuveTitle, ""};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), whoBuzzed)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), whoBuzzed);
+
+    EXPECT_EQ(reader.LastScreen(), whoBuzzed);
+}
+
 // La zone du titre atténuée est celle de l'écran vivant (CA-5 : pas de saut) : `GfxScreen` la lit dans `DimmedScreen`.
 TEST(DimmedScreenGeometryTest, TheDimmedTitleZoneIsTheTitleZoneOfTheLiveScreens)
 {
