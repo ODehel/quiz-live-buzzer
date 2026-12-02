@@ -2145,6 +2145,57 @@ TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBu
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
 }
 
+// Le titre et le numéro du dernier `question_open` (US-FW-012 CA-7, CA-11), de bout en bout : le vrai `BuzzerBehavior` rend le buzzer Inerte après l'appui,
+// le vrai `ConnectionEventHandler` retient la réponse à un `auth_refresh` avant le rendu.
+class RetainedQuestionWiringTest : public BuzzedStateWiringTest
+{
+protected:
+    const std::string numberedQuestionOpen{"{\"type\":\"question_open\",\"question_index\":2,\"title\":\"Quel est le plus long fleuve de France ?\"}"};
+    const ScreenModel opening = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+    const ScreenModel emptyOpening = SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"};
+};
+
+TEST_F(RetainedQuestionWiringTest, ALoserOfTheRaceIsArmedAgainOnTheOpeningScreenOfTheQuestion)
+{
+    handler.OnMessageReceived(numberedQuestionOpen);
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, opening)).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"buzz_unlocked\",\"remaining_seconds\":12}");
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(RetainedQuestionWiringTest, TheAuthSuccessOfAReconnectionForgetsTheQuestion)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(numberedQuestionOpen);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, emptyOpening)).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"buzz_unlocked\"}");
+}
+
+// L'`auth_success` qui répond à un `auth_refresh` n'arrive pas jusqu'au rendu (US-FW-007 CA-6) : la question est conservée.
+TEST_F(RetainedQuestionWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsTheQuestion)
+{
+    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(numberedQuestionOpen);
+    buzzerBehavior.OnBuzzPressed();
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+    handler.OnMessageReceived(AuthSuccess);
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, opening)).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"buzz_unlocked\"}");
+}
+
 // Le buzzer invalidé pour la question (US-FW-012 CA-17, US-FW-003 CA-13, décision #112), de bout en bout : le vrai `BuzzerBehavior` porte le drapeau, le vrai
 // `LcdRenderer` le lit, le vrai `ConnectionEventHandler` rend puis aiguille. Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent l'ordre
 // « rendre puis aiguiller » (`buzz_invalidated` est rendu avant que le drapeau soit posé, `question_open` et `auth_success` avant qu'il soit remis à faux).
@@ -2237,7 +2288,7 @@ TEST_F(InvalidatedBuzzerWiringTest, ALoserOfTheRaceThatWasNotInvalidatedSeesWhoB
     handler.OnMessageReceived(buzzLocked);
     ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"À nouveau possible de buzzer"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
     handler.OnMessageReceived(buzzUnlocked);
     buzzerBehavior.OnBuzzPressed();
