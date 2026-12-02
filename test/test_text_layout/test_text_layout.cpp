@@ -933,3 +933,28 @@ TEST(StatusBannerTextTest, ATooWideNameIsTruncatedAndTheFixedTextStaysWhole)
 {
     EXPECT_EQ(FitTheStatusBanner(std::string(50, 'W')), std::string(30, 'W') + "… a buzzé");
 }
+
+// Nés verts (contrat de CA-9, mesures de la décision #115) : le nom le plus long que le hub accepte (50 caractères, `MAX_NAME_LENGTH`) tient en entier en 30 px (688 px avec
+// la partie fixe) ; la limite est incluse, des deux côtés : 31 `W` et un `e` mesurent 695 px, juste la place laissée par « a buzzé » (780 − 85) ; un pixel de plus (30 `W`,
+// un `B` et un `m` : 696 px) est tronqué, et le `B` qui tient encore avec « … » (693 px) est gardé.
+TEST(StatusBannerTextTest, ARealisticNameOf50CharactersIsShownWhole)
+{
+    const std::string name = "Marie-Charlotte Delacroix de Villeneuve-Bargemonte";
+    ASSERT_EQ(50u, Utf8::CharacterCount(name));
+
+    EXPECT_EQ(FitTheStatusBanner(name), name + " a buzzé");
+}
+
+TEST(StatusBannerTextTest, ANameExactlyAsWideAsTheRoomLeftByTheFixedTextIsShownWhole)
+{
+    const std::string name = std::string(31, 'W') + "e";
+
+    EXPECT_EQ(FitTheStatusBanner(name), name + " a buzzé");
+}
+
+TEST(StatusBannerTextTest, ANameOnePixelWiderThanTheRoomLeftByTheFixedTextIsTruncated)
+{
+    const std::string name = std::string(30, 'W') + "Bm";
+
+    EXPECT_EQ(FitTheStatusBanner(name), std::string(30, 'W') + "B… a buzzé");
+}
