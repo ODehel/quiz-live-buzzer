@@ -62,8 +62,7 @@ INSTANTIATE_TEST_SUITE_P(
     MessageWithFixedTextTest,
     ::testing::Values(
         FixedTextCase{"buzz_accepted", "À toi !"},
-        FixedTextCase{"buzz_invalidated", "Raté"},
-        FixedTextCase{"buzz_unlocked", "À nouveau possible de buzzer"}));
+        FixedTextCase{"buzz_invalidated", "Raté"}));
 
 TEST(LcdRendererTimerEndTest, ShowsTooLateWhenAQuestionIsArmed)
 {
@@ -176,7 +175,7 @@ class QuestionOpenTest : public ::testing::TestWithParam<QuestionOpenCase>
 {
 };
 
-TEST_P(QuestionOpenTest, ShowsTheQuestionTitleOnScreen)
+TEST_P(QuestionOpenTest, ShowsTheOpeningScreenWithTheQuestionNumberAndTheTitle)
 {
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
@@ -184,9 +183,9 @@ TEST_P(QuestionOpenTest, ShowsTheQuestionTitleOnScreen)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{GetParam().second}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{SpeedOpeningScreen{"Question 3", GetParam().second, "Appuie sur le bouton rouge"}})).Times(1);
 
-    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle(GetParam().first));
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle(GetParam().first));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -196,7 +195,8 @@ INSTANTIATE_TEST_SUITE_P(
         QuestionOpenCase{"Quelle est la capitale du Portugal ?", "Quelle est la capitale du Portugal ?"},
         QuestionOpenCase{"Qui a buzzé le premier hier soir ?", "Qui a buzzé le premier hier soir ?"}));
 
-TEST(LcdRendererQuestionOpenTest, LeavesTheScreenUnchangedWithoutTitle)
+// Un `question_open` sans titre ni numéro exploitables est quand même une ouverture : le buzzer est armé, le joueur doit voir le bouton rouge (US-FW-012 CA-2).
+TEST(LcdRendererQuestionOpenTest, ShowsTheOpeningScreenWithAnEmptyTitleAndNoNumberWithoutThem)
 {
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
@@ -204,7 +204,7 @@ TEST(LcdRendererQuestionOpenTest, LeavesTheScreenUnchangedWithoutTitle)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_open"});
 }
@@ -305,7 +305,81 @@ TEST(ArmingOpeningMessageTest, ShowsTheOpeningScreenWhenNoQuestionIsArmed)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"À nouveau possible de buzzer"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"}})).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+// Le titre et le numéro du dernier `question_open` rendu sont retenus : `buzz_unlocked` ne les porte pas, l'écran d'ouverture revient (US-FW-012 CA-7, CA-11).
+class RetainedQuestionTest : public ::testing::Test
+{
+protected:
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
+    const SpeedOpeningScreen opening{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+    const SpeedOpeningScreen emptyOpening{"Question", "", "Appuie sur le bouton rouge"};
+
+    void SetUp() override
+    {
+        ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
+        EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(testing::AnyNumber());
+    }
+
+    void ExpectNext(const SpeedOpeningScreen &screen)
+    {
+        testing::Mock::VerifyAndClearExpectations(&mockScreen);
+        EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{screen})).Times(1);
+    }
+
+    void ApplyTheQuestionOpen()
+    {
+        lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quel est le plus long fleuve de France ?"));
+    }
+};
+
+TEST_F(RetainedQuestionTest, ABuzzUnlockedBringsBackTheTitleAndTheNumberOfTheLastQuestionOpen)
+{
+    ApplyTheQuestionOpen();
+    ExpectNext(opening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12));
+}
+
+TEST_F(RetainedQuestionTest, TheLastQuestionOpenReplacesTheOneBefore)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(3).WithTitle("Quelle est la capitale du Portugal ?"));
+    ExpectNext(SpeedOpeningScreen{"Question 4", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"});
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+TEST_F(RetainedQuestionTest, ABuzzUnlockedDoesNotForgetTheQuestionItBringsBack)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+    ExpectNext(opening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+TEST_F(RetainedQuestionTest, AnAuthSuccessForgetsTheQuestion)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+    ExpectNext(emptyOpening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+TEST_F(RetainedQuestionTest, AQuestionOpenWithoutTitleReplacesTheQuestionBeforeWithAnEmptyOne)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"question_open"});
+    ExpectNext(emptyOpening);
 
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
 }
@@ -324,7 +398,7 @@ TEST_P(QuestionOpenRenderingTest, ShowsTheOpeningScreenWhetherOrNotAQuestionIsAr
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
 }
@@ -460,14 +534,13 @@ TEST_F(SpeedResultVerdictTest, AnAuthSuccessForgetsThatTheBuzzerBuzzed)
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
 
-// Nés verts (contrat, US-FW-012 CA-7) : seuls un `question_open` rendu et un `auth_success` remettent l'état à faux ; `buzz_unlocked` le conserve (jamais remis
-// à faux), de même qu'un message ignoré.
-TEST_F(SpeedResultVerdictTest, AQuestionOpenWithoutTitleIsIgnoredAndKeepsThatTheBuzzerBuzzed)
+// Un `question_open` sans titre est rendu comme les autres (US-FW-012 CA-2) : il ouvre une question, le buzzer n'y a pas buzzé.
+TEST_F(SpeedResultVerdictTest, AQuestionOpenWithoutTitleIsRenderedAndForgetsThatTheBuzzerBuzzed)
 {
     buzzedState.MarkBuzzed();
     lcdRenderer.Apply(HubMessage{"question_open"});
 
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TextScreen{"Question terminée"}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
@@ -534,7 +607,7 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         StillRenderedCase{HubMessage{"buzz_invalidated"}, ScreenModel{TextScreen{"Raté"}}},
         StillRenderedCase{HubMessage{"buzz_accepted"}, ScreenModel{TextScreen{"À toi !"}}},
-        StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{TextScreen{"Quel est le plus long fleuve ?"}}},
+        StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}}},
         StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
         StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{TextScreen{"Raté"}}},
         StillRenderedCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitales"), ScreenModel{TextScreen{"Question 3 : Capitales"}}},
@@ -651,7 +724,7 @@ INSTANTIATE_TEST_SUITE_P(
     EveryKindOfScreen,
     ChangingScreenKeepsTheTopBarTest,
     ::testing::Values(
-        ChangingScreenCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), TextScreen{"Quelle est la capitale du Portugal ?"}, false},
+        ChangingScreenCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}, false},
         ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), TextScreen{"Question 3 : Quel fleuve ?"}, false},
         ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
         ChangingScreenCase{HubMessage{"answer_received"}, BannerScreen{"Réponse enregistrée"}, true},
@@ -660,7 +733,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"buzz_accepted"}, TextScreen{"À toi !"}, false},
         ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), TextScreen{"Alice a buzzé"}, false},
         ChangingScreenCase{HubMessage{"buzz_invalidated"}, TextScreen{"Raté"}, false},
-        ChangingScreenCase{HubMessage{"buzz_unlocked"}, TextScreen{"À nouveau possible de buzzer"}, false},
+        ChangingScreenCase{HubMessage{"buzz_unlocked"}, SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"}, false},
         ChangingScreenCase{HubMessage{"timer_end"}, TextScreen{"Trop tard"}, true}));
 
 TEST(LcdRendererTopBarTest, TheNameOfALaterAuthSuccessReplacesThePreviousOneOnTheScreensThatFollow)
@@ -733,7 +806,6 @@ TEST(LcdRendererTopBarTest, AMessageThatLeavesTheScreenUnchangedLeavesTheTopBarU
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     lcdRenderer.Apply(HubMessage{"timer_tick"}.WithRemainingSeconds(25));
-    lcdRenderer.Apply(HubMessage{"question_open"});
 }
 
 int main(int argc, char **argv)

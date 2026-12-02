@@ -1,6 +1,7 @@
 #ifndef SCREEN_PRESENTER_H
 #define SCREEN_PRESENTER_H
 
+#include <optional>
 #include "DisplayState.h"
 #include "HubMessage.h"
 #include "ScreenModel.h"
@@ -13,13 +14,19 @@ private:
 
 public:
     // `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), que lit le texte d'un résultat SPEED (US-FW-013 CA-8, CA-9).
-    ScreenModel ScreenFor(const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false) const
+    // `retainedOpening` : l'écran d'ouverture du dernier `question_open` rendu, que `buzz_unlocked` (qui ne porte ni titre ni numéro) fait revenir (US-FW-012 CA-7, CA-11).
+    ScreenModel ScreenFor(const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false, const std::optional<SpeedOpeningScreen> &retainedOpening = std::nullopt) const
     {
         if (message.Type() == "timer_end")
             return questionArmed ? ScreenModel{TextScreen{displayState.LcdTextForTimeUp()}} : ScreenModel{ScreenUnchanged{}};
         // Un buzzer déjà armé ignore `buzz_unlocked` en entier (US-FW-002 CA-2) : l'écran ne bouge pas. `question_open`, lui, remet le buzzer à zéro : il est toujours rendu (US-FW-012 CA-13, décision #101).
         if (questionArmed && message.Type() == "buzz_unlocked")
             return ScreenUnchanged{};
+        if (message.Type() == "question_open")
+            return OpeningScreenFor(message);
+        // Sans titre retenu (connexion tardive) : l'écran d'ouverture d'un `question_open` sans numéro ni titre.
+        if (message.Type() == "buzz_unlocked")
+            return retainedOpening ? *retainedOpening : OpeningScreenFor(HubMessage{"question_open"});
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
@@ -87,6 +94,11 @@ public:
     }
 
 private:
+    SpeedOpeningScreen OpeningScreenFor(const HubMessage &questionOpen) const
+    {
+        return SpeedOpeningScreen{displayState.QuestionHeaderFor(questionOpen), questionOpen.Title(), displayState.OpeningFooter()};
+    }
+
     static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2)
 
     ScreenModel PodiumFor(const HubMessage &message) const

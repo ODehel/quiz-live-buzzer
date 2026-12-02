@@ -17,8 +17,6 @@ public:
         const std::string &type = message.Type();
         if (type == "buzz_locked")
             return LcdTextForBuzzLocked(message);
-        if (type == "question_open")
-            return message.Title();
         if (type == "question_title")
             return LcdTextForQuestionTitle(message);
         if (type == "question_result")
@@ -33,8 +31,6 @@ public:
             return "À toi !";
         if (type == "buzz_invalidated")
             return "Raté";
-        if (type == "buzz_unlocked")
-            return "À nouveau possible de buzzer";
         return "";
     }
 
@@ -74,6 +70,12 @@ public:
         if (letter < 'A' || letter > 'D')
             return NoZone;
         return letter - 'A';
+    }
+
+    // Le pied de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1), à côté du bouton rouge dessiné.
+    static std::string OpeningFooter()
+    {
+        return "Appuie sur le bouton rouge";
     }
 
     std::string LcdTextForTimeUp() const

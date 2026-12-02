@@ -6,6 +6,7 @@
 #include "FontMetrics.h"
 #include "GfxFontMetrics.h"
 #include "ProportionalTextMeasurer.h"
+#include "ScreenModel.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "../fixtures/OswaldRegular30Advances.h"
@@ -862,4 +863,49 @@ TEST(TopBarNameTest, AnAccentedCharacterIsNeverCutInTwo)
 TEST(TopBarNameTest, ACharacterThatDoesNotFitIsDroppedWholeNotLeftAsItsFirstByte)
 {
     EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre Du—Wolf"), "Jean-Baptiste Alexandre Du…");
+}
+
+// La zone du titre de l'écran d'ouverture (US-FW-012 CA-5) : 800 px de large moins les marges de 10 px, la hauteur de `SpeedOpeningScreen::TitleZoneHeight` moins les marges.
+// Mesurée avec les largeurs réelles des trois polices.
+static TextLines PlaceInTheTitleZone(const std::string &title)
+{
+    const int margin = 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, 800 - 2 * margin, SpeedOpeningScreen::TitleZoneHeight - 2 * margin);
+    return layout.Compute(title);
+}
+
+// Nés verts (contrat de CA-5, mesures de la spec du 2026-11-22) : le titre le plus court tient sur une ligne à la plus grande taille ; un titre de 121 caractères y reste
+// (quatre lignes de 64 px, 256 px sur 260, sont le plus que cette taille contienne) ; le titre de 239 caractères de la maquette `speed-01b` passe à la taille du milieu,
+// sur cinq lignes (250 px sur 260). Le titre de 121 caractères de la spec n'est pas dans le dépôt : celui-ci est le nôtre, il tient sur trois lignes.
+TEST(TitleZoneTest, AShortTitleIsOnOneLineAt48Pixels)
+{
+    const TextLines placed = PlaceInTheTitleZone("Quel est le plus long fleuve de France ?");
+
+    EXPECT_EQ(0, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
+
+TEST(TitleZoneTest, ATitleOf121CharactersStaysAt48Pixels)
+{
+    const std::string title = "Quel navigateur portugais a mené la première expédition à faire le tour de la Terre pour le compte de l'Espagne en 1519 ?";
+    ASSERT_EQ(121u, Utf8::CharacterCount(title));
+
+    const TextLines placed = PlaceInTheTitleZone(title);
+
+    EXPECT_EQ(0, placed.size);
+    EXPECT_LE(placed.lines.size(), 4u);
+}
+
+TEST(TitleZoneTest, TheLongTitleOfTheMockupIsOnFiveLinesAt38Pixels)
+{
+    const std::string title =
+        "Dans quel pays se trouve la ville de Tombouctou, célèbre pour ses manuscrits anciens, sa grande mosquée en terre crue et son rôle de carrefour "
+        "des caravanes de sel et d'or, surnommée la cité des 333 saints et classée par l'UNESCO en 1988 ?";
+    ASSERT_EQ(239u, Utf8::CharacterCount(title));
+
+    const TextLines placed = PlaceInTheTitleZone(title);
+
+    EXPECT_EQ(1, placed.size);
+    EXPECT_EQ(5u, placed.lines.size());
 }

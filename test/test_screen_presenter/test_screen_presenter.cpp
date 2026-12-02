@@ -65,37 +65,52 @@ TEST(ScreenPresenterTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-// `buzz_unlocked` n'est rendu que par un buzzer Inerte (US-FW-002 CA-2, US-FW-012 CA-13).
+// `buzz_unlocked` n'est rendu que par un buzzer Inerte (US-FW-002 CA-2, US-FW-012 CA-13), et même un buzzer armé qui aurait un titre retenu ne le rend pas.
 TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
 {
     ScreenPresenter presenter;
+    const std::optional<SpeedOpeningScreen> retained = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true);
-
-    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true));
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true, false, retained));
 }
 
-TEST(ArmingOpeningMessageTest, PresentsItsTextWhenNoQuestionIsArmed)
+// Le message ne porte ni le titre ni le numéro : l'écran d'ouverture revient tel qu'il a été retenu (US-FW-012 CA-11).
+TEST(ArmingOpeningMessageTest, PresentsTheRetainedOpeningScreenWhenNoQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+    const SpeedOpeningScreen retained{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12), false, false, retained);
+
+    EXPECT_EQ(ScreenModel{retained}, screen);
+}
+
+// Sans titre retenu (connexion tardive) : l'écran d'ouverture à zone de titre vide (US-FW-012 CA-11).
+TEST(ArmingOpeningMessageTest, PresentsAnOpeningScreenWithAnEmptyTitleWhenNothingIsRetained)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, false);
 
-    EXPECT_TRUE(std::holds_alternative<TextScreen>(screen));
+    const ScreenModel expected = SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"};
+    EXPECT_EQ(expected, screen);
 }
 
 // `question_open` est le début d'une question, jamais un doublon : il est rendu buzzer armé ou non (US-FW-012 CA-13, décision #101).
+// L'écran d'ouverture (US-FW-012 CA-1) : « Question N », N = `question_index` + 1, le titre tel quel et le pied.
 class QuestionOpenTest : public ::testing::TestWithParam<bool>
 {
 };
 
-TEST_P(QuestionOpenTest, PresentsTheTitleWhetherOrNotAQuestionIsArmed)
+TEST_P(QuestionOpenTest, PresentsTheOpeningScreenWhetherOrNotAQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Quelle est la capitale du Portugal ?"}}, screen);
+    const ScreenModel expected = SpeedOpeningScreen{"Question 3", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"};
+    EXPECT_EQ(expected, screen);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -328,6 +343,15 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessShowsALinkedTopBar)
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
     EXPECT_FALSE(topBar.linkCut);
+}
+
+// La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
+// sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
+TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
+{
+    const int panelHeight = 480;
+
+    EXPECT_EQ(panelHeight, TopBar::Height + SpeedOpeningScreen::HeaderHeight + SpeedOpeningScreen::TitleZoneHeight + SpeedOpeningScreen::FooterHeight);
 }
 
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)

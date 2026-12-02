@@ -42,6 +42,25 @@ struct ZonesScreen
     }
 };
 
+// L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1) : l'en-tête (« Question N »), le titre dans sa zone, puis le pied
+// (le bouton rouge dessiné et son libellé).
+struct SpeedOpeningScreen
+{
+    // Les trois bandes sous le bandeau du haut (US-FW-012 CA-5) : l'en-tête, la zone du titre (800 x 280 px) et le pied (800 x 80 px). `GfxScreen` les dessine.
+    static constexpr int HeaderHeight = 60;
+    static constexpr int TitleZoneHeight = 280;
+    static constexpr int FooterHeight = 80;
+
+    std::string headerText;
+    std::string title;
+    std::string footerText;
+
+    bool operator==(const SpeedOpeningScreen &other) const
+    {
+        return headerText == other.headerText && title == other.title && footerText == other.footerText;
+    }
+};
+
 // Un texte dans un bandeau, les dernières zones affichées dessous, la zone `zoneIndex` en évidence.
 // `zoneTexts` : les producteurs le laissent vide, `RetainingScreen` le remplit des dernières propositions affichées (US-FW-015 CA-2).
 struct HighlightedZoneScreen
@@ -168,6 +187,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen>;
 
 #endif

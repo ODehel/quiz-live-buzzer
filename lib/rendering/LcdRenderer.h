@@ -1,6 +1,7 @@
 #ifndef LCD_RENDERER_H
 #define LCD_RENDERER_H
 
+#include <optional>
 #include <variant>
 #include "ArmedModeReader.h"
 #include "BuzzedState.h"
@@ -19,6 +20,8 @@ private:
     VisibleTopBar &visibleTopBar;
     BuzzedState &buzzedState;
     ScreenPresenter presenter;
+    // Le dernier écran d'ouverture rendu : le titre et le numéro de la question, que `buzz_unlocked` ne porte pas (US-FW-012 CA-7, CA-11).
+    std::optional<SpeedOpeningScreen> retainedOpening;
 
 public:
     LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState)
@@ -34,10 +37,15 @@ public:
             return;
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
-        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed());
+        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening);
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
         screen.Display(topBar, screenModel);
+        // Un message ignoré ne touche pas la question retenue ; l'`auth_success` d'une connexion ou d'une reconnexion l'efface, comme l'état ci-dessous (US-FW-012 CA-7).
+        if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
+            retainedOpening = *opening;
+        if (message.Type() == "auth_success")
+            retainedOpening.reset();
         // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé ; l'`auth_success` d'une connexion ou d'une reconnexion
         // efface aussi l'état (US-FW-012 CA-7, limite de la décision #26). Un message ignoré ne le touche pas, ni `buzz_unlocked`.
         // La réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).

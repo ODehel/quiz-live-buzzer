@@ -85,18 +85,6 @@ TEST(DisplayStateTest, BuzzLockedWithoutBuzzerUsernameShouldHaveNoTextToDisplay)
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}), "");
 }
 
-TEST(DisplayStateTest, QuestionOpenShouldDisplayTheQuestionTitleOnScreen)
-{
-    DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?")), "Quelle est la capitale du Portugal ?");
-}
-
-TEST(DisplayStateTest, QuestionOpenWithoutTitleShouldHaveNoTextToDisplay)
-{
-    DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"question_open"}), "");
-}
-
 TEST(DisplayStateTest, QuestionTitleShouldDisplayTheQuestionNumberAndTitleOnScreen)
 {
     DisplayState displayState;
@@ -318,8 +306,7 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         FixedTextCase{"answer_received", "Réponse enregistrée"},
         FixedTextCase{"buzz_accepted", "À toi !"},
-        FixedTextCase{"buzz_invalidated", "Raté"},
-        FixedTextCase{"buzz_unlocked", "À nouveau possible de buzzer"}));
+        FixedTextCase{"buzz_invalidated", "Raté"}));
 
 class MessageWithoutDisplayTest : public ::testing::TestWithParam<std::string>
 {
