@@ -76,6 +76,11 @@ public:
                            dimmed = DimmedScreen{"", {}, std::nullopt, podiumScreen.rows};
                            Forward(topBar, podiumScreen);
                        },
+                       [this, &topBar](const SpeedOpeningScreen &openingScreen)
+                       {
+                           dimmed = DimmedScreen{openingScreen.title, {}, std::nullopt};
+                           Forward(topBar, openingScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;

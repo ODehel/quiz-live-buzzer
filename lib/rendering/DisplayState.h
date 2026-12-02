@@ -76,6 +76,12 @@ public:
         return letter - 'A';
     }
 
+    // Le pied de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1), à côté du bouton rouge dessiné.
+    std::string OpeningFooter() const
+    {
+        return "Appuie sur le bouton rouge";
+    }
+
     std::string LcdTextForTimeUp() const
     {
         return "Trop tard";

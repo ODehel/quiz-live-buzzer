@@ -20,6 +20,8 @@ public:
         // Un buzzer déjà armé ignore `buzz_unlocked` en entier (US-FW-002 CA-2) : l'écran ne bouge pas. `question_open`, lui, remet le buzzer à zéro : il est toujours rendu (US-FW-012 CA-13, décision #101).
         if (questionArmed && message.Type() == "buzz_unlocked")
             return ScreenUnchanged{};
+        if (message.Type() == "question_open")
+            return SpeedOpeningScreen{displayState.QuestionHeaderFor(message), message.Title(), displayState.OpeningFooter()};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
