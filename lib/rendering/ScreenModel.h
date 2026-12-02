@@ -61,6 +61,28 @@ struct SpeedOpeningScreen
     }
 };
 
+// Le bandeau d'état d'une question de rapidité (US-FW-012 CA-8 et CA-9, décision #115) : « À toi ! » ou « X a buzzé », à la place de l'en-tête, puis le titre retenu dans la même zone
+// que l'écran d'ouverture (CA-5, pas de saut) et, pour « À toi ! » seulement, un pied sans disque. Le bandeau est le modèle commun de US-FW-013 CA-7 à CA-9.
+// Le texte du bandeau est `name` suivi de `text` : `name` est la partie tronquable (le nom de qui a buzzé, vide pour « À toi ! »), `text` la partie qui reste toujours entière.
+// La troncature se mesure à l'adaptateur, qui a la police (`StatusBannerText`) : le modèle porte le nom entier.
+struct StatusBannerScreen
+{
+    // Les trois bandes sous le bandeau du haut (US-FW-012 CA-5) : le bandeau d'état, la zone du titre et le pied. La zone du titre et le pied sont ceux de l'écran d'ouverture.
+    static constexpr int BannerHeight = 60;
+    static constexpr int TitleZoneHeight = SpeedOpeningScreen::TitleZoneHeight;
+    static constexpr int FooterHeight = SpeedOpeningScreen::FooterHeight;
+
+    std::string name;
+    std::string text;
+    std::string title;
+    std::string footerText; // vide : pas de pied (« X a buzzé » laisse les 80 px du bas vides)
+
+    bool operator==(const StatusBannerScreen &other) const
+    {
+        return name == other.name && text == other.text && title == other.title && footerText == other.footerText;
+    }
+};
+
 // Un texte dans un bandeau, les dernières zones affichées dessous, la zone `zoneIndex` en évidence.
 // `zoneTexts` : les producteurs le laissent vide, `RetainingScreen` le remplit des dernières propositions affichées (US-FW-015 CA-2).
 struct HighlightedZoneScreen
@@ -187,6 +209,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen>;
 
 #endif

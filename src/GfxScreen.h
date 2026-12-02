@@ -110,7 +110,8 @@ public:
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
-                       [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); }},
+                       [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); },
+                       [](const StatusBannerScreen &) {}}, // le dessin du bandeau d'état suit (commit suivant) : cet alias garde le visiteur exhaustif
                    screenModel);
     }
 

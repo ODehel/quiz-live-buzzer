@@ -81,6 +81,7 @@ public:
                            dimmed = DimmedScreen{openingScreen.title, {}, std::nullopt};
                            Forward(topBar, openingScreen);
                        },
+                       [this, &topBar](const StatusBannerScreen &statusBannerScreen) { Forward(topBar, statusBannerScreen); },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
