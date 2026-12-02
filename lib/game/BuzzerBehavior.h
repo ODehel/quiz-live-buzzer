@@ -140,6 +140,7 @@ public:
     void OnLinkEstablished()
     {
         isLinkCut = false;
+        isInvalidated = false;
     }
 
     void OnEliminated()
