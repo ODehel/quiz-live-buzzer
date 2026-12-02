@@ -137,6 +137,7 @@ La logique d'état du buzzer se réduit à cette table. Chaque ligne est un comp
 | Inerte | `question_choices` | MCQ armé | — | — |
 | Inerte | `question_open` | SPEED armé | — | — |
 | Inerte | `buzz_unlocked` | SPEED armé | — | — |
+| Inerte (invalidé pour la question) | `buzz_unlocked` | Inerte | ignoré (invalidé, décision #112) | — |
 | MCQ armé | appui zone A–D | Inerte | lock-first → feedback local | `answer {value}` |
 | MCQ armé | `timer_end` | Inerte | — | — |
 | MCQ armé | appui buzz | MCQ armé | ignoré (hors famille) | — |
@@ -154,6 +155,7 @@ Règles transverses (rappel) :
 - **Armement** : un message arme un mode ssi un appui devient pertinent après réception (§8.1).
 - **Désarmement par expiration** : `timer_end` désarme le mode armé courant s'il en existe un ; sinon affichage seul.
 - **Lock-first** : le verrou est posé synchroniquement *avant* feedback et émission, garantissant qu'un second appui ultra-rapide tombe sur un buzzer déjà inerte.
+- **Invalidé pour la question** (SPEED, décision #112) : `buzz_invalidated` pose un drapeau (ce n'est **pas** un mode : un appui y est ignoré comme en Inerte), remis à faux par `question_open` et par l'`auth_success` d'une connexion, jamais par `buzz_unlocked` ni `buzz_locked`. Tant qu'il est posé, `buzz_unlocked` n'arme pas le buzzer et `buzz_locked` est sans effet (ni mode, ni écran). Le hub envoie pourtant `buzz_locked` aux invalidés et exclut ceux-ci de `buzz_unlocked` : la règle ne dépend pas de ce filtre.
 - **Élimination** : atteinte par la seule initiative du buzzer (3 échecs WiFi consécutifs, §5), terminale, sortie par reboot physique uniquement.
 - Tout message non listé ou hors contexte est ignoré silencieusement (§3).
 
@@ -200,9 +202,9 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 | `timer_end` | MCQ armé / SPEED armé | **mode armé courant → Inerte** ; sinon aucun | — | Désarmement |
 | `answer_received` | Inerte (post-appui) | aucun (accusé de l'`answer` émis) | — | Accusé |
 | `buzz_accepted` | Inerte (post-appui) | aucun (accusé du `buzz` émis) | — | Accusé |
-| `buzz_locked` | Inerte | aucun (un autre a buzzé ; ce buzzer est déjà passif) | — | Affichage |
-| `buzz_invalidated` | Inerte (post-buzz) | aucun — déjà Inerte ; écran d'élimination (rendu §8.2) | — | Affichage |
-| `buzz_unlocked` | Inerte | **Inerte → SPEED armé** (ré-armement ; serveur ne l'envoie qu'aux non-invalidés) | — | Armement |
+| `buzz_locked` | Inerte | aucun (un autre a buzzé ; ce buzzer est déjà passif, ou invalidé pour la question : sans effet non plus à l'écran, §8.2) | — | Affichage |
+| `buzz_invalidated` | Inerte (post-buzz) | aucun sur le mode — déjà Inerte ; pose le drapeau « invalidé pour la question » (§6) ; écran d'élimination (rendu §8.2) | — | Affichage |
+| `buzz_unlocked` | Inerte | **Inerte → SPEED armé** (ré-armement ; serveur ne l'envoie qu'aux non-invalidés ; un buzzer invalidé l'ignorerait, §6) | — | Armement |
 | `question_result` | Inerte | aucun (affichage du résultat) | — | Affichage |
 | `play_sound_url` | tout | aucun | requête HTTP GET du fichier | Son |
 | `play_system_sound` | tout | aucun | — | Son |
@@ -228,7 +230,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 > - Durée : un effet dure tant que le message qui l'a posé reste l'état d'affichage courant, jusqu'au message suivant qui change l'effet (à revoir si besoin).
 >
 > **Vocabulaire LCD** : description abstraite du contenu, exemple de libellé entre parenthèses (texte exact = détail d'implémentation).
-> Seuls `timer_end` et `question_result` ont un rendu **conditionnel** ; tous les autres messages sont inconditionnels.
+> Seuls `timer_end`, `question_result`, `buzz_locked` et `buzz_unlocked` ont un rendu **conditionnel** (les deux derniers : un buzzer invalidé pour la question les ignore, décision #112) ; tous les autres messages sont inconditionnels.
 
 > **Habillage commun (rendu cible QCM, maquettes `docs/mockups/`, décision #19)** : chaque écran porte un **bandeau du haut** : nom du joueur, points et classement à gauche, « Buzz’O’Live » au centre, à droite l'état de la liaison avec le hub (icône barrée et rouge si coupée) puis la charge de la batterie (rouge à 20 % ou moins). Sous lui, un **en-tête** réunit le texte LCD du tableau et le chrono (anneau + secondes, rouge à 5 s ou moins).
 > - **Données du bandeau** : la liaison avec le hub existe (§5) ; la charge de la batterie est mesurée par le firmware, sans message du hub ; **le nom du joueur, ses points et son classement sont à définir** (aucun message du §8.1 ne les porte ; `question_result` donne `cumulative_score` après la question).
@@ -250,9 +252,11 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 | `timer_end` | Inerte | inchangé | inchangé | — |
 | `answer_received` | — | Zones conservées | En-tête « Réponse enregistrée » à la place de « Question N » ; le chrono continue | — |
 | `buzz_accepted` | — | Bandeau clignotant | Bandeau or « À toi ! » à la place de l'en-tête ; la question reste affichée, « Réponds à voix haute » ; pas de chrono (la réponse se dit à l'oral, le maître du jeu tranche) | — |
-| `buzz_locked` | — | Zones masquées | Bandeau sobre « X a buzzé » (nom en or) ; la question reste affichée, atténuée ; ni chrono ni bouton rouge | — |
+| `buzz_locked` | — | Zones masquées | Bandeau sobre « X a buzzé » (nom en or ; X = nom du participant, repli sur le compte du buzzer) ; la question reste affichée, atténuée ; ni chrono ni bouton rouge | — |
+| `buzz_locked` | ce buzzer est invalidé pour la question | inchangé | inchangé : l'écran d'élimination reste jusqu'à `question_result` | — |
 | `buzz_invalidated` | — | Zones masquées | Réaction R9 « Sonné » (fixe), puis « Raté… » et « Éliminé pour cette question » | — |
 | `buzz_unlocked` | — | Zones masquées | Même écran que `question_open` ; le chrono reprend à `remaining_seconds` | — |
+| `buzz_unlocked` | ce buzzer est invalidé pour la question | inchangé | inchangé (le hub ne le lui envoie pas) | — |
 | `question_result` | `correct_answer` = lettre A–D (MCQ), `correct: true` | Mettre en évidence zone(correct_answer) | Réaction « bonne réponse », puis en-tête « Bonne réponse : B » et « Votre réponse : B », les deux lettres en or | — |
 | `question_result` | `correct_answer` = lettre A–D (MCQ), `correct: false`, `player_answer` présent | Mettre en évidence zone(correct_answer) | Réaction « mauvaise réponse », puis en-tête « Bonne réponse : B » et « Votre réponse : C » ; la réponse fausse du joueur est cerclée de rouge | — |
 | `question_result` | `correct_answer` = lettre A–D (MCQ), `correct: false`, `player_answer` absent | Mettre en évidence zone(correct_answer) | Réaction « sans réponse » (Endormi), puis en-tête sur une seule ligne « Bonne réponse : B » | — |
@@ -270,6 +274,8 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 > **Distinction MCQ/SPEED pour `question_result`** : déduite du **contenu** du message (pas d'un état mémorisé). Si `correct_answer` est une lettre A–D → MCQ (mettre en évidence la zone correspondante) ; sinon → SPEED (bandeau clignotant si `correct: true`, zones masquées sinon). Le contrat hub garantit cette discrimination : MCQ renvoie une lettre, SPEED renvoie un texte de réponse.
 >
 > **« Ce buzzer a buzzé » (SPEED)** : le hub envoie `question_result` à **tous** les buzzers, avec `correct: false` pour un joueur invalidé, un joueur qui n'a pas buzzé ou un joueur dont un autre a gagné (US-012 CA-31) : le message ne les distingue pas. Le rendu retient donc **un seul état mémorisé**, « ce buzzer a buzzé pendant cette question » : posé à l'appui local sur le bouton rouge, remis à faux à `question_open`. C'est la seule exception à « rendu indépendant de la logique d'état » ci-dessus. Limites : un buzzer qui a appuyé trop tard (un autre avait été accepté d'abord) voit « Raté » ; une reconnexion en cours de question efface l'état (écran « Question terminée »).
+
+> **« Invalidé pour la question » (SPEED, décision #112)** : le hub envoie `buzz_locked` à tous les autres buzzers, **invalidés compris**, et `buzz_unlocked` aux seuls non-invalidés ; il n'informe pas un invalidé que l'autre joueur est invalidé à son tour. Le rendu retient donc un second état mémorisé, « ce buzzer est invalidé pour cette question » : posé à `buzz_invalidated`, remis à faux à `question_open` et à `auth_success`. Tant qu'il est posé, l'écran d'élimination reste jusqu'à `question_result` (qui s'affiche normalement : « Raté », car « ce buzzer a buzzé » est vrai). Distinct de « ce buzzer a buzzé » (vrai aussi pour le perdant d'une course, qui voit « X a buzzé » puis, réarmé, l'écran d'ouverture) et du mode Éliminé (§4.4). Limite : un perdant de course réarmé qui ne rappuie pas voit « Raté » à `question_result`.
 
 > **Rendu local** : le rendu d'un appui armé s'exécute dans la séquence lock-first (§4.2), après la pose du verrou et avant l'émission. Il vaut jusqu'au message suivant du hub (`answer_received`, `buzz_accepted`, `buzz_locked`…), qui le remplace selon le tableau. Le SPEED n'affiche pas `Bandeau clignotant` à l'appui : le hub peut avoir accepté un autre buzzer d'abord, le bandeau n'est donc posé qu'à `buzz_accepted`.
 
