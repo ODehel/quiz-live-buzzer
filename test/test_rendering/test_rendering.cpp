@@ -60,6 +60,13 @@ TEST(DisplayStateTest, BuzzLockedShouldDisplayTheParticipantNameRatherThanTheAcc
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien")), "Julien a buzzé");
 }
 
+// Lettre du CA-9 : seul un `participant_name` absent ou non textuel (donc non lu) donne le repli ; un nom textuel mais vide est rendu tel quel (constat reporté).
+TEST(DisplayStateTest, BuzzLockedWithAnEmptyParticipantNameDisplaysItAsIsWithoutFallingBackOnTheAccount)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("")), " a buzzé");
+}
+
 TEST(DisplayStateTest, TimerTickWithRemainingSecondsShouldHaveNoTextToDisplay)
 {
     DisplayState displayState;
