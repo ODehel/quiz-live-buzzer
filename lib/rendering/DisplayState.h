@@ -78,6 +78,35 @@ public:
         return "Appuie sur le bouton rouge";
     }
 
+    // Le bandeau d'état d'une question de rapidité (US-FW-012 CA-8 et CA-9, décision #115). « À toi ! » est son texte entier ; « a buzzé » en est la partie fixe, avec son espace,
+    // après le nom de qui a buzzé ; « Réponds à voix haute » est le pied de « À toi ! » (libellé du CDC §8.2).
+    std::string YourTurnText() const
+    {
+        return "À toi !";
+    }
+
+    std::string BuzzedSuffix() const
+    {
+        return " a buzzé";
+    }
+
+    std::string AnswerAloudFooter() const
+    {
+        return "Réponds à voix haute";
+    }
+
+    // Qui a buzzé (US-FW-012 CA-9, décision #112) : `participant_name`, sinon le compte du buzzer (`buzzer_username`) ; les deux absents : personne à nommer.
+    // Un `participant_name` textuel mais vide est gardé tel quel, sans repli (lettre du CA).
+    bool HasWhoBuzzed(const HubMessage &message) const
+    {
+        return message.HasParticipantName() || message.HasBuzzerUsername();
+    }
+
+    std::string WhoBuzzed(const HubMessage &message) const
+    {
+        return message.HasParticipantName() ? message.ParticipantName() : message.BuzzerUsername();
+    }
+
     std::string LcdTextForTimeUp() const
     {
         return "Trop tard";
