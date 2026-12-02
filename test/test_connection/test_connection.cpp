@@ -1118,6 +1118,20 @@ TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithT
     handler.OnConnectionAttemptFailed();
 }
 
+// Né vert (contrat, US-FW-015 CA-2, décision #115), câblage réel : la coupure après « X a buzzé » atténue le titre de la question seul, dans sa zone (ni le nom ni « a buzzé »).
+TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuestionAlone)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_open\",\"question_index\":2,\"title\":\"Quel est le plus long fleuve de France ?\"}");
+    handler.OnMessageReceived("{\"type\":\"buzz_locked\",\"participant_name\":\"Julien\"}");
+
+    DimmedScreen title;
+    title.title = "Quel est le plus long fleuve de France ?";
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), Lost(1, title))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
 TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheConnectionLostScreenDims)
 {
     BuzzedState buzzedState;
