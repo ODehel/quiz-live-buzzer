@@ -2425,3 +2425,17 @@ Alternatives écartées :
 - **Non constaté sur la dalle** : le bandeau, le pied, la troncature réelle, l'atténuation dans la zone de 280 px (smoke à venir : script hors dépôt, hub réel).
 
 **Condition de réouverture** — un smoke dont le bandeau, le cadre, la troncature ou l'atténuation ne sont pas conformes ; un nom du hub de plus de 50 caractères, d'espaces seuls ou avec saut de ligne ; un `buzz_locked` ou `buzz_accepted` hors SPEED ; un chrono (CA-3) qui revient dans le bandeau ; une police plus petite que 30 px ; le rendu de US-FW-013 CA-7 à CA-9, qui réutilise `StatusBannerScreen`.
+
+## #117 — refactor(rendering): share the 60 px band height
+
+**Contexte** — Dette « Hauteur de la bande de 60 px écrite plusieurs fois » soldée (supprimée de `DEBTS.md`). La décision #116 avait cadré de ne pas extraire la constante dans la tranche du bandeau d'état et de la laisser en dette ; la condition de réouverture (un cinquième usage) était remplie. Comportement observable inchangé : pas de smoke test, pas de nouveau test.
+
+**Décision** —
+- **Une constante, `HeaderBand::Height = 60`** (`lib/rendering/ScreenModel.h`, avant `ZonesScreen`) : la bande juste sous le bandeau du haut (en-tête des écrans, bandeau d'état, bandeau de coupure rouge qui remplace l'en-tête, en-tête du podium).
+- **Les noms existants restent comme alias** (choix d'Olivier) : `ZonesScreen::HeaderHeight`, `SpeedOpeningScreen::HeaderHeight`, `StatusBannerScreen::BannerHeight`, `GfxScreen::lostBannerHeight` et `GfxScreen::podiumHeaderHeight` lisent `HeaderBand::Height`, dans le style de chaque déclaration (`static constexpr` côté `lib/`, `static const int` dans `GfxScreen`).
+- **Pas fusionné, 60 par coïncidence ou autre chose** : `TopBar::Height` (le bandeau du haut), `GfxScreen::openingDiscDiameter` (diamètre d'un disque), la marche basse de `PodiumLayout::Places` (`{2, 60}`, une hauteur de marche) et `PodiumLayout::BandTop = 124` (60 + 60 + 4, laissé en dur : couplage nommé dans la dette « `PodiumLayout::BandTop = 124` : 60 + 60 + 4 écrit en dur »).
+- **Écartés** : supprimer les alias (`HeaderHeight` et `BannerHeight` sont lus par `test_text_layout` et `test_screen_presenter`, dont les assertions ne changent pas dans un refactor) ; fusionner `TopBar::Height` (deux règles qui coïncident aujourd'hui, la maquette donne 44 px au bandeau du haut, #19).
+
+**Conséquences** — `ScreenModel.h` et `GfxScreen.h` seuls ; aucun test modifié. Reste en dette, non touché : marge de 10 px, indices de police 30 px, double remise à zéro sur `auth_success`, `scripts/fake-hub.ps1`, filtre `?`.
+
+**Condition de réouverture** — un écran dont la bande n'a plus 60 px (la hauteur ne change alors plus que pour lui : découpler cet alias) ; `BandTop` à dériver de `TopBar::Height` et `HeaderBand::Height` si le podium change de bande.
