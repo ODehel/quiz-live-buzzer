@@ -2439,3 +2439,24 @@ Alternatives écartées :
 **Conséquences** — `ScreenModel.h` et `GfxScreen.h` seuls ; aucun test modifié. Reste en dette, non touché : marge de 10 px, indices de police 30 px, double remise à zéro sur `auth_success`, `scripts/fake-hub.ps1`, filtre `?`.
 
 **Condition de réouverture** — un écran dont la bande n'a plus 60 px (la hauteur ne change alors plus que pour lui : découpler cet alias) ; `BandTop` à dériver de `TopBar::Height` et `HeaderBand::Height` si le podium change de bande.
+
+## #118 — docs(specs): frame the second milestone on the buzzer
+
+**Contexte** — Le jalon 1 (« première partie réelle », #99 à #117) a livré une partie complète en rendu plein écran, puis les bandeaux d'état et l'écran d'ouverture de la rapidité. Il reste la mise en page cible des maquettes, en monochrome, pour l'accusé de réponse, « Buzz envoyé », l'élimination, les deux résultats et le podium. Relevé du 2026-12-03 (firmware `bcc9fce`, hub `96e8e50`) : US-FW-011 CA-14 donne l'en-tête « Question N » en 38 px alors qu'US-FW-013 CA-2 et CA-5 donnent celui du résultat en 30 px (`GfxScreen::DrawLeftAlignedBandText` dessine en 38 px) ; le trait sous l'en-tête est demandé par US-FW-013 CA-13 et US-FW-012 CA-15 mais `ShowZones` n'en trace pas ; rien ne dit ce que la coupure atténue pour les nouveaux écrans ; le gain avait été repoussé par #102 alors que le hub émet `points_earned` ; les choix de session du podium (rayon, rang, couronne) ne sont pas donnés. US-FW-013 CA-6 citait `GfxScreen::lastZoneTexts`, qui n'existe plus (la rétention est dans `RetainingScreen`).
+
+**Décision** (choix d'Olivier, 2026-12-03, quatre questions, toutes sur la recommandation de Claude ; lot de cinq cibles validé) —
+- **Q1, style des en-têtes** : tous les en-têtes de 60 px à gauche en 38 px ; un trait sous l'en-tête seulement quand rien de cadré n'est dessous (écran d'ouverture, « Buzz envoyé »), aucun au-dessus des zones. US-FW-013 CA-2, CA-5 et CA-13 corrigés en 38 px (la largeur de la ligne du résultat est estimée à environ 512 px par proportion, à mesurer). Écartés : 38 px pour la question et 30 px pour le résultat ; 30 px partout.
+- **Q2, coupure** : seul le contenu est atténué (MCQ : zones et zone en évidence, sans double cadre ; SPEED : réponse attendue seule, sans « Bonne réponse » ; « Buzz envoyé » : rien ; accusé : zones et zone choisie). Écartés : tout redessiner atténué ; le bandeau rouge seul.
+- **Q3, points** : « +N pts » dans le bandeau SPEED seulement (US-FW-013 CA-7), MCQ sans gain, bandeau du haut sans points ni rang, `cumulative_score` non lu. Écartés : gain aussi en MCQ ; points du bandeau du haut.
+- **Q4, podium** : le constat sur la dalle juge US-FW-018 CA-2, CA-3, CA-4 et CA-9 tels qu'écrits ; les choix de session ne comptent que s'ils rendent l'écran illisible ; un écart donne un `fix(rendering)` hors lot. Écartés : juger l'allure contre la maquette ; figer d'abord les choix en CA.
+- **Rouverture de #102** pour US-FW-013 CA-4 (double cadre) et le gain de CA-7 : le hub émet `player_answer`, `points_earned` et `cumulative_score`.
+- **Lot** (une PR chacune, dans cet ordre, smoke dans chacune) : 1 `feat(rendering): show the recorded answer under its header` ; 2 `feat(rendering): show the sent buzz and the elimination on two lines` ; 3 `feat(rendering): show the result of an MCQ question under its header` ; 4 `feat(rendering): show the result of a speed question in a status banner` ; 5 `chore(scripts): check the podium on the panel for one to eight players`.
+
+**Choix de Claude, à relire en PR** — l'en-tête du podium reste centré en 30 px (US-FW-018 CA-9 non modifié : « tous les en-têtes » est lu comme ceux de la question, de l'accusé, de « Buzz envoyé » et du résultat) ; les libellés « proposés » (« En attente de confirmation », « Éliminé pour cette question ») sont tenus pour validés par le lot ; la géométrie fine de « Buzz envoyé » et du double cadre est laissée à la tranche de code ; l'ordre 1, 2, 3, 4, 5 (la cible 4 dépend du bandeau d'état de #116 et de l'effacement des propositions de la cible 3).
+
+**Conséquences** —
+- Session `docs` : aucun code, aucun test, aucun script. CA **spécifiés, non implémentés, non constatés**.
+- Nouveau `docs/specs/JALON-rendu-cible-de-la-partie.md` ; jalon 1 corrigé (en-tête, lignes périmées de § 3 sur #113, tableau § 5 d'après le réel : PR #166, #167, #169 fusionnées, smoke non joués, PR #170 ajoutée) ; US-FW-011, 012, 013, 015, 018 ; `docs/specs/README.md` ; `DEBTS.md` (« Résultat : gain et double cadre rouverts », cinq entrées nouvelles pour le surplus, renvois dans les entrées d'écrans).
+- Hub : aucun changement.
+
+**Condition de réouverture** — un smoke dont l'en-tête, le trait, la coupure ou le podium ne sont pas conformes ; une ligne de résultat de 38 px qui ne tient pas dans 780 px ; une demande de voir le gain en MCQ ou les points dans le bandeau du haut ; un hub qui change `player_answer` ou `points_earned`.
