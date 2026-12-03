@@ -354,6 +354,93 @@ TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePan
     EXPECT_EQ(panelHeight, TopBar::Height + SpeedOpeningScreen::HeaderHeight + SpeedOpeningScreen::TitleZoneHeight + SpeedOpeningScreen::FooterHeight);
 }
 
+// Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9, décision #115) : un seul modèle d'écran pour « À toi ! » et « X a buzzé », avec le titre retenu de l'écran
+// d'ouverture. Le nom est porté entier : sa troncature se mesure à l'adaptateur (`StatusBannerText`).
+namespace
+{
+const SpeedOpeningScreen RetainedOpening{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+}
+
+TEST(StatusBannerPresenterTest, YourTurnPresentsTheBannerWithTheRetainedTitleAndTheAnswerAloudFooter)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_accepted"}, false, false, RetainedOpening);
+
+    const ScreenModel expected = StatusBannerScreen{"", "À toi !", "Quel est le plus long fleuve de France ?", "Réponds à voix haute"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(StatusBannerPresenterTest, YourTurnWithoutARetainedTitlePresentsTheBannerAndTheFooterAlone)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_accepted"}, false);
+
+    const ScreenModel expected = StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(StatusBannerPresenterTest, WhoBuzzedPresentsTheParticipantNameWithTheRetainedTitleAndNoFooter)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"), false, false, RetainedOpening);
+
+    const ScreenModel expected = StatusBannerScreen{"Julien", " a buzzé", "Quel est le plus long fleuve de France ?", ""};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(StatusBannerPresenterTest, WhoBuzzedFallsBackOnTheAccountWithoutAParticipantName)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02"), false, false, RetainedOpening);
+
+    const ScreenModel expected = StatusBannerScreen{"quiz_buzzer_02", " a buzzé", "Quel est le plus long fleuve de France ?", ""};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(StatusBannerPresenterTest, WhoBuzzedWithoutARetainedTitlePresentsTheBannerAlone)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithParticipantName("Julien"), false);
+
+    const ScreenModel expected = StatusBannerScreen{"Julien", " a buzzé", "", ""};
+    EXPECT_EQ(expected, screen);
+}
+
+// Né vert (contrat, décision #115) : le modèle porte le nom entier, même de 50 `W` ; la troncature se mesure à l'adaptateur, qui a la police (`StatusBannerText`).
+TEST(StatusBannerPresenterTest, WhoBuzzedCarriesAVeryLongNameWholeForTheAdapterToTruncate)
+{
+    ScreenPresenter presenter;
+    const std::string name(50, 'W');
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithParticipantName(name), false);
+
+    const ScreenModel expected = StatusBannerScreen{name, " a buzzé", "", ""};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(StatusBannerPresenterTest, WhoBuzzedLeavesTheScreenUnchangedWithoutAParticipantNameNorAnAccount)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}, false, false, RetainedOpening);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// Sans saut (CA-5) : sous le bandeau du haut, le bandeau de 60 px, la zone du titre
+// et le pied de 80 px remplissent la dalle de 800 x 480 px.
+TEST(StatusBannerGeometryTest, TheBannerTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
+{
+    const int panelHeight = 480;
+
+    EXPECT_EQ(panelHeight, TopBar::Height + StatusBannerScreen::BannerHeight + StatusBannerScreen::TitleZoneHeight + StatusBannerScreen::FooterHeight);
+}
+
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();

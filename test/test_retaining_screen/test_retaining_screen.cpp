@@ -342,14 +342,86 @@ TEST_F(RetainingScreenTest, TheOpeningScreenIsForwardedAndRetainedAsItIs)
     EXPECT_EQ(reader.LastScreen(), opening);
 }
 
-// Sous le bandeau rouge, qui prend la place de l'en-tête, l'écran d'ouverture est atténué comme le texte plein écran qu'il remplace : son titre (choix de session).
-TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheOpeningScreenAsItsTitle)
+// Les écrans de rapidité (US-FW-015 CA-2, US-FW-012 CA-1, CA-8, CA-9 ; décision #115) : sous le bandeau rouge, qui prend la place de l'en-tête ou du bandeau d'état, seul le titre
+// retenu est atténué, dans la même zone de 800 x 280 px que l'écran vivant ; le pied n'est pas redessiné.
+namespace
 {
-    screen.Display(TopBar::Hidden(), SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"});
+const char *const FleuveTitle = "Quel est le plus long fleuve de France ?";
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Quel est le plus long fleuve de France ?", {}, std::nullopt})})).Times(1);
+DimmedScreen DimmedTitle(const std::string &title)
+{
+    DimmedScreen dimmed;
+    dimmed.title = title;
+    return dimmed;
+}
+} // namespace
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheOpeningScreenAsItsTitleAlone)
+{
+    screen.Display(TopBar::Hidden(), SpeedOpeningScreen{"Question 3", FleuveTitle, "Appuie sur le bouton rouge"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheBannerOfYourTurnAsItsTitleAlone)
+{
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"", "À toi !", FleuveTitle, "Réponds à voix haute"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheBannerOfWhoBuzzedAsItsTitleAlone)
+{
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"Julien", " a buzzé", FleuveTitle, ""});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsNothingWhenTheBannerHasNoRetainedTitle)
+{
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheOpeningScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 2"});
+    screen.Display(TopBar::Hidden(), SpeedOpeningScreen{"Question 3", FleuveTitle, "Appuie sur le bouton rouge"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheBannerReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::Hidden(), StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheBannerOfWhoBuzzedIsForwardedAsItIsAndIsTheLastScreen)
+{
+    const LastScreenReader &reader = screen;
+    const ScreenModel whoBuzzed = StatusBannerScreen{"Julien", " a buzzé", FleuveTitle, ""};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), whoBuzzed)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), whoBuzzed);
+
+    EXPECT_EQ(reader.LastScreen(), whoBuzzed);
 }
 
 int main(int argc, char **argv)

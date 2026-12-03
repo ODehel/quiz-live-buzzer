@@ -27,6 +27,13 @@ public:
         // Sans titre retenu (connexion tardive) : l'écran d'ouverture d'un `question_open` sans numéro ni titre.
         if (message.Type() == "buzz_unlocked")
             return retainedOpening ? *retainedOpening : OpeningScreenFor(HubMessage{"question_open"});
+        // Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9) : le titre retenu de l'écran d'ouverture y reste ; « À toi ! » a un pied, « X a buzzé » n'en a pas.
+        if (message.Type() == "buzz_accepted")
+            return StatusBannerScreen{"", displayState.YourTurnText(), RetainedTitle(retainedOpening), displayState.AnswerAloudFooter()};
+        if (message.Type() == "buzz_locked")
+            return displayState.HasWhoBuzzed(message)
+                       ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(retainedOpening), ""}}
+                       : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
@@ -94,6 +101,12 @@ public:
     }
 
 private:
+    // Sans titre retenu (connexion tardive) : une zone du titre vide.
+    static std::string RetainedTitle(const std::optional<SpeedOpeningScreen> &retainedOpening)
+    {
+        return retainedOpening ? retainedOpening->title : "";
+    }
+
     SpeedOpeningScreen OpeningScreenFor(const HubMessage &questionOpen) const
     {
         return SpeedOpeningScreen{displayState.QuestionHeaderFor(questionOpen), questionOpen.Title(), displayState.OpeningFooter()};

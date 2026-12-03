@@ -7,6 +7,7 @@
 #include "ProportionalTextMeasurer.h"
 #include "Screen.h"
 #include "ScreenModel.h"
+#include "StatusBannerText.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "ZoneGrid.h"
@@ -69,7 +70,13 @@ private:
     // L'écart entre le disque et le libellé (24 px, la maquette `speed-01-open.html`) est un choix de session : la spec ne le donne pas.
     static const int openingDiscDiameter = 60;
     static const int openingDiscLabelGap = 24;
-    static const int openingLabelFontSize = 1; // Oswald 38 px, la taille mesurée par la spec (372 px pour « Appuie sur le bouton rouge »)
+    static const int openingLabelFontSize = 1; // Oswald 38 px, la taille des pieds (372 px pour « Appuie sur le bouton rouge », 293 px pour « Réponds à voix haute »)
+
+    // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
+    // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
+    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (2 px, comme `zoneBorderInset` des zones de US-FW-011) sont des choix de session : la spec ne les donne pas.
+    static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
+    static const int statusBannerFrameInset = 2; // px entre le bord du bandeau et son cadre
 
     static const int podiumHeaderHeight = 60;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
@@ -110,7 +117,8 @@ public:
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
-                       [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); }},
+                       [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); },
+                       [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); }},
                    screenModel);
     }
 
@@ -351,8 +359,8 @@ private:
     }
 
     // Le dernier écran, redessiné en gris sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
-    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête. Le texte d'en-tête d'un résultat n'est pas redessiné :
-    // le bandeau rouge prend la place de l'en-tête.
+    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête, ou le titre d'un écran de rapidité,
+    // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
         const int top = topBarHeight + lostBannerHeight;
@@ -363,6 +371,8 @@ private:
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone.value_or(noZone), colorDimmed);
         else if (!dimmed.text.empty())
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
+        else if (!dimmed.title.empty())
+            DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, colorDimmed); // la zone du titre de l'écran vivant, sans recentrage dans la bande
     }
 
     // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px
@@ -410,6 +420,27 @@ private:
         DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
     }
 
+    // Le bandeau d'état de la rapidité : sous le bandeau du haut, le cadre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
+    // la partie fixe : `StatusBannerText`), la zone du titre de 800 x 280 px au même endroit que sur l'écran d'ouverture, puis le pied de 80 px s'il y en a un : « X a buzzé » laisse
+    // les 80 px du bas vides. Le texte du bandeau tient sur une ligne, donc `DrawTextIn` le place en 30 px dans les 40 px utiles de la bande de 60 px (comme l'en-tête du podium).
+    void ShowStatusBanner(const TopBar &topBar, const StatusBannerScreen &screen)
+    {
+        const int bannerTop = ClearAndDrawTopBar(topBar);
+        lcd.drawRect(statusBannerFrameInset, bannerTop + statusBannerFrameInset, lcd.width() - 2 * statusBannerFrameInset,
+                     StatusBannerScreen::BannerHeight - 2 * statusBannerFrameInset, colorWhite);
+        DrawTextIn(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), 0, bannerTop, lcd.width(), StatusBannerScreen::BannerHeight);
+        const int titleTop = bannerTop + StatusBannerScreen::BannerHeight;
+        DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight);
+        if (!screen.footerText.empty())
+            DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight);
+    }
+
+    // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
+    void DrawStatusFooter(const std::string &label, int top)
+    {
+        DrawFooterLabel(label, lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2, middle_center);
+    }
+
     // Le pied : le disque blanc plein à gauche du libellé, sur une ligne, le groupe centré sur la dalle et sur la hauteur du pied.
     void DrawOpeningFooter(const std::string &label, int top)
     {
@@ -417,11 +448,17 @@ private:
         const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, openingLabelFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
         lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, colorWhite);
+        DrawFooterLabel(label, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
+    }
+
+    // Le libellé d'un pied, en 38 px blanc (« Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
+    void DrawFooterLabel(const std::string &label, int x, int y, lgfx::textdatum_t datum)
+    {
         lcd.setFont(fonts[openingLabelFontSize]);
         lcd.setTextSize(1);
         lcd.setTextColor(colorWhite);
-        lcd.setTextDatum(middle_left);
-        lcd.drawString(label.c_str(), groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY);
+        lcd.setTextDatum(datum);
+        lcd.drawString(label.c_str(), x, y);
     }
 
     // Sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99), puis une zone par texte en grille 2x2 dans la bande restante :

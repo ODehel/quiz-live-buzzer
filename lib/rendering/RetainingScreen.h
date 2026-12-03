@@ -78,8 +78,13 @@ public:
                        },
                        [this, &topBar](const SpeedOpeningScreen &openingScreen)
                        {
-                           dimmed = DimmedScreen{openingScreen.title, {}, std::nullopt};
+                           DimTitleOnly(openingScreen.title);
                            Forward(topBar, openingScreen);
+                       },
+                       [this, &topBar](const StatusBannerScreen &statusBannerScreen)
+                       {
+                           DimTitleOnly(statusBannerScreen.title);
+                           Forward(topBar, statusBannerScreen);
                        },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
@@ -92,6 +97,14 @@ public:
     }
 
 private:
+    // Un écran de rapidité (ouverture, « À toi ! », « X a buzzé ») n'est atténué que par son titre retenu, dans la zone de 800 x 280 px (US-FW-015 CA-2, décision #115) :
+    // ni bandeau, ni pied, ni ce que l'écran d'avant aurait atténué.
+    void DimTitleOnly(const std::string &title)
+    {
+        dimmed = DimmedScreen{};
+        dimmed.title = title;
+    }
+
     // Tout écran transmis est retenu tel qu'il part, complété (US-FW-002 CA-10 : l'écran d'avant un appui est restitué à l'identique).
     void Forward(const TopBar &topBar, const ScreenModel &screenModel)
     {

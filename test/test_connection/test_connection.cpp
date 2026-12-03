@@ -1118,6 +1118,20 @@ TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithT
     handler.OnConnectionAttemptFailed();
 }
 
+// Né vert (contrat, US-FW-015 CA-2, décision #115), câblage réel : la coupure après « X a buzzé » atténue le titre de la question seul, dans sa zone (ni le nom ni « a buzzé »).
+TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuestionAlone)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_open\",\"question_index\":2,\"title\":\"Quel est le plus long fleuve de France ?\"}");
+    handler.OnMessageReceived("{\"type\":\"buzz_locked\",\"participant_name\":\"Julien\"}");
+
+    DimmedScreen title;
+    title.title = "Quel est le plus long fleuve de France ?";
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), Lost(1, title))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
 TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheConnectionLostScreenDims)
 {
     BuzzedState buzzedState;
@@ -2076,6 +2090,12 @@ protected:
     const std::string questionOpen{"{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}"};
     const std::string notCorrectSpeedResult{"{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":false}"};
 
+    // « X a buzzé » (US-FW-012 CA-9) : le bandeau d'état, avec le titre retenu de l'écran d'ouverture (aucun, avant tout `question_open`), sans pied (décision #115).
+    static ScreenModel WhoBuzzed(const std::string &name, const std::string &title = "")
+    {
+        return StatusBannerScreen{name, " a buzzé", title, ""};
+    }
+
     void ExpectTheVerdictOfTheNextNotCorrectSpeedResult(const std::string &verdict)
     {
         EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{verdict}})).Times(1);
@@ -2246,7 +2266,7 @@ TEST_F(InvalidatedBuzzerWiringTest, TheNextQuestionOpenGivesTheBuzzerItsPlaceBac
     PressAndGetInvalidated();
     handler.OnMessageReceived(questionOpen);
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, WhoBuzzed("Julien", "Quel est le plus long fleuve ?"))).Times(1);
 
     handler.OnMessageReceived(buzzLocked);
 }
@@ -2259,7 +2279,7 @@ TEST_F(InvalidatedBuzzerWiringTest, TheAuthSuccessOfAReconnectionForgetsTheInval
     handler.OnConnectionEstablished();
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, WhoBuzzed("Julien"))).Times(1);
 
     handler.OnMessageReceived(buzzLocked);
 }
@@ -2284,7 +2304,7 @@ TEST_F(InvalidatedBuzzerWiringTest, ALoserOfTheRaceThatWasNotInvalidatedSeesWhoB
     handler.OnMessageReceived(questionOpen);
     buzzerBehavior.OnBuzzPressed();
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, WhoBuzzed("Julien", "Quel est le plus long fleuve ?"))).Times(1);
     handler.OnMessageReceived(buzzLocked);
     ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
 
@@ -2297,7 +2317,7 @@ TEST_F(InvalidatedBuzzerWiringTest, ALoserOfTheRaceThatWasNotInvalidatedSeesWhoB
 struct WhoBuzzedCase
 {
     std::string json;
-    std::string text;
+    std::string name;
 };
 
 class WhoBuzzedWiringTest : public BuzzedStateWiringTest, public ::testing::WithParamInterface<WhoBuzzedCase>
@@ -2306,7 +2326,7 @@ class WhoBuzzedWiringTest : public BuzzedStateWiringTest, public ::testing::With
 
 TEST_P(WhoBuzzedWiringTest, ShowsTheParticipantNameOrFallsBackOnTheAccount)
 {
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{GetParam().text}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, WhoBuzzed(GetParam().name))).Times(1);
 
     handler.OnMessageReceived(GetParam().json);
 }
@@ -2315,10 +2335,21 @@ INSTANTIATE_TEST_SUITE_P(
     BuzzLockedNames,
     WhoBuzzedWiringTest,
     ::testing::Values(
-        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":\"Julien\"}", "Julien a buzzé"},
-        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\"}", "quiz_buzzer_02 a buzzé"},
-        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":42}", "quiz_buzzer_02 a buzzé"},
-        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"participant_name\":\"Julien\"}", "Julien a buzzé"}));
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":\"Julien\"}", "Julien"},
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\"}", "quiz_buzzer_02"},
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"buzzer_username\":\"quiz_buzzer_02\",\"participant_name\":42}", "quiz_buzzer_02"},
+        WhoBuzzedCase{"{\"type\":\"buzz_locked\",\"participant_name\":\"Julien\"}", "Julien"}));
+
+// Bout en bout (US-FW-012 CA-8, décision #115) : le titre de `question_open` revient dans le bandeau d'état de « À toi ! » ; celui de « X a buzzé » est dans `InvalidatedBuzzerWiringTest`.
+TEST_F(BuzzedStateWiringTest, YourTurnShowsTheBannerWithTheTitleOfTheQuestionAndTheAnswerAloudFooter)
+{
+    handler.OnMessageReceived(questionOpen);
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{StatusBannerScreen{"", "À toi !", "Quel est le plus long fleuve ?", "Réponds à voix haute"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"buzz_accepted\"}");
+}
 
 // Né vert (contrat, US-FW-013 CA-7) : `correct: true` fait foi, l'état « a buzzé » n'est pas lu ; feedback local réel et rendu réel.
 TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)

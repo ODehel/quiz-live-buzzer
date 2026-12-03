@@ -9,6 +9,18 @@ namespace
 {
 // Avant tout `auth_success` : le bandeau de l'init, nom vide, liaison « coupée » (US-FW-009 CA-3 et CA-4).
 const TopBar InitTopBar = ScreenPresenter{}.TopBarForInit();
+
+// « À toi ! » (US-FW-012 CA-8) : le bandeau d'état, avec le pied « Réponds à voix haute » ; « X a buzzé » (CA-9) : le même bandeau, sans pied (décision #115).
+// Le titre est celui de l'écran d'ouverture retenu (aucun, avant tout `question_open`).
+ScreenModel YourTurn(const std::string &title = "")
+{
+    return StatusBannerScreen{"", "À toi !", title, "Réponds à voix haute"};
+}
+
+ScreenModel WhoBuzzed(const std::string &name, const std::string &title = "")
+{
+    return StatusBannerScreen{name, " a buzzé", title, ""};
+}
 }
 
 TEST(LcdRendererTest, AuthSuccessMessageShowsTheWaitForTheGameMasterOnScreen)
@@ -61,8 +73,20 @@ INSTANTIATE_TEST_SUITE_P(
     MessagesWithAFixedText,
     MessageWithFixedTextTest,
     ::testing::Values(
-        FixedTextCase{"buzz_accepted", "À toi !"},
         FixedTextCase{"buzz_invalidated", "Raté"}));
+
+TEST(LcdRendererBuzzAcceptedTest, ShowsTheBannerOfYourTurnWithoutTitleWhenNoQuestionWasRetained)
+{
+    MockScreen mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
+
+    EXPECT_CALL(mockScreen, Display(InitTopBar, YourTurn())).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"buzz_accepted"});
+}
 
 TEST(LcdRendererTimerEndTest, ShowsTooLateWhenAQuestionIsArmed)
 {
@@ -144,7 +168,7 @@ TEST_P(BuzzLockedTest, ShowsWhoBuzzedFirstOnScreen)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{GetParam().second}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, WhoBuzzed(GetParam().second))).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithBuzzerUsername(GetParam().first));
 }
@@ -153,8 +177,8 @@ INSTANTIATE_TEST_SUITE_P(
     BuzzerUsernames,
     BuzzLockedTest,
     ::testing::Values(
-        BuzzLockedCase{"Alice", "Alice a buzzé"},
-        BuzzLockedCase{"Bob", "Bob a buzzé"}));
+        BuzzLockedCase{"Alice", "Alice"},
+        BuzzLockedCase{"Bob", "Bob"}));
 
 TEST(LcdRendererBuzzLockedTest, LeavesTheScreenUnchangedWithoutBuzzerUsername)
 {
@@ -334,6 +358,12 @@ protected:
         EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{screen})).Times(1);
     }
 
+    void ExpectNext(const ScreenModel &screen)
+    {
+        testing::Mock::VerifyAndClearExpectations(&mockScreen);
+        EXPECT_CALL(mockScreen, Display(testing::_, screen)).Times(1);
+    }
+
     void ApplyTheQuestionOpen()
     {
         lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quel est le plus long fleuve de France ?"));
@@ -361,6 +391,43 @@ TEST_F(RetainedQuestionTest, ABuzzUnlockedDoesNotForgetTheQuestionItBringsBack)
 {
     ApplyTheQuestionOpen();
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+    ExpectNext(opening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+// Le bandeau d'état reprend le titre retenu (US-FW-012 CA-8, CA-9, décision #115).
+TEST_F(RetainedQuestionTest, YourTurnCarriesTheTitleOfTheLastQuestionOpen)
+{
+    ApplyTheQuestionOpen();
+    ExpectNext(YourTurn("Quel est le plus long fleuve de France ?"));
+
+    lcdRenderer.Apply(HubMessage{"buzz_accepted"});
+}
+
+TEST_F(RetainedQuestionTest, WhoBuzzedCarriesTheTitleOfTheLastQuestionOpen)
+{
+    ApplyTheQuestionOpen();
+    ExpectNext(WhoBuzzed("Julien", "Quel est le plus long fleuve de France ?"));
+
+    lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithParticipantName("Julien"));
+}
+
+// Nés verts (contrat, US-FW-012 CA-11, décision #115) : ni « À toi ! » ni « X a buzzé » ne remplacent l'écran d'ouverture retenu, un `buzz_unlocked` qui suit redonne
+// le titre et le numéro de la question, pas ceux du bandeau.
+TEST_F(RetainedQuestionTest, YourTurnDoesNotReplaceTheQuestionThatABuzzUnlockedBringsBack)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"buzz_accepted"});
+    ExpectNext(opening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+TEST_F(RetainedQuestionTest, WhoBuzzedDoesNotReplaceTheQuestionThatABuzzUnlockedBringsBack)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithParticipantName("Julien"));
     ExpectNext(opening);
 
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
@@ -606,7 +673,7 @@ INSTANTIATE_TEST_SUITE_P(
     MessageStillRenderedByAnInvalidatedBuzzerTest,
     ::testing::Values(
         StillRenderedCase{HubMessage{"buzz_invalidated"}, ScreenModel{TextScreen{"Raté"}}},
-        StillRenderedCase{HubMessage{"buzz_accepted"}, ScreenModel{TextScreen{"À toi !"}}},
+        StillRenderedCase{HubMessage{"buzz_accepted"}, YourTurn()},
         StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}}},
         StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
         StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{TextScreen{"Raté"}}},
@@ -632,7 +699,7 @@ TEST(NotInvalidatedBuzzerRenderingTest, BuzzLockedShowsTheParticipantWhoBuzzed)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Julien a buzzé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, WhoBuzzed("Julien"))).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"));
 }
@@ -730,8 +797,8 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"answer_received"}, BannerScreen{"Réponse enregistrée"}, true},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"}, false},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), TextScreen{"Validé"}, false},
-        ChangingScreenCase{HubMessage{"buzz_accepted"}, TextScreen{"À toi !"}, false},
-        ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), TextScreen{"Alice a buzzé"}, false},
+        ChangingScreenCase{HubMessage{"buzz_accepted"}, StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"}, false},
+        ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), StatusBannerScreen{"Alice", " a buzzé", "", ""}, false},
         ChangingScreenCase{HubMessage{"buzz_invalidated"}, TextScreen{"Raté"}, false},
         ChangingScreenCase{HubMessage{"buzz_unlocked"}, SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"}, false},
         ChangingScreenCase{HubMessage{"timer_end"}, TextScreen{"Trop tard"}, true}));
@@ -746,7 +813,7 @@ TEST(LcdRendererTopBarTest, TheNameOfALaterAuthSuccessReplacesThePreviousOneOnTh
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_02"), ScreenModel{TextScreen{"À toi !"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_02"), YourTurn())).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 }
@@ -761,7 +828,7 @@ TEST(LcdRendererTopBarTest, AnAuthSuccessWithoutUsernameLeavesTheTopBarVisibleWi
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.Apply(HubMessage{"auth_success"});
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer(""), ScreenModel{TextScreen{"À toi !"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer(""), YourTurn())).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 }
@@ -776,7 +843,7 @@ TEST(LcdRendererTopBarTest, TheScreensThatFollowALossOfTheLinkKeepTheCutLinkUnti
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.ShowLinkLost(1);
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), ScreenModel{TextScreen{"À toi !"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), YourTurn())).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 }

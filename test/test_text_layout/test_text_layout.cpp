@@ -7,6 +7,7 @@
 #include "GfxFontMetrics.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
+#include "StatusBannerText.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "../fixtures/OswaldRegular30Advances.h"
@@ -908,4 +909,79 @@ TEST(TitleZoneTest, TheLongTitleOfTheMockupIsOnFiveLinesAt38Pixels)
 
     EXPECT_EQ(1, placed.size);
     EXPECT_EQ(5u, placed.lines.size());
+}
+
+// Le texte du bandeau d'état (US-FW-012 CA-8 et CA-9, décision #115) : « X a buzzé » en 30 px (taille 2 de `ThreeRealFonts`, comme `GfxScreen`), sur une ligne de 780 px
+// (la dalle de 800 px moins les marges de 10 px). La partie fixe, « a buzzé », mesure 85 px avec son espace ; seul le nom est tronqué.
+static const int StatusBannerFontSize = 2;
+static const char *const BuzzedSuffix = " a buzzé";
+
+static std::string FitTheStatusBanner(const std::string &name, const std::string &fixedText = BuzzedSuffix, int panelWidth = PanelWidth)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    return StatusBannerText::Fit(measurer, StatusBannerFontSize, name, fixedText, panelWidth);
+}
+
+TEST(StatusBannerTextTest, ANameThatFitsIsFollowedByTheFixedText)
+{
+    EXPECT_EQ(FitTheStatusBanner("Camille"), "Camille a buzzé");
+}
+
+// 50 `W` mesurent 1100 px : avec « a buzzé » (85 px), 31 `W` tiennent (767 px) et 32 non (789 px). Dans 780 px − 85 px = 695 px, le nom garde 30 `W` et « … » (677 px) ;
+// « a buzzé » reste entier. (La spec dit « 34 `W` » : ce sont 34 `M`, plus étroits ; l'écart est signalé en revue.)
+TEST(StatusBannerTextTest, ATooWideNameIsTruncatedAndTheFixedTextStaysWhole)
+{
+    EXPECT_EQ(FitTheStatusBanner(std::string(50, 'W')), std::string(30, 'W') + "… a buzzé");
+}
+
+// Nés verts (contrat de CA-9, mesures de la décision #115) : le nom le plus long que le hub accepte (50 caractères, `MAX_NAME_LENGTH`) tient en entier en 30 px (688 px avec
+// la partie fixe) ; la limite est incluse, des deux côtés : 31 `W` et un `e` mesurent 695 px, juste la place laissée par « a buzzé » (780 − 85) ; un pixel de plus (30 `W`,
+// un `B` et un `m` : 696 px) est tronqué, et le `B` qui tient encore avec « … » (693 px) est gardé.
+TEST(StatusBannerTextTest, ARealisticNameOf50CharactersIsShownWhole)
+{
+    const std::string name = "Marie-Charlotte Delacroix de Villeneuve-Bargemonte";
+    ASSERT_EQ(50u, Utf8::CharacterCount(name));
+
+    EXPECT_EQ(FitTheStatusBanner(name), name + " a buzzé");
+}
+
+TEST(StatusBannerTextTest, ANameExactlyAsWideAsTheRoomLeftByTheFixedTextIsShownWhole)
+{
+    const std::string name = std::string(31, 'W') + "e";
+
+    EXPECT_EQ(FitTheStatusBanner(name), name + " a buzzé");
+}
+
+TEST(StatusBannerTextTest, ANameOnePixelWiderThanTheRoomLeftByTheFixedTextIsTruncated)
+{
+    const std::string name = std::string(30, 'W') + "Bm";
+
+    EXPECT_EQ(FitTheStatusBanner(name), std::string(30, 'W') + "B… a buzzé");
+}
+
+// Né vert (contrat de CA-9, revue) : `GfxScreen` place le texte du bandeau avec `DrawTextIn` dans 800 × 60 px, marges de 10 px retirées : une boîte de 780 × 40 px, jeu nul
+// (la hauteur de ligne d'Oswald 30 px est de 40 px). Le bandeau n'est en 30 px sur une ligne que si `TextLayout` choisit ce cas ; une boîte plus haute de 10 px y mettrait
+// 38 px (le bandeau dépendrait alors de la hauteur, et le texte du pied d'ouverture).
+static TextLines PlaceInTheStatusBanner(const std::string &text)
+{
+    const int margin = 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, 800 - 2 * margin, StatusBannerScreen::BannerHeight - 2 * margin);
+    return layout.Compute(text);
+}
+
+TEST(StatusBannerLayoutTest, YourTurnIsOnOneLineAt30Pixels)
+{
+    const TextLines placed = PlaceInTheStatusBanner("À toi !");
+
+    EXPECT_EQ(StatusBannerFontSize, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
+
+TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
+{
+    const TextLines placed = PlaceInTheStatusBanner(FitTheStatusBanner(std::string(50, 'W')));
+
+    EXPECT_EQ(StatusBannerFontSize, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
 }
