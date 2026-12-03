@@ -39,7 +39,7 @@ private:
     static constexpr uint32_t colorPink = 0xFF8FA6;   // `--wrong-soft` : les icônes
 
     // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60, à la place de l'en-tête ; le dernier écran atténué dessous.
-    static const int lostBannerHeight = 60;
+    static const int lostBannerHeight = HeaderBand::Height;
     static const int attemptDotDiameter = 16;
     static const int attemptDotGap = 8;
     static const int attemptLabelGap = 12;   // entre « Tentative N/3 » et les points
@@ -78,7 +78,7 @@ private:
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
     static const int statusBannerFrameInset = 2; // px entre le bord du bandeau et son cadre
 
-    static const int podiumHeaderHeight = 60;
+    static const int podiumHeaderHeight = HeaderBand::Height;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
     static const int podiumRankFontSize = 1;
     static const int stepCornerRadius = 12;

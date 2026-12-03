@@ -26,12 +26,19 @@ struct ScreenUnchanged
     }
 };
 
+// La bande de 60 px juste sous le bandeau du haut : l'en-tête des écrans, le bandeau d'état, le bandeau de coupure rouge qui remplace l'en-tête et l'en-tête du podium.
+// Une seule définition ; chaque écran garde son nom (`HeaderHeight`, `BannerHeight`) comme alias. Le bandeau du haut (`TopBar::Height`) est autre chose.
+struct HeaderBand
+{
+    static constexpr int Height = 60;
+};
+
 // Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
 struct ZonesScreen
 {
     // Hauteur de l'en-tête, sous le bandeau du haut : les zones occupent la dalle moins le bandeau et cet en-tête (US-FW-011 CA-4).
     // `GfxScreen` le dessine, `TappableZonesScreen` découpe les zones tactiles dessous.
-    static constexpr int HeaderHeight = 60;
+    static constexpr int HeaderHeight = HeaderBand::Height;
 
     std::vector<std::string> zoneTexts;
     std::string headerText = {};
@@ -47,7 +54,7 @@ struct ZonesScreen
 struct SpeedOpeningScreen
 {
     // Les trois bandes sous le bandeau du haut (US-FW-012 CA-5) : l'en-tête, la zone du titre (800 x 280 px) et le pied (800 x 80 px). `GfxScreen` les dessine.
-    static constexpr int HeaderHeight = 60;
+    static constexpr int HeaderHeight = HeaderBand::Height;
     static constexpr int TitleZoneHeight = 280;
     static constexpr int FooterHeight = 80;
 
@@ -68,7 +75,7 @@ struct SpeedOpeningScreen
 struct StatusBannerScreen
 {
     // Les trois bandes sous le bandeau du haut (US-FW-012 CA-5) : le bandeau d'état, la zone du titre et le pied. La zone du titre et le pied sont ceux de l'écran d'ouverture.
-    static constexpr int BannerHeight = 60;
+    static constexpr int BannerHeight = HeaderBand::Height;
     static constexpr int TitleZoneHeight = SpeedOpeningScreen::TitleZoneHeight;
     static constexpr int FooterHeight = SpeedOpeningScreen::FooterHeight;
 
