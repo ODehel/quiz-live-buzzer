@@ -109,6 +109,24 @@ struct StatusBannerScreen
     }
 };
 
+// Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11) : le bandeau d'état `bannerText` (« Validé · +N pts », « Raté » ou « Question terminée », comme le bandeau de US-FW-012 CA-8),
+// le libellé `answerLabel` (« Bonne réponse ») puis la réponse attendue `answer`, centrée en grand dans le reste de la bande. Ni chrono, ni bouton, ni titre, ni zone tactile.
+struct SpeedResultScreen
+{
+    // Les trois bandes sous le bandeau du haut : le bandeau d'état (60 px) et le libellé (60 px), puis la réponse dans le reste (800 x 300 px sous le bandeau du haut). `GfxScreen` les dessine.
+    static constexpr int BannerHeight = HeaderBand::Height;
+    static constexpr int LabelHeight = HeaderBand::Height;
+
+    std::string bannerText;
+    std::string answerLabel;
+    std::string answer;
+
+    bool operator==(const SpeedResultScreen &other) const
+    {
+        return bannerText == other.bannerText && answerLabel == other.answerLabel && answer == other.answer;
+    }
+};
+
 // Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté), l'accusé de réponse
 // (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence) et le résultat d'une question à choix multiples (US-FW-013 CA-2 à CA-5 : l'en-tête sur une ligne,
 // la bonne réponse en évidence, la zone du joueur à double cadre). Même mise en page que la question : aucun saut.
@@ -220,6 +238,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen>;
 
 #endif

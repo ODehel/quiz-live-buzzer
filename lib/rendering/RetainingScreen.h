@@ -102,6 +102,11 @@ public:
                            dimmed = DimmedScreen{};
                            Forward(topBar, buzzSentScreen);
                        },
+                       [this, &topBar](const SpeedResultScreen &speedResultScreen)
+                       {
+                           dimmed = DimmedScreen{};
+                           Forward(topBar, speedResultScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;

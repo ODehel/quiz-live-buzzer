@@ -114,7 +114,8 @@ public:
                        [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
                        [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); },
                        [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); },
-                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); }},
+                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); },
+                       [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); }},
                    screenModel);
     }
 
@@ -457,6 +458,19 @@ private:
     {
         lcd.drawRect(ZoneGrid::FrameInset, top + ZoneGrid::FrameInset, lcd.width() - 2 * ZoneGrid::FrameInset, HeaderBand::Height - 2 * ZoneGrid::FrameInset, colorWhite);
         DrawTextIn(text, 0, top, lcd.width(), HeaderBand::Height);
+    }
+
+    // Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11, CA-14) : sous le bandeau du haut, le bandeau d'état de 60 px (le même dessin que celui de la rapidité : cadre blanc, texte centré
+    // en 30 px sur une ligne), le libellé « Bonne réponse » centré dans 800 x 60 px (30 px, une ligne), puis la réponse attendue centrée dans le reste (800 x 300 px, la plus grande taille qui tient).
+    // Ni chrono, ni bouton, ni titre. Le texte du bandeau et le libellé tiennent sur une ligne en 30 px parce que `DrawTextIn` les place dans une boîte de 780 x 40 px (`SpeedResultLayoutTest`).
+    void ShowSpeedResult(const TopBar &topBar, const SpeedResultScreen &screen)
+    {
+        const int bannerTop = ClearAndDrawTopBar(topBar);
+        DrawStatusBanner(screen.bannerText, bannerTop);
+        const int labelTop = bannerTop + SpeedResultScreen::BannerHeight;
+        DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight);
+        const int answerTop = labelTop + SpeedResultScreen::LabelHeight;
+        DrawTextIn(screen.answer, 0, answerTop, lcd.width(), lcd.height() - answerTop);
     }
 
     // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
