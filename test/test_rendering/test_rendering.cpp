@@ -331,7 +331,7 @@ INSTANTIATE_TEST_SUITE_P(
     MessageWithFixedTextTest,
     ::testing::Values(
         FixedTextCase{"answer_received", "Réponse enregistrée"},
-        FixedTextCase{"buzz_invalidated", "Raté"}));
+        FixedTextCase{"buzz_invalidated", "Raté…\nÉliminé pour cette question"}));
 
 class MessageWithoutDisplayTest : public ::testing::TestWithParam<std::string>
 {

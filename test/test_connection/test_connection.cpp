@@ -2258,7 +2258,7 @@ protected:
     {
         handler.OnMessageReceived(questionOpen);
         buzzerBehavior.OnBuzzPressed();
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté…\nÉliminé pour cette question"}})).Times(1);
         handler.OnMessageReceived(buzzInvalidated);
         ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
     }
