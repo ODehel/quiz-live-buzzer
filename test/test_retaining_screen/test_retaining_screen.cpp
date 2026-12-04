@@ -530,6 +530,14 @@ TEST_F(RetainingScreenTest, TheSpeedResultReplacesWhatTheScreenBeforeWouldHaveDi
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// Né vert (contrat) : l'égalité de `DimmedScreen` lit `answer` ; les attentes de la coupure comparent des `DimmedScreen` par `==`.
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
+{
+    EXPECT_FALSE(DimmedAnswer("Paris") == DimmedAnswer("Lyon"));
+    EXPECT_FALSE(DimmedAnswer("Paris") == DimmedScreen{});
+    EXPECT_EQ(DimmedAnswer("Paris"), DimmedAnswer("Paris"));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
