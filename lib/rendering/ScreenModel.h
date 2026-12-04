@@ -104,7 +104,8 @@ struct HighlightedZoneScreen
     }
 };
 
-// Un texte dans un bandeau, les dernières zones affichées dessous, la zone déjà choisie par le joueur toujours en évidence.
+// L'accusé de réponse (`answer_received`, US-FW-011 CA-12) : les dernières zones affichées sous un en-tête qui porte `bannerText` (« Réponse enregistrée »), la zone déjà choisie
+// par le joueur toujours en évidence. Le nom est celui d'avant la décision #118 (le texte était dans un bandeau d'un quart de la dalle) ; c'est aujourd'hui l'en-tête de 60 px.
 // `zoneTexts` et `chosenZone` : laissés vides par les producteurs, remplis par `RetainingScreen`.
 struct BannerScreen
 {

@@ -41,6 +41,7 @@ public:
         if (!zones.empty())
             return questionArmed ? ScreenModel{ScreenUnchanged{}} : ScreenModel{ZonesScreen{zones, displayState.QuestionHeaderFor(message)}};
         const std::string text = displayState.LcdTextFor(message, buzzerBuzzed);
+        // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
             return BannerScreen{text};
         const int highlightedZone = displayState.HighlightedZoneFor(message);
