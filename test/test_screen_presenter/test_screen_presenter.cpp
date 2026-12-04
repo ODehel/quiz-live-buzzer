@@ -177,26 +177,6 @@ TEST(ScreenPresenterQuestionChoicesTest, LeavesTheScreenUnchangedWithoutChoices)
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-TEST(ScreenPresenterQuestionResultTest, McqResultHighlightsTheCorrectZoneWithTheResultText)
-{
-    ScreenPresenter presenter;
-
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), false);
-
-    const ScreenModel expected = HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"};
-    EXPECT_EQ(expected, screen);
-}
-
-TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsTheFirstZone)
-{
-    ScreenPresenter presenter;
-
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("A"), false);
-
-    const ScreenModel expected = HighlightedZoneScreen{0, "Bonne réponse : A"};
-    EXPECT_EQ(expected, screen);
-}
-
 // US-FW-013 CA-2, CA-3, CA-5 : le résultat MCQ garde la mise en page de la question (en-tête d'une ligne, zones à leur place, bonne réponse en évidence) ; le texte en deux lignes est celui du repli sans propositions (CA-6).
 // Les zones sont laissées vides : `RetainingScreen` les remplit. Un joueur qui a la bonne réponse n'a pas de zone marquée (CA-4).
 TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsTheOneLineHeaderAndTheCorrectZoneHighlighted)
@@ -206,6 +186,16 @@ TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsThe
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
 
     const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : B", {}, 1, std::nullopt, "Bonne réponse : B\nVotre réponse : B"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsTheFirstZone)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("A"), false);
+
+    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : A", {}, 0, std::nullopt, "Bonne réponse : A"};
     EXPECT_EQ(expected, screen);
 }
 

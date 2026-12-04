@@ -123,19 +123,24 @@ struct HighlightedZoneScreen
     }
 };
 
-// Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté) et l'accusé de réponse
-// (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence). Même mise en page que la question : aucun saut.
+// Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté), l'accusé de réponse
+// (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence) et le résultat d'une question à choix multiples (US-FW-013 CA-2 à CA-5 : l'en-tête sur une ligne,
+// la bonne réponse en évidence, la zone du joueur à double cadre). Même mise en page que la question : aucun saut.
 // `zoneTexts` : laissé vide par les producteurs, rempli par `RetainingScreen`. `headerText` vide : l'en-tête de la question, retenu par `RetainingScreen`.
-// `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune.
+// `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune. `playerZone` : la zone à double cadre, de la réponse fausse du joueur (US-FW-013 CA-4).
+// `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
 struct MarkedZonesScreen
 {
     std::string headerText = {};
     std::vector<std::string> zoneTexts = {};
     std::optional<size_t> highlightedZone = std::nullopt;
+    std::optional<size_t> playerZone = std::nullopt;
+    std::string textWithoutZones = {};
 
     bool operator==(const MarkedZonesScreen &other) const
     {
-        return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone;
+        return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&
+               textWithoutZones == other.textWithoutZones;
     }
 };
 

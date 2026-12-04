@@ -46,7 +46,7 @@ public:
             return MarkedZonesScreen{text};
         const int highlightedZone = displayState.HighlightedZoneFor(message);
         if (highlightedZone != DisplayState::NoZone)
-            return HighlightedZoneScreen{static_cast<size_t>(highlightedZone), text};
+            return MarkedZonesScreen{displayState.McqResultHeaderFor(message), {}, static_cast<size_t>(highlightedZone), std::nullopt, text};
         if (text.empty())
             return ScreenUnchanged{};
         return TextScreen{text};

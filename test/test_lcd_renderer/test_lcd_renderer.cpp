@@ -514,7 +514,7 @@ TEST(LcdRendererTest, GameCompletedWithoutUsableRankingLeavesTheScreenUnchanged)
     lcdRenderer.Apply(HubMessage{"game_completed"});
 }
 
-TEST(LcdRendererTest, McqQuestionResultHighlightsTheCorrectZoneWithTheResultText)
+TEST(LcdRendererTest, McqQuestionResultShowsTheOneLineHeaderWithTheCorrectZoneHighlighted)
 {
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
@@ -522,12 +522,12 @@ TEST(LcdRendererTest, McqQuestionResultHighlightsTheCorrectZoneWithTheResultText
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{MarkedZonesScreen{"Bonne réponse : B · Votre réponse : B", {}, 1, std::nullopt, "Bonne réponse : B\nVotre réponse : B"}})).Times(1);
 
-    lcdRenderer.Apply(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"));
+    lcdRenderer.Apply(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"));
 }
 
-TEST(LcdRendererTest, McqQuestionResultWithCorrectAnswerAHighlightsTheFirstZone)
+TEST(LcdRendererTest, McqQuestionResultWithoutPlayerAnswerShowsTheCorrectAnswerAloneInTheHeader)
 {
     testing::StrictMock<MockScreen> mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;
@@ -535,7 +535,7 @@ TEST(LcdRendererTest, McqQuestionResultWithCorrectAnswerAHighlightsTheFirstZone)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{HighlightedZoneScreen{0, "Bonne réponse : A"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{MarkedZonesScreen{"Bonne réponse : A", {}, 0, std::nullopt, "Bonne réponse : A"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_result"}.WithCorrectAnswer("A"));
 }
@@ -795,7 +795,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), TextScreen{"Question 3 : Quel fleuve ?"}, false},
         ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
         ChangingScreenCase{HubMessage{"answer_received"}, MarkedZonesScreen{"Réponse enregistrée"}, true},
-        ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"}, false},
+        ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : B", {}, 1, std::nullopt, "Bonne réponse : B\nVotre réponse : B"}, false},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), TextScreen{"Validé"}, false},
         ChangingScreenCase{HubMessage{"buzz_accepted"}, StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"}, false},
         ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), StatusBannerScreen{"Alice", " a buzzé", "", ""}, false},
