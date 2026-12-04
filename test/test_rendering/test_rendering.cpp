@@ -178,6 +178,14 @@ TEST(DisplayStateTest, McqResultHeaderShouldPutTheCorrectAndThePlayerAnswerOnOne
     EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B · Votre réponse : C");
 }
 
+// US-FW-013 CA-2 : sans `player_answer` (absent, `null` ou non textuel : le message n'en porte alors aucun), « Bonne réponse : B » seul.
+TEST(DisplayStateTest, McqResultHeaderWithoutPlayerAnswerShouldHoldOnlyTheCorrectAnswer)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B");
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B");
+}
+
 TEST(DisplayStateTest, SpeedQuestionResultThatIsCorrectShouldDisplayValideOnScreen)
 {
     DisplayState displayState;
