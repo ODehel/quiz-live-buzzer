@@ -196,6 +196,19 @@ TEST_F(TappableZonesScreenTest, AnOpeningScreenDeactivatesTheZonesAndForwardsIts
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
+// Né vert (contrat, US-FW-012 CA-14) : « Buzz envoyé » n'a aucune zone tactile non plus, le disque n'est pas un bouton.
+TEST_F(TappableZonesScreenTest, ABuzzSentScreenDeactivatesTheZonesAndForwardsItsTopBar)
+{
+    ShowTheFourZones();
+    const ScreenModel buzzSent = BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), buzzSent));
+    screen.Display(TopBar::ForPlayer("Camille"), buzzSent);
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 // Nés verts (contrat, US-FW-012 CA-14) : le bandeau d'état (« À toi ! », « X a buzzé ») n'a aucune zone tactile non plus.
 TEST_F(TappableZonesScreenTest, AStatusBannerDeactivatesTheZonesAndForwardsItsTopBar)
 {

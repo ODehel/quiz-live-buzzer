@@ -3,12 +3,15 @@
 #include <iterator>
 #include <string>
 #include <vector>
+#include "DisplayState.h"
 #include "FontMetrics.h"
 #include "GfxFontMetrics.h"
+#include "HubMessage.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
 #include "StatusBannerText.h"
 #include "TextLayout.h"
+#include "TopBar.h"
 #include "TopBarName.h"
 #include "../fixtures/OswaldRegular30Advances.h"
 #include "../fixtures/OswaldRegular38Advances.h"
@@ -984,4 +987,45 @@ TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
 
     EXPECT_EQ(StatusBannerFontSize, placed.size);
     EXPECT_EQ(1u, placed.lines.size());
+}
+
+// L'écran d'élimination (US-FW-012 CA-10, décision #118) : un texte plein écran sous le bandeau du haut, soit 780 x 400 px utiles (la dalle de 800 x 480 px moins le bandeau de 60 px et les
+// marges de 10 px), mesuré avec les largeurs réelles des trois polices. Né vert (contrat de CA-10, mesure de la spec : 474 px de large en 48 px) : les deux lignes sont de même taille, la plus grande.
+TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixels)
+{
+    const int margin = 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, 800 - 2 * margin, 480 - TopBar::Height - 2 * margin);
+
+    const TextLines placed = layout.Compute(DisplayState{}.LcdTextFor(HubMessage{"buzz_invalidated"}));
+
+    EXPECT_EQ(0, placed.size);
+    ASSERT_EQ(2u, placed.lines.size());
+    EXPECT_EQ("Raté…", placed.lines[0]);
+    EXPECT_EQ("Éliminé pour cette question", placed.lines[1]);
+    EXPECT_EQ(474, measurer.Width(placed.lines[1], placed.size));
+}
+
+// L'écran « Buzz envoyé » (US-FW-012 CA-6, décision #118), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de CA-6 : le libellé tient sur une ligne dans 780 px,
+// le disque de 120 px et son libellé tiennent dans la bande) : le libellé « En attente de confirmation » est en 38 px comme les pieds, l'en-tête de 60 px est suivi de la bande de 360 px
+// où le groupe (disque, écart, ligne du libellé) est centré.
+static const int WaitingLabelFontSize = 1; // Oswald 38 px, taille 1 de `ThreeRealFonts`, comme `GfxScreen::openingLabelFontSize`
+
+TEST(BuzzSentLayoutTest, TheWaitingLabelFitsOnOneLineAt38Pixels)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const std::string label = DisplayState{}.WaitingForConfirmationText();
+
+    const int margin = 10;
+    EXPECT_LE(measurer.Width(label, WaitingLabelFontSize), 800 - 2 * margin);
+}
+
+TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const int bandHeight = 480 - TopBar::Height - BuzzSentScreen::HeaderHeight;
+
+    const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + measurer.LineHeight(WaitingLabelFontSize);
+
+    EXPECT_LE(groupHeight, bandHeight);
 }

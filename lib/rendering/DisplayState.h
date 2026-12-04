@@ -26,7 +26,7 @@ public:
         if (type == "answer_received")
             return "Réponse enregistrée";
         if (type == "buzz_invalidated")
-            return "Raté";
+            return "Raté…\nÉliminé pour cette question";
         return "";
     }
 
@@ -111,6 +111,12 @@ public:
     std::string LcdTextForBuzzSent() const
     {
         return "Buzz envoyé";
+    }
+
+    // Le libellé sous le disque de « Buzz envoyé » (US-FW-012 CA-6, libellé proposé validé par le lot de la décision #118).
+    std::string WaitingForConfirmationText() const
+    {
+        return "En attente de confirmation";
     }
 
     // Le logo en texte, puis le libellé d'attente : trois lignes de même taille (US-FW-010 CA-1, décision #28).

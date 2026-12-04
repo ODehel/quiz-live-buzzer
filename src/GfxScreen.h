@@ -120,7 +120,8 @@ public:
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
                        [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); },
-                       [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); }},
+                       [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); },
+                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); }},
                    screenModel);
     }
 
@@ -415,11 +416,34 @@ private:
     void ShowSpeedOpening(const TopBar &topBar, const SpeedOpeningScreen &screen)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
-        DrawLeftAlignedBandText(screen.headerText, headerTop + SpeedOpeningScreen::HeaderHeight / 2);
-        lcd.drawFastHLine(0, headerTop + SpeedOpeningScreen::HeaderHeight - 1, lcd.width(), colorWhite);
+        DrawRuledHeader(screen.headerText, headerTop);
         const int titleTop = headerTop + SpeedOpeningScreen::HeaderHeight;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), SpeedOpeningScreen::TitleZoneHeight);
         DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
+    }
+
+    // L'en-tête de 60 px qui commence à `top` : son texte à gauche en 38 px, puis un trait de 1 px sur sa dernière ligne, qui le sépare de la bande (décision #118 : un trait
+    // seulement quand rien de cadré n'est dessous, soit l'écran d'ouverture et « Buzz envoyé »).
+    void DrawRuledHeader(const std::string &text, int top)
+    {
+        DrawLeftAlignedBandText(text, top + HeaderBand::Height / 2);
+        lcd.drawFastHLine(0, top + HeaderBand::Height - 1, lcd.width(), colorWhite);
+    }
+
+    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décision #118) : sous le bandeau du haut, l'en-tête de 60 px avec son trait, sans chrono (décision #99), puis dans la bande restante le disque blanc plein
+    // de 120 px au-dessus du libellé en 38 px. Le groupe (disque, écart, ligne du libellé) est centré sur la hauteur de la bande, le disque et le libellé sur la largeur de la dalle ;
+    // la taille du libellé (celle des pieds), l'écart et ce centrage sont des choix de session (la spec ne donne que les 120 px). Le titre n'est pas redessiné.
+    void ShowBuzzSent(const TopBar &topBar, const BuzzSentScreen &screen)
+    {
+        const int headerTop = ClearAndDrawTopBar(topBar);
+        DrawRuledHeader(screen.headerText, headerTop);
+        const int bandTop = headerTop + BuzzSentScreen::HeaderHeight;
+        const int labelHeight = measurer.LineHeight(openingLabelFontSize);
+        const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight;
+        const int groupTop = bandTop + (lcd.height() - bandTop - groupHeight) / 2;
+        const int centerX = lcd.width() / 2;
+        lcd.fillCircle(centerX, groupTop + BuzzSentScreen::DiscDiameter / 2, BuzzSentScreen::DiscDiameter / 2, colorWhite);
+        DrawFooterLabel(screen.waitingText, centerX, groupTop + BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight / 2, middle_center);
     }
 
     // Le bandeau d'état de la rapidité : sous le bandeau du haut, le cadre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
@@ -453,7 +477,7 @@ private:
         DrawFooterLabel(label, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
     }
 
-    // Le libellé d'un pied, en 38 px blanc (« Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
+    // Le libellé d'un pied ou celui de « Buzz envoyé », en 38 px blanc (« Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
     void DrawFooterLabel(const std::string &label, int x, int y, lgfx::textdatum_t datum)
     {
         lcd.setFont(fonts[openingLabelFontSize]);

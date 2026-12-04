@@ -1132,6 +1132,19 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuesti
     handler.OnConnectionLost();
 }
 
+// Né vert (contrat, US-FW-015 CA-2, décision #118), câblage réel : l'élimination est un texte plein écran ; sous la coupure il reste atténué tel quel, sur ses deux lignes (rien à retirer :
+// il n'a ni en-tête, ni titre, ni bouton). Le choix d'« atténuer le contenu seul » (#118) n'écarte rien ici.
+TEST_F(ConnectionLostRenderingTest, TheLossAfterTheEliminationDimsItsTwoLinesOfText)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"buzz_invalidated\"}");
+
+    const DimmedScreen elimination{"Raté…\nÉliminé pour cette question", {}, std::nullopt};
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), Lost(1, elimination))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
 TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheConnectionLostScreenDims)
 {
     BuzzedState buzzedState;
@@ -1197,7 +1210,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfASpeedPressKeepsTheNameOfThe
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
 
     localFeedback.AcknowledgeBuzz();
 }
@@ -1986,7 +1999,7 @@ TEST_F(UnsentPressRenderingTest, ABuzzThatIsNotSentBringsTheOpenQuestionScreenBa
     ON_CALL(mockHubMessageSender, SendBuzz()).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}})).Times(1);
 
     buzzerBehavior.OnBuzzPressed();
@@ -2258,7 +2271,7 @@ protected:
     {
         handler.OnMessageReceived(questionOpen);
         buzzerBehavior.OnBuzzPressed();
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté…\nÉliminé pour cette question"}})).Times(1);
         handler.OnMessageReceived(buzzInvalidated);
         ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
     }
@@ -2336,7 +2349,7 @@ TEST_F(InvalidatedBuzzerWiringTest, ALoserOfTheRaceThatWasNotInvalidatedSeesWhoB
     ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
     handler.OnMessageReceived(buzzUnlocked);
     buzzerBehavior.OnBuzzPressed();
 }

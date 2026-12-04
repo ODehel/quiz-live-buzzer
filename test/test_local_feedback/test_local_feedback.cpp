@@ -50,7 +50,7 @@ TEST(ScreenLocalFeedbackTest, AcknowledgeBuzzShowsBuzzEnvoyeOnScreen)
     BuzzedState buzzedState;
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
 
     screenLocalFeedback.AcknowledgeBuzz();
 }
@@ -90,7 +90,7 @@ TEST(ScreenLocalFeedbackTest, AcknowledgeBuzzKeepsTheCutLinkOfTheVisibleTopBar)
     BuzzedState buzzedState;
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille").WithLinkCut(), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille").WithLinkCut(), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
 
     screenLocalFeedback.AcknowledgeBuzz();
 }
@@ -103,7 +103,7 @@ TEST(ScreenLocalFeedbackTest, TheTopBarBeforeAnyAuthSuccessIsTheInitTopBar)
     BuzzedState buzzedState;
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
 
     screenLocalFeedback.AcknowledgeBuzz();
 }
@@ -152,7 +152,7 @@ TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressShowsTheOpenQuestionAgainA
     lastScreen.Set(TextScreen{"Quel est le plus long fleuve ?"});
 
     screenLocalFeedback.AcknowledgeBuzz();
-    lastScreen.Set(TextScreen{"Buzz envoyé"});
+    lastScreen.Set(BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"});
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{TextScreen{"Quel est le plus long fleuve ?"}})).Times(1);
 

@@ -78,11 +78,30 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProdu
     screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), ChosenZoneScreen{3});
-    screen.Display(TopBar::Hidden(), TextScreen{"Buzz envoyé"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Buzz envoyé", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 3})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
+}
+
+// US-FW-015 CA-2, décision #118 (Q2) : sous la coupure, « Buzz envoyé » n'atténue rien (ni en-tête, ni disque, ni libellé : le bouton est inactif), pas même le titre de l'écran d'ouverture d'avant.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsNothingOfTheBuzzSentScreen)
+{
+    screen.Display(TopBar::Hidden(), SpeedOpeningScreen{"Question 3", "Quel fleuve ?", "Appuie sur le bouton rouge"});
+    screen.Display(TopBar::Hidden(), BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"});
+
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+// Né vert (contrat) : l'écran « Buzz envoyé » et son bandeau du haut sont transmis tels quels.
+TEST_F(RetainingScreenTest, ForwardsTheBuzzSentScreenWithItsTopBarAsItIs)
+{
+    const ScreenModel buzzSent = BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), buzzSent)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), buzzSent);
 }
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionZones)

@@ -68,6 +68,25 @@ struct SpeedOpeningScreen
     }
 };
 
+// L'écran « Buzz envoyé » (US-FW-012 CA-6, décision #118), à l'appui local sur le bouton rouge : l'en-tête `headerText`, puis dans la bande un disque blanc au-dessus du libellé `waitingText`.
+// Le disque n'est pas dans le modèle : il est toujours là, c'est du dessin. Il n'y a ni titre ni chrono.
+struct BuzzSentScreen
+{
+    // L'en-tête de 60 px, puis la bande de 360 px où le groupe (le disque, l'écart, le libellé) est centré : choix de session, la spec ne donne que les 120 px du disque.
+    // L'écart de 32 px est celui de la maquette `speed-02` (4 unités de 8 px). `GfxScreen` les dessine.
+    static constexpr int HeaderHeight = HeaderBand::Height;
+    static constexpr int DiscDiameter = 120;
+    static constexpr int DiscLabelGap = 32;
+
+    std::string headerText;
+    std::string waitingText;
+
+    bool operator==(const BuzzSentScreen &other) const
+    {
+        return headerText == other.headerText && waitingText == other.waitingText;
+    }
+};
+
 // Le bandeau d'état d'une question de rapidité (US-FW-012 CA-8 et CA-9, décision #115) : « À toi ! » ou « X a buzzé », à la place de l'en-tête, puis le titre retenu dans la même zone
 // que l'écran d'ouverture (CA-5, pas de saut) et, pour « À toi ! » seulement, un pied sans disque. Le bandeau est le modèle commun de US-FW-013 CA-7 à CA-9.
 // Le texte du bandeau est `name` suivi de `text` : `name` est la partie tronquable (le nom de qui a buzzé, vide pour « À toi ! »), `text` la partie qui reste toujours entière.
@@ -223,6 +242,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
 
 #endif

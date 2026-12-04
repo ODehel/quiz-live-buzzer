@@ -73,7 +73,7 @@ INSTANTIATE_TEST_SUITE_P(
     MessagesWithAFixedText,
     MessageWithFixedTextTest,
     ::testing::Values(
-        FixedTextCase{"buzz_invalidated", "Raté"}));
+        FixedTextCase{"buzz_invalidated", "Raté…\nÉliminé pour cette question"}));
 
 TEST(LcdRendererBuzzAcceptedTest, ShowsTheBannerOfYourTurnWithoutTitleWhenNoQuestionWasRetained)
 {
@@ -672,7 +672,7 @@ INSTANTIATE_TEST_SUITE_P(
     EveryMessageButBuzzLockedAndBuzzUnlocked,
     MessageStillRenderedByAnInvalidatedBuzzerTest,
     ::testing::Values(
-        StillRenderedCase{HubMessage{"buzz_invalidated"}, ScreenModel{TextScreen{"Raté"}}},
+        StillRenderedCase{HubMessage{"buzz_invalidated"}, ScreenModel{TextScreen{"Raté…\nÉliminé pour cette question"}}},
         StillRenderedCase{HubMessage{"buzz_accepted"}, YourTurn()},
         StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}}},
         StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
@@ -799,7 +799,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), TextScreen{"Validé"}, false},
         ChangingScreenCase{HubMessage{"buzz_accepted"}, StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"}, false},
         ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), StatusBannerScreen{"Alice", " a buzzé", "", ""}, false},
-        ChangingScreenCase{HubMessage{"buzz_invalidated"}, TextScreen{"Raté"}, false},
+        ChangingScreenCase{HubMessage{"buzz_invalidated"}, TextScreen{"Raté…\nÉliminé pour cette question"}, false},
         ChangingScreenCase{HubMessage{"buzz_unlocked"}, SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"}, false},
         ChangingScreenCase{HubMessage{"timer_end"}, TextScreen{"Trop tard"}, true}));
 

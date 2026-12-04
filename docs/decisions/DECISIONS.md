@@ -2484,3 +2484,27 @@ Alternatives écartées :
 - Dettes touchées : « Table de rendu §8.2 incomplète », « Écran de question : preuves manquantes… », « Propositions retenues jamais effacées » ; nouvelle : « `ChosenZoneScreen` et `BannerScreen` de même forme ».
 
 **Condition de réouverture** — un smoke dont l'en-tête, la zone en évidence ou le saut de mise en page ne sont pas conformes ; la cible 3 (fusion des modèles d'écran de propositions) ; un client qui envoie `answer_received` sans propositions.
+
+## #120 — feat(rendering): show the sent buzz and the elimination on two lines
+
+**Contexte** — Cible 2 du jalon « rendu cible de la partie » (#118 ; US-FW-012 CA-6, CA-10, CA-15 ; US-FW-015 CA-2 pour ces écrans). L'appui local sur le bouton rouge affichait « Buzz envoyé » en texte plein écran, `buzz_invalidated` « Raté » seul. Numéro : la consigne de session disait #119, mais #119 est déjà pris par la cible 1 (relevé de `DECISIONS.md` à `1f8c033`) : celle-ci est la #120.
+
+**Décision** (comportement observable : celui des CA, #118) —
+- **« Buzz envoyé »** : bandeau du haut, en-tête de 60 px avec « Buzz envoyé » à gauche en 38 px et un trait de 1 px dessous, sans chrono (#99) ; le titre disparaît ; dans la bande de 360 px, un disque blanc plein de 120 px au-dessus du libellé « En attente de confirmation ». Nouveau modèle `BuzzSentScreen` (en-tête et libellé), produit par `ScreenPresenter::ScreenForBuzzSent` ; remplace le `TextScreen` de #3.
+- **Élimination** : `buzz_invalidated` rend « Raté… » puis « Éliminé pour cette question » dans un `TextScreen` sur deux lignes, comme D4 : même taille (48 px, la plus grande : 474 px pour la seconde ligne, mesuré avec les largeurs réelles d'Oswald), sans titre, chrono ni bouton. La conservation jusqu'à `question_result` (#113) ne change pas.
+- **Coupure** (#118 Q2, US-FW-015 CA-2) : « Buzz envoyé » n'atténue rien (`RetainingScreen` remet l'atténuation à vide : ni en-tête, ni disque, ni libellé, pas même le titre de l'écran d'ouverture d'avant). L'élimination est un texte plein écran : CA-2 ne la distingue pas et ne l'exclut pas de « le dernier écran effectivement affiché », elle est atténuée telle quelle sur ses deux lignes (rien à retirer). Le texte est dessiné de y 120 à la fin de la dalle (CA-11), comme tout texte plein écran : lecture littérale, aucun écart de spec.
+
+**Choix de session** (géométrie, non donnée par la spec) —
+- **Libellé en 38 px** (la taille des pieds, 370 px sur 780 ; 462 px en 48 px tiendrait aussi) : le plus petit écart avec l'en-tête et les pieds de l'écran d'ouverture ; `openingLabelFontSize` est réutilisé. Écarté : 48 px, taille du titre.
+- **Écart disque-libellé de 32 px** : la maquette `speed-02` donne 4 unités de 8 px (`--u` = 1 % de la largeur). Écarté : 24 px (celui du pied de l'ouverture : c'est un écart horizontal d'un disque de 60 px).
+- **Groupe centré dans la bande** : disque (120), écart (32) et ligne du libellé (50, `LineHeight` de 38 px) font 202 px, centrés dans les 360 px sous l'en-tête ; le disque et le libellé sont centrés sur la largeur. Avec le bandeau du haut visible : groupe de y 199 à 401, disque centré à y 259, libellé à y 376. Écarté : disque seul centré dans la bande, libellé dessous (la spec dit « centré dans la bande, au-dessus du libellé », le groupe est la lecture qui garde le libellé dans la bande).
+- **Trait de 1 px**, comme celui de l'écran d'ouverture : `GfxScreen::DrawRuledHeader` (en-tête et trait) est partagée avec `ShowSpeedOpening`. Constantes `BuzzSentScreen::DiscDiameter` (120) et `DiscLabelGap` (32) dans le modèle, lues par le dessin et par un test de géométrie.
+- **`LcdTextForBuzzSent` garde son nom** (il porte désormais l'en-tête seul) et `WaitingForConfirmationText` porte le libellé ; renommer touchait des tests hors périmètre.
+
+**Conséquences** —
+- Tests : 5 attentes de « Raté » seul et 7 de « Buzz envoyé » en texte réécrites, rouges pour la bonne raison avant le vert ; un test rouge puis vert pour la coupure (`TheConnectionLostScreenDimsNothingOfTheBuzzSentScreen`) ; six tests nés verts (`EliminationLayoutTest`, `TheLossAfterTheEliminationDimsItsTwoLinesOfText`, `ABuzzSentScreenDeactivatesTheZonesAndForwardsItsTopBar`, `ForwardsTheBuzzSentScreenWithItsTopBarAsItIs`, `BuzzSentLayoutTest` x2), mutants tués à la main.
+- `src/GfxScreen.h` : pas de test natif ni de build `esp32` ici ; compilation de syntaxe contre un LovyanGFX factice hors dépôt ; la CI `esp32-build` fait foi. **Dessin non constaté sur la dalle** : smoke de la tranche (qui rejoue S1 et S2 des PR #166, #167 et #169).
+- Dette « Rendu local SPEED sans effet d'écran » soldée (supprimée) ; mises à jour : « Appui SPEED : « Buzz envoyé » non constaté », « Écran de rapidité : preuves manquantes », « Rendu cible : géométrie fine », « Table de rendu §8.2 incomplète », « Réactions du personnage : preuves manquantes ».
+- Hub : aucun changement.
+
+**Condition de réouverture** — un smoke dont l'en-tête, le trait, le disque (taille, centrage) ou le libellé de « Buzz envoyé » ne sont pas conformes ; un libellé qui ne tient pas sur une ligne ; une coupure qui atténue encore « Buzz envoyé » ; une demande d'atténuer l'élimination autrement (par exemple sans son texte) ; le chrono (#99) qui revient dans l'en-tête.
