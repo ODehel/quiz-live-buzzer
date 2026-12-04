@@ -294,6 +294,18 @@ TEST_F(RetainingScreenTest, AnMcqResultAfterTheRetainedZonesWereErasedIsForwarde
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
 }
 
+// La zone choisie est celle des propositions effacées : un accusé reçu ensuite ne la remet pas en évidence.
+TEST_F(RetainingScreenTest, AnAcknowledgmentAfterTheRetainedZonesWereErasedHasNeitherZonesNorHighlightedZone)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
+    screen.EraseRetainedZones();
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", {}, std::nullopt}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
+}
+
 TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
