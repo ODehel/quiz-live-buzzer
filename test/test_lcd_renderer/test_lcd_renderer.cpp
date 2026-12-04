@@ -69,6 +69,29 @@ TEST(LcdRendererTest, QuestionOpenErasesTheRetainedZones)
     lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
 }
 
+// Né vert (contrat, US-FW-013 CA-6) : aucun autre message n'efface les propositions retenues ; le résultat les lit, l'accusé et `question_choices` les gardent ou les remplacent (`RetainingScreen`).
+class MessageThatKeepsTheRetainedZonesTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(MessageThatKeepsTheRetainedZonesTest, DoesNotEraseThem)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    lcdRenderer.Apply(HubMessage{GetParam()}.WithCorrectAnswer("B").WithChoices({"Paris", "Lyon", "Nice", "Lille"}).WithQuestionIndex(2).WithTitle("Quel fleuve ?").WithBuzzerUsername("Alice"));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryOtherMessage,
+    MessageThatKeepsTheRetainedZonesTest,
+    ::testing::Values("question_title", "question_choices", "answer_received", "question_result", "timer_end", "timer_tick", "game_resumed", "buzz_accepted", "buzz_locked", "buzz_unlocked",
+                      "buzz_invalidated", "game_completed"));
+
 TEST(LcdRendererTest, GameResumedMessageShowsTheWaitForAQuestionOnScreenUnderTheTopBarOfTheAuthSuccess)
 {
     MockScreen mockScreen;
