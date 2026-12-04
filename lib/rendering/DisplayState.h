@@ -61,9 +61,9 @@ public:
     {
         if (!IsMcqResult(message))
             return "";
-        std::string header = "Bonne réponse : " + message.CorrectAnswer();
+        std::string header = CorrectAnswerLabel(message);
         if (message.HasPlayerAnswer())
-            header += " · Votre réponse : " + message.PlayerAnswer();
+            header += " · " + PlayerAnswerLabel(message);
         return header;
     }
 
@@ -244,11 +244,22 @@ private:
         return buzzerBuzzed ? "Raté" : "Question terminée";
     }
 
+    // Les deux libellés d'un résultat MCQ : l'en-tête les joint par « · » sur une ligne (CA-2), le repli sans propositions par un saut de ligne (CA-6).
+    static std::string CorrectAnswerLabel(const HubMessage &message)
+    {
+        return "Bonne réponse : " + message.CorrectAnswer();
+    }
+
+    static std::string PlayerAnswerLabel(const HubMessage &message)
+    {
+        return "Votre réponse : " + message.PlayerAnswer();
+    }
+
     std::string LcdTextForMcqResult(const HubMessage &message) const
     {
-        std::string text = "Bonne réponse : " + message.CorrectAnswer();
+        std::string text = CorrectAnswerLabel(message);
         if (message.HasPlayerAnswer())
-            text += "\nVotre réponse : " + message.PlayerAnswer();
+            text += "\n" + PlayerAnswerLabel(message);
         return text;
     }
 };
