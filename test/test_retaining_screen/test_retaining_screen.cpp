@@ -78,9 +78,8 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProdu
     screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), ChosenZoneScreen{3});
-    screen.Display(TopBar::Hidden(), TextScreen{"Buzz envoyé"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Buzz envoyé", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 3})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
 }

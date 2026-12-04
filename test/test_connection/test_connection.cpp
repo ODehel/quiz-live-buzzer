@@ -1210,7 +1210,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfASpeedPressKeepsTheNameOfThe
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
 
     localFeedback.AcknowledgeBuzz();
 }
@@ -1999,7 +1999,7 @@ TEST_F(UnsentPressRenderingTest, ABuzzThatIsNotSentBringsTheOpenQuestionScreenBa
     ON_CALL(mockHubMessageSender, SendBuzz()).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}})).Times(1);
 
     buzzerBehavior.OnBuzzPressed();
@@ -2349,7 +2349,7 @@ TEST_F(InvalidatedBuzzerWiringTest, ALoserOfTheRaceThatWasNotInvalidatedSeesWhoB
     ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Buzz envoyé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
     handler.OnMessageReceived(buzzUnlocked);
     buzzerBehavior.OnBuzzPressed();
 }

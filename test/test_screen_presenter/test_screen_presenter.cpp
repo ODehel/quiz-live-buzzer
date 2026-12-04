@@ -262,13 +262,14 @@ TEST(ScreenPresenterLocalFeedbackTest, AnUnknownTappedLetterLeavesTheScreenUncha
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-TEST(ScreenPresenterLocalFeedbackTest, ABuzzSentPresentsBuzzEnvoye)
+TEST(ScreenPresenterLocalFeedbackTest, ABuzzSentPresentsTheHeaderAndTheWaitingLabel)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenForBuzzSent();
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Buzz envoyé"}}, screen);
+    const ScreenModel expected = BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterStartupTest, ARefusedLoginPresentsTheReasonAndWhoToWarn)
