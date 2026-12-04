@@ -62,6 +62,12 @@ public:
                        },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        {
+                           // Sans propositions retenues, un résultat MCQ n'a pas de zones à montrer : son texte prend tout l'écran (US-FW-013 CA-6).
+                           if (zoneTexts.empty() && !markedZonesScreen.textWithoutZones.empty())
+                           {
+                               Forward(topBar, TextScreen{markedZonesScreen.textWithoutZones});
+                               return;
+                           }
                            if (markedZonesScreen.highlightedZone)
                                chosenZone = markedZonesScreen.highlightedZone;
                            const std::string header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
