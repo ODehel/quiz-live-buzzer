@@ -328,12 +328,12 @@ INSTANTIATE_TEST_SUITE_P(
                       HubMessage{"question_result"}.WithCorrectAnswer("Paris"),
                       HubMessage{"auth_success"}.WithCorrectAnswer("Paris").WithCorrect(true)));
 
-// Né vert (contrat) : le verdict dépend du contenu SPEED seulement ; un résultat MCQ ne lit ni `correct` ni l'état « a buzzé » (US-FW-013 CA-2).
-TEST(DisplayStateTest, McqQuestionResultShouldNotDependOnWhetherTheBuzzerBuzzed)
+// Né vert (contrat) : un résultat MCQ ne lit pas `correct` (US-FW-013 CA-2) et n'a pas de bandeau d'état.
+TEST(DisplayStateTest, McqQuestionResultShouldNotDependOnTheCorrectFlag)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithCorrect(false);
-    EXPECT_EQ(displayState.LcdTextFor(message, false), "Bonne réponse : B");
+    EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : B");
 }
 
 TEST(DisplayStateTest, QuestionResultWithoutCorrectAnswerShouldLeaveTheScreenUnchanged)

@@ -10,15 +10,14 @@ class DisplayState
 public:
     static constexpr int NoZone = -1; // pas d'`std::optional` : le toolchain esp32 n'est pas en C++17
 
-    // `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), lu par le seul `question_result` SPEED (US-FW-013 CA-8, CA-9) ; faux par défaut
-    // pour les messages qui ne le lisent pas.
-    std::string LcdTextFor(const HubMessage &message, bool buzzerBuzzed = false) const
+    // Le texte plein écran du message ; vide : pas de texte. Un résultat SPEED n'en a pas : c'est un bandeau d'état (`SpeedResultBannerFor`).
+    std::string LcdTextFor(const HubMessage &message) const
     {
         const std::string &type = message.Type();
         if (type == "question_title")
             return LcdTextForQuestionTitle(message);
         if (type == "question_result")
-            return LcdTextForQuestionResult(message, buzzerBuzzed);
+            return LcdTextForQuestionResult(message);
         if (type == "game_resumed")
             return LcdTextForGameResumed();
         if (type == "auth_success")
@@ -92,8 +91,8 @@ public:
         return buzzerBuzzed ? "Raté" : "Question terminée";
     }
 
-    // Le libellé au-dessus de la réponse attendue d'un résultat SPEED (US-FW-013 CA-11).
-    std::string AnswerLabel() const
+    // Le libellé de la bonne réponse : au-dessus de la réponse attendue d'un résultat SPEED (US-FW-013 CA-11), avant les deux points de l'en-tête d'un résultat MCQ (CA-2).
+    static std::string AnswerLabel()
     {
         return "Bonne réponse";
     }
@@ -254,13 +253,11 @@ private:
         return answer.size() == 1 && ZoneIndexForAnswer(answer[0]) != NoZone;
     }
 
-    std::string LcdTextForQuestionResult(const HubMessage &message, bool buzzerBuzzed) const
+    std::string LcdTextForQuestionResult(const HubMessage &message) const
     {
-        if (!message.HasCorrectAnswer())
+        if (!message.HasCorrectAnswer() || !IsLetterAnswer(message.CorrectAnswer()))
             return "";
-        if (IsLetterAnswer(message.CorrectAnswer()))
-            return LcdTextForMcqResult(message);
-        return SpeedResultBannerFor(message, buzzerBuzzed);
+        return LcdTextForMcqResult(message);
     }
 
     // « Validé · +N pts » : N est `points_earned` s'il est un entier d'au moins 1 (US-FW-013 CA-7) ; sinon « Validé » seul. Un gain absent vaut 0 (`HubMessage::PointsEarned`).
@@ -274,7 +271,7 @@ private:
     // Les deux libellés d'un résultat MCQ : l'en-tête les joint par « · » sur une ligne (CA-2), le repli sans propositions par un saut de ligne (CA-6).
     static std::string CorrectAnswerLabel(const HubMessage &message)
     {
-        return "Bonne réponse : " + message.CorrectAnswer();
+        return AnswerLabel() + " : " + message.CorrectAnswer();
     }
 
     static std::string PlayerAnswerLabel(const HubMessage &message)
