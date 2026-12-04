@@ -382,6 +382,30 @@ TEST(DisplayStateTest, ASpeedResultShouldMarkNoPlayerZone)
     EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
 }
 
+// Né vert (contrat, US-FW-013 CA-4) : aucune zone marquée si `player_answer` est absent (ou `null`, ou non textuel : le message n'en porte alors aucun) ou hors de A à D (minuscule, autre lettre, vide).
+TEST(DisplayStateTest, AResultWithoutPlayerAnswerShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B");
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+class OutOfRangePlayerAnswerTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(OutOfRangePlayerAnswerTest, ShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer(GetParam());
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    NotALetterFromAToD,
+    OutOfRangePlayerAnswerTest,
+    ::testing::Values("E", "c", "", " ", "1"));
+
 using ChosenLetterCase = std::pair<char, int>;
 
 class ChosenZoneTest : public ::testing::TestWithParam<ChosenLetterCase>
