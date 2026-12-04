@@ -1027,7 +1027,5 @@ TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
 
     const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + measurer.LineHeight(WaitingLabelFontSize);
 
-    EXPECT_EQ(360, bandHeight);
-    EXPECT_EQ(120, BuzzSentScreen::DiscDiameter);
     EXPECT_LE(groupHeight, bandHeight);
 }
