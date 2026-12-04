@@ -95,6 +95,15 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsNothingOfTheBuzzSentScree
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// Né vert (contrat) : l'écran « Buzz envoyé » et son bandeau du haut sont transmis tels quels.
+TEST_F(RetainingScreenTest, ForwardsTheBuzzSentScreenWithItsTopBarAsItIs)
+{
+    const ScreenModel buzzSent = BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), buzzSent)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), buzzSent);
+}
+
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionZones)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
