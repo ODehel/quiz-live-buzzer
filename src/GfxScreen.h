@@ -72,9 +72,8 @@ private:
 
     // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
     // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
-    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (2 px, comme `ZoneGrid::FrameInset` des zones de US-FW-011) sont des choix de session : la spec ne les donne pas.
+    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (`ZoneGrid::FrameInset`, le même que celui des zones de US-FW-011 : une seule constante) sont des choix de session : la spec ne les donne pas.
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
-    static const int statusBannerFrameInset = 2; // px entre le bord du bandeau et son cadre
 
     static const int podiumHeaderHeight = HeaderBand::Height;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
@@ -446,13 +445,18 @@ private:
     void ShowStatusBanner(const TopBar &topBar, const StatusBannerScreen &screen)
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        lcd.drawRect(statusBannerFrameInset, bannerTop + statusBannerFrameInset, lcd.width() - 2 * statusBannerFrameInset,
-                     StatusBannerScreen::BannerHeight - 2 * statusBannerFrameInset, colorWhite);
-        DrawTextIn(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), 0, bannerTop, lcd.width(), StatusBannerScreen::BannerHeight);
+        DrawStatusBanner(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), bannerTop);
         const int titleTop = bannerTop + StatusBannerScreen::BannerHeight;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight);
         if (!screen.footerText.empty())
             DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight);
+    }
+
+    // Le bandeau d'état de 60 px qui commence à `top` : le cadre blanc de 800 × 60 px (trait de 1 px, retrait de `ZoneGrid::FrameInset`) et le texte centré dessus, en 30 px sur une ligne.
+    void DrawStatusBanner(const std::string &text, int top)
+    {
+        lcd.drawRect(ZoneGrid::FrameInset, top + ZoneGrid::FrameInset, lcd.width() - 2 * ZoneGrid::FrameInset, HeaderBand::Height - 2 * ZoneGrid::FrameInset, colorWhite);
+        DrawTextIn(text, 0, top, lcd.width(), HeaderBand::Height);
     }
 
     // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
