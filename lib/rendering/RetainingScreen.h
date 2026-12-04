@@ -88,6 +88,7 @@ public:
                            DimTitleOnly(statusBannerScreen.title);
                            Forward(topBar, statusBannerScreen);
                        },
+                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { Forward(topBar, buzzSentScreen); },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
