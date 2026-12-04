@@ -200,7 +200,7 @@ struct PodiumScreen
 };
 
 // Ce que l'écran de coupure atténue : le dernier écran affiché, sans son texte d'en-tête (le bandeau rouge en prend la place).
-// Un texte plein écran, des propositions dont l'une peut être en évidence, les lignes d'un podium (sans son en-tête) ou le titre d'un écran de rapidité ; tout vide : rien à atténuer.
+// Un texte plein écran, des propositions dont l'une peut être en évidence, les lignes d'un podium (sans son en-tête), le titre d'un écran de rapidité ou la réponse attendue d'un résultat de rapidité ; tout vide : rien à atténuer.
 struct DimmedScreen
 {
     // La zone du titre d'un écran de rapidité (US-FW-015 CA-2, décision #115) : 800 x 280 px sous le bandeau rouge, la même que sur l'écran vivant (pas de saut, mêmes lignes).
@@ -212,10 +212,11 @@ struct DimmedScreen
     std::optional<size_t> highlightedZone = std::nullopt;
     std::vector<PodiumRow> podium = {};
     std::string title = ""; // l'écran d'ouverture, « À toi ! » ou « X a buzzé » : le titre retenu seul, sans bandeau ni pied
+    std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && answer == other.answer;
     }
 };
 
