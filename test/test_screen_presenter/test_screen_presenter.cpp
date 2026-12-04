@@ -189,6 +189,17 @@ TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsThe
     EXPECT_EQ(expected, screen);
 }
 
+// US-FW-013 CA-4 : la réponse fausse du joueur (une lettre de A à D, différente de la bonne) marque sa zone ; le message seul le dit, sans lire `correct`.
+TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasWrongMarksTheZoneOfHisAnswer)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), false);
+
+    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
+    EXPECT_EQ(expected, screen);
+}
+
 TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsTheFirstZone)
 {
     ScreenPresenter presenter;
