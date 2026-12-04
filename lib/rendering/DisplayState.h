@@ -26,7 +26,7 @@ public:
         if (type == "answer_received")
             return "Réponse enregistrée";
         if (type == "buzz_invalidated")
-            return "Raté";
+            return "Raté…\nÉliminé pour cette question";
         return "";
     }
 
