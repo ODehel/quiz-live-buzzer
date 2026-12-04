@@ -56,11 +56,12 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsAZonesScreenToTheScreen)
     screen.Display(TopBar::Hidden(), zones);
 }
 
-TEST_F(TappableZonesScreenTest, DisplayForwardsAHighlightedZoneScreenToTheScreen)
+TEST_F(TappableZonesScreenTest, DisplayForwardsAnMcqResultScreenToTheScreen)
 {
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{2, "Bonne réponse : C"}}));
+    const ScreenModel result = MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"};
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), result));
 
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{2, "Bonne réponse : C"});
+    screen.Display(TopBar::Hidden(), result);
 }
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsAMarkedZonesScreenToTheScreen)
@@ -234,11 +235,11 @@ TEST_F(TappableZonesScreenTest, AMarkedZonesScreenDeactivatesTheZones)
     EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
 }
 
-TEST_F(TappableZonesScreenTest, AHighlightedZoneScreenDeactivatesTheZones)
+TEST_F(TappableZonesScreenTest, AnMcqResultScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{2, "Bonne réponse : C"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"});
 
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
 }

@@ -165,16 +165,6 @@ TEST_F(RetainingScreenTest, ATextScreenAfterThePodiumReplacesItInTheConnectionLo
     screen.Display(CutTopBar, LostScreen(1));
 }
 
-TEST_F(RetainingScreenTest, TheResultOfAQuestionIsDimmedAsTheZonesWithTheRightAnswerHighlightedWithoutItsBanner)
-{
-    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{1, "Bonne réponse : B"});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 1})})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen(1));
-}
-
 TEST_F(RetainingScreenTest, AnAcknowledgmentIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
@@ -184,15 +174,6 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentIsDimmedAsTheZonesWithTheChosenZoneH
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 2})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
-}
-
-TEST_F(RetainingScreenTest, AHighlightedZoneScreenIsForwardedWithTheLastZonesDisplayed)
-{
-    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{1, "Bonne réponse : B", FourZones}})).Times(1);
-
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{1, "Bonne réponse : B"});
 }
 
 TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheLastZonesAndTheirHeader)
@@ -250,9 +231,9 @@ TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetT
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), TextScreen{"Trop tard"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", FourZones}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Bonne réponse : D", FourZones, 3, std::nullopt, "Bonne réponse : D"}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{3, "Bonne réponse : D"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : D", {}, 3, std::nullopt, "Bonne réponse : D"});
 }
 
 // Le résultat MCQ (US-FW-013 CA-2 à CA-5) : l'en-tête est le sien, les zones sont les dernières propositions rendues, la bonne réponse et la zone du joueur viennent du producteur.
@@ -316,13 +297,6 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsAnMcqResultAsTheZonesWith
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 1})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
-}
-
-TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
-{
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
-
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{3, "Bonne réponse : D"});
 }
 
 TEST_F(RetainingScreenTest, TheNextConnectionLostScreenOnlyRepaintsTheBannerAndKeepsTheDimmedScreenOfBeforeTheLoss)

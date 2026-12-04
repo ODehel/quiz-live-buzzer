@@ -109,20 +109,6 @@ struct StatusBannerScreen
     }
 };
 
-// Un texte dans un bandeau, les dernières zones affichées dessous, la zone `zoneIndex` en évidence.
-// `zoneTexts` : les producteurs le laissent vide, `RetainingScreen` le remplit des dernières propositions affichées (US-FW-015 CA-2).
-struct HighlightedZoneScreen
-{
-    size_t zoneIndex;
-    std::string bannerText;
-    std::vector<std::string> zoneTexts = {};
-
-    bool operator==(const HighlightedZoneScreen &other) const
-    {
-        return zoneIndex == other.zoneIndex && bannerText == other.bannerText && zoneTexts == other.zoneTexts;
-    }
-};
-
 // Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté), l'accusé de réponse
 // (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence) et le résultat d'une question à choix multiples (US-FW-013 CA-2 à CA-5 : l'en-tête sur une ligne,
 // la bonne réponse en évidence, la zone du joueur à double cadre). Même mise en page que la question : aucun saut.
@@ -234,6 +220,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
 
 #endif

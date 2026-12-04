@@ -63,11 +63,6 @@ public:
                            dimmed = DimmedScreen{"", zoneTexts, std::nullopt};
                            Forward(topBar, zonesScreen);
                        },
-                       [this, &topBar](const HighlightedZoneScreen &highlightedZoneScreen)
-                       {
-                           dimmed = DimmedScreen{"", zoneTexts, highlightedZoneScreen.zoneIndex};
-                           Forward(topBar, HighlightedZoneScreen{highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText, zoneTexts});
-                       },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        {
                            // Sans propositions retenues, un résultat MCQ n'a pas de zones à montrer : son texte prend tout l'écran (US-FW-013 CA-6).

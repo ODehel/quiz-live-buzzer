@@ -25,7 +25,6 @@ class GfxScreen : public Screen
 private:
     static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
     static const size_t zoneCount = 4;       // zones A à D
-    static const int resultBandDivisor = 4;  // le bandeau de résultat occupe 1/4 de la hauteur de la dalle, les zones le reste
     static const size_t noZone = zoneCount;  // indice hors grille : aucune zone en évidence
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 
@@ -108,8 +107,6 @@ public:
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
-                       [this, &topBar](const HighlightedZoneScreen &highlightedZoneScreen)
-                       { HighlightZone(topBar, highlightedZoneScreen.zoneTexts, highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone.value_or(noZone), markedZonesScreen.playerZone.value_or(noZone)); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
@@ -518,16 +515,6 @@ private:
         lcd.setTextColor(colorWhite);
         lcd.setTextDatum(middle_left);
         lcd.drawString(text.c_str(), margin, middleY);
-    }
-
-    // Le résultat d'une question à choix multiples (`question_result`, hors périmètre de la décision #118 jusqu'à la cible 3) : sous le bandeau du haut, texte dans un bandeau en haut
-    // (un quart de la hauteur de la dalle, inchangé), les dernières zones affichées dessous (hauteur réduite), la zone zoneIndex en blanc plein.
-    void HighlightZone(const TopBar &topBar, const std::vector<std::string> &zoneTexts, size_t zoneIndex, const std::string &text)
-    {
-        const int bandHeight = lcd.height() / resultBandDivisor;
-        const int areaTop = ClearAndDrawTopBar(topBar);
-        DrawTextIn(text, 0, areaTop, lcd.width(), bandHeight);
-        DrawZones(zoneTexts, areaTop + bandHeight, lcd.height() - areaTop - bandHeight, zoneIndex, noZone);
     }
 
     // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran, de la couleur `color` (blanc, ou gris pour la coupure) : le cadre de chacune est calculé par `ZoneGrid`
