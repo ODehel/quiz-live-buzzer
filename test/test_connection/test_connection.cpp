@@ -2505,6 +2505,47 @@ TEST_F(RetainedZonesWiringTest, TheTouchZonesAreInactiveUnderTheResultWhetherOrN
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }
 
+// Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-12), de bout en bout : désérialisation réelle, présentateur, retenue et zones tactiles réels, derrière le vrai `ConnectionEventHandler`.
+// Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent que le gain du hub arrive à l'écran et que les zones d'une question d'avant sont inactives.
+class SpeedResultWiringTest : public RetainedZonesWiringTest
+{
+protected:
+    static ScreenModel Banner(const std::string &bannerText)
+    {
+        return SpeedResultScreen{bannerText, "Bonne réponse", "La Loire"};
+    }
+};
+
+TEST_F(SpeedResultWiringTest, ThePointsEarnedByTheHubReachTheBanner)
+{
+    EXPECT_CALL(mockScreen, Display(topBar, Banner("Validé · +10 pts"))).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true,\"points_earned\":10,\"cumulative_score\":30}");
+}
+
+TEST_F(SpeedResultWiringTest, APointsEarnedThatIsNotAnIntegerStillShowsTheValidatedBanner)
+{
+    EXPECT_CALL(mockScreen, Display(topBar, Banner("Validé"))).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true,\"points_earned\":\"dix\"}");
+}
+
+TEST_F(SpeedResultWiringTest, ANotCorrectResultShowsNoPointsEvenWhenTheHubSendsThem)
+{
+    EXPECT_CALL(mockScreen, Display(topBar, Banner("Question terminée"))).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":false,\"points_earned\":10}");
+}
+
+TEST_F(SpeedResultWiringTest, TheTouchZonesOfTheQuestionBeforeAreInactiveUnderTheResult)
+{
+    ASSERT_FALSE(tappableZonesScreen.Zones().empty());
+
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
+
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
