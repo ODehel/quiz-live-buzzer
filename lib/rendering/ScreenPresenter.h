@@ -44,6 +44,8 @@ public:
         // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
             return MarkedZonesScreen{text};
+        // Le résultat MCQ garde la mise en page de la question : l'en-tête sur une ligne, la bonne réponse en évidence, la zone d'une réponse fausse à double cadre (US-FW-013 CA-2 à CA-5) ;
+        // `RetainingScreen` y met les propositions, ou en fait son texte en deux lignes plein écran s'il n'en retient aucune (CA-6).
         const int highlightedZone = displayState.HighlightedZoneFor(message);
         if (highlightedZone != DisplayState::NoZone)
             return MarkedZonesScreen{displayState.McqResultHeaderFor(message), {}, static_cast<size_t>(highlightedZone), ZoneOrNone(displayState.PlayerZoneFor(message)), text};

@@ -12,7 +12,8 @@
 
 // Décorateur de `Screen` partagé par les deux producteurs d'écran (`LcdRenderer` et `ScreenLocalFeedback`) : il retient le dernier écran
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
-// propositions, leur en-tête et la zone choisie, et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde plus aucun état.
+// propositions, leur en-tête et la zone en évidence (la dernière zone choisie ou la bonne réponse d'un résultat), et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde
+// plus aucun état. Elles sont effacées quand `LcdRenderer` le demande (`RetainedZonesEraser`, US-FW-013 CA-6) : un résultat MCQ sans propositions retenues est alors un texte plein écran.
 class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser
 {
 private:
