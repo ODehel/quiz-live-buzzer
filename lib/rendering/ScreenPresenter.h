@@ -46,7 +46,7 @@ public:
             return MarkedZonesScreen{text};
         const int highlightedZone = displayState.HighlightedZoneFor(message);
         if (highlightedZone != DisplayState::NoZone)
-            return MarkedZonesScreen{displayState.McqResultHeaderFor(message), {}, static_cast<size_t>(highlightedZone), std::nullopt, text};
+            return MarkedZonesScreen{displayState.McqResultHeaderFor(message), {}, static_cast<size_t>(highlightedZone), ZoneOrNone(displayState.PlayerZoneFor(message)), text};
         if (text.empty())
             return ScreenUnchanged{};
         return TextScreen{text};
@@ -102,6 +102,13 @@ public:
     }
 
 private:
+    static std::optional<size_t> ZoneOrNone(int zone)
+    {
+        if (zone == DisplayState::NoZone)
+            return std::nullopt;
+        return static_cast<size_t>(zone);
+    }
+
     // Sans titre retenu (connexion tardive) : une zone du titre vide.
     static std::string RetainedTitle(const std::optional<SpeedOpeningScreen> &retainedOpening)
     {
