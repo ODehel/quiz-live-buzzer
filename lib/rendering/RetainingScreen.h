@@ -33,6 +33,12 @@ public:
         return lastScreen;
     }
 
+    // Les propositions retenues sont celles de la question en cours : l'`auth_success` d'une connexion et chaque `question_open` les effacent (US-FW-013 CA-6).
+    void EraseRetainedZones()
+    {
+        zoneTexts.clear();
+    }
+
     // Un `ScreenUnchanged` ne remplace pas l'écran retenu et n'est pas transmis.
     void Display(const TopBar &topBar, const ScreenModel &screenModel) override
     {
