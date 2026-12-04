@@ -176,13 +176,23 @@ TEST_F(RetainingScreenTest, AHighlightedZoneScreenIsForwardedWithTheLastZonesDis
     screen.Display(TopBar::Hidden(), HighlightedZoneScreen{1, "Bonne réponse : B"});
 }
 
-TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheLastZonesDisplayed)
+TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheLastZonesAndTheirHeader)
 {
-    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{2, FourZones}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{2, FourZones, "Question 3"}})).Times(1);
 
     screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
+}
+
+TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheHeaderOfTheLastZonesNotOfTheQuestionBefore)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 4"});
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{1, FourZones, "Question 4"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), ChosenZoneScreen{1});
 }
 
 TEST_F(RetainingScreenTest, ABannerScreenIsForwardedWithTheLastZonesAndTheChosenZone)
@@ -306,14 +316,14 @@ TEST_F(RetainingScreenTest, AnUnchangedScreenDoesNotReplaceTheLastScreen)
     EXPECT_EQ(reader.LastScreen(), ScreenModel{ZonesScreen{FourZones}});
 }
 
-TEST_F(RetainingScreenTest, TheLastScreenCarriesTheZonesAndTheChosenZoneItWasForwardedWith)
+TEST_F(RetainingScreenTest, TheLastScreenCarriesTheZonesTheHeaderAndTheChosenZoneItWasForwardedWith)
 {
     const LastScreenReader &reader = screen;
 
-    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
 
-    const ScreenModel chosen = ChosenZoneScreen{2, FourZones};
+    const ScreenModel chosen = ChosenZoneScreen{2, FourZones, "Question 3"};
     EXPECT_EQ(reader.LastScreen(), chosen);
 }
 

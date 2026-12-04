@@ -111,8 +111,10 @@ public:
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const HighlightedZoneScreen &highlightedZoneScreen)
                        { HighlightZone(topBar, highlightedZoneScreen.zoneTexts, highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText); },
-                       [this, &topBar](const ChosenZoneScreen &chosenZoneScreen) { HighlightChosenZone(topBar, chosenZoneScreen.zoneTexts, chosenZoneScreen.zoneIndex); },
-                       [this, &topBar](const BannerScreen &bannerScreen) { ShowBanner(topBar, bannerScreen); },
+                       [this, &topBar](const ChosenZoneScreen &chosenZoneScreen)
+                       { ShowZonesUnderHeader(topBar, chosenZoneScreen.headerText, chosenZoneScreen.zoneTexts, chosenZoneScreen.zoneIndex); },
+                       [this, &topBar](const BannerScreen &bannerScreen)
+                       { ShowZonesUnderHeader(topBar, bannerScreen.bannerText, bannerScreen.zoneTexts, bannerScreen.chosenZone.value_or(noZone)); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
@@ -466,10 +468,17 @@ private:
     // Au-delà de quatre textes, les suivants ne sont pas dessinés.
     void ShowZones(const TopBar &topBar, const ZonesScreen &screen)
     {
+        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, noZone);
+    }
+
+    // La mise en page de la question, reprise par l'appui local (« Question N ») et l'accusé (« Réponse enregistrée ») : mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px
+    // au même endroit, donc sans saut (US-FW-011 CA-12, décision #118) ; la zone `highlightedZone` est en blanc plein, `noZone` : aucune. Remplace les décisions #16 et #17 pour ces deux écrans.
+    void ShowZonesUnderHeader(const TopBar &topBar, const std::string &headerText, const std::vector<std::string> &zoneTexts, size_t highlightedZone)
+    {
         const int headerTop = ClearAndDrawTopBar(topBar);
-        DrawQuestionHeader(screen.headerText, headerTop);
+        DrawQuestionHeader(headerText, headerTop);
         const int areaTop = headerTop + ZonesScreen::HeaderHeight;
-        DrawZones(screen.zoneTexts, areaTop, lcd.height() - areaTop, noZone);
+        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone);
     }
 
     // Le texte de l'en-tête, centré dans les 60 px qui commencent à `top`.
@@ -489,27 +498,14 @@ private:
         lcd.drawString(text.c_str(), margin, middleY);
     }
 
-    // Sous le bandeau du haut : texte dans un bandeau en haut (un quart de la hauteur de la dalle, inchangé), les dernières zones affichées dessous
-    // (hauteur réduite), la zone zoneIndex en blanc plein.
+    // Le résultat d'une question à choix multiples (`question_result`, hors périmètre de la décision #118 jusqu'à la cible 3) : sous le bandeau du haut, texte dans un bandeau en haut
+    // (un quart de la hauteur de la dalle, inchangé), les dernières zones affichées dessous (hauteur réduite), la zone zoneIndex en blanc plein.
     void HighlightZone(const TopBar &topBar, const std::vector<std::string> &zoneTexts, size_t zoneIndex, const std::string &text)
     {
         const int bandHeight = lcd.height() / resultBandDivisor;
         const int areaTop = ClearAndDrawTopBar(topBar);
         DrawTextIn(text, 0, areaTop, lcd.width(), bandHeight);
         DrawZones(zoneTexts, areaTop + bandHeight, lcd.height() - areaTop - bandHeight, zoneIndex);
-    }
-
-    // Les dernières zones affichées sous le bandeau du haut, la zone zoneIndex (celle que le joueur a touchée) en blanc plein, sans texte ajouté.
-    void HighlightChosenZone(const TopBar &topBar, const std::vector<std::string> &zoneTexts, size_t zoneIndex)
-    {
-        const int areaTop = ClearAndDrawTopBar(topBar);
-        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, zoneIndex);
-    }
-
-    // Texte dans un bandeau en haut, les dernières zones affichées dessous, la zone choisie par le joueur toujours en évidence.
-    void ShowBanner(const TopBar &topBar, const BannerScreen &screen)
-    {
-        HighlightZone(topBar, screen.zoneTexts, screen.chosenZone.value_or(noZone), screen.bannerText);
     }
 
     // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran, de la couleur `color` (blanc, ou gris pour la coupure).

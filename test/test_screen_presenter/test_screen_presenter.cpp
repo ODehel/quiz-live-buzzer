@@ -224,7 +224,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuest
     EXPECT_EQ(ScreenModel{TextScreen{"Question terminée"}}, screen);
 }
 
-TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextInABannerKeepingTheZones)
+TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones)
 {
     ScreenPresenter presenter;
 

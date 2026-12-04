@@ -735,7 +735,7 @@ TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
     lcdRenderer.Apply(HubMessage{"question_choices"});
 }
 
-TEST(LcdRendererTest, AnswerReceivedShowsItsTextInABannerKeepingTheZones)
+TEST(LcdRendererTest, AnswerReceivedShowsItsTextAsTheHeaderOfTheKeptZones)
 {
     MockScreen mockScreen;
     testing::NiceMock<MockArmedModeReader> armedModeReader;

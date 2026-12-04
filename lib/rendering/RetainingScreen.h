@@ -11,12 +11,13 @@
 
 // Décorateur de `Screen` partagé par les deux producteurs d'écran (`LcdRenderer` et `ScreenLocalFeedback`) : il retient le dernier écran
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
-// propositions et la zone choisie, et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde plus aucun état.
+// propositions, leur en-tête et la zone choisie, et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde plus aucun état.
 class RetainingScreen : public Screen, public LastScreenReader
 {
 private:
     Screen &screen;
     std::vector<std::string> zoneTexts;
+    std::string zonesHeader;
     std::optional<size_t> chosenZone;
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
@@ -49,6 +50,7 @@ public:
                        [this, &topBar](const ZonesScreen &zonesScreen)
                        {
                            zoneTexts = zonesScreen.zoneTexts;
+                           zonesHeader = zonesScreen.headerText;
                            chosenZone = std::nullopt;
                            dimmed = DimmedScreen{"", zoneTexts, std::nullopt};
                            Forward(topBar, zonesScreen);
@@ -62,7 +64,7 @@ public:
                        {
                            chosenZone = chosenZoneScreen.zoneIndex;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, ChosenZoneScreen{chosenZoneScreen.zoneIndex, zoneTexts});
+                           Forward(topBar, ChosenZoneScreen{chosenZoneScreen.zoneIndex, zoneTexts, zonesHeader});
                        },
                        [this, &topBar](const BannerScreen &bannerScreen)
                        {

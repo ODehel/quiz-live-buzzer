@@ -2460,3 +2460,27 @@ Alternatives écartées :
 - Hub : aucun changement.
 
 **Condition de réouverture** — un smoke dont l'en-tête, le trait, la coupure ou le podium ne sont pas conformes ; une ligne de résultat de 38 px qui ne tient pas dans 780 px ; une demande de voir le gain en MCQ ou les points dans le bandeau du haut ; un hub qui change `player_answer` ou `points_earned`.
+
+
+## #119 — feat(rendering): show the recorded answer under its header
+
+**Contexte** — Cible 1 du jalon « rendu cible de la partie » (#118, US-FW-011 CA-12). L'appui local sur une zone (#16) et `answer_received` (#17) redessinaient l'écran en plein écran sans en-tête, ou avec un bandeau d'un quart de la dalle et des zones rétrécies : un saut de mise en page à chaque étape. Relevé du réel : les producteurs (`ScreenPresenter`, `ScreenLocalFeedback`) ne portent pas la mise en page ; `RetainingScreen` y met les propositions et la zone choisie, `GfxScreen` la dessine. Aucun test natif ne figeait 120 px ni les zones rétrécies (ce sont des constantes de `GfxScreen`) : les attentes du brief sur `AcknowledgeAnswerTest`, `TappedAnswerTest`, `ScreenPresenterAnswerReceivedTest` et `LcdRendererTest.AnswerReceivedShows…` restent vraies telles quelles (le producteur n'a pas changé), seuls deux d'entre eux sont renommés.
+
+**Décision** (comportement observable : celui de CA-12, #118) —
+- Appui local et `answer_received` ont la mise en page de la question : bandeau du haut, en-tête de 60 px à gauche en 38 px sans trait, zones de 400 × 180 px au même endroit. L'appui garde « Question N » ; l'accusé met « Réponse enregistrée » ; la zone choisie reste en blanc plein, texte noir ; sans appui préalable aucune zone.
+- Remplace #16 (zones plein écran sans en-tête) et #17 (bandeau d'un quart, zones rétrécies) pour ces deux écrans seulement. `question_result` n'est pas touché : `HighlightedZoneScreen` garde son bandeau et `GfxScreen::HighlightZone` (cible 3).
+
+**Choix de session, non observables ou de géométrie** (aucun n'est donné par la spec) —
+- **L'en-tête de l'appui local est retenu par `RetainingScreen`**, avec les propositions : `ChosenZoneScreen` gagne `headerText`, rempli au transfert par le dernier `ZonesScreen` (même cycle de vie que `zoneTexts`). Le producteur reste sans état. Écartés : `ScreenLocalFeedback` lit l'en-tête dans `LastScreen()` (une seconde règle de rétention) ; `DisplayState` retient « Question N » (état de plus, #54 l'écarte).
+- **Un seul dessin, `GfxScreen::ShowZonesUnderHeader`**, appelé par `ShowZones`, `ChosenZoneScreen` et `BannerScreen` : la mise en page est une pour les trois, donc sans saut par construction. `HighlightChosenZone` et `ShowBanner` supprimés. Le dessin de l'en-tête (`DrawQuestionHeader`), le cadre des zones (retrait de 2 px) et la zone en évidence (remplissage plein, texte noir) sont ceux de `ShowZones` : aucune constante nouvelle.
+- **Les noms de modèle ne changent pas** (`BannerScreen`, `ChosenZoneScreen`) : les renommer touchait les cibles 2 à 4 ; la duplication de forme est nommée en dette.
+- **Libellé « Réponse enregistrée » inchangé** (CDC §8.2, pas un libellé « proposé »).
+- **Coupure** (#118 Q2) : `DimmedScreen` d'un accusé ou d'un appui est inchangé (zones et zone choisie, texte d'en-tête non redessiné) ; le dessin atténué est déjà dans les 400 × 180 px de la bande, sous le bandeau rouge.
+- **Constat reporté d'office, non traité** : `answer_received` sans propositions retenues redessine des propositions périmées (aucun client ne l'envoie) ; `RetainingScreen` retenant aussi l'en-tête, il est périmé dans le même cas. Aucun test ajouté hors périmètre.
+
+**Conséquences** —
+- Tests : `RetainingScreenTest` (3 réécrits ou ajoutés) et `test_connection` (3 réécrits) rouges pour la bonne raison avant le vert ; deux tests nés verts de bout en bout (accusé après appui, accusé sans appui) avec mutants tués ; aucun test des suites tactiles ni de la table de rendu ne bouge.
+- `src/GfxScreen.h` non compilable ici (build `esp32`) : relu contre les appels existants, vérifié par une compilation de syntaxe contre un LovyanGFX factice ; la CI `esp32-build` fait foi. Dessin non constaté sur la dalle : smoke de la tranche.
+- Dettes touchées : « Table de rendu §8.2 incomplète », « Écran de question : preuves manquantes… », « Propositions retenues jamais effacées » ; nouvelle : « `ChosenZoneScreen` et `BannerScreen` de même forme ».
+
+**Condition de réouverture** — un smoke dont l'en-tête, la zone en évidence ou le saut de mise en page ne sont pas conformes ; la cible 3 (fusion des modèles d'écran de propositions) ; un client qui envoie `answer_received` sans propositions.
