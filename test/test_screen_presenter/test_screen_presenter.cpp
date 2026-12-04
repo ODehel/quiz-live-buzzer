@@ -262,6 +262,35 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultCarriesAnAnswerOfFortyCharact
     EXPECT_EQ(expected, screen);
 }
 
+// Nés verts (contrat de CA-1 et CA-10) : un `correct_answer` autre qu'une lettre de A à D seule est un résultat SPEED ; sans `correct`, l'écran ne change pas.
+class SpeedAnswerThatLooksLikeAChoiceTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(SpeedAnswerThatLooksLikeAChoiceTest, IsStillPresentedAsASpeedResult)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithCorrect(true), false);
+
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", GetParam()};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    LowerCaseLetterTwoLettersAndAWord,
+    SpeedAnswerThatLooksLikeAChoiceTest,
+    ::testing::Values("b", "AB", "Berlin"));
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultWithoutTheCorrectFlagLeavesTheScreenUnchanged)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris"), false, true);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
 TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones)
 {
     ScreenPresenter presenter;
