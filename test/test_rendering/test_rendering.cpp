@@ -325,6 +325,30 @@ TEST(DisplayStateTest, AMessageOtherThanQuestionResultShouldHighlightNoZone)
     EXPECT_EQ(displayState.HighlightedZoneFor(HubMessage{"auth_success"}.WithCorrectAnswer("B")), DisplayState::NoZone);
 }
 
+// US-FW-013 CA-4 : la zone du joueur est celle de son `player_answer` quand c'est une lettre de A à D différente de la bonne réponse.
+struct PlayerZoneCase
+{
+    std::string correct;
+    std::string player;
+    int zone;
+};
+
+class PlayerZoneTest : public ::testing::TestWithParam<PlayerZoneCase>
+{
+};
+
+TEST_P(PlayerZoneTest, AWrongChoiceLetterShouldMapToItsZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(GetParam().correct).WithPlayerAnswer(GetParam().player);
+    EXPECT_EQ(displayState.PlayerZoneFor(message), GetParam().zone);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TheFourChoiceLetters,
+    PlayerZoneTest,
+    ::testing::Values(PlayerZoneCase{"B", "A", 0}, PlayerZoneCase{"A", "B", 1}, PlayerZoneCase{"A", "C", 2}, PlayerZoneCase{"A", "D", 3}));
+
 using ChosenLetterCase = std::pair<char, int>;
 
 class ChosenZoneTest : public ::testing::TestWithParam<ChosenLetterCase>
