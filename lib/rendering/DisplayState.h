@@ -56,6 +56,12 @@ public:
         return ZoneIndexForAnswer(message.CorrectAnswer()[0]);
     }
 
+    // L'en-tête d'un résultat MCQ (US-FW-013 CA-2) : la bonne réponse et celle du joueur sur une seule ligne, séparées par « · ».
+    std::string McqResultHeaderFor(const HubMessage &message) const
+    {
+        return "Bonne réponse : " + message.CorrectAnswer() + " · Votre réponse : " + message.PlayerAnswer();
+    }
+
     bool KeepsZonesFor(const HubMessage &message) const
     {
         return message.Type() == "answer_received";
