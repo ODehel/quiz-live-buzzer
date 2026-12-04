@@ -2508,3 +2508,31 @@ Alternatives écartées :
 - Hub : aucun changement.
 
 **Condition de réouverture** — un smoke dont l'en-tête, le trait, le disque (taille, centrage) ou le libellé de « Buzz envoyé » ne sont pas conformes ; un libellé qui ne tient pas sur une ligne ; une coupure qui atténue encore « Buzz envoyé » ; une demande d'atténuer l'élimination autrement (par exemple sans son texte) ; le chrono (#99) qui revient dans l'en-tête.
+
+## #121 — feat(rendering): show the result of an MCQ question under its header
+
+**Contexte** — Cible 3 du jalon « rendu cible de la partie » (#118 ; US-FW-013 CA-2, CA-4, CA-5, CA-6, CA-12, CA-13). Le résultat MCQ s'affichait dans un bandeau d'un quart de la dalle (`HighlightedZoneScreen`, `GfxScreen::HighlightZone`), zones rétrécies, texte sur deux lignes, sans double cadre. Les propositions retenues par `RetainingScreen` n'étaient jamais effacées : un résultat après reconnexion ou après une question sans propositions redessinait celles d'avant. Relevé du réel : `ChosenZoneScreen`, `BannerScreen` et `HighlightedZoneScreen` avaient la même forme.
+
+**Décision** (comportement observable : celui des CA, #118) —
+- Le résultat MCQ a la mise en page de la question : bandeau du haut, en-tête de 60 px sur une ligne « Bonne réponse : B · Votre réponse : C » en 38 px à gauche, sans trait ni chrono, quatre zones de 400 × 180 px au même endroit. Sans `player_answer` textuel (absent, `null`, nombre) : « Bonne réponse : B » seul. Largeurs mesurées avec les avances réelles d'Oswald 38 px : 517 à 526 px sur 780 utiles.
+- La zone de la bonne réponse reste en blanc plein, texte noir (CA-3). Si `player_answer` est une lettre A à D différente de `correct_answer`, un second cadre blanc, 4 px à l'intérieur du premier et sans texte, marque la zone du joueur. Lu dans le message seul, sans état retenu ni lecture de `correct`.
+- Les propositions retenues sont effacées à l'`auth_success` d'une connexion ou d'une reconnexion (pas celui qui répond à un `auth_refresh`, déjà retenu par `ConnectionEventHandler`) et à chaque `question_open` rendu. Sans proposition retenue, le résultat MCQ est le texte sur deux lignes plein écran sous le bandeau du haut. Zones tactiles inactives dans les deux cas (CA-12).
+- Coupure : seul le contenu est atténué (zones et zone en évidence, sans double cadre).
+- Remplace #17 (bandeau d'un quart) pour `question_result` MCQ.
+
+**Choix de session, non observables ou de géométrie** (aucun n'est donné par la spec) —
+- **Un seul modèle `MarkedZonesScreen`** (en-tête, zones, zone en évidence, zone du joueur, texte sans zones) remplace `HighlightedZoneScreen`, `BannerScreen` et `ChosenZoneScreen` : même forme, même dessin, sans saut par construction. Deux refactors à comportement inchangé (appui, accusé) ; la fusion de `HighlightedZoneScreen` ne pouvait pas l'être (le dessin change) : elle est dans la livraison, puis le modèle est supprimé par un refactor.
+- **Effacement par un port `RetainedZonesEraser`**, implémenté par `RetainingScreen` et lu par `LcdRenderer` (principe I : un seul consommateur). Écartés : un drapeau dans `TextScreen`, une méthode de plus sur `Screen`. Coût : le constructeur de `LcdRenderer` gagne un paramètre, une soixantaine de sites de test.
+- **La zone en évidence retenue est écrasée** par celle du résultat, et effacée avec les propositions.
+- **Second cadre : trait de 1 px, écart de 4 px** (`ZoneGrid::PlayerFrameGap`), le même trait que le premier cadre ; la spec donne « 4 px à l'intérieur ».
+- **L'en-tête `zonesHeader` retenu n'est pas effacé** : il n'est dessiné qu'avec des zones, et le résultat porte le sien.
+- **CA-6 limité à deux déclencheurs** : une `question_choices` ignorée ou inexploitable laisse les propositions d'avant ; déclencheur `question_title` à trancher avec la spec (dette).
+- **Dépassement d'un `player_answer` textuel long** : le hub n'envoie qu'une lettre ou `null` ; au-delà d'environ quinze caractères l'en-tête dépasserait 780 px (dette).
+
+**Conséquences** —
+- Tests : 1072 à 1117 (29 suites). Rouges vus pour la bonne raison avant chaque vert ; sept tests nés verts (largeur, zone du joueur sans réponse exploitable, messages qui gardent les propositions, bout en bout, coupure sans double cadre) avec mutants tués à la main (largeur allongée, zone A pour une réponse absente, plage étendue à E, minuscule acceptée, effacement à chaque message ou à `game_resumed`, rendu de l'`auth_success` d'un `auth_refresh`, effacement absent ou sans effet, zones tactiles actives, atténuation de la mauvaise zone).
+- `src/GfxScreen.h` : pas de test natif ni de build `esp32` ici ; compilation de syntaxe contre un LovyanGFX factice hors dépôt, deux contrôles négatifs ; `src/main.cpp` non compilé ; la CI `esp32-build` fait foi. **Dessin non constaté sur la dalle** : smoke de la tranche.
+- Dettes soldées : « Propositions retenues jamais effacées », « `ChosenZoneScreen` et `BannerScreen` de même forme ». Mises à jour : « Écran de résultat : preuves manquantes », « Table de rendu §8.2 incomplète », « Rendu cible : géométrie fine », « Buzzer armé sans zone tactile » (propositions périmées).
+- Hub : aucun changement.
+
+**Condition de réouverture** — un smoke dont l'en-tête, la zone en évidence, le double cadre ou le saut de mise en page ne sont pas conformes ; un `question_choices` inexploitable suivi d'un résultat avec les propositions d'avant ; un `player_answer` textuel long ; une demande d'atténuer le résultat avec son double cadre.
