@@ -283,6 +283,17 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheFullScreenTextOfAnMcqR
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// US-FW-013 CA-6 : une fois effacées (`auth_success`, `question_open`), les propositions ne reviennent jamais sous un résultat : celui-ci n'a plus de zones et prend le repli plein écran.
+TEST_F(RetainingScreenTest, AnMcqResultAfterTheRetainedZonesWereErasedIsForwardedAsItsFullScreenText)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.EraseRetainedZones();
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{TextScreen{"Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+}
+
 TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
