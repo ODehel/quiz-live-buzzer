@@ -349,6 +349,23 @@ INSTANTIATE_TEST_SUITE_P(
     PlayerZoneTest,
     ::testing::Values(PlayerZoneCase{"B", "A", 0}, PlayerZoneCase{"A", "B", 1}, PlayerZoneCase{"A", "C", 2}, PlayerZoneCase{"A", "D", 3}));
 
+// Un joueur qui a la bonne réponse n'a pas de zone marquée : sa zone est seulement blanche (CA-3).
+class RightPlayerAnswerTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(RightPlayerAnswerTest, ShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithPlayerAnswer(GetParam());
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TheFourChoiceLetters,
+    RightPlayerAnswerTest,
+    ::testing::Values("A", "B", "C", "D"));
+
 using ChosenLetterCase = std::pair<char, int>;
 
 class ChosenZoneTest : public ::testing::TestWithParam<ChosenLetterCase>
