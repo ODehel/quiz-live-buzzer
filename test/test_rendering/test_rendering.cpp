@@ -206,26 +206,39 @@ TEST(DisplayStateTest, McqResultHeaderOfAMessageOtherThanQuestionResultShouldBeE
     EXPECT_EQ(displayState.McqResultHeaderFor(HubMessage{"auth_success"}.WithCorrectAnswer("B")), "");
 }
 
-TEST(DisplayStateTest, SpeedQuestionResultThatIsCorrectShouldDisplayValideOnScreen)
+// US-FW-013 CA-7 à CA-9, CA-11 : le texte du bandeau d'état d'un résultat SPEED. « Validé · +N pts » quand `correct` est vrai et que `points_earned` est un entier d'au moins 1, « Validé » seul sinon ;
+// « Raté » si ce buzzer a buzzé (US-FW-012 CA-7), « Question terminée » sinon. Le second argument est l'état « ce buzzer a buzzé ».
+static HubMessage SpeedResult(bool correct)
 {
-    DisplayState displayState;
-    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true);
-    EXPECT_EQ(displayState.LcdTextFor(message), "Validé");
+    return HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(correct);
 }
 
-// US-FW-013 CA-8 et CA-9 : le verdict d'un résultat SPEED qui n'est pas correct dépend de l'état « ce buzzer a buzzé » (US-FW-012 CA-7), passé en second argument.
-TEST(DisplayStateTest, SpeedQuestionResultThatIsNotCorrectShouldDisplayRateOnScreenWhenTheBuzzerBuzzed)
+TEST(DisplayStateTest, SpeedResultThatIsCorrectShowsValideAndItsPointsInTheBanner)
 {
     DisplayState displayState;
-    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false);
-    EXPECT_EQ(displayState.LcdTextFor(message, true), "Raté");
+    EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(true).WithPointsEarned(10), false), "Validé · +10 pts");
 }
 
-TEST(DisplayStateTest, SpeedQuestionResultThatIsNotCorrectShouldDisplayQuestionTermineeOnScreenWhenTheBuzzerDidNotBuzz)
+class SpeedResultPointsTest : public ::testing::TestWithParam<std::pair<int, std::string>>
+{
+};
+
+TEST_P(SpeedResultPointsTest, TheBannerOfACorrectResultShowsThePointsOnlyFromOnePoint)
 {
     DisplayState displayState;
-    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false);
-    EXPECT_EQ(displayState.LcdTextFor(message, false), "Question terminée");
+    EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(true).WithPointsEarned(GetParam().first), false), GetParam().second);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EitherSideOfTheBound,
+    SpeedResultPointsTest,
+    ::testing::Values(std::make_pair(1, std::string("Validé · +1 pts")), std::make_pair(2, std::string("Validé · +2 pts")), std::make_pair(0, std::string("Validé")),
+                      std::make_pair(-3, std::string("Validé")), std::make_pair(2147483647, std::string("Validé · +2147483647 pts"))));
+
+TEST(DisplayStateTest, SpeedResultThatIsCorrectWithoutPointsShowsValideAlone)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(true), false), "Validé");
 }
 
 // Verrou de la règle « `correct: true` fait foi » (US-FW-013 CA-7) : l'état « a buzzé » n'est pas lu.
@@ -233,17 +246,87 @@ class SpeedResultThatIsCorrectTest : public ::testing::TestWithParam<bool>
 {
 };
 
-TEST_P(SpeedResultThatIsCorrectTest, ShouldDisplayValideWhateverTheBuzzerDid)
+TEST_P(SpeedResultThatIsCorrectTest, TheBannerIsValideWhateverTheBuzzerDid)
 {
     DisplayState displayState;
-    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true);
-    EXPECT_EQ(displayState.LcdTextFor(message, GetParam()), "Validé");
+    EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(true).WithPointsEarned(10), GetParam()), "Validé · +10 pts");
 }
 
 INSTANTIATE_TEST_SUITE_P(
     BuzzedOrNot,
     SpeedResultThatIsCorrectTest,
     ::testing::Values(true, false));
+
+TEST(DisplayStateTest, SpeedResultThatIsNotCorrectShowsRateInTheBannerWhenTheBuzzerBuzzed)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(false), true), "Raté");
+}
+
+TEST(DisplayStateTest, SpeedResultThatIsNotCorrectShowsQuestionTermineeInTheBannerWhenTheBuzzerDidNotBuzz)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(false), false), "Question terminée");
+}
+
+// CA-8, CA-9 : ni gain ni perte quand `correct` est faux, même si le hub envoie `points_earned`.
+class SpeedResultThatIsNotCorrectTest : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(SpeedResultThatIsNotCorrectTest, TheBannerShowsNoPointsEvenWhenThePointsAreSent)
+{
+    DisplayState displayState;
+    const std::string banner = displayState.SpeedResultBannerFor(SpeedResult(false).WithPointsEarned(10), GetParam());
+    EXPECT_EQ(banner.find("pts"), std::string::npos) << banner;
+    EXPECT_EQ(banner.find('+'), std::string::npos) << banner;
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    BuzzedOrNot,
+    SpeedResultThatIsNotCorrectTest,
+    ::testing::Values(true, false));
+
+TEST(DisplayStateTest, TheAnswerLabelOfASpeedResultIsBonneReponse)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.AnswerLabel(), "Bonne réponse");
+}
+
+// CA-1, CA-10 : seul un `question_result` à `correct_answer` textuel autre qu'une lettre de A à D et à `correct` booléen est un résultat SPEED ; tout autre message laisse le bandeau vide.
+TEST(DisplayStateTest, SpeedResultIsRecognizedFromItsContent)
+{
+    DisplayState displayState;
+    EXPECT_TRUE(displayState.IsSpeedResult(SpeedResult(true)));
+    EXPECT_TRUE(displayState.IsSpeedResult(SpeedResult(false)));
+}
+
+TEST(DisplayStateTest, SpeedResultWhoseAnswerStartsWithAChoiceLetterIsStillASpeedResult)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Berlin").WithCorrect(true);
+    EXPECT_TRUE(displayState.IsSpeedResult(message));
+    EXPECT_EQ(displayState.SpeedResultBannerFor(message, false), "Validé");
+}
+
+class NotASpeedResultTest : public ::testing::TestWithParam<HubMessage>
+{
+};
+
+TEST_P(NotASpeedResultTest, HasNoBannerAndIsNotASpeedResult)
+{
+    DisplayState displayState;
+    EXPECT_FALSE(displayState.IsSpeedResult(GetParam()));
+    EXPECT_EQ(displayState.SpeedResultBannerFor(GetParam(), true), "");
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    AnMcqResultAResultWithoutAnswerOrFlagAndAnotherMessage,
+    NotASpeedResultTest,
+    ::testing::Values(HubMessage{"question_result"}.WithCorrectAnswer("B").WithCorrect(true),
+                      HubMessage{"question_result"}.WithCorrect(true),
+                      HubMessage{"question_result"}.WithCorrectAnswer("Paris"),
+                      HubMessage{"auth_success"}.WithCorrectAnswer("Paris").WithCorrect(true)));
 
 // Né vert (contrat) : le verdict dépend du contenu SPEED seulement ; un résultat MCQ ne lit ni `correct` ni l'état « a buzzé » (US-FW-013 CA-2).
 TEST(DisplayStateTest, McqQuestionResultShouldNotDependOnWhetherTheBuzzerBuzzed)
@@ -280,13 +363,6 @@ INSTANTIATE_TEST_SUITE_P(
     TheFourChoiceLetters,
     McqLetterTest,
     ::testing::Values("A", "B", "C", "D"));
-
-TEST(DisplayStateTest, SpeedQuestionResultWhoseAnswerStartsWithAChoiceLetterShouldStillBeASpeedResult)
-{
-    DisplayState displayState;
-    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Berlin").WithCorrect(true);
-    EXPECT_EQ(displayState.LcdTextFor(message), "Validé");
-}
 
 using HighlightCase = std::pair<std::string, size_t>;
 
