@@ -47,15 +47,15 @@ public:
         if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
             retainedOpening = *opening;
         if (message.Type() == "auth_success")
-        {
             retainedOpening.reset();
-            retainedZonesEraser.EraseRetainedZones();
-        }
-        // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé ; l'`auth_success` d'une connexion ou d'une reconnexion
-        // efface aussi l'état (US-FW-012 CA-7, limite de la décision #26). Un message ignoré ne le touche pas, ni `buzz_unlocked`.
+        // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé et les propositions retenues sont celles de la question d'avant ; l'`auth_success`
+        // d'une connexion ou d'une reconnexion efface aussi l'état (US-FW-012 CA-7, limite de la décision #26) et les propositions (US-FW-013 CA-6). Un message ignoré ne les touche pas, ni `buzz_unlocked`.
         // La réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
         if (message.Type() == "question_open" || message.Type() == "auth_success")
+        {
             buzzedState.Reset();
+            retainedZonesEraser.EraseRetainedZones();
+        }
     }
 
     // « Hors jeu » est terminal (US-FW-015 CA-8) : le bandeau cesse d'être redessiné, donc l'état partagé n'a pas à retenir la coupure.
