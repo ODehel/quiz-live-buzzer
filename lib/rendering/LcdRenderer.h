@@ -8,6 +8,7 @@
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
 #include "OutOfGameDisplay.h"
+#include "RetainedZonesEraser.h"
 #include "Screen.h"
 #include "ScreenPresenter.h"
 #include "VisibleTopBar.h"
@@ -19,13 +20,14 @@ private:
     const ArmedModeReader &armedModeReader;
     VisibleTopBar &visibleTopBar;
     BuzzedState &buzzedState;
+    RetainedZonesEraser &retainedZonesEraser;
     ScreenPresenter presenter;
     // Le dernier écran d'ouverture rendu : le titre et le numéro de la question, que `buzz_unlocked` ne porte pas (US-FW-012 CA-7, CA-11).
     std::optional<SpeedOpeningScreen> retainedOpening;
 
 public:
-    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState)
-        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState)
+    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState, RetainedZonesEraser &retainedZonesEraser)
+        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState), retainedZonesEraser(retainedZonesEraser)
     {
     }
 
@@ -45,7 +47,10 @@ public:
         if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
             retainedOpening = *opening;
         if (message.Type() == "auth_success")
+        {
             retainedOpening.reset();
+            retainedZonesEraser.EraseRetainedZones();
+        }
         // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé ; l'`auth_success` d'une connexion ou d'une reconnexion
         // efface aussi l'état (US-FW-012 CA-7, limite de la décision #26). Un message ignoré ne le touche pas, ni `buzz_unlocked`.
         // La réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).

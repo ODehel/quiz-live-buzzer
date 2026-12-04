@@ -7,12 +7,13 @@
 #include <vector>
 #include "LastScreenReader.h"
 #include "Overloaded.h"
+#include "RetainedZonesEraser.h"
 #include "Screen.h"
 
 // Décorateur de `Screen` partagé par les deux producteurs d'écran (`LcdRenderer` et `ScreenLocalFeedback`) : il retient le dernier écran
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
 // propositions, leur en-tête et la zone choisie, et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde plus aucun état.
-class RetainingScreen : public Screen, public LastScreenReader
+class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser
 {
 private:
     Screen &screen;
@@ -34,7 +35,7 @@ public:
     }
 
     // Les propositions retenues sont celles de la question en cours : l'`auth_success` d'une connexion et chaque `question_open` les effacent (US-FW-013 CA-6).
-    void EraseRetainedZones()
+    void EraseRetainedZones() override
     {
         zoneTexts.clear();
         chosenZone = std::nullopt;
