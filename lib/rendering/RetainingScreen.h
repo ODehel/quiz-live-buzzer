@@ -66,7 +66,7 @@ public:
                                chosenZone = markedZonesScreen.highlightedZone;
                            const std::string header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, MarkedZonesScreen{header, zoneTexts, chosenZone});
+                           Forward(topBar, MarkedZonesScreen{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones});
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
