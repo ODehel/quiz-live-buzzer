@@ -55,6 +55,8 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Chaque tranche contient s
 | 4 | `feat(rendering): show the result of a speed question in a status banner` | feat | US-FW-013 CA-7 (« Validé · +N pts », gain), CA-8, CA-9 (`StatusBannerScreen`), CA-11 (modèle d'écran SPEED), CA-14 (dessin) ; `HubMessage` lit `points_earned` | oui | 2 (bandeau d'état), 3 |
 | 5 | `chore(scripts): check the podium on the panel for one to eight players` | chore | US-FW-018 CA-4, CA-9 : constat du dessin, un effectif par partie ; un écart donne un `fix(rendering)` hors lot | oui | 4 |
 
+**Avancement (2026-12-04)** : tranche 1 livrée (#172, décision #119) ; tranche 2 implémentée (décision #120, `BuzzSentScreen`, texte d'élimination sur deux lignes, coupure : « Buzz envoyé » n'atténue rien), dessin non constaté, smoke à jouer ; tranches 3 à 5 à faire.
+
 ## 6. Constats reportés d'office (hors partie jouée, comportement actuel écrit tel quel)
 
 - **`answer_received` sans propositions retenues.** Aucun client ne l'envoie : l'appui exige des zones affichées (`TappableZonesScreen.h`) et le hub ne répond qu'à un `answer`. Le code redessine aujourd'hui des propositions périmées (`RetainingScreen.h`, « Propositions retenues jamais effacées ») ; l'effacement n'arrive qu'avec la cible 3 (CA-6), après la cible 1.
