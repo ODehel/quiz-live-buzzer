@@ -265,6 +265,14 @@ TEST_F(RetainingScreenTest, AnMcqResultIsForwardedWithTheLastZonesUnderItsOwnHea
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
 }
 
+// US-FW-013 CA-6 : sans propositions retenues, le résultat MCQ n'affiche aucune zone : son texte en deux lignes, plein écran.
+TEST_F(RetainingScreenTest, AnMcqResultWithoutRetainedZonesIsForwardedAsItsFullScreenText)
+{
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{TextScreen{"Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+}
+
 TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
