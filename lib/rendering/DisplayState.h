@@ -67,6 +67,12 @@ public:
         return header;
     }
 
+    // La zone du joueur d'un résultat MCQ (US-FW-013 CA-4), lue dans le message seul : celle de son `player_answer`.
+    int PlayerZoneFor(const HubMessage &message) const
+    {
+        return ZoneIndexForAnswer(message.PlayerAnswer()[0]);
+    }
+
     bool KeepsZonesFor(const HubMessage &message) const
     {
         return message.Type() == "answer_received";
