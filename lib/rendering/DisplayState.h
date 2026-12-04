@@ -51,7 +51,7 @@ public:
 
     int HighlightedZoneFor(const HubMessage &message) const
     {
-        if (message.Type() != "question_result" || !IsLetterAnswer(message.CorrectAnswer()))
+        if (!IsMcqResult(message))
             return NoZone;
         return ZoneIndexForAnswer(message.CorrectAnswer()[0]);
     }
@@ -59,6 +59,8 @@ public:
     // L'en-tête d'un résultat MCQ (US-FW-013 CA-2) : la bonne réponse et celle du joueur sur une seule ligne, séparées par « · ».
     std::string McqResultHeaderFor(const HubMessage &message) const
     {
+        if (!IsMcqResult(message))
+            return "";
         std::string header = "Bonne réponse : " + message.CorrectAnswer();
         if (message.HasPlayerAnswer())
             header += " · Votre réponse : " + message.PlayerAnswer();
@@ -208,6 +210,12 @@ private:
     static std::string QuestionLabel(int questionIndex)
     {
         return "Question " + std::to_string(questionIndex + 1);
+    }
+
+    // Un résultat MCQ se reconnaît à sa bonne réponse : une seule lettre de A à D (US-FW-013 CA-1).
+    static bool IsMcqResult(const HubMessage &message)
+    {
+        return message.Type() == "question_result" && IsLetterAnswer(message.CorrectAnswer());
     }
 
     static bool IsLetterAnswer(const std::string &answer)
