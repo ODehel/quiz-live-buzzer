@@ -123,23 +123,10 @@ struct HighlightedZoneScreen
     }
 };
 
-// L'accusé de réponse (`answer_received`, US-FW-011 CA-12) : les dernières zones affichées sous un en-tête qui porte `bannerText` (« Réponse enregistrée »), la zone déjà choisie
-// par le joueur toujours en évidence. Le nom est celui d'avant la décision #118 (le texte était dans un bandeau d'un quart de la dalle) ; c'est aujourd'hui l'en-tête de 60 px.
-// `zoneTexts` et `chosenZone` : laissés vides par les producteurs, remplis par `RetainingScreen`.
-struct BannerScreen
-{
-    std::string bannerText;
-    std::vector<std::string> zoneTexts = {};
-    std::optional<size_t> chosenZone = std::nullopt;
-
-    bool operator==(const BannerScreen &other) const
-    {
-        return bannerText == other.bannerText && zoneTexts == other.zoneTexts && chosenZone == other.chosenZone;
-    }
-};
-
-// Les propositions d'une question sous un en-tête, la zone `highlightedZone` (celle que le joueur a touchée) en évidence, aucun texte ajouté (US-FW-011 CA-10, CA-12).
-// `zoneTexts` et `headerText` : laissés vides par les producteurs, remplis par `RetainingScreen` (l'en-tête reste celui de la question).
+// Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté) et l'accusé de réponse
+// (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence). Même mise en page que la question : aucun saut.
+// `zoneTexts` : laissé vide par les producteurs, rempli par `RetainingScreen`. `headerText` vide : l'en-tête de la question, retenu par `RetainingScreen`.
+// `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune.
 struct MarkedZonesScreen
 {
     std::string headerText = {};
@@ -242,6 +229,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
 
 #endif

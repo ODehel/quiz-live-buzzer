@@ -743,7 +743,7 @@ TEST(LcdRendererTest, AnswerReceivedShowsItsTextAsTheHeaderOfTheKeptZones)
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{BannerScreen{"Réponse enregistrée"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{MarkedZonesScreen{"Réponse enregistrée"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"answer_received"});
 }
@@ -794,7 +794,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}, false},
         ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), TextScreen{"Question 3 : Quel fleuve ?"}, false},
         ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
-        ChangingScreenCase{HubMessage{"answer_received"}, BannerScreen{"Réponse enregistrée"}, true},
+        ChangingScreenCase{HubMessage{"answer_received"}, MarkedZonesScreen{"Réponse enregistrée"}, true},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"}, false},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), TextScreen{"Validé"}, false},
         ChangingScreenCase{HubMessage{"buzz_accepted"}, StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"}, false},

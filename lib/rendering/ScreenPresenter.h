@@ -43,7 +43,7 @@ public:
         const std::string text = displayState.LcdTextFor(message, buzzerBuzzed);
         // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
-            return BannerScreen{text};
+            return MarkedZonesScreen{text};
         const int highlightedZone = displayState.HighlightedZoneFor(message);
         if (highlightedZone != DisplayState::NoZone)
             return HighlightedZoneScreen{static_cast<size_t>(highlightedZone), text};

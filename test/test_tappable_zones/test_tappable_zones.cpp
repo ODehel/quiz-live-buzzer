@@ -70,13 +70,6 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsAMarkedZonesScreenToTheScreen)
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
 }
 
-TEST_F(TappableZonesScreenTest, DisplayForwardsABannerScreenToTheScreen)
-{
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée"}}));
-
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
-}
-
 TEST_F(TappableZonesScreenTest, NoZoneIsTouchableBeforeAnyZoneIsShown)
 {
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
@@ -248,15 +241,6 @@ TEST_F(TappableZonesScreenTest, AHighlightedZoneScreenDeactivatesTheZones)
     screen.Display(TopBar::Hidden(), HighlightedZoneScreen{2, "Bonne réponse : C"});
 
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
-}
-
-TEST_F(TappableZonesScreenTest, ABannerScreenDeactivatesTheZones)
-{
-    ShowTheFourZones();
-
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
-
-    EXPECT_EQ(TouchedAt(600, 400), ButtonInput::Unknown);
 }
 
 TEST_F(TappableZonesScreenTest, AnUnchangedScreenTouchesNeitherTheScreenNorTheZones)

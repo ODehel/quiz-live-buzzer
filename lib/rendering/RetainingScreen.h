@@ -62,14 +62,11 @@ public:
                        },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        {
-                           chosenZone = markedZonesScreen.highlightedZone;
+                           if (markedZonesScreen.highlightedZone)
+                               chosenZone = markedZonesScreen.highlightedZone;
+                           const std::string header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, MarkedZonesScreen{zonesHeader, zoneTexts, chosenZone});
-                       },
-                       [this, &topBar](const BannerScreen &bannerScreen)
-                       {
-                           dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, BannerScreen{bannerScreen.bannerText, zoneTexts, chosenZone});
+                           Forward(topBar, MarkedZonesScreen{header, zoneTexts, chosenZone});
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },

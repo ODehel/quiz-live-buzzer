@@ -175,11 +175,11 @@ TEST_F(RetainingScreenTest, TheResultOfAQuestionIsDimmedAsTheZonesWithTheRightAn
     screen.Display(CutTopBar, LostScreen(1));
 }
 
-TEST_F(RetainingScreenTest, ABannerScreenIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
+TEST_F(RetainingScreenTest, AnAcknowledgmentIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 2})})).Times(1);
 
@@ -214,23 +214,23 @@ TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheHeaderOfTheLastZ
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
 }
 
-TEST_F(RetainingScreenTest, ABannerScreenIsForwardedWithTheLastZonesAndTheChosenZone)
+TEST_F(RetainingScreenTest, AnAcknowledgmentIsForwardedWithTheLastZonesAndTheChosenZone)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", FourZones, 0}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
-TEST_F(RetainingScreenTest, ABannerScreenWithoutAChosenZoneIsForwardedWithoutOne)
+TEST_F(RetainingScreenTest, AnAcknowledgmentWithoutAChosenZoneIsForwardedWithoutOne)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", FourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
 TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
@@ -240,9 +240,9 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
     const std::vector<std::string> nextZones{"A : x", "B : y", "C : z", "D : w"};
     screen.Display(TopBar::Hidden(), ZonesScreen{nextZones});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
 TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetTheZones)

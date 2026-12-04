@@ -113,8 +113,6 @@ public:
                        { HighlightZone(topBar, highlightedZoneScreen.zoneTexts, highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone.value_or(noZone)); },
-                       [this, &topBar](const BannerScreen &bannerScreen)
-                       { ShowZonesUnderHeader(topBar, bannerScreen.bannerText, bannerScreen.zoneTexts, bannerScreen.chosenZone.value_or(noZone)); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },

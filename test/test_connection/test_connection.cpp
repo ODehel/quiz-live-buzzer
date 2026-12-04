@@ -1189,7 +1189,7 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheH
 
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BannerScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
     handler.OnMessageReceived("{\"type\":\"answer_received\"}");
@@ -1201,7 +1201,7 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentWithoutATapHighlightsNoZon
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BannerScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"answer_received\"}");
 }
@@ -1223,7 +1223,7 @@ TEST_F(SharedTopBarRenderingTest, EveryScreenOfTheGameKeepsTheTopBarFromTheAuthS
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
-    EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<BannerScreen>(::testing::_))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");

@@ -230,7 +230,7 @@ TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"answer_received"}, false);
 
-    EXPECT_EQ(ScreenModel{BannerScreen{"Réponse enregistrée"}}, screen);
+    EXPECT_EQ(ScreenModel{MarkedZonesScreen{"Réponse enregistrée"}}, screen);
 }
 
 using ChosenLetterCase = std::pair<char, size_t>;
