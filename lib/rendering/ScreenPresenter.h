@@ -69,7 +69,7 @@ public:
 
     ScreenModel ScreenForBuzzSent() const
     {
-        return TextScreen{displayState.LcdTextForBuzzSent()};
+        return BuzzSentScreen{displayState.LcdTextForBuzzSent(), displayState.WaitingForConfirmationText()};
     }
 
     ScreenModel ScreenForInit() const
