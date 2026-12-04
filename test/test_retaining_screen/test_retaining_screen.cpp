@@ -499,6 +499,37 @@ TEST_F(RetainingScreenTest, TheBannerOfWhoBuzzedIsForwardedAsItIsAndIsTheLastScr
     EXPECT_EQ(reader.LastScreen(), whoBuzzed);
 }
 
+// Le résultat d'une question de rapidité (US-FW-015 CA-2, US-FW-013 CA-7 à CA-11, décision #118 Q2) : sous le bandeau rouge, seule la réponse attendue est atténuée, à sa place de l'écran vivant ;
+// ni le bandeau d'état, ni « Bonne réponse » ne sont redessinés.
+namespace
+{
+DimmedScreen DimmedAnswer(const std::string &answer)
+{
+    DimmedScreen dimmed;
+    dimmed.answer = answer;
+    return dimmed;
+}
+} // namespace
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheExpectedAnswerOfASpeedResultAlone)
+{
+    screen.Display(TopBar::Hidden(), SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedAnswer("Paris"))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheSpeedResultReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 2"});
+    screen.Display(TopBar::Hidden(), SpeedResultScreen{"Raté", "Bonne réponse", "Paris"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedAnswer("Paris"))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
