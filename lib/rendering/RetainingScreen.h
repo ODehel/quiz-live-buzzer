@@ -37,6 +37,7 @@ public:
     void EraseRetainedZones()
     {
         zoneTexts.clear();
+        chosenZone = std::nullopt;
     }
 
     // Un `ScreenUnchanged` ne remplace pas l'écran retenu et n'est pas transmis.
