@@ -197,6 +197,18 @@ TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsThe
     EXPECT_EQ(expected, screen);
 }
 
+// US-FW-013 CA-2, CA-3, CA-5 : le résultat MCQ garde la mise en page de la question (en-tête d'une ligne, zones à leur place, bonne réponse en évidence) ; le texte en deux lignes est celui du repli sans propositions (CA-6).
+// Les zones sont laissées vides : `RetainingScreen` les remplit. Un joueur qui a la bonne réponse n'a pas de zone marquée (CA-4).
+TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsTheOneLineHeaderAndTheCorrectZoneHighlighted)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
+
+    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : B", {}, 1, std::nullopt, "Bonne réponse : B\nVotre réponse : B"};
+    EXPECT_EQ(expected, screen);
+}
+
 TEST(ScreenPresenterQuestionResultTest, SpeedResultPresentsItsTextWithoutHighlightingAZone)
 {
     ScreenPresenter presenter;
