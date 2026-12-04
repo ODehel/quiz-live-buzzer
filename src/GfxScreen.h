@@ -416,11 +416,18 @@ private:
     void ShowSpeedOpening(const TopBar &topBar, const SpeedOpeningScreen &screen)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
-        DrawLeftAlignedBandText(screen.headerText, headerTop + SpeedOpeningScreen::HeaderHeight / 2);
-        lcd.drawFastHLine(0, headerTop + SpeedOpeningScreen::HeaderHeight - 1, lcd.width(), colorWhite);
+        DrawRuledHeader(screen.headerText, headerTop);
         const int titleTop = headerTop + SpeedOpeningScreen::HeaderHeight;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), SpeedOpeningScreen::TitleZoneHeight);
         DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
+    }
+
+    // L'en-tête de 60 px qui commence à `top` : son texte à gauche en 38 px, puis un trait de 1 px sur sa dernière ligne, qui le sépare de la bande (décision #118 : un trait
+    // seulement quand rien de cadré n'est dessous, soit l'écran d'ouverture et « Buzz envoyé »).
+    void DrawRuledHeader(const std::string &text, int top)
+    {
+        DrawLeftAlignedBandText(text, top + HeaderBand::Height / 2);
+        lcd.drawFastHLine(0, top + HeaderBand::Height - 1, lcd.width(), colorWhite);
     }
 
     // Le bandeau d'état de la rapidité : sous le bandeau du haut, le cadre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
