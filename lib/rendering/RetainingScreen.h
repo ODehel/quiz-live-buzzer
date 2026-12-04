@@ -65,6 +65,7 @@ public:
                            // Sans propositions retenues, un résultat MCQ n'a pas de zones à montrer : son texte prend tout l'écran (US-FW-013 CA-6).
                            if (zoneTexts.empty() && !markedZonesScreen.textWithoutZones.empty())
                            {
+                               dimmed = DimmedScreen{markedZonesScreen.textWithoutZones, {}, std::nullopt};
                                Forward(topBar, TextScreen{markedZonesScreen.textWithoutZones});
                                return;
                            }
