@@ -1161,7 +1161,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"),
-                                    ScreenModel{ChosenZoneScreen{2, std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}}})).Times(1);
+                                    ScreenModel{ChosenZoneScreen{2, std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question"}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
 }
@@ -1920,7 +1920,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsTheQuestionZonesBack
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones, "Question"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
@@ -1936,7 +1936,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsBackTheNumberedHeade
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones, "Question 3"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question 3"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
