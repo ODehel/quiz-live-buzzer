@@ -989,6 +989,68 @@ TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
     EXPECT_EQ(1u, placed.lines.size());
 }
 
+// Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11, décision #118), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de CA-7 et CA-11) : `GfxScreen` place
+// le texte du bandeau d'état et le libellé « Bonne réponse » avec `DrawTextIn` dans 800 × 60 px, soit 780 × 40 px utiles : une ligne en 30 px (la même règle que le bandeau de US-FW-012 CA-8) ;
+// la réponse attendue est centrée dans le reste de la bande (800 × 300 px sous le bandeau du haut, soit 780 × 280 px utiles), la plus grande taille qui tient.
+static TextLines PlaceInTheSpeedResultBand(const std::string &text, int bandHeight)
+{
+    const int margin = 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, 800 - 2 * margin, bandHeight - 2 * margin);
+    return layout.Compute(text);
+}
+
+static TextLines PlaceTheSpeedResultAnswer(const std::string &answer)
+{
+    return PlaceInTheSpeedResultBand(answer, 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight);
+}
+
+class SpeedResultBannerLayoutTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(SpeedResultBannerLayoutTest, TheBannerTextIsOnOneLineAt30Pixels)
+{
+    const TextLines placed = PlaceInTheSpeedResultBand(GetParam(), SpeedResultScreen::BannerHeight);
+
+    EXPECT_EQ(StatusBannerFontSize, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EveryVerdictAndTheWidestGain,
+    SpeedResultBannerLayoutTest,
+    ::testing::Values("Validé", "Validé · +1 pts", "Validé · +10 pts", "Validé · +2147483647 pts", "Raté", "Question terminée"));
+
+TEST(SpeedResultLayoutTest, TheAnswerLabelIsOnOneLineAt30Pixels)
+{
+    const TextLines placed = PlaceInTheSpeedResultBand(DisplayState{}.AnswerLabel(), SpeedResultScreen::LabelHeight);
+
+    EXPECT_EQ(StatusBannerFontSize, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
+
+TEST(SpeedResultLayoutTest, ARealisticAnswerOfFortyCharactersIsOnOneLineAtTheLargestSize)
+{
+    const std::string answer = "Le fleuve le plus long de France : Loire";
+    ASSERT_EQ(40u, answer.size());
+
+    const TextLines placed = PlaceTheSpeedResultAnswer(answer);
+
+    EXPECT_EQ(0, placed.size);
+    EXPECT_EQ(1u, placed.lines.size());
+}
+
+TEST(SpeedResultLayoutTest, FortyWideLettersFitTheAnswerZoneOnTwoLines)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    const TextLines placed = PlaceTheSpeedResultAnswer(std::string(40, 'W'));
+
+    EXPECT_EQ(2u, placed.lines.size());
+    EXPECT_LE(HeightOf(placed, measurer), 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * 10);
+}
+
 // L'écran d'élimination (US-FW-012 CA-10, décision #118) : un texte plein écran sous le bandeau du haut, soit 780 x 400 px utiles (la dalle de 800 x 480 px moins le bandeau de 60 px et les
 // marges de 10 px), mesuré avec les largeurs réelles des trois polices. Né vert (contrat de CA-10, mesure de la spec : 474 px de large en 48 px) : les deux lignes sont de même taille, la plus grande.
 TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixels)
