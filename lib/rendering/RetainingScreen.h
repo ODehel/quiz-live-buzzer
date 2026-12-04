@@ -88,7 +88,12 @@ public:
                            DimTitleOnly(statusBannerScreen.title);
                            Forward(topBar, statusBannerScreen);
                        },
-                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { Forward(topBar, buzzSentScreen); },
+                       [this, &topBar](const BuzzSentScreen &buzzSentScreen)
+                       {
+                           // Rien n'est atténué à la coupure : ni en-tête, ni disque, ni libellé (US-FW-015 CA-2, décision #118) ; le bouton est inactif.
+                           dimmed = DimmedScreen{};
+                           Forward(topBar, buzzSentScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
