@@ -75,6 +75,29 @@ public:
         return ZoneIndexForAnswer(message.PlayerAnswer()[0]);
     }
 
+    // Un résultat SPEED se reconnaît à sa bonne réponse textuelle qui n'est pas une lettre de A à D seule (US-FW-013 CA-1) et à son `correct` booléen (CA-10 : sans lui, l'écran ne change pas).
+    bool IsSpeedResult(const HubMessage &message) const
+    {
+        return message.Type() == "question_result" && message.HasCorrectAnswer() && !IsLetterAnswer(message.CorrectAnswer()) && message.HasCorrect();
+    }
+
+    // Le texte du bandeau d'état d'un résultat SPEED (US-FW-013 CA-7 à CA-9) ; vide pour tout autre message. `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), lu seulement quand
+    // `correct` est faux : `correct: true` fait foi.
+    std::string SpeedResultBannerFor(const HubMessage &message, bool buzzerBuzzed) const
+    {
+        if (!IsSpeedResult(message))
+            return "";
+        if (message.Correct())
+            return ValidatedText(message);
+        return buzzerBuzzed ? "Raté" : "Question terminée";
+    }
+
+    // Le libellé au-dessus de la réponse attendue d'un résultat SPEED (US-FW-013 CA-11).
+    std::string AnswerLabel() const
+    {
+        return "Bonne réponse";
+    }
+
     bool KeepsZonesFor(const HubMessage &message) const
     {
         return message.Type() == "answer_received";
@@ -237,11 +260,15 @@ private:
             return "";
         if (IsLetterAnswer(message.CorrectAnswer()))
             return LcdTextForMcqResult(message);
-        if (!message.HasCorrect())
-            return "";
-        if (message.Correct())
+        return SpeedResultBannerFor(message, buzzerBuzzed);
+    }
+
+    // « Validé · +N pts » : N est `points_earned` s'il est un entier d'au moins 1 (US-FW-013 CA-7) ; sinon « Validé » seul. Un gain absent vaut 0 (`HubMessage::PointsEarned`).
+    static std::string ValidatedText(const HubMessage &message)
+    {
+        if (message.PointsEarned() < 1)
             return "Validé";
-        return buzzerBuzzed ? "Raté" : "Question terminée";
+        return "Validé · +" + std::to_string(message.PointsEarned()) + " pts";
     }
 
     // Les deux libellés d'un résultat MCQ : l'en-tête les joint par « · » sur une ligne (CA-2), le repli sans propositions par un saut de ligne (CA-6).
