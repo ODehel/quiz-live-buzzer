@@ -1132,6 +1132,19 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuesti
     handler.OnConnectionLost();
 }
 
+// Né vert (contrat, US-FW-015 CA-2, décision #118), câblage réel : l'élimination est un texte plein écran ; sous la coupure il reste atténué tel quel, sur ses deux lignes (rien à retirer :
+// il n'a ni en-tête, ni titre, ni bouton). Le choix d'« atténuer le contenu seul » (#118) n'écarte rien ici.
+TEST_F(ConnectionLostRenderingTest, TheLossAfterTheEliminationDimsItsTwoLinesOfText)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"buzz_invalidated\"}");
+
+    const DimmedScreen elimination{"Raté…\nÉliminé pour cette question", {}, std::nullopt};
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), Lost(1, elimination))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
 TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheConnectionLostScreenDims)
 {
     BuzzedState buzzedState;
