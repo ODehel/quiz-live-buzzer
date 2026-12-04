@@ -207,7 +207,7 @@ TEST(DisplayStateTest, McqResultHeaderOfAMessageOtherThanQuestionResultShouldBeE
 }
 
 // US-FW-013 CA-7 à CA-9, CA-11 : le texte du bandeau d'état d'un résultat SPEED. « Validé · +N pts » quand `correct` est vrai et que `points_earned` est un entier d'au moins 1, « Validé » seul sinon ;
-// « Raté » si ce buzzer a buzzé (US-FW-012 CA-7), « Question terminée » sinon. Le second argument est l'état « ce buzzer a buzzé ».
+// « Raté » si ce buzzer a buzzé (US-FW-012 CA-7), « Question terminée » sinon. Les tests passent l'état « ce buzzer a buzzé » en second argument de `SpeedResultBannerFor` ; `SpeedResult` ne fait que fabriquer le message.
 static HubMessage SpeedResult(bool correct)
 {
     return HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(correct);
