@@ -75,6 +75,19 @@ TEST(ZoneGridTest, TheFrameOfAZoneIsInsetBy2PixelsOnEverySide)
     EXPECT_EQ(frame.height, 176);
 }
 
+// US-FW-013 CA-4 : le double cadre de la zone du joueur est un second cadre à 4 px à l'intérieur du premier (choix de session : 4 px d'après la spec, trait de 1 px comme le premier cadre).
+TEST(ZoneGridTest, ThePlayerFrameIs4PixelsInsideTheFrameOfTheZone)
+{
+    ZoneGrid grid(800, 120, 360);
+
+    ZoneRect playerFrame = grid.PlayerFrameAt(2);
+
+    EXPECT_EQ(playerFrame.x, 6);
+    EXPECT_EQ(playerFrame.y, 306);
+    EXPECT_EQ(playerFrame.width, 388);
+    EXPECT_EQ(playerFrame.height, 168);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
