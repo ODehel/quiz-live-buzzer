@@ -1166,6 +1166,33 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
     localFeedback.AcknowledgeAnswer('C');
 }
 
+// Né vert (`spec:`) : le contrat de US-FW-011 CA-12, du message reçu à l'écran. Un appui garde « Question N », l'accusé du hub met « Réponse enregistrée » à sa place,
+// la zone choisie reste en évidence ; sans appui préalable, aucune zone n'est en évidence.
+TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheHeaderAndKeepsTheChosenZone)
+{
+    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{ChosenZoneScreen{2, fourZones, "Question 3"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BannerScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
+
+    localFeedback.AcknowledgeAnswer('C');
+    handler.OnMessageReceived("{\"type\":\"answer_received\"}");
+}
+
+TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentWithoutATapHighlightsNoZone)
+{
+    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BannerScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"answer_received\"}");
+}
+
 TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfASpeedPressKeepsTheNameOfTheAuthSuccess)
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
