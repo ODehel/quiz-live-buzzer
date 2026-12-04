@@ -4,6 +4,7 @@
 #include "LcdRenderer.h"
 #include "../mocks/ScreenMocks.h"
 #include "../mocks/GameMocks.h"
+#include "../mocks/RetainedZonesEraserMocks.h"
 
 namespace
 {
@@ -32,6 +33,22 @@ TEST(LcdRendererTest, AuthSuccessMessageShowsTheWaitForTheGameMasterOnScreen)
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}})).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+}
+
+// US-FW-013 CA-6 : l'`auth_success` d'une connexion ou d'une reconnexion efface les propositions retenues par le rendu (celui qui répond à un `auth_refresh` n'arrive pas jusqu'ici :
+// `ConnectionEventHandler` le retient, US-FW-007 CA-6).
+TEST(LcdRendererTest, AuthSuccessErasesTheRetainedZones)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    EXPECT_CALL(retainedZonesEraser, EraseRetainedZones()).Times(1);
 
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }
