@@ -186,6 +186,26 @@ TEST(DisplayStateTest, McqResultHeaderWithoutPlayerAnswerShouldHoldOnlyTheCorrec
     EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B");
 }
 
+// Seul un résultat MCQ (US-FW-013 CA-1) a cet en-tête : un résultat SPEED, un résultat sans bonne réponse et tout autre message n'en ont pas.
+TEST(DisplayStateTest, McqResultHeaderOfASpeedResultShouldBeEmpty)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true);
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), "");
+}
+
+TEST(DisplayStateTest, McqResultHeaderOfAResultWithoutCorrectAnswerShouldBeEmpty)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.McqResultHeaderFor(HubMessage{"question_result"}.WithPlayerAnswer("C")), "");
+}
+
+TEST(DisplayStateTest, McqResultHeaderOfAMessageOtherThanQuestionResultShouldBeEmpty)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.McqResultHeaderFor(HubMessage{"auth_success"}.WithCorrectAnswer("B")), "");
+}
+
 TEST(DisplayStateTest, SpeedQuestionResultThatIsCorrectShouldDisplayValideOnScreen)
 {
     DisplayState displayState;
