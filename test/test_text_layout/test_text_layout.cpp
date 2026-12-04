@@ -3,12 +3,15 @@
 #include <iterator>
 #include <string>
 #include <vector>
+#include "DisplayState.h"
 #include "FontMetrics.h"
 #include "GfxFontMetrics.h"
+#include "HubMessage.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
 #include "StatusBannerText.h"
 #include "TextLayout.h"
+#include "TopBar.h"
 #include "TopBarName.h"
 #include "../fixtures/OswaldRegular30Advances.h"
 #include "../fixtures/OswaldRegular38Advances.h"
@@ -984,4 +987,21 @@ TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
 
     EXPECT_EQ(StatusBannerFontSize, placed.size);
     EXPECT_EQ(1u, placed.lines.size());
+}
+
+// L'écran d'élimination (US-FW-012 CA-10, décision #118) : un texte plein écran sous le bandeau du haut, soit 780 x 400 px utiles (la dalle de 800 x 480 px moins le bandeau de 60 px et les
+// marges de 10 px), mesuré avec les largeurs réelles des trois polices. Né vert (contrat de CA-10, mesure de la spec : 474 px de large en 48 px) : les deux lignes sont de même taille, la plus grande.
+TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixels)
+{
+    const int margin = 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, 800 - 2 * margin, 480 - TopBar::Height - 2 * margin);
+
+    const TextLines placed = layout.Compute(DisplayState{}.LcdTextFor(HubMessage{"buzz_invalidated"}));
+
+    EXPECT_EQ(0, placed.size);
+    ASSERT_EQ(2u, placed.lines.size());
+    EXPECT_EQ("Raté…", placed.lines[0]);
+    EXPECT_EQ("Éliminé pour cette question", placed.lines[1]);
+    EXPECT_EQ(474, measurer.Width(placed.lines[1], placed.size));
 }
