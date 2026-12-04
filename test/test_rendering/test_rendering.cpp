@@ -366,6 +366,14 @@ INSTANTIATE_TEST_SUITE_P(
     RightPlayerAnswerTest,
     ::testing::Values("A", "B", "C", "D"));
 
+// Une réponse de plusieurs caractères n'est pas une lettre de A à D, même si elle en commence par une (CA-1, CA-4).
+TEST(DisplayStateTest, APlayerAnswerOfSeveralCharactersShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("AB");
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
 using ChosenLetterCase = std::pair<char, int>;
 
 class ChosenZoneTest : public ::testing::TestWithParam<ChosenLetterCase>
