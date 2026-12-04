@@ -2150,7 +2150,7 @@ protected:
 
     void ExpectTheVerdictOfTheNextNotCorrectSpeedResult(const std::string &verdict)
     {
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{verdict}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{verdict, "Bonne réponse", "La Loire"}})).Times(1);
         handler.OnMessageReceived(notCorrectSpeedResult);
     }
 };
@@ -2409,7 +2409,7 @@ TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
     handler.OnMessageReceived(questionOpen);
     buzzerBehavior.OnBuzzPressed();
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Validé"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{"Validé", "Bonne réponse", "La Loire"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
 }

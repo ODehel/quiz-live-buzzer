@@ -210,13 +210,25 @@ TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsThe
     EXPECT_EQ(expected, screen);
 }
 
-TEST(ScreenPresenterQuestionResultTest, SpeedResultPresentsItsTextWithoutHighlightingAZone)
+// US-FW-013 CA-7 à CA-9, CA-11 : un résultat SPEED est un bandeau d'état (verdict, gain), le libellé « Bonne réponse » et la réponse attendue, sans zone ni chrono.
+TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectPresentsTheValidatedBannerWithItsPointsAndTheExpectedAnswer)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true).WithPointsEarned(10), false);
+
+    const ScreenModel expected = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectWithoutPointsPresentsTheValidatedBannerAlone)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), false);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Validé"}}, screen);
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateWhenTheBuzzerBuzzed)
@@ -225,7 +237,8 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateW
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, true);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Raté"}}, screen);
+    const ScreenModel expected = SpeedResultScreen{"Raté", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuestionTermineeWhenTheBuzzerDidNotBuzz)
@@ -234,7 +247,19 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuest
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, false);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Question terminée"}}, screen);
+    const ScreenModel expected = SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultCarriesAnAnswerOfFortyCharactersAsItIs)
+{
+    ScreenPresenter presenter;
+    const std::string answer(40, 'W');
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(answer).WithCorrect(true), false);
+
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", answer};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones)

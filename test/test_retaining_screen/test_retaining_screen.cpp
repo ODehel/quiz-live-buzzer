@@ -104,6 +104,15 @@ TEST_F(RetainingScreenTest, ForwardsTheBuzzSentScreenWithItsTopBarAsItIs)
     screen.Display(TopBar::ForPlayer("Camille"), buzzSent);
 }
 
+// Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-11) : transmis tel quel, avec son bandeau du haut.
+TEST_F(RetainingScreenTest, ForwardsTheSpeedResultScreenWithItsTopBarAsItIs)
+{
+    const ScreenModel speedResult = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), speedResult)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), speedResult);
+}
+
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionZones)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
