@@ -138,17 +138,17 @@ struct BannerScreen
     }
 };
 
-// Les dernières zones affichées sous leur en-tête, la zone `zoneIndex` (celle que le joueur a touchée) en évidence, aucun texte ajouté (US-FW-011 CA-10, CA-12).
+// Les propositions d'une question sous un en-tête, la zone `highlightedZone` (celle que le joueur a touchée) en évidence, aucun texte ajouté (US-FW-011 CA-10, CA-12).
 // `zoneTexts` et `headerText` : laissés vides par les producteurs, remplis par `RetainingScreen` (l'en-tête reste celui de la question).
-struct ChosenZoneScreen
+struct MarkedZonesScreen
 {
-    size_t zoneIndex;
-    std::vector<std::string> zoneTexts = {};
     std::string headerText = {};
+    std::vector<std::string> zoneTexts = {};
+    std::optional<size_t> highlightedZone = std::nullopt;
 
-    bool operator==(const ChosenZoneScreen &other) const
+    bool operator==(const MarkedZonesScreen &other) const
     {
-        return zoneIndex == other.zoneIndex && zoneTexts == other.zoneTexts && headerText == other.headerText;
+        return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone;
     }
 };
 
@@ -242,6 +242,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
 
 #endif

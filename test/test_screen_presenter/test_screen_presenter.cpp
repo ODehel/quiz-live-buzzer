@@ -245,7 +245,8 @@ TEST_P(TappedAnswerTest, PresentsTheChosenZoneWithoutText)
 
     const ScreenModel screen = presenter.ScreenForTappedAnswer(GetParam().first);
 
-    EXPECT_EQ(ScreenModel{ChosenZoneScreen{GetParam().second}}, screen);
+    const ScreenModel expected = MarkedZonesScreen{"", {}, GetParam().second};
+    EXPECT_EQ(expected, screen);
 }
 
 INSTANTIATE_TEST_SUITE_P(

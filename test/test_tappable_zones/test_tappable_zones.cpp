@@ -63,11 +63,11 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsAHighlightedZoneScreenToTheScreen
     screen.Display(TopBar::Hidden(), HighlightedZoneScreen{2, "Bonne réponse : C"});
 }
 
-TEST_F(TappableZonesScreenTest, DisplayForwardsAChosenZoneScreenToTheScreen)
+TEST_F(TappableZonesScreenTest, DisplayForwardsAMarkedZonesScreenToTheScreen)
 {
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{1}}));
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"", {}, 1}}));
 
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{1});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
 }
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsABannerScreenToTheScreen)
@@ -232,11 +232,11 @@ TEST_F(TappableZonesScreenTest, TheBannerOfWhoBuzzedDeactivatesTheZones)
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
-TEST_F(TappableZonesScreenTest, AChosenZoneScreenDeactivatesTheZones)
+TEST_F(TappableZonesScreenTest, AMarkedZonesScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{1});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
 
     EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
 }

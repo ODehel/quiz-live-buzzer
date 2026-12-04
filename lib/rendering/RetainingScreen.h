@@ -60,11 +60,11 @@ public:
                            dimmed = DimmedScreen{"", zoneTexts, highlightedZoneScreen.zoneIndex};
                            Forward(topBar, HighlightedZoneScreen{highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText, zoneTexts});
                        },
-                       [this, &topBar](const ChosenZoneScreen &chosenZoneScreen)
+                       [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        {
-                           chosenZone = chosenZoneScreen.zoneIndex;
+                           chosenZone = markedZonesScreen.highlightedZone;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, ChosenZoneScreen{chosenZoneScreen.zoneIndex, zoneTexts, zonesHeader});
+                           Forward(topBar, MarkedZonesScreen{zonesHeader, zoneTexts, chosenZone});
                        },
                        [this, &topBar](const BannerScreen &bannerScreen)
                        {

@@ -18,7 +18,7 @@ TEST_P(AcknowledgeAnswerTest, AcknowledgeAnswerHighlightsTheChosenZoneWithoutTex
     BuzzedState buzzedState;
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{ChosenZoneScreen{GetParam().second}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{MarkedZonesScreen{"", {}, GetParam().second}})).Times(1);
 
     screenLocalFeedback.AcknowledgeAnswer(GetParam().first);
 }
@@ -117,7 +117,7 @@ TEST(ScreenLocalFeedbackTest, ATopBarChangedAfterConstructionIsTheOneShownByTheN
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{ChosenZoneScreen{0}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{MarkedZonesScreen{"", {}, 0}})).Times(1);
 
     screenLocalFeedback.AcknowledgeAnswer('A');
 }
@@ -134,7 +134,7 @@ TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressShowsTheQuestionZonesAgain
     lastScreen.Set(zones);
 
     screenLocalFeedback.AcknowledgeAnswer('C');
-    lastScreen.Set(ChosenZoneScreen{2, {"A : un", "B : deux", "C : trois", "D : quatre"}});
+    lastScreen.Set(MarkedZonesScreen{"", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2});
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), zones)).Times(1);
 

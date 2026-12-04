@@ -77,7 +77,7 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProdu
 {
     screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{3});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 3});
 
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 3})})).Times(1);
 
@@ -178,7 +178,7 @@ TEST_F(RetainingScreenTest, TheResultOfAQuestionIsDimmedAsTheZonesWithTheRightAn
 TEST_F(RetainingScreenTest, ABannerScreenIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
     screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
 
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 2})})).Times(1);
@@ -195,29 +195,29 @@ TEST_F(RetainingScreenTest, AHighlightedZoneScreenIsForwardedWithTheLastZonesDis
     screen.Display(TopBar::Hidden(), HighlightedZoneScreen{1, "Bonne réponse : B"});
 }
 
-TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheLastZonesAndTheirHeader)
+TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheLastZonesAndTheirHeader)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{2, FourZones, "Question 3"}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Question 3", FourZones, 2}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
 }
 
-TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheHeaderOfTheLastZonesNotOfTheQuestionBefore)
+TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheHeaderOfTheLastZonesNotOfTheQuestionBefore)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 4"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{1, FourZones, "Question 4"}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Question 4", FourZones, 1}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{1});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
 }
 
 TEST_F(RetainingScreenTest, ABannerScreenIsForwardedWithTheLastZonesAndTheChosenZone)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{0});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
 
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", FourZones, 0}})).Times(1);
 
@@ -236,7 +236,7 @@ TEST_F(RetainingScreenTest, ABannerScreenWithoutAChosenZoneIsForwardedWithoutOne
 TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{0});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
     const std::vector<std::string> nextZones{"A : x", "B : y", "C : z", "D : w"};
     screen.Display(TopBar::Hidden(), ZonesScreen{nextZones});
 
@@ -340,9 +340,9 @@ TEST_F(RetainingScreenTest, TheLastScreenCarriesTheZonesTheHeaderAndTheChosenZon
     const LastScreenReader &reader = screen;
 
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
 
-    const ScreenModel chosen = ChosenZoneScreen{2, FourZones, "Question 3"};
+    const ScreenModel chosen = MarkedZonesScreen{"Question 3", FourZones, 2};
     EXPECT_EQ(reader.LastScreen(), chosen);
 }
 

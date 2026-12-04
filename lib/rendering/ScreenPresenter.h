@@ -98,7 +98,7 @@ public:
         const int zone = displayState.ZoneIndexForAnswer(letter);
         if (zone == DisplayState::NoZone)
             return ScreenUnchanged{};
-        return ChosenZoneScreen{static_cast<size_t>(zone)};
+        return MarkedZonesScreen{"", {}, static_cast<size_t>(zone)};
     }
 
 private:
