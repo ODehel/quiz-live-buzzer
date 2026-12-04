@@ -2414,6 +2414,97 @@ TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
 }
 
+// Les propositions retenues sous un résultat MCQ (US-FW-013 CA-5, CA-6) : le câblage réel du rendu (`LcdRenderer`, `RetainingScreen`, `TappableZonesScreen`) derrière le vrai `ConnectionEventHandler`,
+// avec un écran simulé. Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent que les déclencheurs de l'effacement sont les bons de bout en bout.
+class RetainedZonesWiringTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
+    ::testing::NiceMock<MockScreen> mockScreen;
+    TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
+    RetainingScreen retainingScreen{tappableZonesScreen};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+    ReconnectionPolicy policy;
+    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
+    NetworkHalt networkHalt{mockConnectionCloser};
+    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
+
+    const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
+    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    const std::string mcqResult = "{\"type\":\"question_result\",\"correct_answer\":\"B\",\"player_answer\":\"C\",\"correct\":false}";
+
+    void SetUp() override
+    {
+        ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    }
+
+    ScreenModel ResultOverTheZones() const
+    {
+        return MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", fourZones, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
+    }
+
+    ScreenModel ResultWithoutZones() const
+    {
+        return TextScreen{"Bonne réponse : B\nVotre réponse : C"};
+    }
+};
+
+TEST_F(RetainedZonesWiringTest, TheResultOfTheQuestionShowsItsZonesUnderTheOneLineHeaderWithTheDoubleFrameOnTheWrongAnswer)
+{
+    EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheAuthSuccessOfAReconnectionShowsNoZoneOfTheQuestionBefore)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultWithoutZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheAuthSuccessThatAnswersAnAuthRefreshKeepsTheZones)
+{
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+    handler.OnMessageReceived(AuthSuccess);
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheNextQuestionOpenShowsNoZoneOfTheQuestionBefore)
+{
+    handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quel fleuve ?\"}");
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultWithoutZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+// Les zones tactiles sont inactives sous le repli plein écran comme sous le résultat à zones (US-FW-013 CA-12) : seul un `ZonesScreen` les active.
+TEST_F(RetainedZonesWiringTest, TheTouchZonesAreInactiveUnderTheResultWhetherOrNotItHasZones)
+{
+    ASSERT_FALSE(tappableZonesScreen.Zones().empty());
+    handler.OnMessageReceived(mcqResult);
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(mcqResult);
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
