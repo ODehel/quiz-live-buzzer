@@ -54,6 +54,21 @@ TEST(LcdRendererTest, AuthSuccessErasesTheRetainedZones)
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }
 
+// US-FW-013 CA-6 : chaque `question_open` rendu efface les propositions retenues, celles de la question d'avant.
+TEST(LcdRendererTest, QuestionOpenErasesTheRetainedZones)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    EXPECT_CALL(retainedZonesEraser, EraseRetainedZones()).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
+}
+
 TEST(LcdRendererTest, GameResumedMessageShowsTheWaitForAQuestionOnScreenUnderTheTopBarOfTheAuthSuccess)
 {
     MockScreen mockScreen;
