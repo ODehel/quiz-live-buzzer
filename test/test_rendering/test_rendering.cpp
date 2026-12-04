@@ -170,6 +170,14 @@ TEST(DisplayStateTest, McqQuestionResultWithoutPlayerAnswerShouldDisplayOnlyTheC
     EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : B");
 }
 
+// US-FW-013 CA-2 : l'en-tête d'un résultat MCQ tient sur une seule ligne, les deux réponses séparées par « · ».
+TEST(DisplayStateTest, McqResultHeaderShouldPutTheCorrectAndThePlayerAnswerOnOneLine)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C");
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B · Votre réponse : C");
+}
+
 TEST(DisplayStateTest, SpeedQuestionResultThatIsCorrectShouldDisplayValideOnScreen)
 {
     DisplayState displayState;
