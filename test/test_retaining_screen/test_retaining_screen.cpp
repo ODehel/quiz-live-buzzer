@@ -273,6 +273,16 @@ TEST_F(RetainingScreenTest, AnMcqResultWithoutRetainedZonesIsForwardedAsItsFullS
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
 }
 
+// Le repli est un écran de texte comme un autre : à la coupure, c'est ce texte qui est atténué (US-FW-015 CA-2).
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheFullScreenTextOfAnMcqResultWithoutRetainedZones)
+{
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Bonne réponse : B\nVotre réponse : C", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
