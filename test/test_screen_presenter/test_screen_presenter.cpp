@@ -177,13 +177,26 @@ TEST(ScreenPresenterQuestionChoicesTest, LeavesTheScreenUnchangedWithoutChoices)
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-TEST(ScreenPresenterQuestionResultTest, McqResultHighlightsTheCorrectZoneWithTheResultText)
+// US-FW-013 CA-2, CA-3, CA-5 : le résultat MCQ garde la mise en page de la question (en-tête d'une ligne, zones à leur place, bonne réponse en évidence) ; le texte en deux lignes est celui du repli sans propositions (CA-6).
+// Les zones sont laissées vides : `RetainingScreen` les remplit. Un joueur qui a la bonne réponse n'a pas de zone marquée (CA-4).
+TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsTheOneLineHeaderAndTheCorrectZoneHighlighted)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
+
+    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : B", {}, 1, std::nullopt, "Bonne réponse : B\nVotre réponse : B"};
+    EXPECT_EQ(expected, screen);
+}
+
+// US-FW-013 CA-4 : la réponse fausse du joueur (une lettre de A à D, différente de la bonne) marque sa zone ; le message seul le dit, sans lire `correct`.
+TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasWrongMarksTheZoneOfHisAnswer)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), false);
 
-    const ScreenModel expected = HighlightedZoneScreen{1, "Bonne réponse : B\nVotre réponse : C"};
+    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
     EXPECT_EQ(expected, screen);
 }
 
@@ -193,7 +206,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsThe
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("A"), false);
 
-    const ScreenModel expected = HighlightedZoneScreen{0, "Bonne réponse : A"};
+    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : A", {}, 0, std::nullopt, "Bonne réponse : A"};
     EXPECT_EQ(expected, screen);
 }
 
@@ -230,7 +243,7 @@ TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"answer_received"}, false);
 
-    EXPECT_EQ(ScreenModel{BannerScreen{"Réponse enregistrée"}}, screen);
+    EXPECT_EQ(ScreenModel{MarkedZonesScreen{"Réponse enregistrée"}}, screen);
 }
 
 using ChosenLetterCase = std::pair<char, size_t>;
@@ -245,7 +258,8 @@ TEST_P(TappedAnswerTest, PresentsTheChosenZoneWithoutText)
 
     const ScreenModel screen = presenter.ScreenForTappedAnswer(GetParam().first);
 
-    EXPECT_EQ(ScreenModel{ChosenZoneScreen{GetParam().second}}, screen);
+    const ScreenModel expected = MarkedZonesScreen{"", {}, GetParam().second};
+    EXPECT_EQ(expected, screen);
 }
 
 INSTANTIATE_TEST_SUITE_P(

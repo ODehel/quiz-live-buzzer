@@ -7,12 +7,14 @@
 #include <vector>
 #include "LastScreenReader.h"
 #include "Overloaded.h"
+#include "RetainedZonesEraser.h"
 #include "Screen.h"
 
 // Décorateur de `Screen` partagé par les deux producteurs d'écran (`LcdRenderer` et `ScreenLocalFeedback`) : il retient le dernier écran
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
-// propositions, leur en-tête et la zone choisie, et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde plus aucun état.
-class RetainingScreen : public Screen, public LastScreenReader
+// propositions, leur en-tête et la zone en évidence (la dernière zone choisie ou la bonne réponse d'un résultat), et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde
+// plus aucun état. Elles sont effacées quand `LcdRenderer` le demande (`RetainedZonesEraser`, US-FW-013 CA-6) : un résultat MCQ sans propositions retenues est alors un texte plein écran.
+class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser
 {
 private:
     Screen &screen;
@@ -31,6 +33,13 @@ public:
     const ScreenModel &LastScreen() const override
     {
         return lastScreen;
+    }
+
+    // Les propositions retenues sont celles de la question en cours : l'`auth_success` d'une connexion et chaque `question_open` les effacent (US-FW-013 CA-6).
+    void EraseRetainedZones() override
+    {
+        zoneTexts.clear();
+        chosenZone = std::nullopt;
     }
 
     // Un `ScreenUnchanged` ne remplace pas l'écran retenu et n'est pas transmis.
@@ -55,21 +64,20 @@ public:
                            dimmed = DimmedScreen{"", zoneTexts, std::nullopt};
                            Forward(topBar, zonesScreen);
                        },
-                       [this, &topBar](const HighlightedZoneScreen &highlightedZoneScreen)
+                       [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        {
-                           dimmed = DimmedScreen{"", zoneTexts, highlightedZoneScreen.zoneIndex};
-                           Forward(topBar, HighlightedZoneScreen{highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText, zoneTexts});
-                       },
-                       [this, &topBar](const ChosenZoneScreen &chosenZoneScreen)
-                       {
-                           chosenZone = chosenZoneScreen.zoneIndex;
+                           // Sans propositions retenues, un résultat MCQ n'a pas de zones à montrer : son texte prend tout l'écran (US-FW-013 CA-6).
+                           if (zoneTexts.empty() && !markedZonesScreen.textWithoutZones.empty())
+                           {
+                               dimmed = DimmedScreen{markedZonesScreen.textWithoutZones, {}, std::nullopt};
+                               Forward(topBar, TextScreen{markedZonesScreen.textWithoutZones});
+                               return;
+                           }
+                           if (markedZonesScreen.highlightedZone)
+                               chosenZone = markedZonesScreen.highlightedZone;
+                           const std::string header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, ChosenZoneScreen{chosenZoneScreen.zoneIndex, zoneTexts, zonesHeader});
-                       },
-                       [this, &topBar](const BannerScreen &bannerScreen)
-                       {
-                           dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, BannerScreen{bannerScreen.bannerText, zoneTexts, chosenZone});
+                           Forward(topBar, MarkedZonesScreen{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones});
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },

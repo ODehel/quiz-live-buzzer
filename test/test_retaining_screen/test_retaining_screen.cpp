@@ -77,7 +77,7 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProdu
 {
     screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{3});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 3});
 
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 3})})).Times(1);
 
@@ -165,84 +165,65 @@ TEST_F(RetainingScreenTest, ATextScreenAfterThePodiumReplacesItInTheConnectionLo
     screen.Display(CutTopBar, LostScreen(1));
 }
 
-TEST_F(RetainingScreenTest, TheResultOfAQuestionIsDimmedAsTheZonesWithTheRightAnswerHighlightedWithoutItsBanner)
+TEST_F(RetainingScreenTest, AnAcknowledgmentIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{1, "Bonne réponse : B"});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 1})})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen(1));
-}
-
-TEST_F(RetainingScreenTest, ABannerScreenIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
-{
-    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 2})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
 }
 
-TEST_F(RetainingScreenTest, AHighlightedZoneScreenIsForwardedWithTheLastZonesDisplayed)
-{
-    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{1, "Bonne réponse : B", FourZones}})).Times(1);
-
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{1, "Bonne réponse : B"});
-}
-
-TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheLastZonesAndTheirHeader)
+TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheLastZonesAndTheirHeader)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{2, FourZones, "Question 3"}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Question 3", FourZones, 2}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
 }
 
-TEST_F(RetainingScreenTest, AChosenZoneScreenIsForwardedWithTheHeaderOfTheLastZonesNotOfTheQuestionBefore)
+TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheHeaderOfTheLastZonesNotOfTheQuestionBefore)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 4"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{ChosenZoneScreen{1, FourZones, "Question 4"}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Question 4", FourZones, 1}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{1});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
 }
 
-TEST_F(RetainingScreenTest, ABannerScreenIsForwardedWithTheLastZonesAndTheChosenZone)
+TEST_F(RetainingScreenTest, AnAcknowledgmentIsForwardedWithTheLastZonesAndTheChosenZone)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{0});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", FourZones, 0}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
-TEST_F(RetainingScreenTest, ABannerScreenWithoutAChosenZoneIsForwardedWithoutOne)
+TEST_F(RetainingScreenTest, AnAcknowledgmentWithoutAChosenZoneIsForwardedWithoutOne)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", FourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
 TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{0});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
     const std::vector<std::string> nextZones{"A : x", "B : y", "C : z", "D : w"};
     screen.Display(TopBar::Hidden(), ZonesScreen{nextZones});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{BannerScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), BannerScreen{"Réponse enregistrée"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
 TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetTheZones)
@@ -250,16 +231,72 @@ TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetT
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), TextScreen{"Trop tard"});
 
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", FourZones}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Bonne réponse : D", FourZones, 3, std::nullopt, "Bonne réponse : D"}})).Times(1);
 
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{3, "Bonne réponse : D"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : D", {}, 3, std::nullopt, "Bonne réponse : D"});
 }
 
-TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
+// Le résultat MCQ (US-FW-013 CA-2 à CA-5) : l'en-tête est le sien, les zones sont les dernières propositions rendues, la bonne réponse et la zone du joueur viennent du producteur.
+TEST_F(RetainingScreenTest, AnMcqResultIsForwardedWithTheLastZonesUnderItsOwnHeaderWithThePlayerZone)
 {
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
 
-    screen.Display(TopBar::Hidden(), HighlightedZoneScreen{3, "Bonne réponse : D"});
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", FourZones, 1, 2, "Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+}
+
+// US-FW-013 CA-6 : sans propositions retenues, le résultat MCQ n'affiche aucune zone : son texte en deux lignes, plein écran.
+TEST_F(RetainingScreenTest, AnMcqResultWithoutRetainedZonesIsForwardedAsItsFullScreenText)
+{
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{TextScreen{"Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+}
+
+// Le repli est un écran de texte comme un autre : à la coupure, c'est ce texte qui est atténué (US-FW-015 CA-2).
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheFullScreenTextOfAnMcqResultWithoutRetainedZones)
+{
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Bonne réponse : B\nVotre réponse : C", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+// US-FW-013 CA-6 : une fois effacées (`auth_success`, `question_open`), les propositions ne reviennent jamais sous un résultat : celui-ci n'a plus de zones et prend le repli plein écran.
+TEST_F(RetainingScreenTest, AnMcqResultAfterTheRetainedZonesWereErasedIsForwardedAsItsFullScreenText)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.EraseRetainedZones();
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{TextScreen{"Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+}
+
+// La zone choisie est celle des propositions effacées : un accusé reçu ensuite ne la remet pas en évidence.
+TEST_F(RetainingScreenTest, AnAcknowledgmentAfterTheRetainedZonesWereErasedHasNeitherZonesNorHighlightedZone)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
+    screen.EraseRetainedZones();
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", {}, std::nullopt}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
+}
+
+// Né vert (contrat, US-FW-015 CA-2, décision #118) : à la coupure, un résultat MCQ est atténué comme les quatre zones et la zone de la bonne réponse en évidence, sans le double cadre de la zone du joueur
+// (`DimmedScreen` ne le porte pas) et sans le texte d'en-tête.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsAnMcqResultAsTheZonesWithTheRightAnswerHighlightedWithoutTheDoubleFrame)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 1})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
 }
 
 TEST_F(RetainingScreenTest, TheNextConnectionLostScreenOnlyRepaintsTheBannerAndKeepsTheDimmedScreenOfBeforeTheLoss)
@@ -340,9 +377,9 @@ TEST_F(RetainingScreenTest, TheLastScreenCarriesTheZonesTheHeaderAndTheChosenZon
     const LastScreenReader &reader = screen;
 
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
-    screen.Display(TopBar::Hidden(), ChosenZoneScreen{2});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 2});
 
-    const ScreenModel chosen = ChosenZoneScreen{2, FourZones, "Question 3"};
+    const ScreenModel chosen = MarkedZonesScreen{"Question 3", FourZones, 2};
     EXPECT_EQ(reader.LastScreen(), chosen);
 }
 

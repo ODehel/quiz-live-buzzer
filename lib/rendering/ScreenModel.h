@@ -109,46 +109,24 @@ struct StatusBannerScreen
     }
 };
 
-// Un texte dans un bandeau, les dernières zones affichées dessous, la zone `zoneIndex` en évidence.
-// `zoneTexts` : les producteurs le laissent vide, `RetainingScreen` le remplit des dernières propositions affichées (US-FW-015 CA-2).
-struct HighlightedZoneScreen
+// Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté), l'accusé de réponse
+// (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence) et le résultat d'une question à choix multiples (US-FW-013 CA-2 à CA-5 : l'en-tête sur une ligne,
+// la bonne réponse en évidence, la zone du joueur à double cadre). Même mise en page que la question : aucun saut.
+// `zoneTexts` : laissé vide par les producteurs, rempli par `RetainingScreen`. `headerText` vide : l'en-tête de la question, retenu par `RetainingScreen`.
+// `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune. `playerZone` : la zone à double cadre, de la réponse fausse du joueur (US-FW-013 CA-4).
+// `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
+struct MarkedZonesScreen
 {
-    size_t zoneIndex;
-    std::string bannerText;
-    std::vector<std::string> zoneTexts = {};
-
-    bool operator==(const HighlightedZoneScreen &other) const
-    {
-        return zoneIndex == other.zoneIndex && bannerText == other.bannerText && zoneTexts == other.zoneTexts;
-    }
-};
-
-// L'accusé de réponse (`answer_received`, US-FW-011 CA-12) : les dernières zones affichées sous un en-tête qui porte `bannerText` (« Réponse enregistrée »), la zone déjà choisie
-// par le joueur toujours en évidence. Le nom est celui d'avant la décision #118 (le texte était dans un bandeau d'un quart de la dalle) ; c'est aujourd'hui l'en-tête de 60 px.
-// `zoneTexts` et `chosenZone` : laissés vides par les producteurs, remplis par `RetainingScreen`.
-struct BannerScreen
-{
-    std::string bannerText;
-    std::vector<std::string> zoneTexts = {};
-    std::optional<size_t> chosenZone = std::nullopt;
-
-    bool operator==(const BannerScreen &other) const
-    {
-        return bannerText == other.bannerText && zoneTexts == other.zoneTexts && chosenZone == other.chosenZone;
-    }
-};
-
-// Les dernières zones affichées sous leur en-tête, la zone `zoneIndex` (celle que le joueur a touchée) en évidence, aucun texte ajouté (US-FW-011 CA-10, CA-12).
-// `zoneTexts` et `headerText` : laissés vides par les producteurs, remplis par `RetainingScreen` (l'en-tête reste celui de la question).
-struct ChosenZoneScreen
-{
-    size_t zoneIndex;
-    std::vector<std::string> zoneTexts = {};
     std::string headerText = {};
+    std::vector<std::string> zoneTexts = {};
+    std::optional<size_t> highlightedZone = std::nullopt;
+    std::optional<size_t> playerZone = std::nullopt;
+    std::string textWithoutZones = {};
 
-    bool operator==(const ChosenZoneScreen &other) const
+    bool operator==(const MarkedZonesScreen &other) const
     {
-        return zoneIndex == other.zoneIndex && zoneTexts == other.zoneTexts && headerText == other.headerText;
+        return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&
+               textWithoutZones == other.textWithoutZones;
     }
 };
 
@@ -242,6 +220,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, HighlightedZoneScreen, BannerScreen, ChosenZoneScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen>;
 
 #endif

@@ -23,6 +23,7 @@
 #include "TappableZonesScreen.h"
 #include "LoginOutcomeDisplay.h"
 #include "../mocks/ScreenMocks.h"
+#include "../mocks/RetainedZonesEraserMocks.h"
 #include "ScreenLocalFeedback.h"
 
 class MockMessageRenderer : public MessageRenderer
@@ -668,7 +669,8 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndIsRenderedWithTheModeOfBeforeT
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -690,7 +692,8 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndReceivedByAnArmedBuzzerOnceEli
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -717,7 +720,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedMcqBuz
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -739,7 +743,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedSpeedB
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -766,7 +771,8 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -901,7 +907,8 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -954,7 +961,8 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -991,7 +999,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessIsRenderedWithTheUsernameOf
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1012,7 +1021,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessThenGameResumedAreRenderedA
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1036,7 +1046,8 @@ TEST(ConnectionEventHandlerRenderingTest, ThirdFailedReconnectionShowsTheOutOfGa
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1073,7 +1084,7 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1174,7 +1185,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"),
-                                    ScreenModel{ChosenZoneScreen{2, std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question"}})).Times(1);
+                                    ScreenModel{MarkedZonesScreen{"Question", std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, 2}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
 }
@@ -1188,8 +1199,8 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheH
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{ChosenZoneScreen{2, fourZones, "Question 3"}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BannerScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
     handler.OnMessageReceived("{\"type\":\"answer_received\"}");
@@ -1201,7 +1212,7 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentWithoutATapHighlightsNoZon
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{BannerScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"answer_received\"}");
 }
@@ -1222,8 +1233,8 @@ TEST_F(SharedTopBarRenderingTest, EveryScreenOfTheGameKeepsTheTopBarFromTheAuthS
 
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question"}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<ChosenZoneScreen>(::testing::_))).Times(1);
-    EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<BannerScreen>(::testing::_))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
@@ -1293,7 +1304,7 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
     LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
     FakeAsyncLogin login;
     FakeClock clock;
@@ -1579,7 +1590,8 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1936,7 +1948,7 @@ protected:
     BuzzedState buzzedState;
     ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1960,7 +1972,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsTheQuestionZonesBack
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones, "Question"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question", fourZones, 2}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
@@ -1976,7 +1988,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsBackTheNumberedHeade
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ChosenZoneScreen{2, fourZones, "Question 3"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question 3"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
@@ -2120,7 +2132,7 @@ protected:
     BuzzedState buzzedState;
     ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -2400,6 +2412,97 @@ TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
     EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Validé"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
+}
+
+// Les propositions retenues sous un résultat MCQ (US-FW-013 CA-5, CA-6) : le câblage réel du rendu (`LcdRenderer`, `RetainingScreen`, `TappableZonesScreen`) derrière le vrai `ConnectionEventHandler`,
+// avec un écran simulé. Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent que les déclencheurs de l'effacement sont les bons de bout en bout.
+class RetainedZonesWiringTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
+    ::testing::NiceMock<MockScreen> mockScreen;
+    TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
+    RetainingScreen retainingScreen{tappableZonesScreen};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+    ReconnectionPolicy policy;
+    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
+    NetworkHalt networkHalt{mockConnectionCloser};
+    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
+
+    const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
+    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    const std::string mcqResult = "{\"type\":\"question_result\",\"correct_answer\":\"B\",\"player_answer\":\"C\",\"correct\":false}";
+
+    void SetUp() override
+    {
+        ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    }
+
+    ScreenModel ResultOverTheZones() const
+    {
+        return MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", fourZones, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
+    }
+
+    ScreenModel ResultWithoutZones() const
+    {
+        return TextScreen{"Bonne réponse : B\nVotre réponse : C"};
+    }
+};
+
+TEST_F(RetainedZonesWiringTest, TheResultOfTheQuestionShowsItsZonesUnderTheOneLineHeaderWithTheDoubleFrameOnTheWrongAnswer)
+{
+    EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheAuthSuccessOfAReconnectionShowsNoZoneOfTheQuestionBefore)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultWithoutZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheAuthSuccessThatAnswersAnAuthRefreshKeepsTheZones)
+{
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+    handler.OnMessageReceived(AuthSuccess);
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheNextQuestionOpenShowsNoZoneOfTheQuestionBefore)
+{
+    handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quel fleuve ?\"}");
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultWithoutZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
+// Les zones tactiles sont inactives sous le repli plein écran comme sous le résultat à zones (US-FW-013 CA-12) : seul un `ZonesScreen` les active.
+TEST_F(RetainedZonesWiringTest, TheTouchZonesAreInactiveUnderTheResultWhetherOrNotItHasZones)
+{
+    ASSERT_FALSE(tappableZonesScreen.Zones().empty());
+    handler.OnMessageReceived(mcqResult);
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(mcqResult);
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }
 
 int main(int argc, char **argv)

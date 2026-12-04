@@ -1029,3 +1029,24 @@ TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
 
     EXPECT_LE(groupHeight, bandHeight);
 }
+
+// L'en-tête d'un résultat MCQ (US-FW-013 CA-2, CA-5), mesuré avec les largeurs réelles d'Oswald 38 px. Né vert (contrat) : « Bonne réponse : B · Votre réponse : C » tient sur une ligne
+// dans les 780 px utiles de l'en-tête (la marge de 10 px de chaque côté). Mesuré le 2026-12-04 : 517 à 518 px pour les lettres A à D, 526 px pour la lettre la plus large (« W »).
+// Un `player_answer` textuel de plus d'une quinzaine de caractères déborderait : le hub n'en envoie pas (une lettre de A à D, ou `null`), constat reporté (DEBTS.md).
+TEST(McqResultHeaderLayoutTest, TheHeaderWithAnyChoiceLettersFitsOnOneLineAt38Pixels)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const int headerFontSize = 1; // Oswald 38 px, taille 1 de `ThreeRealFonts`
+    const int usableWidth = 800 - 2 * 10;
+    for (const char correct : {'A', 'B', 'C', 'D'})
+    {
+        for (const char player : {'A', 'B', 'C', 'D', 'E', 'W'})
+        {
+            const HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(std::string(1, correct)).WithPlayerAnswer(std::string(1, player));
+
+            const std::string header = DisplayState{}.McqResultHeaderFor(message);
+
+            EXPECT_LE(measurer.Width(header, headerFontSize), usableWidth) << header;
+        }
+    }
+}

@@ -25,8 +25,6 @@ class GfxScreen : public Screen
 private:
     static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
     static const size_t zoneCount = 4;       // zones A à D
-    static const int zoneBorderInset = 2;    // px entre le bord de la zone et son cadre
-    static const int resultBandDivisor = 4;  // le bandeau de résultat occupe 1/4 de la hauteur de la dalle, les zones le reste
     static const size_t noZone = zoneCount;  // indice hors grille : aucune zone en évidence
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 
@@ -74,7 +72,7 @@ private:
 
     // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
     // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
-    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (2 px, comme `zoneBorderInset` des zones de US-FW-011) sont des choix de session : la spec ne les donne pas.
+    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (2 px, comme `ZoneGrid::FrameInset` des zones de US-FW-011) sont des choix de session : la spec ne les donne pas.
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
     static const int statusBannerFrameInset = 2; // px entre le bord du bandeau et son cadre
 
@@ -109,12 +107,8 @@ public:
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
-                       [this, &topBar](const HighlightedZoneScreen &highlightedZoneScreen)
-                       { HighlightZone(topBar, highlightedZoneScreen.zoneTexts, highlightedZoneScreen.zoneIndex, highlightedZoneScreen.bannerText); },
-                       [this, &topBar](const ChosenZoneScreen &chosenZoneScreen)
-                       { ShowZonesUnderHeader(topBar, chosenZoneScreen.headerText, chosenZoneScreen.zoneTexts, chosenZoneScreen.zoneIndex); },
-                       [this, &topBar](const BannerScreen &bannerScreen)
-                       { ShowZonesUnderHeader(topBar, bannerScreen.bannerText, bannerScreen.zoneTexts, bannerScreen.chosenZone.value_or(noZone)); },
+                       [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
+                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone.value_or(noZone), markedZonesScreen.playerZone.value_or(noZone)); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
@@ -371,7 +365,7 @@ private:
         if (!dimmed.podium.empty())
             DrawPodiumColumns(dimmed.podium, colorDimmed);
         else if (!dimmed.zoneTexts.empty())
-            DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone.value_or(noZone), colorDimmed);
+            DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone.value_or(noZone), noZone, colorDimmed);
         else if (!dimmed.text.empty())
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
         else if (!dimmed.title.empty())
@@ -492,17 +486,18 @@ private:
     // Au-delà de quatre textes, les suivants ne sont pas dessinés.
     void ShowZones(const TopBar &topBar, const ZonesScreen &screen)
     {
-        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, noZone);
+        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, noZone, noZone);
     }
 
-    // La mise en page de la question, reprise par l'appui local (« Question N ») et l'accusé (« Réponse enregistrée ») : mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px
-    // au même endroit, donc sans saut (US-FW-011 CA-12, décision #118) ; la zone `highlightedZone` est en blanc plein, `noZone` : aucune. Remplace les décisions #16 et #17 pour ces deux écrans.
-    void ShowZonesUnderHeader(const TopBar &topBar, const std::string &headerText, const std::vector<std::string> &zoneTexts, size_t highlightedZone)
+    // La mise en page de la question, reprise par l'appui local (« Question N »), l'accusé (« Réponse enregistrée ») et le résultat d'une question à choix multiples (l'en-tête sur une ligne) :
+    // mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px au même endroit, donc sans saut (US-FW-011 CA-12, US-FW-013 CA-5, décision #118) ; la zone `highlightedZone` est en blanc plein,
+    // la zone `playerZone` a un double cadre (US-FW-013 CA-4), `noZone` : aucune. Remplace les décisions #16 et #17 pour ces écrans.
+    void ShowZonesUnderHeader(const TopBar &topBar, const std::string &headerText, const std::vector<std::string> &zoneTexts, size_t highlightedZone, size_t playerZone)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
         const int areaTop = headerTop + ZonesScreen::HeaderHeight;
-        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone);
+        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
     }
 
     // Le texte de l'en-tête, centré dans les 60 px qui commencent à `top`.
@@ -522,32 +517,25 @@ private:
         lcd.drawString(text.c_str(), margin, middleY);
     }
 
-    // Le résultat d'une question à choix multiples (`question_result`, hors périmètre de la décision #118 jusqu'à la cible 3) : sous le bandeau du haut, texte dans un bandeau en haut
-    // (un quart de la hauteur de la dalle, inchangé), les dernières zones affichées dessous (hauteur réduite), la zone zoneIndex en blanc plein.
-    void HighlightZone(const TopBar &topBar, const std::vector<std::string> &zoneTexts, size_t zoneIndex, const std::string &text)
-    {
-        const int bandHeight = lcd.height() / resultBandDivisor;
-        const int areaTop = ClearAndDrawTopBar(topBar);
-        DrawTextIn(text, 0, areaTop, lcd.width(), bandHeight);
-        DrawZones(zoneTexts, areaTop + bandHeight, lcd.height() - areaTop - bandHeight, zoneIndex);
-    }
-
-    // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran, de la couleur `color` (blanc, ou gris pour la coupure).
-    void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, size_t highlightedZone, uint32_t color = colorWhite)
+    // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran, de la couleur `color` (blanc, ou gris pour la coupure) : le cadre de chacune est calculé par `ZoneGrid`
+    // (retrait de 2 px), la zone `highlightedZone` est pleine avec un texte noir, la zone `playerZone` porte en plus un second cadre à 4 px à l'intérieur du premier (trait de 1 px comme lui).
+    void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, size_t highlightedZone, size_t playerZone, uint32_t color = colorWhite)
     {
         const ZoneGrid grid(lcd.width(), top, areaHeight);
         for (size_t i = 0; i < zoneTexts.size() && i < zoneCount; ++i)
         {
             const ZoneRect zone = grid.At(i);
+            const ZoneRect frame = grid.FrameAt(i);
             const bool highlighted = (i == highlightedZone);
-            const int frameX = zone.x + zoneBorderInset;
-            const int frameY = zone.y + zoneBorderInset;
-            const int frameWidth = zone.width - 2 * zoneBorderInset;
-            const int frameHeight = zone.height - 2 * zoneBorderInset;
             if (highlighted)
-                lcd.fillRect(frameX, frameY, frameWidth, frameHeight, color);
+                lcd.fillRect(frame.x, frame.y, frame.width, frame.height, color);
             else
-                lcd.drawRect(frameX, frameY, frameWidth, frameHeight, color);
+                lcd.drawRect(frame.x, frame.y, frame.width, frame.height, color);
+            if (i == playerZone)
+            {
+                const ZoneRect playerFrame = grid.PlayerFrameAt(i);
+                lcd.drawRect(playerFrame.x, playerFrame.y, playerFrame.width, playerFrame.height, color);
+            }
             DrawTextIn(zoneTexts[i], zone.x, zone.y, zone.width, zone.height, highlighted ? colorBlack : color);
         }
     }

@@ -51,9 +51,28 @@ public:
 
     int HighlightedZoneFor(const HubMessage &message) const
     {
-        if (message.Type() != "question_result" || !IsLetterAnswer(message.CorrectAnswer()))
+        if (!IsMcqResult(message))
             return NoZone;
         return ZoneIndexForAnswer(message.CorrectAnswer()[0]);
+    }
+
+    // L'en-tête d'un résultat MCQ (US-FW-013 CA-2) : la bonne réponse et celle du joueur sur une seule ligne, séparées par « · ».
+    std::string McqResultHeaderFor(const HubMessage &message) const
+    {
+        if (!IsMcqResult(message))
+            return "";
+        std::string header = CorrectAnswerLabel(message);
+        if (message.HasPlayerAnswer())
+            header += " · " + PlayerAnswerLabel(message);
+        return header;
+    }
+
+    // La zone du joueur d'un résultat MCQ (US-FW-013 CA-4), lue dans le message seul : celle de son `player_answer`.
+    int PlayerZoneFor(const HubMessage &message) const
+    {
+        if (!IsMcqResult(message) || message.PlayerAnswer() == message.CorrectAnswer() || !IsLetterAnswer(message.PlayerAnswer()))
+            return NoZone;
+        return ZoneIndexForAnswer(message.PlayerAnswer()[0]);
     }
 
     bool KeepsZonesFor(const HubMessage &message) const
@@ -201,6 +220,12 @@ private:
         return "Question " + std::to_string(questionIndex + 1);
     }
 
+    // Un résultat MCQ se reconnaît à sa bonne réponse : une seule lettre de A à D (US-FW-013 CA-1).
+    static bool IsMcqResult(const HubMessage &message)
+    {
+        return message.Type() == "question_result" && IsLetterAnswer(message.CorrectAnswer());
+    }
+
     static bool IsLetterAnswer(const std::string &answer)
     {
         return answer.size() == 1 && ZoneIndexForAnswer(answer[0]) != NoZone;
@@ -219,11 +244,22 @@ private:
         return buzzerBuzzed ? "Raté" : "Question terminée";
     }
 
+    // Les deux libellés d'un résultat MCQ : l'en-tête les joint par « · » sur une ligne (CA-2), le repli sans propositions par un saut de ligne (CA-6).
+    static std::string CorrectAnswerLabel(const HubMessage &message)
+    {
+        return "Bonne réponse : " + message.CorrectAnswer();
+    }
+
+    static std::string PlayerAnswerLabel(const HubMessage &message)
+    {
+        return "Votre réponse : " + message.PlayerAnswer();
+    }
+
     std::string LcdTextForMcqResult(const HubMessage &message) const
     {
-        std::string text = "Bonne réponse : " + message.CorrectAnswer();
+        std::string text = CorrectAnswerLabel(message);
         if (message.HasPlayerAnswer())
-            text += "\nVotre réponse : " + message.PlayerAnswer();
+            text += "\n" + PlayerAnswerLabel(message);
         return text;
     }
 };

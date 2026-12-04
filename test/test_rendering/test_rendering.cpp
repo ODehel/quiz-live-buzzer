@@ -170,6 +170,42 @@ TEST(DisplayStateTest, McqQuestionResultWithoutPlayerAnswerShouldDisplayOnlyTheC
     EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : B");
 }
 
+// US-FW-013 CA-2 : l'en-tête d'un résultat MCQ tient sur une seule ligne, les deux réponses séparées par « · ».
+TEST(DisplayStateTest, McqResultHeaderShouldPutTheCorrectAndThePlayerAnswerOnOneLine)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C");
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B · Votre réponse : C");
+}
+
+// US-FW-013 CA-2 : sans `player_answer` (absent, `null` ou non textuel : le message n'en porte alors aucun), « Bonne réponse : B » seul.
+TEST(DisplayStateTest, McqResultHeaderWithoutPlayerAnswerShouldHoldOnlyTheCorrectAnswer)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B");
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B");
+}
+
+// Seul un résultat MCQ (US-FW-013 CA-1) a cet en-tête : un résultat SPEED, un résultat sans bonne réponse et tout autre message n'en ont pas.
+TEST(DisplayStateTest, McqResultHeaderOfASpeedResultShouldBeEmpty)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true);
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), "");
+}
+
+TEST(DisplayStateTest, McqResultHeaderOfAResultWithoutCorrectAnswerShouldBeEmpty)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.McqResultHeaderFor(HubMessage{"question_result"}.WithPlayerAnswer("C")), "");
+}
+
+TEST(DisplayStateTest, McqResultHeaderOfAMessageOtherThanQuestionResultShouldBeEmpty)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.McqResultHeaderFor(HubMessage{"auth_success"}.WithCorrectAnswer("B")), "");
+}
+
 TEST(DisplayStateTest, SpeedQuestionResultThatIsCorrectShouldDisplayValideOnScreen)
 {
     DisplayState displayState;
@@ -288,6 +324,87 @@ TEST(DisplayStateTest, AMessageOtherThanQuestionResultShouldHighlightNoZone)
     DisplayState displayState;
     EXPECT_EQ(displayState.HighlightedZoneFor(HubMessage{"auth_success"}.WithCorrectAnswer("B")), DisplayState::NoZone);
 }
+
+// US-FW-013 CA-4 : la zone du joueur est celle de son `player_answer` quand c'est une lettre de A à D différente de la bonne réponse.
+struct PlayerZoneCase
+{
+    std::string correct;
+    std::string player;
+    int zone;
+};
+
+class PlayerZoneTest : public ::testing::TestWithParam<PlayerZoneCase>
+{
+};
+
+TEST_P(PlayerZoneTest, AWrongChoiceLetterShouldMapToItsZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(GetParam().correct).WithPlayerAnswer(GetParam().player);
+    EXPECT_EQ(displayState.PlayerZoneFor(message), GetParam().zone);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TheFourChoiceLetters,
+    PlayerZoneTest,
+    ::testing::Values(PlayerZoneCase{"B", "A", 0}, PlayerZoneCase{"A", "B", 1}, PlayerZoneCase{"A", "C", 2}, PlayerZoneCase{"A", "D", 3}));
+
+// Un joueur qui a la bonne réponse n'a pas de zone marquée : sa zone est seulement blanche (CA-3).
+class RightPlayerAnswerTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(RightPlayerAnswerTest, ShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithPlayerAnswer(GetParam());
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TheFourChoiceLetters,
+    RightPlayerAnswerTest,
+    ::testing::Values("A", "B", "C", "D"));
+
+// Une réponse de plusieurs caractères n'est pas une lettre de A à D, même si elle en commence par une (CA-1, CA-4).
+TEST(DisplayStateTest, APlayerAnswerOfSeveralCharactersShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("AB");
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+// Un `question_result` SPEED n'a pas de `player_answer` au sens du marquage : seul un résultat MCQ (CA-1) a une zone du joueur.
+TEST(DisplayStateTest, ASpeedResultShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false).WithPlayerAnswer("A");
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+// Né vert (contrat, US-FW-013 CA-4) : aucune zone marquée si `player_answer` est absent (ou `null`, ou non textuel : le message n'en porte alors aucun) ou hors de A à D (minuscule, autre lettre, vide).
+TEST(DisplayStateTest, AResultWithoutPlayerAnswerShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B");
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+class OutOfRangePlayerAnswerTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(OutOfRangePlayerAnswerTest, ShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer(GetParam());
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    NotALetterFromAToD,
+    OutOfRangePlayerAnswerTest,
+    ::testing::Values("E", "c", "", " ", "1"));
 
 using ChosenLetterCase = std::pair<char, int>;
 
