@@ -255,6 +255,16 @@ TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetT
     screen.Display(TopBar::Hidden(), HighlightedZoneScreen{3, "Bonne réponse : D"});
 }
 
+// Le résultat MCQ (US-FW-013 CA-2 à CA-5) : l'en-tête est le sien, les zones sont les dernières propositions rendues, la bonne réponse et la zone du joueur viennent du producteur.
+TEST_F(RetainingScreenTest, AnMcqResultIsForwardedWithTheLastZonesUnderItsOwnHeaderWithThePlayerZone)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", FourZones, 1, 2, "Bonne réponse : B\nVotre réponse : C"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
+}
+
 TEST_F(RetainingScreenTest, AResultWithoutAnyZonesBeforeIsForwardedWithoutZones)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{HighlightedZoneScreen{3, "Bonne réponse : D", {}}})).Times(1);
