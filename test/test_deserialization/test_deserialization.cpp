@@ -329,6 +329,50 @@ TEST(MessageDeserializerTest, ParsedQuestionResultWithANullPlayerAnswerHasNone)
     EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_result\",\"player_answer\":null}")->HasPlayerAnswer());
 }
 
+// US-FW-013 CA-7, CA-10 : le gain d'un résultat SPEED se lit dans `points_earned` quand c'est un entier ; absent ou non entier, le champ est ignoré (l'écran reste affiché).
+TEST(MessageDeserializerTest, ParsedQuestionResultHasItsPointsEarned)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"question_result\",\"points_earned\":10}").value();
+
+    EXPECT_TRUE(message.HasPointsEarned());
+    EXPECT_EQ(message.PointsEarned(), 10);
+}
+
+TEST(MessageDeserializerTest, ParsedQuestionResultWithAZeroPointsEarnedKeepsIt)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"question_result\",\"points_earned\":0}").value();
+
+    EXPECT_TRUE(message.HasPointsEarned());
+    EXPECT_EQ(message.PointsEarned(), 0);
+}
+
+TEST(MessageDeserializerTest, ParsedQuestionResultWithoutPointsEarnedHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_result\",\"correct\":true}")->HasPointsEarned());
+}
+
+class NotAnIntegerPointsEarnedTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(NotAnIntegerPointsEarnedTest, ParsedQuestionResultHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"question_result\",\"correct\":true,\"points_earned\":" + GetParam() + "}")->HasPointsEarned());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TextDecimalNullBooleanAndOverflow,
+    NotAnIntegerPointsEarnedTest,
+    ::testing::Values("\"10\"", "10.5", "null", "true", "99999999999"));
+
 class InvalidHubTextTest : public ::testing::TestWithParam<std::string>
 {
 };
