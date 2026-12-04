@@ -41,6 +41,8 @@ private:
     bool correct = false;
     bool hasPlayerAnswer = false;
     std::string playerAnswer;
+    bool hasPointsEarned = false;
+    int pointsEarned = 0;
     bool hasRanking = false;
     std::vector<RankingLine> ranking;
 
@@ -220,6 +222,24 @@ public:
     const std::string &PlayerAnswer() const
     {
         return playerAnswer;
+    }
+
+    HubMessage WithPointsEarned(int points) const
+    {
+        HubMessage copy = *this;
+        copy.hasPointsEarned = true;
+        copy.pointsEarned = points;
+        return copy;
+    }
+
+    bool HasPointsEarned() const
+    {
+        return hasPointsEarned;
+    }
+
+    int PointsEarned() const
+    {
+        return pointsEarned;
     }
 
     HubMessage WithRanking(std::vector<RankingLine> rankingLines) const
