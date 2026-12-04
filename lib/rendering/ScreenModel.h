@@ -118,16 +118,17 @@ struct BannerScreen
     }
 };
 
-// Les dernières zones affichées en plein écran, la zone `zoneIndex` (celle que le joueur a touchée) en évidence, sans texte.
-// `zoneTexts` : laissé vide par les producteurs, rempli par `RetainingScreen`.
+// Les dernières zones affichées sous leur en-tête, la zone `zoneIndex` (celle que le joueur a touchée) en évidence, aucun texte ajouté (US-FW-011 CA-10, CA-12).
+// `zoneTexts` et `headerText` : laissés vides par les producteurs, remplis par `RetainingScreen` (l'en-tête reste celui de la question).
 struct ChosenZoneScreen
 {
     size_t zoneIndex;
     std::vector<std::string> zoneTexts = {};
+    std::string headerText = {};
 
     bool operator==(const ChosenZoneScreen &other) const
     {
-        return zoneIndex == other.zoneIndex && zoneTexts == other.zoneTexts;
+        return zoneIndex == other.zoneIndex && zoneTexts == other.zoneTexts && headerText == other.headerText;
     }
 };
 
