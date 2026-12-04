@@ -374,6 +374,14 @@ TEST(DisplayStateTest, APlayerAnswerOfSeveralCharactersShouldMarkNoPlayerZone)
     EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
 }
 
+// Un `question_result` SPEED n'a pas de `player_answer` au sens du marquage : seul un résultat MCQ (CA-1) a une zone du joueur.
+TEST(DisplayStateTest, ASpeedResultShouldMarkNoPlayerZone)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false).WithPlayerAnswer("A");
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+}
+
 using ChosenLetterCase = std::pair<char, int>;
 
 class ChosenZoneTest : public ::testing::TestWithParam<ChosenLetterCase>
