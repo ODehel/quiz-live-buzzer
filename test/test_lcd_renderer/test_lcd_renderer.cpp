@@ -163,6 +163,70 @@ TEST(LcdRendererTimerEndTest, ShowsTooLateWhenAQuestionIsArmed)
     lcdRenderer.Apply(HubMessage{"timer_end"});
 }
 
+// L'en-tête de « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-7 et CA-12, décision #128 Q3) : `timer_end` ne porte aucun champ, le rendu retient l'en-tête de la dernière question affichée, de quelque type qu'elle soit :
+// jamais le numéro d'une question d'avant d'un autre type.
+class LcdRendererTimeUpHeaderTest : public testing::Test
+{
+protected:
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    void SetUp() override
+    {
+        ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+    }
+
+    void ExpectTimeUpUnder(const std::string &header)
+    {
+        EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{TimeUpScreen{header}})).Times(1);
+        lcdRenderer.Apply(HubMessage{"timer_end"});
+    }
+};
+
+TEST_F(LcdRendererTimeUpHeaderTest, ASpeedQuestionGivesItsNumber)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(4).WithTitle("Quelle est la capitale du Portugal ?"));
+
+    ExpectTimeUpUnder("Question 5");
+}
+
+TEST_F(LcdRendererTimeUpHeaderTest, AnMcqQuestionGivesTheNumberOfItsTitle)
+{
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
+
+    ExpectTimeUpUnder("Question 3");
+}
+
+TEST_F(LcdRendererTimeUpHeaderTest, AnMcqQuestionGivesTheNumberOfItsChoices)
+{
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false)); // un buzzer déjà armé ignore les propositions (US-FW-011 CA-6)
+    lcdRenderer.Apply(HubMessage{"question_choices"}.WithQuestionIndex(2).WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+
+    ExpectTimeUpUnder("Question 3");
+}
+
+TEST_F(LcdRendererTimeUpHeaderTest, TheNumberOfTheLatestQuestionReplacesTheOneBefore)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(4).WithTitle("Quelle est la capitale du Portugal ?"));
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(5).WithTitle("Quel fleuve traverse Lisbonne ?"));
+
+    ExpectTimeUpUnder("Question 6");
+}
+
+// Un message ignoré ne touche pas l'en-tête retenu : un `question_choices` reçu par un buzzer déjà armé (US-FW-011 CA-6) laisse l'écran, donc le numéro, d'avant.
+TEST_F(LcdRendererTimeUpHeaderTest, AnIgnoredQuestionChoicesKeepsTheRetainedHeader)
+{
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
+    lcdRenderer.Apply(HubMessage{"question_choices"}.WithQuestionIndex(7).WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
+
+    ExpectTimeUpUnder("Question 3");
+}
+
 TEST(LcdRendererTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
 {
     MockScreen mockScreen;
