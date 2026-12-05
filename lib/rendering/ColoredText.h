@@ -86,8 +86,16 @@ public:
         size_t cursor = 0;
         for (const std::string &line : lines)
         {
-            const size_t begin = plain.find(line, cursor);
-            const size_t end = begin + line.size();
+            size_t begin = cursor;
+            size_t end = cursor;
+            for (size_t start = cursor; start < plain.size(); ++start)
+            {
+                if (MatchEnd(plain, start, line, end))
+                {
+                    begin = start;
+                    break;
+                }
+            }
             pieces.push_back(PiecesBetween(begin, end));
             cursor = end;
         }
@@ -95,6 +103,35 @@ public:
     }
 
 private:
+    // Une espace de `line` recouvre une suite d'espaces ou de sauts de ligne de `plain` : la mise en page les réduit à une seule. `end` est l'octet qui suit la ligne retrouvée.
+    static bool MatchEnd(const std::string &plain, size_t start, const std::string &line, size_t &end)
+    {
+        size_t position = start;
+        for (const char expected : line)
+        {
+            if (expected == ' ')
+            {
+                if (position >= plain.size() || !IsBlank(plain[position]))
+                    return false;
+                while (position < plain.size() && IsBlank(plain[position]))
+                    ++position;
+            }
+            else
+            {
+                if (position >= plain.size() || plain[position] != expected)
+                    return false;
+                ++position;
+            }
+        }
+        end = position;
+        return true;
+    }
+
+    static bool IsBlank(char c)
+    {
+        return c == ' ' || c == '\n';
+    }
+
     // Les parties des segments qui recouvrent les octets [begin, end) du texte entier.
     std::vector<TextSegment> PiecesBetween(size_t begin, size_t end) const
     {
