@@ -83,6 +83,60 @@ TEST(StatusBannerScreenEqualityTest, ScreensThatDifferByTheFooterTextAreNotEqual
     EXPECT_FALSE((StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", "Appuie !"}) == (StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", ""}));
 }
 
+namespace
+{
+MarkedZonesScreen ReferenceMarkedZones()
+{
+    return MarkedZonesScreen{"Question 1", {"Paris", "Lyon", "Nice"}, 1, 0, "Paris"};
+}
+} // namespace
+
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
+{
+    MarkedZonesScreen other = ReferenceMarkedZones();
+    other.headerText = "Question 2";
+
+    EXPECT_FALSE(ReferenceMarkedZones() == other);
+}
+
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheZoneTextsAreNotEqual)
+{
+    MarkedZonesScreen other = ReferenceMarkedZones();
+    other.zoneTexts[2] = "Lille";
+
+    EXPECT_FALSE(ReferenceMarkedZones() == other);
+}
+
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheHighlightedZoneAreNotEqual)
+{
+    MarkedZonesScreen withoutZone = ReferenceMarkedZones();
+    withoutZone.highlightedZone = std::nullopt;
+    MarkedZonesScreen otherZone = ReferenceMarkedZones();
+    otherZone.highlightedZone = 2;
+
+    EXPECT_FALSE(ReferenceMarkedZones() == withoutZone);
+    EXPECT_FALSE(ReferenceMarkedZones() == otherZone);
+}
+
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByThePlayerZoneAreNotEqual)
+{
+    MarkedZonesScreen withoutZone = ReferenceMarkedZones();
+    withoutZone.playerZone = std::nullopt;
+    MarkedZonesScreen otherZone = ReferenceMarkedZones();
+    otherZone.playerZone = 2;
+
+    EXPECT_FALSE(ReferenceMarkedZones() == withoutZone);
+    EXPECT_FALSE(ReferenceMarkedZones() == otherZone);
+}
+
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheTextWithoutZonesAreNotEqual)
+{
+    MarkedZonesScreen other = ReferenceMarkedZones();
+    other.textWithoutZones = "Lyon";
+
+    EXPECT_FALSE(ReferenceMarkedZones() == other);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
