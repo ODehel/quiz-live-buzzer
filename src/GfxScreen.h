@@ -337,21 +337,21 @@ private:
         for (const PodiumColumn &column : podiumLayout.Compute(rows))
         {
             DrawStep(column, dimmed);
-            DrawTextIn(column.score, column.x, column.scoreTop, column.width, PodiumLayout::ScoreBoxHeight, Tint(Palette::Gold, dimmed));
-            DrawTextIn(column.name, column.x, column.nameTop, column.width, PodiumLayout::NameBoxHeight, Tint(Palette::White, dimmed));
+            DrawTextIn(column.score, column.x, column.scoreTop, column.width, PodiumLayout::ScoreBoxHeight, Palette::DimmedIf(Palette::Gold, dimmed));
+            DrawTextIn(column.name, column.x, column.nameTop, column.width, PodiumLayout::NameBoxHeight, Palette::DimmedIf(Palette::White, dimmed));
             if (column.crowned)
-                DrawCrown(column.x + column.width / 2, column.crownTop, Tint(Palette::Gold, dimmed));
+                DrawCrown(column.x + column.width / 2, column.crownTop, Palette::DimmedIf(Palette::Gold, dimmed));
         }
     }
 
     // `fillRoundRect` arrondit les quatre coins : la marche est dessinée plus haute du rayon, puis le pied est recouvert de la couleur du fond sous la ligne des marches.
     void DrawStep(const PodiumColumn &column, bool dimmed)
     {
-        lcd.fillRoundRect(column.x, column.stepTop, column.width, column.stepHeight + stepCornerRadius, stepCornerRadius, Tint(column.stepColor, dimmed));
+        lcd.fillRoundRect(column.x, column.stepTop, column.width, column.stepHeight + stepCornerRadius, stepCornerRadius, Palette::DimmedIf(column.stepColor, dimmed));
         lcd.fillRect(column.x, PodiumLayout::BandBottom, column.width, stepCornerRadius, Palette::Background);
         lcd.setFont(fonts[podiumRankFontSize]);
         lcd.setTextSize(1);
-        lcd.setTextColor(Tint(Palette::Ink, dimmed));
+        lcd.setTextColor(Palette::DimmedIf(Palette::Ink, dimmed));
         lcd.setTextDatum(middle_center);
         lcd.drawString(column.rank.c_str(), column.x + column.width / 2, column.stepTop + column.stepHeight / 2);
     }
@@ -673,12 +673,6 @@ private:
                 left += lcd.textWidth(piece.text.c_str());
             }
         }
-    }
-
-    // Une teinte de l'écran vivant, ou estompée à 40 % sur l'écran de coupure.
-    static uint32_t Tint(uint32_t color, bool dimmed)
-    {
-        return dimmed ? Palette::Dimmed(color) : color;
     }
 };
 

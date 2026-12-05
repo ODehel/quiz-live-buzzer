@@ -2458,7 +2458,7 @@ protected:
     }
 };
 
-TEST_F(RetainedZonesWiringTest, TheResultOfTheQuestionShowsItsZonesUnderTheOneLineHeaderWithTheDoubleFrameOnTheWrongAnswer)
+TEST_F(RetainedZonesWiringTest, TheResultOfTheQuestionShowsItsZonesUnderTheOneLineHeaderWithTheRedFrameOnTheWrongAnswer)
 {
     EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
 

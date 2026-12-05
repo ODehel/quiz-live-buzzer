@@ -19,18 +19,12 @@ struct ZoneStyle
     static ZoneStyle For(size_t zone, std::optional<size_t> highlighted, std::optional<size_t> player, bool dimmedScreen)
     {
         if (highlighted == zone)
-            return {true, Tint(Palette::Gold, dimmedScreen), Tint(Palette::Ink, dimmedScreen), false};
+            return {true, Palette::DimmedIf(Palette::Gold, dimmedScreen), Palette::DimmedIf(Palette::Ink, dimmedScreen), false};
         // Une zone en évidence estompe les autres ; la zone du joueur reste blanche, c'est elle que le cadre rouge désigne.
         if (highlighted && !(player == zone && !dimmedScreen))
             return {false, Palette::Dimmed(Palette::White), Palette::Dimmed(Palette::White), false};
-        const uint32_t white = Tint(Palette::White, dimmedScreen);
+        const uint32_t white = Palette::DimmedIf(Palette::White, dimmedScreen);
         return {false, white, white, !dimmedScreen && player == zone};
-    }
-
-private:
-    static uint32_t Tint(uint32_t color, bool dimmed)
-    {
-        return dimmed ? Palette::Dimmed(color) : color;
     }
 };
 
