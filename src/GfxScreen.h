@@ -32,7 +32,7 @@ class GfxScreen : public Screen
 {
 private:
     static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
-    static constexpr size_t zoneCount = 4; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
+    static constexpr size_t zoneCount = ZoneGrid::ZoneCount; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
     static const int cardRadius = 20;        // coins des cartes de propositions (2,5 u de la maquette : `.card`)
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 

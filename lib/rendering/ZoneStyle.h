@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include "Palette.h"
+#include "ZoneGrid.h"
 
 // Comment `GfxScreen` peint une carte des propositions (US-FW-011 CA-2 et CA-10, US-FW-013 CA-3 et CA-4, US-FW-015 CA-11 ; décisions #128 Q6, #129 S2, S4, S5 et S9) : le choix se fait ici, le dessin ne fait que lire.
 // Une carte est un aplat (blanc, or ou estompé) portant une pastille ronde à la lettre de la zone, puis le texte de la proposition.
@@ -36,7 +37,7 @@ private:
     static uint32_t LetterColor(size_t zone)
     {
         constexpr uint32_t colors[] = {Palette::LetterA, Palette::LetterB, Palette::LetterC, Palette::LetterD};
-        return colors[zone % 4];
+        return colors[zone % ZoneGrid::ZoneCount];
     }
 };
 
