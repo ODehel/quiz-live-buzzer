@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "ColoredText.h"
+#include "GlyphFilter.h"
 #include "Palette.h"
 
 TEST(ColoredTextTest, APlainTextIsOneWhiteSegment)
@@ -78,4 +79,23 @@ TEST(ColoredTextSplitTest, APlainTextSplitsIntoWhitePieces)
 TEST(ColoredTextSplitTest, NoLineGivesNoPiece)
 {
     EXPECT_TRUE(ColoredText("abc").Split({}).empty());
+}
+
+// `TextLayout` remplace les codes sans glyphe avant de couper : le texte colorié doit être filtré de même pour que `Split` retrouve ses lignes.
+TEST(ColoredTextFilteredTest, ACodeWithoutGlyphBecomesAQuestionMarkInItsOwnSegment)
+{
+    const ColoredText text{{"Votre réponse : ", Palette::White}, {"Σ", Palette::Pink}};
+    EXPECT_EQ(text.WithoutMissingGlyphs(), (ColoredText{{"Votre réponse : ", Palette::White}, {"?", Palette::Pink}}));
+}
+
+TEST(ColoredTextFilteredTest, ATextOfDrawnCodesIsUnchanged)
+{
+    const ColoredText text{{"Raté…\n", Palette::Pink}, {"Éliminé", Palette::Lavender}};
+    EXPECT_EQ(text.WithoutMissingGlyphs(), text);
+}
+
+TEST(ColoredTextFilteredTest, TheFilteredPlainTextIsTheOneTheLayoutLaysOut)
+{
+    const ColoredText text{{"a", Palette::White}, {"Σ\u0001b", Palette::Gold}};
+    EXPECT_EQ(text.WithoutMissingGlyphs().Plain(), GlyphFilter::ReplaceCodesWithoutGlyph(text.Plain()));
 }
