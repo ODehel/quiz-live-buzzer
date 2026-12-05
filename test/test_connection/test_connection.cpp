@@ -25,6 +25,7 @@
 #include "../mocks/ScreenMocks.h"
 #include "../mocks/RetainedZonesEraserMocks.h"
 #include "ScreenLocalFeedback.h"
+#include "../mocks/ExpectedTexts.h"
 
 class MockMessageRenderer : public MessageRenderer
 {
@@ -2283,7 +2284,7 @@ protected:
     {
         handler.OnMessageReceived(questionOpen);
         buzzerBehavior.OnBuzzPressed();
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté…\nÉliminé pour cette question"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{ExpectedTexts::Elimination()}})).Times(1);
         handler.OnMessageReceived(buzzInvalidated);
         ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
     }
@@ -2448,12 +2449,12 @@ protected:
 
     ScreenModel ResultOverTheZones() const
     {
-        return MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", fourZones, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
+        return MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "C"), fourZones, 1, 2, ExpectedTexts::McqResultWithoutZones("B", "C")};
     }
 
     ScreenModel ResultWithoutZones() const
     {
-        return TextScreen{"Bonne réponse : B\nVotre réponse : C"};
+        return TextScreen{ExpectedTexts::McqResultWithoutZones("B", "C")};
     }
 };
 

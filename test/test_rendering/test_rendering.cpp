@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
+#include "ColoredText.h"
 #include "DisplayState.h"
+#include "Palette.h"
 
 TEST(DisplayStateTest, AuthSuccessShouldDisplayTheWaitForTheGameMasterOnTwoLines)
 {
@@ -160,14 +162,15 @@ TEST(DisplayStateTest, McqQuestionResultShouldDisplayTheCorrectAndThePlayerAnswe
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C");
-    EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : B\nVotre réponse : C");
+    EXPECT_EQ(displayState.LcdTextFor(message),
+              (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"C", Palette::Pink}}));
 }
 
 TEST(DisplayStateTest, McqQuestionResultWithoutPlayerAnswerShouldDisplayOnlyTheCorrectAnswer)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B");
-    EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : B");
+    EXPECT_EQ(displayState.LcdTextFor(message), (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}}));
 }
 
 // US-FW-013 CA-2 : l'en-tête d'un résultat MCQ tient sur une seule ligne, les deux réponses séparées par « · ».
@@ -175,7 +178,9 @@ TEST(DisplayStateTest, McqResultHeaderShouldPutTheCorrectAndThePlayerAnswerOnOne
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C");
-    EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B · Votre réponse : C");
+    // Décision #129 S3 : la bonne réponse en or, celle du joueur en rose, le reste en blanc.
+    EXPECT_EQ(displayState.McqResultHeaderFor(message),
+              (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"C", Palette::Pink}}));
 }
 
 // US-FW-013 CA-2 : sans `player_answer` (absent, `null` ou non textuel : le message n'en porte alors aucun), « Bonne réponse : B » seul.
@@ -183,7 +188,7 @@ TEST(DisplayStateTest, McqResultHeaderWithoutPlayerAnswerShouldHoldOnlyTheCorrec
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B");
-    EXPECT_EQ(displayState.McqResultHeaderFor(message), "Bonne réponse : B");
+    EXPECT_EQ(displayState.McqResultHeaderFor(message), (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}}));
 }
 
 // Seul un résultat MCQ (US-FW-013 CA-1) a cet en-tête : un résultat SPEED, un résultat sans bonne réponse et tout autre message n'en ont pas.
@@ -333,7 +338,7 @@ TEST(DisplayStateTest, McqQuestionResultShouldNotDependOnTheCorrectFlag)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithCorrect(false);
-    EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : B");
+    EXPECT_EQ(displayState.LcdTextFor(message), (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}}));
 }
 
 TEST(DisplayStateTest, QuestionResultWithoutCorrectAnswerShouldLeaveTheScreenUnchanged)
@@ -356,7 +361,7 @@ TEST_P(McqLetterTest, QuestionResultShouldTreatTheLetterAsAnMcqAnswer)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(GetParam());
-    EXPECT_EQ(displayState.LcdTextFor(message), "Bonne réponse : " + GetParam());
+    EXPECT_EQ(displayState.LcdTextFor(message), (ColoredText{{"Bonne réponse : ", Palette::White}, {GetParam(), Palette::Gold}}));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -523,8 +528,15 @@ INSTANTIATE_TEST_SUITE_P(
     MessagesWithAFixedText,
     MessageWithFixedTextTest,
     ::testing::Values(
-        FixedTextCase{"answer_received", "Réponse enregistrée"},
-        FixedTextCase{"buzz_invalidated", "Raté…\nÉliminé pour cette question"}));
+        FixedTextCase{"answer_received", "Réponse enregistrée"}));
+
+// US-FW-012 CA-10, décision #129 S3 : « Raté… » en rose, puis « Éliminé pour cette question » en lavande, sur deux lignes.
+TEST(DisplayStateTest, TheEliminationOfAnInvalidatedBuzzIsTwoLinesOfTwoColors)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"buzz_invalidated"}),
+              (ColoredText{{"Raté…\n", Palette::Pink}, {"Éliminé pour cette question", Palette::Lavender}}));
+}
 
 class MessageWithoutDisplayTest : public ::testing::TestWithParam<std::string>
 {
