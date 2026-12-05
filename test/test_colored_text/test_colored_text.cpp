@@ -99,3 +99,13 @@ TEST(ColoredTextFilteredTest, TheFilteredPlainTextIsTheOneTheLayoutLaysOut)
     const ColoredText text{{"a", Palette::White}, {"Σ\u0001b", Palette::Gold}};
     EXPECT_EQ(text.WithoutMissingGlyphs().Plain(), GlyphFilter::ReplaceCodesWithoutGlyph(text.Plain()));
 }
+
+// Né vert (contrat) : deux lignes identiques d'un texte, de couleurs différentes, ne se confondent pas : chaque ligne est cherchée après la précédente. Muté : `cursor = end` remplacé par `cursor = begin` -> rouge.
+TEST(ColoredTextSplitTest, TwoIdenticalLinesKeepTheirOwnColor)
+{
+    const ColoredText text{{"ab\n", Palette::Pink}, {"ab", Palette::Lavender}};
+    const std::vector<std::vector<TextSegment>> lines = text.Split({"ab", "ab"});
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_EQ(lines[0], (std::vector<TextSegment>{{"ab", Palette::Pink}}));
+    EXPECT_EQ(lines[1], (std::vector<TextSegment>{{"ab", Palette::Lavender}}));
+}
