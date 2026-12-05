@@ -35,6 +35,19 @@ struct HeaderBand
     static constexpr int Height = 60;
 };
 
+// L'écran du titre d'une question (US-FW-011 CA-1, US-FW-008 CA-6, décision #129 S6) : la pastille `label` (« Question N »), séparée du titre `title`, qui est dessiné dessous.
+// Les deux sont centrés ensemble dans la dalle sous le bandeau du haut (`QuestionTitleLayout`). Ni zones, ni tactile.
+struct QuestionTitleScreen
+{
+    std::string label;
+    std::string title;
+
+    bool operator==(const QuestionTitleScreen &other) const
+    {
+        return label == other.label && title == other.title;
+    }
+};
+
 // Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
 struct ZonesScreen
 {
@@ -242,6 +255,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen>;
 
 #endif

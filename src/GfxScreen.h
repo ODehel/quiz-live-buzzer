@@ -114,6 +114,7 @@ public:
         std::visit(Overloaded{
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
+                       [this, &topBar](const QuestionTitleScreen &titleScreen) { Show(topBar, titleScreen.label + " : " + titleScreen.title); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone, markedZonesScreen.playerZone); },

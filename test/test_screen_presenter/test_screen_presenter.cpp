@@ -147,7 +147,8 @@ TEST(ScreenPresenterQuestionTitleTest, PresentsTheQuestionNumberAndTheTitleSepar
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"), false);
 
-    EXPECT_EQ(ScreenModel{QuestionTitleScreen{"Question 3", "Quel fleuve traverse Lisbonne ?"}}, screen);
+    const ScreenModel expected = QuestionTitleScreen{"Question 3", "Quel fleuve traverse Lisbonne ?"};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterQuestionTitleTest, LeavesTheScreenUnchangedWithoutQuestionIndexOrTitle)

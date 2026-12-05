@@ -34,6 +34,8 @@ public:
             return displayState.HasWhoBuzzed(message)
                        ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(retainedOpening), ""}}
                        : ScreenModel{ScreenUnchanged{}};
+        if (message.Type() == "question_title")
+            return displayState.HasQuestionTitle(message) ? ScreenModel{QuestionTitleScreen{displayState.QuestionTitleLabelFor(message), message.Title()}} : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
