@@ -28,6 +28,16 @@ TEST(TextScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
     EXPECT_FALSE((TextScreen{"Connecté"}) == (TextScreen{"Déconnecté"}));
 }
 
+TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheZoneTextsAreNotEqual)
+{
+    EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1"}) == (ZonesScreen{{"Paris", "Nice"}, "Question 1"}));
+}
+
+TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
+{
+    EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1"}) == (ZonesScreen{{"Paris", "Lyon"}, "Question 2"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
