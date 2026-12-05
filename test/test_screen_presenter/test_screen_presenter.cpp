@@ -210,13 +210,25 @@ TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsThe
     EXPECT_EQ(expected, screen);
 }
 
-TEST(ScreenPresenterQuestionResultTest, SpeedResultPresentsItsTextWithoutHighlightingAZone)
+// US-FW-013 CA-7 à CA-9, CA-11 : un résultat SPEED est un bandeau d'état (verdict, gain), le libellé « Bonne réponse » et la réponse attendue, sans zone ni chrono.
+TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectPresentsTheValidatedBannerWithItsPointsAndTheExpectedAnswer)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true).WithPointsEarned(10), false);
+
+    const ScreenModel expected = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectWithoutPointsPresentsTheValidatedBannerAlone)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), false);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Validé"}}, screen);
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateWhenTheBuzzerBuzzed)
@@ -225,7 +237,8 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateW
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, true);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Raté"}}, screen);
+    const ScreenModel expected = SpeedResultScreen{"Raté", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
 }
 
 TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuestionTermineeWhenTheBuzzerDidNotBuzz)
@@ -234,7 +247,69 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuest
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, false);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Question terminée"}}, screen);
+    const ScreenModel expected = SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultCarriesAnAnswerOfFortyCharactersAsItIs)
+{
+    ScreenPresenter presenter;
+    const std::string answer(40, 'W');
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(answer).WithCorrect(true), false);
+
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", answer};
+    EXPECT_EQ(expected, screen);
+}
+
+// Nés verts (contrat de CA-1 et CA-10) : un `correct_answer` autre qu'une lettre de A à D seule est un résultat SPEED ; sans `correct`, l'écran ne change pas.
+class SpeedAnswerThatLooksLikeAChoiceTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(SpeedAnswerThatLooksLikeAChoiceTest, IsStillPresentedAsASpeedResult)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithCorrect(true), false);
+
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", GetParam()};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    LowerCaseLetterTwoLettersAndAWord,
+    SpeedAnswerThatLooksLikeAChoiceTest,
+    ::testing::Values("b", "AB", "Berlin"));
+
+TEST(ScreenPresenterQuestionResultTest, SpeedResultWithoutTheCorrectFlagLeavesTheScreenUnchanged)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris"), false, true);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// Nés verts (contrat) : l'égalité de `SpeedResultScreen` lit ses trois champs ; les tests du présentateur et de `RetainingScreen` comparent des modèles par `==`, donc un champ oublié les laisserait verts.
+TEST(SpeedResultScreenEqualityTest, TwoScreensWithTheSameThreeFieldsAreEqual)
+{
+    EXPECT_EQ((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}), (SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}));
+}
+
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheBannerTextAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Raté", "Bonne réponse", "Paris"}));
+}
+
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerLabelAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Réponse", "Paris"}));
+}
+
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Bonne réponse", "Lyon"}));
 }
 
 TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones)

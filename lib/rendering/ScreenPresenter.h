@@ -36,11 +36,14 @@ public:
                        : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
+        // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
+        if (displayState.IsSpeedResult(message))
+            return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer()};
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
         // Un buzzer déjà armé ignore `question_choices` (US-FW-002 CA-2) : ses zones ne seraient pas actives, l'écran ne bouge pas (US-FW-011 CA-6).
         if (!zones.empty())
             return questionArmed ? ScreenModel{ScreenUnchanged{}} : ScreenModel{ZonesScreen{zones, displayState.QuestionHeaderFor(message)}};
-        const std::string text = displayState.LcdTextFor(message, buzzerBuzzed);
+        const std::string text = displayState.LcdTextFor(message);
         // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
             return MarkedZonesScreen{text};

@@ -244,6 +244,17 @@ TEST_F(TappableZonesScreenTest, AnMcqResultScreenDeactivatesTheZones)
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
 }
 
+// Né vert (contrat, US-FW-013 CA-11, CA-12) : le résultat d'une question de rapidité n'a aucune zone tactile (ni bouton rouge, ni chrono).
+TEST_F(TappableZonesScreenTest, ASpeedResultScreenDeactivatesTheZones)
+{
+    ShowTheFourZones();
+
+    screen.Display(TopBar::Hidden(), SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"});
+
+    EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AnUnchangedScreenTouchesNeitherTheScreenNorTheZones)
 {
     ShowTheFourZones();

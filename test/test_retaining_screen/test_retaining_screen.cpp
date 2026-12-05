@@ -104,6 +104,15 @@ TEST_F(RetainingScreenTest, ForwardsTheBuzzSentScreenWithItsTopBarAsItIs)
     screen.Display(TopBar::ForPlayer("Camille"), buzzSent);
 }
 
+// Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-11) : transmis tel quel, avec son bandeau du haut.
+TEST_F(RetainingScreenTest, ForwardsTheSpeedResultScreenWithItsTopBarAsItIs)
+{
+    const ScreenModel speedResult = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), speedResult)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), speedResult);
+}
+
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionZones)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
@@ -488,6 +497,45 @@ TEST_F(RetainingScreenTest, TheBannerOfWhoBuzzedIsForwardedAsItIsAndIsTheLastScr
     screen.Display(TopBar::ForPlayer("Camille"), whoBuzzed);
 
     EXPECT_EQ(reader.LastScreen(), whoBuzzed);
+}
+
+// Le résultat d'une question de rapidité (US-FW-015 CA-2, US-FW-013 CA-7 à CA-11, décision #118 Q2) : sous le bandeau rouge, seule la réponse attendue est atténuée, à sa place de l'écran vivant ;
+// ni le bandeau d'état, ni « Bonne réponse » ne sont redessinés.
+namespace
+{
+DimmedScreen DimmedAnswer(const std::string &answer)
+{
+    DimmedScreen dimmed;
+    dimmed.answer = answer;
+    return dimmed;
+}
+} // namespace
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheExpectedAnswerOfASpeedResultAlone)
+{
+    screen.Display(TopBar::Hidden(), SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedAnswer("Paris"))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheSpeedResultReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 2"});
+    screen.Display(TopBar::Hidden(), SpeedResultScreen{"Raté", "Bonne réponse", "Paris"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedAnswer("Paris"))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+// Né vert (contrat) : l'égalité de `DimmedScreen` lit `answer` ; les attentes de la coupure comparent des `DimmedScreen` par `==`.
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
+{
+    EXPECT_FALSE(DimmedAnswer("Paris") == DimmedAnswer("Lyon"));
+    EXPECT_FALSE(DimmedAnswer("Paris") == DimmedScreen{});
+    EXPECT_EQ(DimmedAnswer("Paris"), DimmedAnswer("Paris"));
 }
 
 int main(int argc, char **argv)

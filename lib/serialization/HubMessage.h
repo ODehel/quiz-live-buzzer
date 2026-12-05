@@ -41,6 +41,7 @@ private:
     bool correct = false;
     bool hasPlayerAnswer = false;
     std::string playerAnswer;
+    int pointsEarned = 0; // absent ou non entier : 0, que l'écran lit comme « pas de gain » (US-FW-013 CA-7)
     bool hasRanking = false;
     std::vector<RankingLine> ranking;
 
@@ -220,6 +221,18 @@ public:
     const std::string &PlayerAnswer() const
     {
         return playerAnswer;
+    }
+
+    HubMessage WithPointsEarned(int points) const
+    {
+        HubMessage copy = *this;
+        copy.pointsEarned = points;
+        return copy;
+    }
+
+    int PointsEarned() const
+    {
+        return pointsEarned;
     }
 
     HubMessage WithRanking(std::vector<RankingLine> rankingLines) const

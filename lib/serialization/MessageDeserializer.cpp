@@ -79,6 +79,8 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
         message = message.WithCorrect(doc["correct"].as<bool>());
     if (doc["player_answer"].is<const char *>())
         message = message.WithPlayerAnswer(doc["player_answer"].as<std::string>());
+    if (doc["points_earned"].is<int>())
+        message = message.WithPointsEarned(doc["points_earned"].as<int>());
     if (doc["ranking"].is<JsonArray>() && doc["ranking"].size() > 0)
     {
         std::vector<RankingLine> ranking;

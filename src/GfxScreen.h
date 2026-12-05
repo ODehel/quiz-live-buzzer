@@ -72,9 +72,8 @@ private:
 
     // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
     // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
-    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (2 px, comme `ZoneGrid::FrameInset` des zones de US-FW-011) sont des choix de session : la spec ne les donne pas.
+    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (`ZoneGrid::FrameInset`, le même que celui des zones de US-FW-011 : une seule constante) sont des choix de session : la spec ne les donne pas.
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
-    static const int statusBannerFrameInset = 2; // px entre le bord du bandeau et son cadre
 
     static const int podiumHeaderHeight = HeaderBand::Height;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
@@ -115,7 +114,8 @@ public:
                        [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
                        [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); },
                        [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); },
-                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); }},
+                       [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); },
+                       [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); }},
                    screenModel);
     }
 
@@ -357,7 +357,7 @@ private:
 
     // Le dernier écran, redessiné en gris sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
     // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête, ou le titre d'un écran de rapidité,
-    // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
+    // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115), ou la réponse attendue d'un résultat de rapidité, seule, dans la zone de 800 x 300 px de l'écran vivant (décision #118 Q2). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
         const int top = topBarHeight + lostBannerHeight;
@@ -370,6 +370,8 @@ private:
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
         else if (!dimmed.title.empty())
             DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, colorDimmed); // la zone du titre de l'écran vivant, sans recentrage dans la bande
+        else if (!dimmed.answer.empty())
+            DrawTextIn(dimmed.answer, 0, top + SpeedResultScreen::LabelHeight, lcd.width(), height - SpeedResultScreen::LabelHeight, colorDimmed); // la zone de la réponse de l'écran vivant (800 x 300 px), le libellé n'est pas redessiné
     }
 
     // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px
@@ -446,13 +448,31 @@ private:
     void ShowStatusBanner(const TopBar &topBar, const StatusBannerScreen &screen)
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        lcd.drawRect(statusBannerFrameInset, bannerTop + statusBannerFrameInset, lcd.width() - 2 * statusBannerFrameInset,
-                     StatusBannerScreen::BannerHeight - 2 * statusBannerFrameInset, colorWhite);
-        DrawTextIn(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), 0, bannerTop, lcd.width(), StatusBannerScreen::BannerHeight);
+        DrawStatusBanner(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), bannerTop);
         const int titleTop = bannerTop + StatusBannerScreen::BannerHeight;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight);
         if (!screen.footerText.empty())
             DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight);
+    }
+
+    // Le bandeau d'état de 60 px qui commence à `top` : le cadre blanc de 800 × 60 px (trait de 1 px, retrait de `ZoneGrid::FrameInset`) et le texte centré dessus, en 30 px sur une ligne.
+    void DrawStatusBanner(const std::string &text, int top)
+    {
+        lcd.drawRect(ZoneGrid::FrameInset, top + ZoneGrid::FrameInset, lcd.width() - 2 * ZoneGrid::FrameInset, HeaderBand::Height - 2 * ZoneGrid::FrameInset, colorWhite);
+        DrawTextIn(text, 0, top, lcd.width(), HeaderBand::Height);
+    }
+
+    // Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11, CA-14) : sous le bandeau du haut, le bandeau d'état de 60 px (le même dessin que celui de la rapidité : cadre blanc, texte centré
+    // en 30 px sur une ligne), le libellé « Bonne réponse » centré dans 800 x 60 px (30 px, une ligne), puis la réponse attendue centrée dans le reste (800 x 300 px, la plus grande taille qui tient).
+    // Ni chrono, ni bouton, ni titre. Le texte du bandeau et le libellé tiennent sur une ligne en 30 px parce que `DrawTextIn` les place dans une boîte de 780 x 40 px (`SpeedResultLayoutTest`).
+    void ShowSpeedResult(const TopBar &topBar, const SpeedResultScreen &screen)
+    {
+        const int bannerTop = ClearAndDrawTopBar(topBar);
+        DrawStatusBanner(screen.bannerText, bannerTop);
+        const int labelTop = bannerTop + SpeedResultScreen::BannerHeight;
+        DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight);
+        const int answerTop = labelTop + SpeedResultScreen::LabelHeight;
+        DrawTextIn(screen.answer, 0, answerTop, lcd.width(), lcd.height() - answerTop);
     }
 
     // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.

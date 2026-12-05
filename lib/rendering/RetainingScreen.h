@@ -102,6 +102,13 @@ public:
                            dimmed = DimmedScreen{};
                            Forward(topBar, buzzSentScreen);
                        },
+                       [this, &topBar](const SpeedResultScreen &speedResultScreen)
+                       {
+                           // Seule la réponse attendue est atténuée, à sa place de l'écran vivant : ni le bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2).
+                           dimmed = DimmedScreen{};
+                           dimmed.answer = speedResultScreen.answer;
+                           Forward(topBar, speedResultScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
