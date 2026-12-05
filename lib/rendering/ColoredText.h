@@ -5,6 +5,7 @@
 #include <initializer_list>
 #include <string>
 #include <vector>
+#include "GlyphFilter.h"
 #include "Palette.h"
 
 // Un morceau de texte d'une seule couleur (RVB 888, un nom de `Palette`).
@@ -60,6 +61,15 @@ public:
     bool empty() const
     {
         return Plain().empty();
+    }
+
+    // Le même texte sans les codes que la police ne dessine pas (`GlyphFilter`, comme `TextLayout`) : à faire avant de mettre en page `Plain()`, pour que `Split` retrouve les lignes.
+    ColoredText WithoutMissingGlyphs() const
+    {
+        ColoredText filtered;
+        for (const TextSegment &segment : segments)
+            filtered.segments.push_back({GlyphFilter::ReplaceCodesWithoutGlyph(segment.text), segment.color});
+        return filtered;
     }
 
     // Les morceaux de chaque ligne, dans l'ordre. `lines` sont celles de la mise en page de `Plain()` : chacune s'y retrouve, après la précédente, et la mise en page peut avoir
