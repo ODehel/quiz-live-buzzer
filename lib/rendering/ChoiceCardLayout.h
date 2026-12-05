@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "TextLayout.h"
+#include "TextArea.h"
 #include "TextMeasurer.h"
 #include "ZoneGrid.h"
 
@@ -16,7 +17,7 @@ struct ChoiceCardPlacement
     int badgeDiameter;
     int badgeFontSize; // l'indice de police de la lettre (`ChoiceCardLayout::LargeLetterFontSize` ou `SmallLetterFontSize`)
     ZoneRect badge;
-    ZoneRect text; // la zone à donner au dessin du texte, marge de `ChoiceCardLayout::TextMargin` comprise de chaque côté
+    ZoneRect text; // la zone à donner au dessin du texte, marge de `TextArea::Margin` comprise de chaque côté
 };
 
 class ChoiceCardLayout
@@ -27,7 +28,6 @@ public:
     static constexpr int BadgeStep = 8;
     static constexpr int SidePadding = 24;
     static constexpr int BadgeTextGap = 20;
-    static constexpr int TextMargin = 10; // la marge que `GfxScreen::DrawTextIn` retire de chaque côté d'une zone de texte
     // Les polices de `GfxScreen` (indices de `ThreeRealFonts`) : la lettre de la pastille en 38 px à partir de 56 px de diamètre, en 30 px en dessous.
     static constexpr int LargeLetterFontSize = 1;
     static constexpr int SmallLetterFontSize = 2;
@@ -60,14 +60,14 @@ public:
         return {diameter,
                 LetterFontSizeFor(diameter),
                 {cardLeft + SidePadding, (zoneHeight - diameter) / 2, diameter, diameter},
-                {textLeft - TextMargin, 0, textRight - textLeft + 2 * TextMargin, zoneHeight}};
+                {textLeft - TextArea::Margin, 0, textRight - textLeft + 2 * TextArea::Margin, zoneHeight}};
     }
 
 private:
     bool AllFit(const std::vector<std::string> &texts, int diameter) const
     {
         const int textWidth = zoneWidth - 2 * ZoneGrid::FrameInset - 2 * SidePadding - diameter - BadgeTextGap;
-        const int textHeight = zoneHeight - 2 * TextMargin;
+        const int textHeight = zoneHeight - 2 * TextArea::Margin;
         const TextLayout layout(measurer, textWidth, textHeight);
         for (const std::string &text : texts)
         {

@@ -9,8 +9,8 @@ namespace
 // La dalle sous le bandeau du haut : 800 x 420 px, les polices réelles de `GfxScreen`.
 constexpr int BandWidth = 800;
 constexpr int BandHeight = 420;
-constexpr int TitleAreaWidth = BandWidth - 2 * QuestionTitleLayout::TextMargin;                                                                  // 780 px
-constexpr int TitleAreaHeight = BandHeight - 2 * QuestionTitleLayout::TextMargin - QuestionTitleLayout::PillHeight - QuestionTitleLayout::PillTitleGap; // 326 px
+constexpr int TitleAreaWidth = BandWidth - 2 * TextArea::Margin;                                                                  // 780 px
+constexpr int TitleAreaHeight = BandHeight - 2 * TextArea::Margin - QuestionTitleLayout::PillHeight - QuestionTitleLayout::PillTitleGap; // 326 px
 
 std::string Repeated(const std::string &character, int count)
 {
@@ -38,7 +38,7 @@ struct Fixture
     // Le bloc de lignes que `GfxScreen` dessine dans la zone du titre de `placement` (le même `TextLayout`, marge de 10 px retirée).
     int BlockHeight(const QuestionTitlePlacement &placement, const std::string &title) const
     {
-        const TextLayout textLayout(measurer, placement.title.width - 2 * QuestionTitleLayout::TextMargin, placement.title.height - 2 * QuestionTitleLayout::TextMargin);
+        const TextLayout textLayout(measurer, placement.title.width - 2 * TextArea::Margin, placement.title.height - 2 * TextArea::Margin);
         const TextLines placed = textLayout.Compute(title);
         return static_cast<int>(placed.lines.size()) * measurer.LineHeight(placed.size);
     }
@@ -84,7 +84,7 @@ TEST(QuestionTitleLayoutTest, TheGroupOfThePillAndAOneLineTitleIsCenteredInTheHe
 
     const int group = 50 + 24 + 64;
     EXPECT_EQ(placement.pill.y, (BandHeight - group) / 2);
-    EXPECT_EQ(placement.title.y + QuestionTitleLayout::TextMargin, placement.pill.y + 50 + 24);
+    EXPECT_EQ(placement.title.y + TextArea::Margin, placement.pill.y + 50 + 24);
     EXPECT_EQ(placement.title.x, 0);
     EXPECT_EQ(placement.title.width, BandWidth);
     EXPECT_EQ(f.BlockHeight(placement, title), 64);
@@ -99,7 +99,7 @@ TEST(QuestionTitleLayoutTest, TheTitleAreaGivenToTheDrawingChoosesTheSameFontAsT
     for (const std::string &title : {RealisticTitle, RealisticUppercaseTitle, std::string("Capitales"), Repeated("W", 250)})
     {
         const QuestionTitlePlacement placement = f.layout.Place("Question 3", title);
-        const TextLayout drawn(f.measurer, placement.title.width - 2 * QuestionTitleLayout::TextMargin, placement.title.height - 2 * QuestionTitleLayout::TextMargin);
+        const TextLayout drawn(f.measurer, placement.title.width - 2 * TextArea::Margin, placement.title.height - 2 * TextArea::Margin);
 
         EXPECT_EQ(drawn.Compute(title).size, measured.Compute(title).size);
         EXPECT_EQ(drawn.Compute(title).lines, measured.Compute(title).lines);
@@ -144,7 +144,7 @@ TEST(QuestionTitleLayoutPinnedFindingTest, TwoHundredFiftyEmDashesOverflowTheTit
 
     EXPECT_EQ(f.BlockHeight(placement, dashes), 400);
     EXPECT_EQ(placement.pill.y, 0);
-    EXPECT_EQ(placement.title.y + QuestionTitleLayout::TextMargin + 400 - BandHeight, 54); // le bas du bloc, 54 px sous la dalle
+    EXPECT_EQ(placement.title.y + TextArea::Margin + 400 - BandHeight, 54); // le bas du bloc, 54 px sous la dalle
 }
 
 int main(int argc, char **argv)

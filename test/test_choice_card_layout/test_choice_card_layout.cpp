@@ -10,7 +10,7 @@ namespace
 // La zone d'une proposition : 400 x 180 px (`ZoneGrid`, sous le bandeau du haut et un en-tête de 60 px), les polices réelles de `GfxScreen`.
 constexpr int ZoneWidth = 400;
 constexpr int ZoneHeight = 180;
-constexpr int UsableTextHeight = ZoneHeight - 2 * ChoiceCardLayout::TextMargin; // 160 px, comme avant la pastille (US-FW-008 CA-9)
+constexpr int UsableTextHeight = ZoneHeight - 2 * TextArea::Margin; // 160 px, comme avant la pastille (US-FW-008 CA-9)
 
 std::string Repeated(const std::string &character, int count)
 {
@@ -33,7 +33,7 @@ struct Fixture
     // La hauteur du bloc de lignes que `GfxScreen` dessine dans la zone de texte de `placement` (le même `TextLayout`).
     int BlockHeight(const ChoiceCardPlacement &placement, const std::string &text) const
     {
-        const TextLayout textLayout(measurer, placement.text.width - 2 * ChoiceCardLayout::TextMargin, placement.text.height - 2 * ChoiceCardLayout::TextMargin);
+        const TextLayout textLayout(measurer, placement.text.width - 2 * TextArea::Margin, placement.text.height - 2 * TextArea::Margin);
         const TextLines placed = textLayout.Compute(text);
         return static_cast<int>(placed.lines.size()) * measurer.LineHeight(placed.size);
     }
@@ -60,7 +60,7 @@ TEST(ChoiceCardLayoutTest, FortyWideLettersFitNextToTheFullBadgeInExactlyTheHeig
     const ChoiceCardPlacement placement = f.PlaceAlone(wide);
 
     EXPECT_EQ(placement.badgeDiameter, 72);
-    EXPECT_EQ(placement.text.width - 2 * ChoiceCardLayout::TextMargin, 256);
+    EXPECT_EQ(placement.text.width - 2 * TextArea::Margin, 256);
     EXPECT_EQ(f.BlockHeight(placement, wide), UsableTextHeight);
 }
 
@@ -136,8 +136,8 @@ TEST(ChoiceCardLayoutTest, TheTextAreaIsBetweenTheBadgeAndTheRightPaddingOfTheCa
     const ChoiceCardPlacement placement = f.layout.Place({"Paris"});
 
     // Zone de texte donnée au dessin, marge de 10 px comprise de chaque côté.
-    const int left = placement.text.x + ChoiceCardLayout::TextMargin;
-    const int right = placement.text.x + placement.text.width - ChoiceCardLayout::TextMargin;
+    const int left = placement.text.x + TextArea::Margin;
+    const int right = placement.text.x + placement.text.width - TextArea::Margin;
     EXPECT_EQ(left, placement.badge.x + placement.badge.width + 20);
     EXPECT_EQ(right, ZoneWidth - 2 - 24);
     EXPECT_EQ(placement.text.y, 0);
