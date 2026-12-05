@@ -265,6 +265,62 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
     EXPECT_FALSE(ReferenceDimmed() == other);
 }
 
+namespace
+{
+ConnectionLostScreen ReferenceConnectionLost()
+{
+    return ConnectionLostScreen{"Connexion perdue", "Tentative 1/3", 1, 3, ReferenceDimmed(), false};
+}
+} // namespace
+
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    ConnectionLostScreen other = ReferenceConnectionLost();
+    other.title = "Liaison coupée";
+
+    EXPECT_FALSE(ReferenceConnectionLost() == other);
+}
+
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheAttemptLabelAreNotEqual)
+{
+    ConnectionLostScreen other = ReferenceConnectionLost();
+    other.attemptLabel = "Tentative 2/3";
+
+    EXPECT_FALSE(ReferenceConnectionLost() == other);
+}
+
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheAttemptAreNotEqual)
+{
+    ConnectionLostScreen other = ReferenceConnectionLost();
+    other.attempt = 2;
+
+    EXPECT_FALSE(ReferenceConnectionLost() == other);
+}
+
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheAttemptCountAreNotEqual)
+{
+    ConnectionLostScreen other = ReferenceConnectionLost();
+    other.attemptCount = 5;
+
+    EXPECT_FALSE(ReferenceConnectionLost() == other);
+}
+
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheDimmedAreNotEqual)
+{
+    ConnectionLostScreen other = ReferenceConnectionLost();
+    other.dimmed.title = "Capitale de l'Italie ?"; // un seul champ du `DimmedScreen` diffère
+
+    EXPECT_FALSE(ReferenceConnectionLost() == other);
+}
+
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheBannerOnlyAreNotEqual)
+{
+    ConnectionLostScreen other = ReferenceConnectionLost();
+    other.bannerOnly = true;
+
+    EXPECT_FALSE(ReferenceConnectionLost() == other);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
