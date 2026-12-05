@@ -60,3 +60,10 @@ INSTANTIATE_TEST_SUITE_P(
                       DimmedCase{Palette::Ink, 0x3C1EA2u},
                       DimmedCase{Palette::Silver, 0x8870DEu},
                       DimmedCase{Palette::Orange, 0x975692u}));
+
+// Un écran vivant garde ses teintes, l'écran de coupure les estompe : un seul endroit choisit.
+TEST(PaletteTest, ADimmedIfColorIsUntouchedOnALiveScreenAndDimmedOnTheConnectionLostScreen)
+{
+    EXPECT_EQ(Palette::DimmedIf(Palette::Gold, false), Palette::Gold);
+    EXPECT_EQ(Palette::DimmedIf(Palette::White, true), 0x977EE5u);
+}
