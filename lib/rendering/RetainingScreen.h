@@ -56,6 +56,12 @@ public:
                            dimmed = DimmedScreen{textScreen.text.Plain(), {}, std::nullopt};
                            Forward(topBar, textScreen);
                        },
+                       [this, &topBar](const QuestionTitleScreen &titleScreen)
+                       {
+                           // La coupure atténue le titre comme avant la pastille : un texte plein écran (décision #131).
+                           dimmed = DimmedScreen{titleScreen.label + " : " + titleScreen.title, {}, std::nullopt};
+                           Forward(topBar, titleScreen);
+                       },
                        [this, &topBar](const ZonesScreen &zonesScreen)
                        {
                            zoneTexts = zonesScreen.zoneTexts;

@@ -22,7 +22,7 @@ protected:
 
     void ShowTheFourZones()
     {
-        screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+        screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
     }
 };
 
@@ -42,7 +42,7 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsTheTopBarToTheScreen)
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsTheTopBarWithAZonesScreenToTheScreen)
 {
-    const ScreenModel zones = ZonesScreen{{"A : un", "B : deux"}};
+    const ScreenModel zones = ZonesScreen{{"un", "deux"}};
     EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), zones));
 
     screen.Display(TopBar::ForPlayer("Camille"), zones);
@@ -50,7 +50,7 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsTheTopBarWithAZonesScreenToTheScr
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsAZonesScreenToTheScreen)
 {
-    const ScreenModel zones = ZonesScreen{{"A : un", "B : deux"}};
+    const ScreenModel zones = ZonesScreen{{"un", "deux"}};
     EXPECT_CALL(inner, Display(TopBar::Hidden(), zones));
 
     screen.Display(TopBar::Hidden(), zones);
@@ -58,7 +58,7 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsAZonesScreenToTheScreen)
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsAnMcqResultScreenToTheScreen)
 {
-    const ScreenModel result = MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"};
+    const ScreenModel result = MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"un", "deux", "trois", "quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"};
     EXPECT_CALL(inner, Display(TopBar::Hidden(), result));
 
     screen.Display(TopBar::Hidden(), result);
@@ -88,7 +88,7 @@ TEST_F(TappableZonesScreenTest, EachQuarterIsTouchableOnceTheFourZonesAreShown)
 
 TEST_F(TappableZonesScreenTest, OnlyTheShownZonesAreTouchable)
 {
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux"}});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux"}});
 
     EXPECT_EQ(TouchedAt(600, 150), ButtonInput::B);
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
@@ -98,7 +98,7 @@ TEST_F(TappableZonesScreenTest, ShowingZonesAgainReplacesThePreviousOnes)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux"}});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux"}});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::A);
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
@@ -106,7 +106,7 @@ TEST_F(TappableZonesScreenTest, ShowingZonesAgainReplacesThePreviousOnes)
 
 TEST_F(TappableZonesScreenTest, NoMoreThanFourZonesAreTouchable)
 {
-    screen.Display(TopBar::Hidden(), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre", "E : cinq"}});
+    screen.Display(TopBar::Hidden(), ZonesScreen{{"un", "deux", "trois", "quatre", "cinq"}});
 
     EXPECT_EQ(TouchedAt(100, 500), ButtonInput::Unknown);
 }
@@ -116,6 +116,15 @@ TEST_F(TappableZonesScreenTest, ATextScreenDeactivatesTheZones)
     ShowTheFourZones();
 
     screen.Display(TopBar::Hidden(), TextScreen{"12 s"});
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+}
+
+TEST_F(TappableZonesScreenTest, TheQuestionTitleScreenDeactivatesTheZones)
+{
+    ShowTheFourZones();
+
+    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
@@ -239,7 +248,7 @@ TEST_F(TappableZonesScreenTest, AnMcqResultScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"});
+    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"un", "deux", "trois", "quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"});
 
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
 }
@@ -270,7 +279,7 @@ TEST_F(TappableZonesScreenTest, AConnectionLostScreenCarryingTheQuestionDeactiva
 {
     ShowTheFourZones();
     ConnectionLostScreen lost{"Connexion perdue", "Tentative 1/3", 1, 3};
-    lost.dimmed.zoneTexts = {"A : un", "B : deux", "C : trois", "D : quatre"};
+    lost.dimmed.zoneTexts = {"un", "deux", "trois", "quatre"};
     const ScreenModel connectionLost = lost;
     const TopBar cutTopBar = TopBar::ForPlayer("Camille").WithLinkCut();
     EXPECT_CALL(inner, Display(cutTopBar, connectionLost)).Times(1);
@@ -285,7 +294,7 @@ TEST_F(TappableZonesScreenTest, AConnectionLostScreenCarryingTheQuestionDeactiva
 // `TouchZoneReader` compte les bords droit et bas dans la zone : les essais aux limites prennent un point de part et d'autre, pas le bord.
 TEST_F(TappableZonesScreenTest, NoPointOfAVisibleTopBarIsTouchable)
 {
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
 
     EXPECT_EQ(TouchedAt(100, 0), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(100, 59), ButtonInput::Unknown);
@@ -294,7 +303,7 @@ TEST_F(TappableZonesScreenTest, NoPointOfAVisibleTopBarIsTouchable)
 
 TEST_F(TappableZonesScreenTest, NoPointOfTheHeaderUnderAVisibleTopBarIsTouchable)
 {
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question 3"});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}, "Question 3"});
 
     EXPECT_EQ(TouchedAt(100, 60), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(100, 100), ButtonInput::Unknown);
@@ -304,7 +313,7 @@ TEST_F(TappableZonesScreenTest, NoPointOfTheHeaderUnderAVisibleTopBarIsTouchable
 
 TEST_F(TappableZonesScreenTest, TheZonesStartRightUnderTheHeaderOfAVisibleTopBar)
 {
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
 
     EXPECT_EQ(TouchedAt(0, 120), ButtonInput::A);
     EXPECT_EQ(TouchedAt(799, 120), ButtonInput::B);
@@ -312,7 +321,7 @@ TEST_F(TappableZonesScreenTest, TheZonesStartRightUnderTheHeaderOfAVisibleTopBar
 
 TEST_F(TappableZonesScreenTest, TheZonesShareTheHeightUnderTheHeaderInTwoRowsOf180Pixels)
 {
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
 
     EXPECT_EQ(TouchedAt(100, 299), ButtonInput::A);
     EXPECT_EQ(TouchedAt(600, 299), ButtonInput::B);
@@ -323,7 +332,7 @@ TEST_F(TappableZonesScreenTest, TheZonesShareTheHeightUnderTheHeaderInTwoRowsOf1
 
 TEST_F(TappableZonesScreenTest, TheZonesShareTheWidthUnderTheHeaderInTwoColumnsOf400Pixels)
 {
-    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
 
     EXPECT_EQ(TouchedAt(399, 150), ButtonInput::A);
     EXPECT_EQ(TouchedAt(401, 150), ButtonInput::B);
@@ -331,7 +340,7 @@ TEST_F(TappableZonesScreenTest, TheZonesShareTheWidthUnderTheHeaderInTwoColumnsO
 
 TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)
 {
-    screen.Display(TopBar::ForPlayer("Camille").WithLinkCut(), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+    screen.Display(TopBar::ForPlayer("Camille").WithLinkCut(), ZonesScreen{{"un", "deux", "trois", "quatre"}});
 
     EXPECT_EQ(TouchedAt(100, 119), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(100, 120), ButtonInput::A);
@@ -339,7 +348,7 @@ TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)
 
 TEST_F(TappableZonesScreenTest, TheZonesWithoutATopBarStartRightUnderTheHeader)
 {
-    screen.Display(TopBar::Hidden(), ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}});
+    screen.Display(TopBar::Hidden(), ZonesScreen{{"un", "deux", "trois", "quatre"}});
 
     EXPECT_EQ(TouchedAt(100, 59), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(100, 60), ButtonInput::A);

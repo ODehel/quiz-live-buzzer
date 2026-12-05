@@ -18,6 +18,10 @@ namespace Palette
     inline constexpr uint32_t Silver = 0xD9DCEC;     // marche 2 du podium
     inline constexpr uint32_t Orange = 0xFF9A2E;     // marche 3 du podium
     inline constexpr uint32_t Ink = 0x1B1058;        // texte sur or ou sur blanc, à la place du noir
+    inline constexpr uint32_t LetterA = 0x1EC3FF;    // pastilles des propositions (`--letter-a` à `--letter-d`, décision #129 S5)
+    inline constexpr uint32_t LetterB = 0xFF5FAE;
+    inline constexpr uint32_t LetterC = Orange;      // `--letter-c` est l'orange du podium
+    inline constexpr uint32_t LetterD = 0x2FD68A;
 
     // L'opacité unique des teintes estompées (décision #129 S4 : le 0,45 de `.prompt.dim` est ramené à 0,4).
     inline constexpr int DimmedPercent = 40;

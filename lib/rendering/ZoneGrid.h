@@ -14,6 +14,8 @@ struct ZoneRect
 class ZoneGrid
 {
 public:
+    // Le nombre de zones, A à D : `GfxScreen` et `ZoneStyle` (une couleur de lettre par zone) lisent ce nombre, il ne s'écrit pas ailleurs.
+    static constexpr size_t ZoneCount = 4;
     // Le cadre blanc d'une zone est en retrait de 2 px de ses bords (US-FW-008 CA-13) : `GfxScreen` le dessine, ce retrait se calcule ici.
     static constexpr int FrameInset = 2;
     // Le cadre rouge de la zone du joueur (US-FW-013 CA-4, décision #129 S2) : 6 px d'épaisseur, posé juste à l'intérieur du trait du cadre blanc.

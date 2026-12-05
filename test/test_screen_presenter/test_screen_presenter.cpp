@@ -140,13 +140,32 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Bool(),
         ::testing::Values(HubMessage{"timer_tick"}.WithRemainingSeconds(25), HubMessage{"timer_tick"}.WithRemainingSeconds(0), HubMessage{"timer_tick"})));
 
+// US-FW-011 CA-1, US-FW-008 CA-6 : la pastille « Question N » et le titre sont deux éléments du même écran.
+TEST(ScreenPresenterQuestionTitleTest, PresentsTheQuestionNumberAndTheTitleSeparately)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"), false);
+
+    const ScreenModel expected = QuestionTitleScreen{"Question 3", "Quel fleuve traverse Lisbonne ?"};
+    EXPECT_EQ(expected, screen);
+}
+
+TEST(ScreenPresenterQuestionTitleTest, LeavesTheScreenUnchangedWithoutQuestionIndexOrTitle)
+{
+    ScreenPresenter presenter;
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"question_title"}.WithTitle("Quel fleuve ?"), false));
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"question_title"}.WithQuestionIndex(2), false));
+}
+
 TEST(ScreenPresenterQuestionChoicesTest, PresentsTheFourChoicesAsZones)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
 
-    const ScreenModel expected = ZonesScreen{{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"};
+    const ScreenModel expected = ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question"};
     EXPECT_EQ(expected, screen);
 }
 
@@ -156,7 +175,7 @@ TEST(ScreenPresenterQuestionChoicesTest, PresentsTheQuestionNumberFromTheMessage
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithQuestionIndex(2).WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
 
-    const ScreenModel expected = ZonesScreen{{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question 3"};
+    const ScreenModel expected = ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question 3"};
     EXPECT_EQ(expected, screen);
 }
 

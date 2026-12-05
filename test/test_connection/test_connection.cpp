@@ -729,7 +729,7 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedMcqBuz
     NetworkHalt networkHalt{mockConnectionCloser};
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"]}");
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"Rome\",\"Pise\",\"Turin\",\"Gênes\"]}");
@@ -860,8 +860,8 @@ class QuestionTitleThenChoicesTest : public ConnectedBuzzerTest
 protected:
     void ExpectTheTitleThenTheZonesAndTheAnswerToBeSent()
     {
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Question 2 : Capitale ?"}})).Times(1);
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{QuestionTitleScreen{"Question 2", "Capitale ?"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question"}})).Times(1);
         EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
     }
 
@@ -892,7 +892,7 @@ TEST_F(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInSp
 // Le `question_index` de `question_choices` (le hub l'émet) numérote l'en-tête des propositions, du JSON reçu à l'écran (US-FW-011 CA-3).
 TEST_F(ConnectedBuzzerTest, QuestionChoicesWithItsQuestionIndexShowsTheZonesUnderAHeaderNumberedFromIt)
 {
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question 3"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question 3"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"],\"started_at\":\"2026-11-30T10:00:00.000Z\",\"time_limit\":30}");
 }
@@ -919,7 +919,7 @@ protected:
 
 TEST_F(TimerTickRenderingTest, ReceivedByAnArmedMcqBuzzerKeepsTheZonesAndTheMode)
 {
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question"}})).Times(1);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(1);
 
@@ -1107,7 +1107,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossOfTheEstablishedConnectionShowsTheCon
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
-    const DimmedScreen question{"", {"A : un", "B : deux", "C : trois", "D : quatre"}, std::nullopt};
+    const DimmedScreen question{"", {"un", "deux", "trois", "quatre"}, std::nullopt};
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), Lost(1, question))).Times(1);
 
     handler.OnConnectionLost();
@@ -1165,7 +1165,7 @@ TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheCo
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
     localFeedback.AcknowledgeAnswer('C');
 
-    const DimmedScreen chosen{"", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2};
+    const DimmedScreen chosen{"", {"un", "deux", "trois", "quatre"}, 2};
     EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, chosen))).Times(1);
 
     handler.OnConnectionLost();
@@ -1186,7 +1186,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"),
-                                    ScreenModel{MarkedZonesScreen{"Question", std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, 2}})).Times(1);
+                                    ScreenModel{MarkedZonesScreen{"Question", std::vector<std::string>{"un", "deux", "trois", "quatre"}, 2}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
 }
@@ -1195,7 +1195,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
 // la zone choisie reste en évidence ; sans appui préalable, aucune zone n'est en évidence.
 TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheHeaderAndKeepsTheChosenZone)
 {
-    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
@@ -1209,7 +1209,7 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheH
 
 TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentWithoutATapHighlightsNoZone)
 {
-    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
@@ -1233,7 +1233,7 @@ TEST_F(SharedTopBarRenderingTest, EveryScreenOfTheGameKeepsTheTopBarFromTheAuthS
     const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"A : un", "B : deux", "C : trois", "D : quatre"}, "Question"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"un", "deux", "trois", "quatre"}, "Question"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
@@ -1957,7 +1957,7 @@ protected:
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
 
     const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
-    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
 
     void ArmAnMcqQuestion()
     {
@@ -2437,7 +2437,7 @@ protected:
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
 
     const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
-    const std::vector<std::string> fourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+    const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
     const std::string mcqResult = "{\"type\":\"question_result\",\"correct_answer\":\"B\",\"player_answer\":\"C\",\"correct\":false}";
 
     void SetUp() override

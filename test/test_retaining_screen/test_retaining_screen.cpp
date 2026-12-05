@@ -10,7 +10,7 @@ using ::testing::NiceMock;
 
 namespace
 {
-const std::vector<std::string> FourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+const std::vector<std::string> FourZones{"un", "deux", "trois", "quatre"};
 const TopBar CutTopBar = TopBar::ForPlayer("Camille").WithLinkCut();
 
 ConnectionLostScreen LostScreen(int attempt)
@@ -71,6 +71,23 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastTextScreen)
     EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
+}
+
+// Choix de réalisation (décision #131) : la coupure atténue l'écran du titre comme avant la pastille, en texte plein écran « Question N : titre » ; US-FW-015 CA-2 ne dit rien de la pastille.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionTitleAsOneFullScreenText)
+{
+    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Question 3 : Capitales", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheQuestionTitleScreenIsForwardedAsItIs)
+{
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{QuestionTitleScreen{"Question 3", "Capitales"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
 }
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProducedIt)
@@ -227,7 +244,7 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
-    const std::vector<std::string> nextZones{"A : x", "B : y", "C : z", "D : w"};
+    const std::vector<std::string> nextZones{"x", "y", "z", "w"};
     screen.Display(TopBar::Hidden(), ZonesScreen{nextZones});
 
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);

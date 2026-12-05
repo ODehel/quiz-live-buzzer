@@ -18,8 +18,6 @@ public:
     ColoredText LcdTextFor(const HubMessage &message) const
     {
         const std::string &type = message.Type();
-        if (type == "question_title")
-            return LcdTextForQuestionTitle(message);
         if (type == "question_result")
             return LcdTextForQuestionResult(message);
         if (type == "game_resumed")
@@ -33,14 +31,24 @@ public:
         return "";
     }
 
+    // Une proposition par zone, telle que le hub l'a envoyée : la lettre est dans la pastille de la carte (`ZoneStyle`), pas dans le texte (US-FW-008 CA-9, US-FW-011 CA-2).
     std::vector<std::string> ZoneTextsFor(const HubMessage &message) const
     {
         if (message.Type() != "question_choices")
             return {};
-        std::vector<std::string> zones;
-        for (size_t i = 0; i < message.Choices().size(); ++i)
-            zones.push_back(std::string(1, static_cast<char>('A' + i)) + " : " + message.Choices()[i]);
-        return zones;
+        return message.Choices();
+    }
+
+    // `question_title` est affiché si le message porte son numéro et un titre non vide (US-FW-011 CA-1) ; sinon l'écran reste inchangé.
+    bool HasQuestionTitle(const HubMessage &message) const
+    {
+        return message.Type() == "question_title" && message.HasQuestionIndex() && !message.Title().empty();
+    }
+
+    // La pastille de l'écran du titre (« Question N ») ; le titre, lui, est `message.Title()` tel quel (US-FW-008 CA-6).
+    std::string QuestionTitleLabelFor(const HubMessage &message) const
+    {
+        return QuestionLabel(message.QuestionIndex());
     }
 
     // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices` ;
@@ -246,13 +254,6 @@ public:
     }
 
 private:
-    std::string LcdTextForQuestionTitle(const HubMessage &message) const
-    {
-        if (!message.HasQuestionIndex() || message.Title().empty())
-            return "";
-        return QuestionLabel(message.QuestionIndex()) + " : " + message.Title();
-    }
-
     // « Question N » : le hub numérote à partir de 0, l'écran à partir de 1.
     static std::string QuestionLabel(int questionIndex)
     {
