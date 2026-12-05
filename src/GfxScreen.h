@@ -441,6 +441,8 @@ private:
             DrawPodiumColumns(dimmed.podium, true);
         else if (!dimmed.zoneTexts.empty())
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
+        else if (dimmed.timeUp)
+            DrawTimeUpGroup(dimmed.text, top, height, true); // l'anneau vide et le libellé, dans la bande de l'écran vivant (sous l'en-tête de 60 px, remplacé par le bandeau rouge) : pas de saut
         else if (!dimmed.text.empty())
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, dimmedWhite);
         else if (!dimmed.title.empty())
