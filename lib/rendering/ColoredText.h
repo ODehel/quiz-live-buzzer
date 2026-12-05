@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 #include "GlyphFilter.h"
 #include "Palette.h"
@@ -42,6 +43,10 @@ public:
     }
 
     ColoredText(std::initializer_list<TextSegment> segments) : segments(segments)
+    {
+    }
+
+    explicit ColoredText(std::vector<TextSegment> segments) : segments(std::move(segments))
     {
     }
 

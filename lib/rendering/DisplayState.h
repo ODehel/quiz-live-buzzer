@@ -3,7 +3,9 @@
 
 #include <string>
 #include <vector>
+#include "ColoredText.h"
 #include "HubMessage.h"
+#include "Palette.h"
 
 class DisplayState
 {
@@ -11,7 +13,8 @@ public:
     static constexpr int NoZone = -1; // pas d'`std::optional` : le toolchain esp32 n'est pas en C++17
 
     // Le texte plein écran du message ; vide : pas de texte. Un résultat SPEED n'en a pas : c'est un bandeau d'état (`SpeedResultBannerFor`).
-    std::string LcdTextFor(const HubMessage &message) const
+    // Blanc, sauf où la maquette change de couleur dans un même texte (décision #129 S3) : les lettres d'un résultat MCQ et l'élimination.
+    ColoredText LcdTextFor(const HubMessage &message) const
     {
         const std::string &type = message.Type();
         if (type == "question_title")
@@ -25,7 +28,7 @@ public:
         if (type == "answer_received")
             return "Réponse enregistrée";
         if (type == "buzz_invalidated")
-            return "Raté…\nÉliminé pour cette question";
+            return ColoredText{{"Raté…\n", Palette::Pink}, {"Éliminé pour cette question", Palette::Lavender}};
         return "";
     }
 
@@ -56,14 +59,11 @@ public:
     }
 
     // L'en-tête d'un résultat MCQ (US-FW-013 CA-2) : la bonne réponse et celle du joueur sur une seule ligne, séparées par « · ».
-    std::string McqResultHeaderFor(const HubMessage &message) const
+    ColoredText McqResultHeaderFor(const HubMessage &message) const
     {
         if (!IsMcqResult(message))
             return "";
-        std::string header = CorrectAnswerLabel(message);
-        if (message.HasPlayerAnswer())
-            header += " · " + PlayerAnswerLabel(message);
-        return header;
+        return McqResultText(message, " · ");
     }
 
     // La zone du joueur d'un résultat MCQ (US-FW-013 CA-4), lue dans le message seul : celle de son `player_answer`.
@@ -254,11 +254,11 @@ private:
         return answer.size() == 1 && ZoneIndexForAnswer(answer[0]) != NoZone;
     }
 
-    std::string LcdTextForQuestionResult(const HubMessage &message) const
+    ColoredText LcdTextForQuestionResult(const HubMessage &message) const
     {
         if (!message.HasCorrectAnswer() || !IsLetterAnswer(message.CorrectAnswer()))
             return "";
-        return LcdTextForMcqResult(message);
+        return McqResultText(message, "\n");
     }
 
     // « Validé · +N pts » : N est `points_earned` s'il est un entier d'au moins 1 (US-FW-013 CA-7) ; sinon « Validé » seul. Un gain absent vaut 0 (`HubMessage::PointsEarned`).
@@ -269,23 +269,17 @@ private:
         return "Validé · +" + std::to_string(message.PointsEarned()) + " pts";
     }
 
-    // Les deux libellés d'un résultat MCQ : l'en-tête les joint par « · » sur une ligne (CA-2), le repli sans propositions par un saut de ligne (CA-6).
-    static std::string CorrectAnswerLabel(const HubMessage &message)
+    // Les deux libellés d'un résultat MCQ, joints par `separator` : « · » sur une ligne pour l'en-tête (CA-2), un saut de ligne pour le repli sans propositions (CA-6).
+    // La bonne réponse est en or (l'état allumé), celle du joueur en rose (`--wrong-soft`), le reste en blanc (décision #129 S3).
+    static ColoredText McqResultText(const HubMessage &message, const std::string &separator)
     {
-        return AnswerLabel() + " : " + message.CorrectAnswer();
-    }
-
-    static std::string PlayerAnswerLabel(const HubMessage &message)
-    {
-        return "Votre réponse : " + message.PlayerAnswer();
-    }
-
-    std::string LcdTextForMcqResult(const HubMessage &message) const
-    {
-        std::string text = CorrectAnswerLabel(message);
+        std::vector<TextSegment> segments{{AnswerLabel() + " : ", Palette::White}, {message.CorrectAnswer(), Palette::Gold}};
         if (message.HasPlayerAnswer())
-            text += "\n" + PlayerAnswerLabel(message);
-        return text;
+        {
+            segments.push_back({separator + "Votre réponse : ", Palette::White});
+            segments.push_back({message.PlayerAnswer(), Palette::Pink});
+        }
+        return ColoredText{std::move(segments)};
     }
 };
 
