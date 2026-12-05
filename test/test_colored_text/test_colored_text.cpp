@@ -110,6 +110,22 @@ TEST(ColoredTextSplitTest, TwoIdenticalLinesKeepTheirOwnColor)
     EXPECT_EQ(lines[1], (std::vector<TextSegment>{{"ab", Palette::Lavender}}));
 }
 
+// `TextLayout::Wrap` réduit les espaces multiples à un seul : la ligne rendue n'est plus une sous-chaîne du texte, et le texte doit rester affiché avec ses couleurs.
+TEST(ColoredTextSplitTest, ATextWithRepeatedSpacesStaysDisplayedWithItsColors)
+{
+    const ColoredText text{{"La  Loire  ", Palette::Pink}, {"et   le Rhone", Palette::Lavender}};
+    const std::vector<std::vector<TextSegment>> lines = text.Split({"La Loire et le Rhone"});
+    ASSERT_EQ(lines.size(), 1u);
+    ASSERT_FALSE(lines[0].empty());
+    std::string drawn;
+    for (const TextSegment &piece : lines[0])
+        drawn += piece.text;
+    EXPECT_EQ(lines[0].front().color, Palette::Pink);
+    EXPECT_EQ(lines[0].back().color, Palette::Lavender);
+    EXPECT_NE(drawn.find("Loire"), std::string::npos);
+    EXPECT_NE(drawn.find("Rhone"), std::string::npos);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
