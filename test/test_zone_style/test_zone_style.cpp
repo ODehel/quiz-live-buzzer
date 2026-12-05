@@ -86,3 +86,10 @@ TEST(ZoneStyleTest, OnTheConnectionLostScreenTheRedFrameIsNotDrawn)
 {
     EXPECT_FALSE(ZoneStyle::For(2, 1, 2, true).wrongFrame);
 }
+
+// Né vert (contrat, US-FW-015 CA-11, décision #129 S2) : même sans zone en évidence, l'écran de coupure ne redessine pas le cadre rouge. Muté : la clause `!dimmedScreen` du cadre rouge retirée.
+TEST(ZoneStyleTest, OnTheConnectionLostScreenTheRedFrameIsNotDrawnEvenWithNoZoneInEvidence)
+{
+    EXPECT_FALSE(ZoneStyle::For(2, NoZone, 2, true).wrongFrame);
+    EXPECT_TRUE(ZoneStyle::For(2, NoZone, 2, false).wrongFrame);
+}
