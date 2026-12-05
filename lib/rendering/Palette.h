@@ -41,6 +41,12 @@ namespace Palette
     {
         return Mix(color, Background, DimmedPercent);
     }
+
+    // La teinte d'un écran vivant, ou estompée sur l'écran de coupure (`dimmed`).
+    constexpr uint32_t DimmedIf(uint32_t color, bool dimmed)
+    {
+        return dimmed ? Dimmed(color) : color;
+    }
 }
 
 #endif
