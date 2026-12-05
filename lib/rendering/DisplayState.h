@@ -149,7 +149,8 @@ public:
         return "Trop tard";
     }
 
-    std::string LcdTextForBuzzSent() const
+    // L'en-tête de « Buzz envoyé » (US-FW-012 CA-6) ; le libellé sous le disque est `WaitingForConfirmationText`.
+    std::string BuzzSentHeaderText() const
     {
         return "Buzz envoyé";
     }

@@ -1071,23 +1071,21 @@ TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixel
 // L'écran « Buzz envoyé » (US-FW-012 CA-6, décision #118), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de CA-6 : le libellé tient sur une ligne dans 780 px,
 // le disque de 120 px et son libellé tiennent dans la bande) : le libellé « En attente de confirmation » est en 38 px comme les pieds, l'en-tête de 60 px est suivi de la bande de 360 px
 // où le groupe (disque, écart, ligne du libellé) est centré.
-static const int WaitingLabelFontSize = 1; // Oswald 38 px, taille 1 de `ThreeRealFonts`, comme `GfxScreen::openingLabelFontSize`
-
 TEST(BuzzSentLayoutTest, TheWaitingLabelFitsOnOneLineAt38Pixels)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
     const std::string label = DisplayState{}.WaitingForConfirmationText();
 
     const int margin = 10;
-    EXPECT_LE(measurer.Width(label, WaitingLabelFontSize), 800 - 2 * margin);
+    EXPECT_LE(measurer.Width(label, BuzzSentScreen::LabelFontSize), 800 - 2 * margin);
 }
 
 TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const int bandHeight = 480 - TopBar::Height - BuzzSentScreen::HeaderHeight;
+    const int bandHeight = 480 - TopBar::Height - HeaderBand::Height;
 
-    const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + measurer.LineHeight(WaitingLabelFontSize);
+    const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + measurer.LineHeight(BuzzSentScreen::LabelFontSize);
 
     EXPECT_LE(groupHeight, bandHeight);
 }

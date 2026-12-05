@@ -74,7 +74,7 @@ public:
 
     ScreenModel ScreenForBuzzSent() const
     {
-        return BuzzSentScreen{displayState.LcdTextForBuzzSent(), displayState.WaitingForConfirmationText()};
+        return BuzzSentScreen{displayState.BuzzSentHeaderText(), displayState.WaitingForConfirmationText()};
     }
 
     ScreenModel ScreenForInit() const

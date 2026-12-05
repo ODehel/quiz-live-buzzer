@@ -45,7 +45,7 @@ TEST(DisplayStateTest, QuestionChoicesWithoutChoicesShouldGiveNoZoneText)
 TEST(DisplayStateTest, BuzzSentShouldDisplayBuzzEnvoyeOnScreen)
 {
     DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextForBuzzSent(), "Buzz envoyé");
+    EXPECT_EQ(displayState.BuzzSentHeaderText(), "Buzz envoyé");
 }
 
 // Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9, décision #115) : `DisplayState` dit qui a buzzé et porte les trois textes ; le bandeau lui-même est un modèle d'écran.
