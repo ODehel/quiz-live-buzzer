@@ -158,7 +158,7 @@ TEST(LcdRendererTimerEndTest, ShowsTooLateWhenAQuestionIsArmed)
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TimeUpScreen{"Question"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"timer_end"});
 }
@@ -889,7 +889,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), StatusBannerScreen{"Alice", " a buzzé", "", ""}, false},
         ChangingScreenCase{HubMessage{"buzz_invalidated"}, TextScreen{ExpectedTexts::Elimination()}, false},
         ChangingScreenCase{HubMessage{"buzz_unlocked"}, SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"}, false},
-        ChangingScreenCase{HubMessage{"timer_end"}, TextScreen{"Trop tard"}, true}));
+        ChangingScreenCase{HubMessage{"timer_end"}, TimeUpScreen{"Question"}, true}));
 
 TEST(LcdRendererTopBarTest, TheNameOfALaterAuthSuccessReplacesThePreviousOneOnTheScreensThatFollow)
 {

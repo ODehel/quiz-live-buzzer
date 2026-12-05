@@ -48,20 +48,30 @@ INSTANTIATE_TEST_SUITE_P(
     MessageWithoutDisplayTest,
     ::testing::Values("play_sound_url", "play_system_sound", "token_expiring_soon", "unknown_type"));
 
-TEST(ScreenPresenterTimerEndTest, PresentsTooLateWhenAQuestionIsArmed)
+// « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3) : sous l'en-tête de la question retenue ; `timer_end` ne porte aucun champ, le numéro vient de l'appelant.
+TEST(ScreenPresenterTimerEndTest, PresentsTooLateUnderTheRetainedQuestionHeaderWhenAQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, true, false, std::nullopt, "Question 3");
+
+    EXPECT_EQ(ScreenModel{TimeUpScreen{"Question 3"}}, screen);
+}
+
+TEST(ScreenPresenterTimerEndTest, PresentsTheHeaderQuestionAloneWhenNoHeaderIsRetained)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, true);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Trop tard"}}, screen);
+    EXPECT_EQ(ScreenModel{TimeUpScreen{"Question"}}, screen);
 }
 
 TEST(ScreenPresenterTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, false);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, false, false, std::nullopt, "Question 3");
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }

@@ -252,10 +252,10 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
-TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetTheZones)
+TEST_F(RetainingScreenTest, TheTimeUpScreenBetweenTheZonesAndTheResultDoesNotForgetTheZones)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), TextScreen{"Trop tard"});
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
 
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Bonne réponse : D", FourZones, 3, std::nullopt, "Bonne réponse : D"}})).Times(1);
 
@@ -383,9 +383,9 @@ TEST_F(RetainingScreenTest, TheLastScreenIsTheLastOneDisplayedWhoeverProducedIt)
     const LastScreenReader &reader = screen;
 
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), TextScreen{"Trop tard"});
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
 
-    EXPECT_EQ(reader.LastScreen(), ScreenModel{TextScreen{"Trop tard"}});
+    EXPECT_EQ(reader.LastScreen(), ScreenModel{TimeUpScreen{"Question 3"}});
 }
 
 TEST_F(RetainingScreenTest, AnUnchangedScreenDoesNotReplaceTheLastScreen)

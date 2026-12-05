@@ -679,7 +679,7 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndIsRenderedWithTheModeOfBeforeT
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
     buzzerBehavior.OnQuestionOpen();
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Trop tard"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TimeUpScreen{"Question"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"timer_end\"}");
 }
@@ -753,7 +753,7 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedSpeedB
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
     buzzerBehavior.OnQuestionOpen();
 
-    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TextScreen{"Trop tard"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TimeUpScreen{"Question"}})).Times(1);
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"]}");
@@ -1236,7 +1236,7 @@ TEST_F(SharedTopBarRenderingTest, EveryScreenOfTheGameKeepsTheTopBarFromTheAuthS
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"un", "deux", "trois", "quatre"}, "Question"}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ::testing::VariantWith<MarkedZonesScreen>(::testing::_))).Times(1);
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TextScreen{"Trop tard"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{TimeUpScreen{"Question"}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
     localFeedback.AcknowledgeAnswer('A');
