@@ -1,6 +1,11 @@
 #include <gtest/gtest.h>
 #include "ZoneGrid.h"
 
+TEST(ZoneGridTest, TheGridHoldsFourZonesALetterEach)
+{
+    EXPECT_EQ(ZoneGrid::ZoneCount, 4u);
+}
+
 TEST(ZoneGridTest, ZoneAIsTheTopLeftQuarterOfTheArea)
 {
     ZoneGrid grid(800, 0, 480);
