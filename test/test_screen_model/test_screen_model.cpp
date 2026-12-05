@@ -137,6 +137,21 @@ TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheTextWithoutZonesAreNot
     EXPECT_FALSE(ReferenceMarkedZones() == other);
 }
 
+TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Autre titre", "Trop de joueurs", "Préviens le maître du jeu"}));
+}
+
+TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheCauseAreNotEqual)
+{
+    EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Hors jeu", "Jeton expiré", "Préviens le maître du jeu"}));
+}
+
+TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
+{
+    EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Redémarre le buzzer"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
