@@ -1,8 +1,11 @@
 #ifndef GFX_SCREEN_H
 #define GFX_SCREEN_H
 
+#include "BannerStyle.h"
+#include "ColoredText.h"
 #include "GfxFontMetrics.h"
 #include "Overloaded.h"
+#include "Palette.h"
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "Screen.h"
@@ -29,13 +32,19 @@ private:
     static const size_t zoneCount = 4;       // zones A à D
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 
-    // Couleurs en RVB 888 (`uint32_t`) : LovyanGFX lit un `int` (comme `TFT_WHITE`) en RVB 565. Rouge, rose et gris sont des valeurs de maquette
-    // (`mockup.css`), hors du monochrome des autres écrans (US-FW-015), jamais vues sur la dalle.
-    static constexpr uint32_t colorWhite = 0xFFFFFF;
-    static constexpr uint32_t colorBlack = 0x000000;
-    static constexpr uint32_t colorDimmed = 0x666666; // le blanc à 40 %, pour le dernier écran atténué
-    static constexpr uint32_t colorRed = 0xE8174F;    // `--wrong` : le bandeau de coupure
-    static constexpr uint32_t colorPink = 0xFF8FA6;   // `--wrong-soft` : les icônes
+    // Les couleurs sont celles de `Palette` (RVB 888 : un `uint32_t`, que LovyanGFX range en RVB 565) ; le choix par rôle est fait en `lib/` (`ZoneStyle`, `BannerStyle`, `PodiumColumn`).
+    // Seule teinte calculée ici : les ondes de la liaison coupée, le rose à 55 % sur le bandeau du haut (US-FW-009 CA-8, `#9d5694`).
+    static constexpr uint32_t colorWaves = Palette::Mix(Palette::Pink, Palette::TopBar, 55);
+
+    // La coche de « Validé » et de « Buzz envoyé » : le tracé de la maquette (viewBox 24, `M4 12.5l5 5L20 6.5`, bouts ronds) mis à l'échelle sur 30 px, au pinceau rond de 4 px, à 12 px du texte.
+    // Ces trois mesures sont des choix de session : la maquette la dessine dans un bandeau de 128 px, pas dans les 60 px gardés (décision #128 Q2).
+    static const int checkSize = 30;
+    static const int checkGap = 12;
+    static const int checkBrushRadius = 2;
+
+    // Le bouton enfoncé de « Buzz envoyé » (décision #129 S7) : le disque rouge plat de `BuzzSentScreen::DiscDiameter`, l'anneau blanc de 8 px (1 u de la maquette) puis le halo or de 12 px (jusqu'à 2,5 u).
+    static const int pressedRingStroke = 8;
+    static const int pressedHaloStroke = 12;
 
     // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60, à la place de l'en-tête ; le dernier écran atténué dessous.
     static const int lostBannerHeight = HeaderBand::Height;
@@ -105,10 +114,10 @@ public:
     {
         std::visit(Overloaded{
                        [](const ScreenUnchanged &) {},
-                       [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text.Plain()); },
+                       [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
-                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText.Plain(), markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone, markedZonesScreen.playerZone); },
+                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone, markedZonesScreen.playerZone); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
@@ -121,9 +130,9 @@ public:
     }
 
 private:
-    void Show(const TopBar &topBar, const std::string &text)
+    void Show(const TopBar &topBar, const ColoredText &text)
     {
-        lcd.fillScreen(TFT_BLACK); // efface l'écran (pas d'empilement)
+        lcd.fillScreen(Palette::Background); // efface l'écran (pas d'empilement)
         if (!topBar.visible)
         {
             DrawTextIn(text, 0, 0, lcd.width(), lcd.height());
@@ -147,11 +156,11 @@ private:
         DrawPadlock(lcd.width() / 2, ringCenterY);
     }
 
-    // Fond noir, bandeau du haut, puis la pile centrée dans le reste de la dalle : anneau rose `#ff8fa6` (vide), le titre en 48 px, la cause et la sortie
-    // en 38 px, en blanc, une ligne chacun. Rend l'ordonnée du centre de l'anneau : le symbole s'y dessine ensuite.
+    // Fond violet, bandeau du haut, puis la pile centrée dans le reste de la dalle : anneau rose `#ff8fa6` (vide), le titre en 48 px blanc, la cause et la sortie
+    // en 38 px lavande (décision #128 Q5), une ligne chacun. Rend l'ordonnée du centre de l'anneau : le symbole s'y dessine ensuite.
     int DrawRingStack(const TopBar &topBar, const std::string &title, const std::string &cause, const std::string &wayOut)
     {
-        lcd.fillScreen(TFT_BLACK);
+        lcd.fillScreen(Palette::Background);
         int areaTop = 0;
         if (topBar.visible)
         {
@@ -167,22 +176,23 @@ private:
         const int causeTop = titleTop + titleBoxHeight + stackGap;
         const int wayOutTop = causeTop + lineBoxHeight + stackGap;
         lcd.setTextSize(1);
-        lcd.setTextColor(colorWhite);
         lcd.setTextDatum(middle_center);
         lcd.setFont(fonts[0]);
+        lcd.setTextColor(Palette::White);
         lcd.drawString(title.c_str(), centerX, titleTop + titleBoxHeight / 2);
         lcd.setFont(fonts[1]);
+        lcd.setTextColor(Palette::Lavender);
         lcd.drawString(cause.c_str(), centerX, causeTop + lineBoxHeight / 2);
         lcd.drawString(wayOut.c_str(), centerX, wayOutTop + lineBoxHeight / 2);
         return ringCenterY;
     }
 
-    // L'anneau de 128 px (trait de 9 px), rose `#ff8fa6`, dessiné au pinceau plein (deux disques), sans dépendre du sens des angles de `fillArc`.
+    // L'anneau de 128 px (trait de 9 px), rose `#ff8fa6`, dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
     void DrawRing(int centerX, int centerY)
     {
         const int outerRadius = ringDiameter / 2;
-        lcd.fillCircle(centerX, centerY, outerRadius, colorPink);
-        lcd.fillCircle(centerX, centerY, outerRadius - ringStroke, TFT_BLACK);
+        lcd.fillCircle(centerX, centerY, outerRadius, Palette::Pink);
+        lcd.fillCircle(centerX, centerY, outerRadius - ringStroke, Palette::Background);
     }
 
     // Le symbole marche/arrêt de la maquette `fail-02-out.html` (viewBox 36, échelle 128/36) : un arc ouvert en haut (rayon 29 px, centre 3 px sous
@@ -190,7 +200,7 @@ private:
     // Dessinés au pinceau rond (des disques), sans dépendre du sens des angles de `fillArc`.
     void DrawPowerSymbol(int centerX, int centerY)
     {
-        const uint32_t ringColor = colorPink;
+        const uint32_t ringColor = Palette::Pink;
         const int brushRadius = ringStroke / 2;
         const int arcRadius = 29;
         const int arcCenterY = centerY + 3;
@@ -220,27 +230,28 @@ private:
         const float legBottom = static_cast<float>(centerY + padlockBodyTop);
         for (float y = legTop; y <= legBottom; y += 1.0f)
         {
-            Brush(centerX - padlockShackleLegX, y, brushRadius, colorPink);
-            Brush(centerX + padlockShackleLegX, y, brushRadius, colorPink);
+            Brush(centerX - padlockShackleLegX, y, brushRadius, Palette::Pink);
+            Brush(centerX + padlockShackleLegX, y, brushRadius, Palette::Pink);
         }
         const float degreesToRadians = 3.14159265f / 180.0f;
         for (float degrees = -90.0f; degrees <= 90.0f; degrees += 1.0f)
         {
             const float radians = degrees * degreesToRadians;
-            Brush(centerX + padlockShackleLegX * sinf(radians), legTop - padlockShackleLegX * cosf(radians), brushRadius, colorPink);
+            Brush(centerX + padlockShackleLegX * sinf(radians), legTop - padlockShackleLegX * cosf(radians), brushRadius, Palette::Pink);
         }
-        lcd.fillRoundRect(centerX - padlockBodyWidth / 2, centerY + padlockBodyTop, padlockBodyWidth, padlockBodyHeight, padlockBodyRadius, colorPink);
+        lcd.fillRoundRect(centerX - padlockBodyWidth / 2, centerY + padlockBodyTop, padlockBodyWidth, padlockBodyHeight, padlockBodyRadius, Palette::Pink);
     }
 
-    // Le nom du joueur à gauche, « Buzz’O’Live » au centre, la liaison à droite, un trait dessous ; en petite police, sur une seule ligne.
+    // Le nom du joueur à gauche, « Buzz’O’Live » au centre, la liaison à droite, sur le fond `#25107f` sans trait (US-FW-009 CA-6) ; en petite police, sur une seule ligne.
     // Un nom plus large que la colonne de gauche est tronqué par « … » avant d'être dessiné (US-FW-009 CA-5, `TopBarName`) : il ne touche pas le titre.
     // La taille mesurée (2) est celle de la police choisie ci-dessous (`fonts[2]`, Oswald 30 px).
     void DrawTopBar(const TopBar &topBar)
     {
         const int barFontSize = 2;
+        lcd.fillRect(0, 0, lcd.width(), topBarHeight, Palette::TopBar);
         lcd.setFont(fonts[barFontSize]);
         lcd.setTextSize(1);
-        lcd.setTextColor(colorWhite);
+        lcd.setTextColor(Palette::White);
         const int middle = (topBarHeight - 1) / 2;
         lcd.setTextDatum(middle_left);
         const std::string shownName = TopBarName::Fit(measurer, barFontSize, topBar.playerName, lcd.width());
@@ -248,13 +259,33 @@ private:
         lcd.setTextDatum(middle_center);
         lcd.drawString(TopBarName::Title, lcd.width() / 2, middle);
         DrawLinkIcon(topBar.linkCut);
-        lcd.drawFastHLine(0, topBarHeight - 1, lcd.width(), colorWhite);
     }
 
     // Un point du pinceau rond : le trait de l'icône est une suite de disques (comme `DrawPowerRing`), sans dépendre du sens des angles de `fillArc`.
     void Brush(float x, float y, int radius, uint32_t color)
     {
         lcd.fillCircle(static_cast<int>(lroundf(x)), static_cast<int>(lroundf(y)), radius, color);
+    }
+
+    // Un trait droit de (x0, y0) à (x1, y1) au pinceau rond, d'un point par pixel de long.
+    void BrushSegment(float x0, float y0, float x1, float y1, int radius, uint32_t color)
+    {
+        const int steps = static_cast<int>(lroundf(hypotf(x1 - x0, y1 - y0))) + 1;
+        for (int i = 0; i <= steps; ++i)
+        {
+            const float t = static_cast<float>(i) / steps;
+            Brush(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, radius, color);
+        }
+    }
+
+    // La coche de la maquette (`M4 12.5l5 5L20 6.5`, viewBox 24) sur `checkSize` px, dont le bord gauche est à `left`, centrée sur `middleY`.
+    void DrawCheck(int left, int middleY, uint32_t color)
+    {
+        const float scale = static_cast<float>(checkSize) / 24;
+        const float originX = static_cast<float>(left);
+        const float originY = static_cast<float>(middleY) - checkSize / 2.0f;
+        BrushSegment(originX + 4 * scale, originY + 12.5f * scale, originX + 9 * scale, originY + 17.5f * scale, checkBrushRadius, color);
+        BrushSegment(originX + 9 * scale, originY + 17.5f * scale, originX + 20 * scale, originY + 6.5f * scale, checkBrushRadius, color);
     }
 
     // Un arc de la maquette (courbe de Bézier quadratique P0, P1, P2 en coordonnées de l'icône, mises à l'échelle) tracé au pinceau rond.
@@ -271,15 +302,15 @@ private:
     }
 
     // L'icône de liaison de la maquette (`qcm-02-choices.html`, viewBox 24 × 18, mise à l'échelle 1,5 : 36 × 27 px, à droite du bandeau, marge de 10 px) :
-    // trois arcs et un point. « Liée » : blanche. « Coupée » : arcs et point atténués à 55 %, barrée d'un trait plein, en rose `#ff8fa6`
+    // trois arcs et un point. « Liée » : blanche. « Coupée » : arcs et point atténués à 55 % (`colorWaves`), barrée d'un trait plein, en rose `#ff8fa6`
     // (US-FW-009 CA-8 dit « rouge » ; la maquette et la géométrie de US-FW-015 donnent ce rose aux icônes).
     void DrawLinkIcon(bool cut)
     {
         const float scale = 1.5f;
         const float originX = static_cast<float>(lcd.width() - margin) - 24 * scale;
         const float originY = (static_cast<float>(topBarHeight - 1) - 18 * scale) / 2;
-        const uint32_t strongColor = cut ? colorPink : colorWhite;
-        const uint32_t waveColor = cut ? lcd.color888(0x8C, 0x4E, 0x5B) : colorWhite; // 55 % du rose sur noir
+        const uint32_t strongColor = cut ? Palette::Pink : Palette::White;
+        const uint32_t waveColor = cut ? colorWaves : Palette::White;
         const int waveRadius = 2;
         BrushQuadratic(originX, originY, scale, 2, 6.5f, 12, -1.5f, 22, 6.5f, waveRadius, waveColor);
         BrushQuadratic(originX, originY, scale, 5.5f, 10.5f, 12, 5, 18.5f, 10.5f, waveRadius, waveColor);
@@ -287,45 +318,40 @@ private:
         Brush(originX + 12 * scale, originY + 16.6f * scale, waveRadius, waveColor);
         if (!cut)
             return;
-        const int strikeRadius = 2;
-        const int steps = 24;
-        for (int i = 0; i <= steps; ++i)
-        {
-            const float t = static_cast<float>(i) / steps;
-            Brush(originX + scale * (3 + 18 * t), originY + scale * (1.5f + 15.5f * t), strikeRadius, strongColor);
-        }
+        BrushSegment(originX + scale * 3, originY + scale * 1.5f, originX + scale * 21, originY + scale * 17, 2, strongColor);
     }
 
-    // Le podium : fond noir, bandeau du haut, l'en-tête centré à 30 px (800 × 60 px), puis les colonnes (US-FW-018 CA-9). La bande de 100 px du bas reste vide.
+    // Le podium : fond violet, bandeau du haut, l'en-tête centré à 30 px sur `#4a27d6` (800 × 60 px, sans trait), puis les colonnes (US-FW-018 CA-9). La bande de 100 px du bas reste vide.
     void ShowPodium(const TopBar &topBar, const PodiumScreen &screen)
     {
         ClearAndDrawTopBar(topBar);
+        DrawHeaderBand(topBarHeight);
         DrawTextIn(screen.title, 0, topBarHeight, lcd.width(), podiumHeaderHeight);
-        DrawPodiumColumns(screen.rows, colorWhite);
+        DrawPodiumColumns(screen.rows, false);
     }
 
-    // Les colonnes posées par `PodiumLayout`, de la couleur `color` (blanc, ou gris pour la coupure) : la marche aux coins hauts arrondis, le rang en noir
-    // au centre de la marche, le score puis le nom au-dessus, centrés, et la couronne au-dessus du nom de la première.
-    void DrawPodiumColumns(const std::vector<PodiumRow> &rows, uint32_t color)
+    // Les colonnes posées par `PodiumLayout`, estompées à la coupure (`dimmed`) : la marche aux coins hauts arrondis de la couleur de sa place (or, argent, orange), le rang en encre
+    // au centre de la marche, le score en or puis le nom en blanc au-dessus, centrés, et la couronne en or au-dessus du nom de la première.
+    void DrawPodiumColumns(const std::vector<PodiumRow> &rows, bool dimmed)
     {
         for (const PodiumColumn &column : podiumLayout.Compute(rows))
         {
-            DrawStep(column, color);
-            DrawTextIn(column.score, column.x, column.scoreTop, column.width, PodiumLayout::ScoreBoxHeight, color);
-            DrawTextIn(column.name, column.x, column.nameTop, column.width, PodiumLayout::NameBoxHeight, color);
+            DrawStep(column, dimmed);
+            DrawTextIn(column.score, column.x, column.scoreTop, column.width, PodiumLayout::ScoreBoxHeight, Tint(Palette::Gold, dimmed));
+            DrawTextIn(column.name, column.x, column.nameTop, column.width, PodiumLayout::NameBoxHeight, Tint(Palette::White, dimmed));
             if (column.crowned)
-                DrawCrown(column.x + column.width / 2, column.crownTop, color);
+                DrawCrown(column.x + column.width / 2, column.crownTop, Tint(Palette::Gold, dimmed));
         }
     }
 
-    // `fillRoundRect` arrondit les quatre coins : la marche est dessinée plus haute du rayon, puis le pied est recouvert de noir sous la ligne des marches.
-    void DrawStep(const PodiumColumn &column, uint32_t color)
+    // `fillRoundRect` arrondit les quatre coins : la marche est dessinée plus haute du rayon, puis le pied est recouvert de la couleur du fond sous la ligne des marches.
+    void DrawStep(const PodiumColumn &column, bool dimmed)
     {
-        lcd.fillRoundRect(column.x, column.stepTop, column.width, column.stepHeight + stepCornerRadius, stepCornerRadius, color);
-        lcd.fillRect(column.x, PodiumLayout::BandBottom, column.width, stepCornerRadius, TFT_BLACK);
+        lcd.fillRoundRect(column.x, column.stepTop, column.width, column.stepHeight + stepCornerRadius, stepCornerRadius, Tint(column.stepColor, dimmed));
+        lcd.fillRect(column.x, PodiumLayout::BandBottom, column.width, stepCornerRadius, Palette::Background);
         lcd.setFont(fonts[podiumRankFontSize]);
         lcd.setTextSize(1);
-        lcd.setTextColor(colorBlack);
+        lcd.setTextColor(Tint(Palette::Ink, dimmed));
         lcd.setTextDatum(middle_center);
         lcd.drawString(column.rank.c_str(), column.x + column.width / 2, column.stepTop + column.stepHeight / 2);
     }
@@ -343,43 +369,44 @@ private:
         lcd.fillTriangle(right, top + 2, right, bandTop, right - 12, bandTop, color);
     }
 
-    // La coupure : fond noir, bandeau du haut (liaison barrée), le dernier écran atténué sous le bandeau rouge, puis le bandeau.
+    // La coupure : fond violet, bandeau du haut (liaison barrée), le dernier écran atténué sous le bandeau rouge, puis le bandeau.
     // Quand la coupure est déjà à l'écran (`bannerOnly`), seul le bandeau est repeint : ni le bandeau du haut ni le contenu n'ont changé.
     void ShowConnectionLost(const TopBar &topBar, const ConnectionLostScreen &screen)
     {
         if (!screen.bannerOnly)
         {
-            lcd.fillScreen(TFT_BLACK);
+            lcd.fillScreen(Palette::Background);
             DrawTopBar(topBar);
             DrawDimmed(screen.dimmed);
         }
         DrawLostBanner(screen);
     }
 
-    // Le dernier écran, redessiné en gris sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
-    // ou les propositions à leur place (zone en évidence : remplissage gris, texte noir), ou les colonnes du podium sans leur en-tête, ou le titre d'un écran de rapidité,
+    // Le dernier écran, redessiné estompé (chaque teinte à 40 % sur le fond : le blanc devient `#977ee5`, US-FW-015 CA-11) sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
+    // ou les propositions à leur place (zone en évidence : or et encre estompés, sans cadre rouge), ou les colonnes du podium sans leur en-tête, ou le titre d'un écran de rapidité,
     // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115), ou la réponse attendue d'un résultat de rapidité, seule, dans la zone de 800 x 300 px de l'écran vivant (décision #118 Q2). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
         const int top = topBarHeight + lostBannerHeight;
         const int height = lcd.height() - top;
+        const uint32_t dimmedWhite = Palette::Dimmed(Palette::White);
         if (!dimmed.podium.empty())
-            DrawPodiumColumns(dimmed.podium, colorDimmed);
+            DrawPodiumColumns(dimmed.podium, true);
         else if (!dimmed.zoneTexts.empty())
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
         else if (!dimmed.text.empty())
-            DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
+            DrawTextIn(dimmed.text, 0, top, lcd.width(), height, dimmedWhite);
         else if (!dimmed.title.empty())
-            DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, colorDimmed); // la zone du titre de l'écran vivant, sans recentrage dans la bande
+            DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, dimmedWhite); // la zone du titre de l'écran vivant, sans recentrage dans la bande
         else if (!dimmed.answer.empty())
-            DrawTextIn(dimmed.answer, 0, top + SpeedResultScreen::LabelHeight, lcd.width(), height - SpeedResultScreen::LabelHeight, colorDimmed); // la zone de la réponse de l'écran vivant (800 x 300 px), le libellé n'est pas redessiné
+            DrawTextIn(dimmed.answer, 0, top + SpeedResultScreen::LabelHeight, lcd.width(), height - SpeedResultScreen::LabelHeight, dimmedWhite); // la zone de la réponse de l'écran vivant (800 x 300 px), le libellé n'est pas redessiné
     }
 
     // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px
     // à droite (N pleins, les autres en contour), le tout en 38 px blanc.
     void DrawLostBanner(const ConnectionLostScreen &screen)
     {
-        lcd.fillRect(0, topBarHeight, lcd.width(), lostBannerHeight, colorRed);
+        lcd.fillRect(0, topBarHeight, lcd.width(), lostBannerHeight, Palette::Red);
         const int middle = topBarHeight + lostBannerHeight / 2;
         DrawLeftAlignedBandText(screen.title, middle);
 
@@ -389,18 +416,18 @@ private:
         for (int i = 0; i < screen.attemptCount; ++i)
         {
             const int centerX = dotsLeft + i * (attemptDotDiameter + attemptDotGap) + radius;
-            lcd.fillCircle(centerX, middle, radius, colorWhite);
+            lcd.fillCircle(centerX, middle, radius, Palette::White);
             if (i >= screen.attempt)
-                lcd.fillCircle(centerX, middle, radius - attemptDotOutline, colorRed);
+                lcd.fillCircle(centerX, middle, radius - attemptDotOutline, Palette::Red);
         }
         lcd.setTextDatum(middle_right);
         lcd.drawString(screen.attemptLabel.c_str(), dotsLeft - attemptLabelGap, middle);
     }
 
-    // Fond noir, puis le bandeau du haut s'il est visible. Rend le haut de la place du contenu : 60 px sous le bandeau, 0 sans lui (US-FW-009 CA-7).
+    // Fond violet, puis le bandeau du haut s'il est visible. Rend le haut de la place du contenu : 60 px sous le bandeau, 0 sans lui (US-FW-009 CA-7).
     int ClearAndDrawTopBar(const TopBar &topBar)
     {
-        lcd.fillScreen(TFT_BLACK);
+        lcd.fillScreen(Palette::Background);
         if (!topBar.visible)
             return 0;
         DrawTopBar(topBar);
@@ -419,59 +446,98 @@ private:
         DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
     }
 
-    // L'en-tête de 60 px qui commence à `top` : son texte à gauche en 38 px, puis un trait de 1 px sur sa dernière ligne, qui le sépare de la bande (décision #118 : un trait
-    // seulement quand rien de cadré n'est dessous, soit l'écran d'ouverture et « Buzz envoyé »).
-    void DrawRuledHeader(const std::string &text, int top)
+    // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche en 38 px, puis un trait de 1 px sur sa dernière ligne, qui le sépare de la bande (décision #118 : un trait
+    // seulement quand rien de cadré n'est dessous, soit l'écran d'ouverture et « Buzz envoyé »). Le trait reste blanc : la décision #128 ne le retire que du bandeau du haut.
+    void DrawRuledHeader(const ColoredText &text, int top)
     {
+        DrawHeaderBand(top);
         DrawLeftAlignedBandText(text, top + HeaderBand::Height / 2);
-        lcd.drawFastHLine(0, top + HeaderBand::Height - 1, lcd.width(), colorWhite);
+        DrawHeaderRule(top);
     }
 
-    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décision #118) : sous le bandeau du haut, l'en-tête de 60 px avec son trait, sans chrono (décision #99), puis dans la bande restante le disque blanc plein
-    // de 120 px au-dessus du libellé en 38 px. Le groupe (disque, écart, ligne du libellé) est centré sur la hauteur de la bande, le disque et le libellé sur la largeur de la dalle ;
-    // la taille du libellé (celle des pieds), l'écart et ce centrage sont des choix de session (la spec ne donne que les 120 px). Le titre n'est pas redessiné.
+    // Le fond sobre `#4a27d6` d'une bande de 60 px qui commence à `top` : en-têtes, en-tête du podium.
+    void DrawHeaderBand(int top)
+    {
+        lcd.fillRect(0, top, lcd.width(), HeaderBand::Height, Palette::Header);
+    }
+
+    void DrawHeaderRule(int top)
+    {
+        lcd.drawFastHLine(0, top + HeaderBand::Height - 1, lcd.width(), Palette::White);
+    }
+
+    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décisions #118 et #129 S7) : sous le bandeau du haut, l'en-tête de 60 px sur `#4a27d6` avec son trait, « Buzz envoyé » en or précédé d'une coche, sans chrono (décision #99),
+    // puis dans la bande restante le bouton enfoncé de 120 px (disque rouge plat, anneau blanc, halo or) au-dessus du libellé en 38 px lavande. Le groupe (bouton, écart, ligne du libellé) est centré sur la hauteur de la bande,
+    // le bouton et le libellé sur la largeur de la dalle ; la taille du libellé (celle des pieds), l'écart et ce centrage sont des choix de session (la spec ne donne que les 120 px). Le titre n'est pas redessiné.
     void ShowBuzzSent(const TopBar &topBar, const BuzzSentScreen &screen)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
-        DrawRuledHeader(screen.headerText, headerTop);
+        DrawHeaderBand(headerTop);
+        const int headerMiddle = headerTop + HeaderBand::Height / 2;
+        DrawCheck(margin, headerMiddle, Palette::Gold);
+        DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, margin + checkSize + checkGap);
+        DrawHeaderRule(headerTop);
         const int bandTop = headerTop + HeaderBand::Height;
         const int labelHeight = measurer.LineHeight(BuzzSentScreen::LabelFontSize);
         const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight;
         const int groupTop = bandTop + (lcd.height() - bandTop - groupHeight) / 2;
         const int centerX = lcd.width() / 2;
-        lcd.fillCircle(centerX, groupTop + BuzzSentScreen::DiscDiameter / 2, BuzzSentScreen::DiscDiameter / 2, colorWhite);
-        DrawFooterLabel(screen.waitingText, BuzzSentScreen::LabelFontSize, centerX, groupTop + BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight / 2, middle_center);
+        DrawPressedButton(centerX, groupTop + BuzzSentScreen::DiscDiameter / 2);
+        DrawFooterLabel(screen.waitingText, BuzzSentScreen::LabelFontSize, centerX, groupTop + BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight / 2, middle_center, Palette::Lavender);
     }
 
-    // Le bandeau d'état de la rapidité : sous le bandeau du haut, le cadre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
+    // Le bouton enfoncé (décision #129 S7) : le halo or, l'anneau blanc, puis le disque rouge plat, du plus grand au plus petit rayon. Pas de reflet ni d'ombre portée : c'est le bouton en relief, tranche 4.
+    void DrawPressedButton(int centerX, int centerY)
+    {
+        const int discRadius = BuzzSentScreen::DiscDiameter / 2;
+        lcd.fillCircle(centerX, centerY, discRadius + pressedRingStroke + pressedHaloStroke, Palette::Gold);
+        lcd.fillCircle(centerX, centerY, discRadius + pressedRingStroke, Palette::White);
+        lcd.fillCircle(centerX, centerY, discRadius, Palette::Red);
+    }
+
+    // Le bandeau d'état de la rapidité : sous le bandeau du haut, le bandeau sobre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
     // la partie fixe : `StatusBannerText`), la zone du titre de 800 x 280 px au même endroit que sur l'écran d'ouverture, puis le pied de 80 px s'il y en a un : « X a buzzé » laisse
     // les 80 px du bas vides. Le texte du bandeau tient sur une ligne, donc `DrawTextIn` le place en 30 px dans les 40 px utiles de la bande de 60 px (comme l'en-tête du podium).
     void ShowStatusBanner(const TopBar &topBar, const StatusBannerScreen &screen)
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        DrawStatusBanner(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), bannerTop);
+        DrawStatusBanner(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), bannerTop, BannerStyle::Calm());
         const int titleTop = bannerTop + StatusBannerScreen::BannerHeight;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight);
         if (!screen.footerText.empty())
             DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight);
     }
 
-    // Le bandeau d'état de 60 px qui commence à `top` : le cadre blanc de 800 × 60 px (trait de 1 px, retrait de `ZoneGrid::FrameInset`) et le texte centré dessus, en 30 px sur une ligne.
-    void DrawStatusBanner(const std::string &text, int top)
+    // Le bandeau d'état de 60 px qui commence à `top` : le fond et la couleur du texte sont ceux de `style` (`BannerStyle`), le texte est centré en 30 px sur une ligne ; avec une coche (« Validé »),
+    // le groupe coche, écart et texte est centré sur la largeur de la dalle.
+    void DrawStatusBanner(const std::string &text, int top, const BannerStyle &style)
     {
-        lcd.drawRect(ZoneGrid::FrameInset, top + ZoneGrid::FrameInset, lcd.width() - 2 * ZoneGrid::FrameInset, HeaderBand::Height - 2 * ZoneGrid::FrameInset, colorWhite);
-        DrawTextIn(text, 0, top, lcd.width(), HeaderBand::Height);
+        lcd.fillRect(0, top, lcd.width(), HeaderBand::Height, style.background);
+        if (!style.check)
+        {
+            DrawTextIn(text, 0, top, lcd.width(), HeaderBand::Height, style.text);
+            return;
+        }
+        const int groupWidth = checkSize + checkGap + measurer.Width(text, statusBannerFontSize);
+        const int groupLeft = (lcd.width() - groupWidth) / 2;
+        const int middleY = top + HeaderBand::Height / 2;
+        DrawCheck(groupLeft, middleY, style.text);
+        lcd.setFont(fonts[statusBannerFontSize]);
+        lcd.setTextSize(1);
+        lcd.setTextColor(style.text);
+        lcd.setTextDatum(middle_left);
+        lcd.drawString(text.c_str(), groupLeft + checkSize + checkGap, middleY);
     }
 
-    // Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11, CA-14) : sous le bandeau du haut, le bandeau d'état de 60 px (le même dessin que celui de la rapidité : cadre blanc, texte centré
-    // en 30 px sur une ligne), le libellé « Bonne réponse » centré dans 800 x 60 px (30 px, une ligne), puis la réponse attendue centrée dans le reste (800 x 300 px, la plus grande taille qui tient).
+    // Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11, CA-14) : sous le bandeau du haut, le bandeau d'état de 60 px (le même dessin que celui de la rapidité, peint selon le verdict :
+    // or avec une coche, rouge, ou sobre), le libellé « Bonne réponse » en lavande centré dans 800 x 60 px (30 px, une ligne), puis la réponse attendue en blanc centrée dans le reste (800 x 300 px, la plus grande taille qui tient).
     // Ni chrono, ni bouton, ni titre. Le texte du bandeau et le libellé tiennent sur une ligne en 30 px parce que `DrawTextIn` les place dans une boîte de 780 x 40 px (`SpeedResultLayoutTest`).
     void ShowSpeedResult(const TopBar &topBar, const SpeedResultScreen &screen)
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        DrawStatusBanner(screen.bannerText, bannerTop);
+        DrawStatusBanner(screen.bannerText, bannerTop, BannerStyle::For(screen.verdict));
         const int labelTop = bannerTop + SpeedResultScreen::BannerHeight;
-        DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight);
+        DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
         const int answerTop = labelTop + SpeedResultScreen::LabelHeight;
         DrawTextIn(screen.answer, 0, answerTop, lcd.width(), lcd.height() - answerTop);
     }
@@ -488,16 +554,16 @@ private:
         const int middleY = top + SpeedOpeningScreen::FooterHeight / 2;
         const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, labelFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
-        lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, colorWhite);
+        lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, Palette::White);
         DrawFooterLabel(label, labelFontSize, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
     }
 
-    // Le libellé d'un pied ou celui de « Buzz envoyé », en blanc, dans la police `fontSize` (38 px pour les deux : « Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
-    void DrawFooterLabel(const std::string &label, int fontSize, int x, int y, lgfx::textdatum_t datum)
+    // Le libellé d'un pied ou celui de « Buzz envoyé », de la couleur `color` (blanc par défaut), dans la police `fontSize` (38 px pour les deux : « Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
+    void DrawFooterLabel(const std::string &label, int fontSize, int x, int y, lgfx::textdatum_t datum, uint32_t color = Palette::White)
     {
         lcd.setFont(fonts[fontSize]);
         lcd.setTextSize(1);
-        lcd.setTextColor(colorWhite);
+        lcd.setTextColor(color);
         lcd.setTextDatum(datum);
         lcd.drawString(label.c_str(), x, y);
     }
@@ -513,7 +579,7 @@ private:
     // La mise en page de la question, reprise par l'appui local (« Question N »), l'accusé (« Réponse enregistrée ») et le résultat d'une question à choix multiples (l'en-tête sur une ligne) :
     // mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px au même endroit, donc sans saut (US-FW-011 CA-12, US-FW-013 CA-5, décision #118) ; la zone `highlightedZone` est en or plein,
     // les autres estompées, la zone `playerZone` porte le cadre rouge (US-FW-013 CA-4, `ZoneStyle`). Remplace les décisions #16 et #17 pour ces écrans.
-    void ShowZonesUnderHeader(const TopBar &topBar, const std::string &headerText, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone)
+    void ShowZonesUnderHeader(const TopBar &topBar, const ColoredText &headerText, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
@@ -521,21 +587,27 @@ private:
         DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
     }
 
-    // Le texte de l'en-tête, centré dans les 60 px qui commencent à `top`.
-    void DrawQuestionHeader(const std::string &text, int top)
+    // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118).
+    void DrawQuestionHeader(const ColoredText &text, int top)
     {
+        DrawHeaderBand(top);
         DrawLeftAlignedBandText(text, top + ZonesScreen::HeaderHeight / 2);
     }
 
-    // Le texte d'un bandeau de 60 px (en-tête des propositions, bandeau de coupure) : 38 px blanc, aligné à gauche (marge de 10 px), centré sur `middleY`.
-    // Laisse le datum à `middle_left` : l'appelant le change s'il dessine d'autres textes.
-    void DrawLeftAlignedBandText(const std::string &text, int middleY)
+    // Le texte d'un bandeau de 60 px (en-tête des propositions, bandeau de coupure) : 38 px, aligné à gauche (marge de 10 px, ou `left`), centré sur `middleY`, chaque morceau de sa couleur
+    // (les lettres d'un résultat MCQ ne sont pas de la couleur du reste, décision #129 S3). Laisse le datum à `middle_left` : l'appelant le change s'il dessine d'autres textes.
+    void DrawLeftAlignedBandText(const ColoredText &text, int middleY, int left = margin)
     {
         lcd.setFont(fonts[1]);
         lcd.setTextSize(1);
-        lcd.setTextColor(colorWhite);
         lcd.setTextDatum(middle_left);
-        lcd.drawString(text.c_str(), margin, middleY);
+        const ColoredText drawn = text.WithoutMissingGlyphs();
+        for (const TextSegment &piece : drawn.Segments())
+        {
+            lcd.setTextColor(piece.color);
+            lcd.drawString(piece.text.c_str(), left, middleY);
+            left += lcd.textWidth(piece.text.c_str());
+        }
     }
 
     // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran : le cadre de chacune est calculé par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (zone en évidence pleine,
@@ -562,27 +634,51 @@ private:
     void DrawWrongFrame(const ZoneRect &outer)
     {
         const int stroke = ZoneGrid::WrongFrameStroke;
-        lcd.fillRect(outer.x, outer.y, outer.width, outer.height, colorRed);
-        lcd.fillRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, TFT_BLACK);
+        lcd.fillRect(outer.x, outer.y, outer.width, outer.height, Palette::Red);
+        lcd.fillRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, Palette::Background);
     }
 
-    // Dessine le texte, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
-    void DrawTextIn(const std::string &text, int x, int y, int width, int height, uint32_t color = colorWhite)
+    // Dessine un texte d'une seule couleur, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
+    void DrawTextIn(const std::string &text, int x, int y, int width, int height, uint32_t color = Palette::White)
     {
+        DrawTextIn(ColoredText{{text, color}}, x, y, width, height);
+    }
+
+    // Dessine le texte, centré dans le rectangle (x, y, width, height), sans effacer l'écran : `TextLayout` choisit la taille et coupe les lignes sur le texte brut, `Split` rend les morceaux
+    // de chaque ligne, dessinés l'un après l'autre à partir du bord gauche de la ligne centrée.
+    void DrawTextIn(const ColoredText &text, int x, int y, int width, int height)
+    {
+        const ColoredText drawn = text.WithoutMissingGlyphs(); // les lignes de `TextLayout` sont celles du texte filtré
         const TextLayout layout(measurer, width - 2 * margin, height - 2 * margin);
-        const TextLines placed = layout.Compute(text); // taille et lignes
+        const TextLines placed = layout.Compute(drawn.Plain()); // taille et lignes
+        const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 
         lcd.setFont(fonts[placed.size]);
         lcd.setTextSize(1);
-        lcd.setTextColor(color);
-        lcd.setTextDatum(middle_center); // point d'ancrage = centre de la boîte d'encre de la police, sur chaque ligne
+        lcd.setTextDatum(middle_left);
         const int lineHeight = measurer.LineHeight(placed.size); // pas entre deux lignes (pas fontHeight(), qui couvre tous les glyphes)
-        const int count = static_cast<int>(placed.lines.size());
+        const int count = static_cast<int>(pieces.size());
         const int top = y + (height - lineHeight * count) / 2; // bloc de lignes centré verticalement
         for (int i = 0; i < count; ++i)
-            lcd.drawString(placed.lines[i].c_str(),
-                           x + width / 2,                         // x = centre horizontal du rectangle
-                           top + lineHeight * i + lineHeight / 2); // y = centre de la ligne i
+        {
+            int lineWidth = 0;
+            for (const TextSegment &piece : pieces[i])
+                lineWidth += lcd.textWidth(piece.text.c_str());
+            int left = x + (width - lineWidth) / 2; // la ligne centrée sur le rectangle
+            const int middle = top + lineHeight * i + lineHeight / 2; // y = centre de la ligne i
+            for (const TextSegment &piece : pieces[i])
+            {
+                lcd.setTextColor(piece.color);
+                lcd.drawString(piece.text.c_str(), left, middle);
+                left += lcd.textWidth(piece.text.c_str());
+            }
+        }
+    }
+
+    // Une teinte de l'écran vivant, ou estompée à 40 % sur l'écran de coupure.
+    static uint32_t Tint(uint32_t color, bool dimmed)
+    {
+        return dimmed ? Palette::Dimmed(color) : color;
     }
 };
 
