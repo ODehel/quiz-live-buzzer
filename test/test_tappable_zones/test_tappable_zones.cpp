@@ -120,6 +120,16 @@ TEST_F(TappableZonesScreenTest, ATextScreenDeactivatesTheZones)
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
 
+// US-FW-011 CA-9, US-FW-012 CA-12 : « Trop tard » désactive les zones tactiles.
+TEST_F(TappableZonesScreenTest, TheTimeUpScreenDeactivatesTheZones)
+{
+    ShowTheFourZones();
+
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, TheQuestionTitleScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
