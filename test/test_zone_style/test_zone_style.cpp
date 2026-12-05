@@ -93,3 +93,9 @@ TEST(ZoneStyleTest, OnTheConnectionLostScreenTheRedFrameIsNotDrawnEvenWithNoZone
     EXPECT_FALSE(ZoneStyle::For(2, NoZone, 2, true).wrongFrame);
     EXPECT_TRUE(ZoneStyle::For(2, NoZone, 2, false).wrongFrame);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}

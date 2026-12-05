@@ -109,3 +109,9 @@ TEST(ColoredTextSplitTest, TwoIdenticalLinesKeepTheirOwnColor)
     EXPECT_EQ(lines[0], (std::vector<TextSegment>{{"ab", Palette::Pink}}));
     EXPECT_EQ(lines[1], (std::vector<TextSegment>{{"ab", Palette::Lavender}}));
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}

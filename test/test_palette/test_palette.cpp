@@ -67,3 +67,9 @@ TEST(PaletteTest, ADimmedIfColorIsUntouchedOnALiveScreenAndDimmedOnTheConnection
     EXPECT_EQ(Palette::DimmedIf(Palette::Gold, false), Palette::Gold);
     EXPECT_EQ(Palette::DimmedIf(Palette::White, true), 0x977EE5u);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}

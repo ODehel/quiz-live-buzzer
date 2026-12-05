@@ -41,3 +41,9 @@ TEST(BannerStyleTest, TheCalmBannerIsOnTheHeaderColorWithWhiteText)
     EXPECT_EQ(style.text, Palette::White);
     EXPECT_FALSE(style.check);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
