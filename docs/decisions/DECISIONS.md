@@ -2635,3 +2635,20 @@ Alternatives écartées :
 - Le build `esp32` n'est pas concerné (aucun fichier de `src/` ni de `lib/` modifié) ; la CI de la PR fait foi pour `pio test -e native`.
 
 **Condition de réouverture** — un champ ajouté à un modèle d'écran (son test à écrire avec lui) ; le passage à C++20 (l'égalité par défaut supprime la dette).
+
+## #127 — refactor(rendering): rename the stale names of the sent-buzz screen
+
+**Contexte** — Quatre noms de l'écran « Buzz envoyé » (#120) étaient périmés ou dupliqués, relevés par trois dettes de `DEBTS.md` (« `LcdTextForBuzzSent` : nom périmé », « « Buzz envoyé » : noms partagés », « `test_text_layout` : taille du libellé dupliquée »). La dette annonçait « cinq tests » qui lisent `LcdTextForBuzzSent` : c'était faux, un seul (`DisplayStateTest.BuzzSentShouldDisplayBuzzEnvoyeOnScreen`) ; l'entrée est supprimée, rien d'autre à corriger.
+
+**Décision** (cible du lot, comportement observable inchangé) —
+- `DisplayState::LcdTextForBuzzSent` devient **`BuzzSentHeaderText`** : elle ne porte que l'en-tête, comme sa sœur `WaitingForConfirmationText` porte le libellé (les voisines `YourTurnText`, `LoginRefusedTitle`, `PodiumTitle` suivent « rôle + Text/Title », pas le préfixe `LcdTextFor` des écrans de texte plein). Sites : `ScreenPresenter::ScreenForBuzzSent` et le test ci-dessus (dont le nom ne portait pas l'ancien nom, inchangé).
+- `GfxScreen::openingLabelFontSize` devient **`labelFontSize`** (lue par les pieds de l'écran d'ouverture) ; `DrawFooterLabel` reçoit la taille en paramètre, pour que « Buzz envoyé » dessine avec la taille qu'il mesure.
+- `BuzzSentScreen::HeaderHeight`, second nom de `HeaderBand::Height`, est **supprimé** : `GfxScreen::ShowBuzzSent` et `test_text_layout` lisent `HeaderBand::Height`. Les alias des autres écrans (#117) restent.
+- **`BuzzSentScreen::LabelFontSize = 1`** (Oswald 38 px, indice 1 de `ThreeRealFonts`) est portée dans `lib/` : `GfxScreen::ShowBuzzSent` et `test_text_layout` la lisent, la copie `WaitingLabelFontSize` du test disparaît.
+- Écartés : **une seule constante partagée** entre pieds et « Buzz envoyé » (couple deux écrans qui peuvent changer de police séparément ; son emplacement, `lib/` ou `src/`, était à trancher sans besoin démontré) ; **extraire un `BuzzSentLayout`** dans `lib/` (hors périmètre : la géométrie reste dans `GfxScreen`, deux constantes de plus sans second consommateur).
+
+**Conséquences** —
+- Aucun comportement, aucun rendu ni message modifié ; suites natives vertes avant, à chaque commit et après (30 sur 30). Build `esp32` non compilable ici (`src/GfxScreen.h`) : la CI `esp32-build` de la PR fait foi.
+- `DEBTS.md` : les trois entrées sont supprimées ; une entrée courte reste : les deux constantes `BuzzSentScreen::LabelFontSize` et `GfxScreen::labelFontSize` valent 1 sans lien.
+
+**Condition de réouverture** — le libellé de « Buzz envoyé » ou un pied change de police (relier ou séparer les deux constantes) ; un second consommateur de la géométrie de « Buzz envoyé » (`BuzzSentLayout`).
