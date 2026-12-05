@@ -179,14 +179,22 @@ private:
     // L'anneau vide et le libellé en 48 px sous lui, le groupe centré dans la bande (areaTop, areaHeight). `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant.
     void DrawTimeUpGroup(const std::string &text, int areaTop, int areaHeight, bool dimmed)
     {
-        const int stackTop = areaTop + (areaHeight - timeUpStackHeight) / 2;
+        DrawRingAndTitle(areaTop + (areaHeight - timeUpStackHeight) / 2, text, dimmed);
+    }
+
+    // L'anneau vide de `ringDiameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Hors jeu » et de « Trop tard ».
+    // Rend l'ordonnée du centre de l'anneau. Laisse la police et la couleur du titre : l'appelant les change s'il dessine d'autres textes.
+    int DrawRingAndTitle(int stackTop, const std::string &title, bool dimmed = false)
+    {
         const int centerX = lcd.width() / 2;
-        DrawRing(centerX, stackTop + ringDiameter / 2, dimmed);
+        const int ringCenterY = stackTop + ringDiameter / 2;
+        DrawRing(centerX, ringCenterY, dimmed);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_center);
         lcd.setFont(fonts[0]);
         lcd.setTextColor(Palette::DimmedIf(Palette::White, dimmed));
-        lcd.drawString(text.c_str(), centerX, stackTop + ringDiameter + stackGap + titleBoxHeight / 2);
+        lcd.drawString(title.c_str(), centerX, stackTop + ringDiameter + stackGap + titleBoxHeight / 2);
+        return ringCenterY;
     }
 
     // « Hors jeu » : la pile commune, avec le symbole marche/arrêt dans l'anneau.
@@ -216,17 +224,11 @@ private:
         }
         const int stackTop = areaTop + (lcd.height() - areaTop - outOfGameStackHeight) / 2;
         const int centerX = lcd.width() / 2;
-        const int ringCenterY = stackTop + ringDiameter / 2;
-        DrawRing(centerX, ringCenterY);
+        const int ringCenterY = DrawRingAndTitle(stackTop, title);
 
         const int titleTop = stackTop + ringDiameter + stackGap;
         const int causeTop = titleTop + titleBoxHeight + stackGap;
         const int wayOutTop = causeTop + lineBoxHeight + stackGap;
-        lcd.setTextSize(1);
-        lcd.setTextDatum(middle_center);
-        lcd.setFont(fonts[0]);
-        lcd.setTextColor(Palette::White);
-        lcd.drawString(title.c_str(), centerX, titleTop + titleBoxHeight / 2);
         lcd.setFont(fonts[1]);
         lcd.setTextColor(Palette::Lavender);
         lcd.drawString(cause.c_str(), centerX, causeTop + lineBoxHeight / 2);
