@@ -33,14 +33,12 @@ public:
         return "";
     }
 
+    // Une proposition par zone, telle que le hub l'a envoyée : la lettre est dans la pastille de la carte (`ZoneStyle`), pas dans le texte (US-FW-008 CA-9, US-FW-011 CA-2).
     std::vector<std::string> ZoneTextsFor(const HubMessage &message) const
     {
         if (message.Type() != "question_choices")
             return {};
-        std::vector<std::string> zones;
-        for (size_t i = 0; i < message.Choices().size(); ++i)
-            zones.push_back(std::string(1, static_cast<char>('A' + i)) + " : " + message.Choices()[i]);
-        return zones;
+        return message.Choices();
     }
 
     // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices` ;

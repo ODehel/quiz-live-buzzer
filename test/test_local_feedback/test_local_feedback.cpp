@@ -127,14 +127,14 @@ TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressShowsTheQuestionZonesAgain
     MockScreen mockScreen;
     VisibleTopBar visibleTopBar;
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
-    const ScreenModel zones = ZonesScreen{{"A : un", "B : deux", "C : trois", "D : quatre"}};
+    const ScreenModel zones = ZonesScreen{{"un", "deux", "trois", "quatre"}};
     FakeLastScreen lastScreen;
     BuzzedState buzzedState;
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
     lastScreen.Set(zones);
 
     screenLocalFeedback.AcknowledgeAnswer('C');
-    lastScreen.Set(MarkedZonesScreen{"", {"A : un", "B : deux", "C : trois", "D : quatre"}, 2});
+    lastScreen.Set(MarkedZonesScreen{"", {"un", "deux", "trois", "quatre"}, 2});
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), zones)).Times(1);
 

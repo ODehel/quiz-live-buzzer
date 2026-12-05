@@ -146,7 +146,7 @@ TEST(ScreenPresenterQuestionChoicesTest, PresentsTheFourChoicesAsZones)
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
 
-    const ScreenModel expected = ZonesScreen{{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question"};
+    const ScreenModel expected = ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question"};
     EXPECT_EQ(expected, screen);
 }
 
@@ -156,7 +156,7 @@ TEST(ScreenPresenterQuestionChoicesTest, PresentsTheQuestionNumberFromTheMessage
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithQuestionIndex(2).WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
 
-    const ScreenModel expected = ZonesScreen{{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question 3"};
+    const ScreenModel expected = ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question 3"};
     EXPECT_EQ(expected, screen);
 }
 

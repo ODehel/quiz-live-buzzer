@@ -10,7 +10,7 @@ using ::testing::NiceMock;
 
 namespace
 {
-const std::vector<std::string> FourZones{"A : un", "B : deux", "C : trois", "D : quatre"};
+const std::vector<std::string> FourZones{"un", "deux", "trois", "quatre"};
 const TopBar CutTopBar = TopBar::ForPlayer("Camille").WithLinkCut();
 
 ConnectionLostScreen LostScreen(int attempt)
@@ -227,7 +227,7 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 0});
-    const std::vector<std::string> nextZones{"A : x", "B : y", "C : z", "D : w"};
+    const std::vector<std::string> nextZones{"x", "y", "z", "w"};
     screen.Display(TopBar::Hidden(), ZonesScreen{nextZones});
 
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
