@@ -167,6 +167,21 @@ TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
     EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Redémarre le buzzer"}));
 }
 
+TEST(PodiumRowEqualityTest, ScreensThatDifferByTheRankAreNotEqual)
+{
+    EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{2, "Ana", 30}));
+}
+
+TEST(PodiumRowEqualityTest, ScreensThatDifferByTheNameAreNotEqual)
+{
+    EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{1, "Léa", 30}));
+}
+
+TEST(PodiumRowEqualityTest, ScreensThatDifferByTheScoreAreNotEqual)
+{
+    EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{1, "Ana", 25}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
