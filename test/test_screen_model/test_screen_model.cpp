@@ -38,6 +38,21 @@ TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
     EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1"}) == (ZonesScreen{{"Paris", "Lyon"}, "Question 2"}));
 }
 
+TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
+{
+    EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 2", "Capitale de la France ?", "Appuie !"}));
+}
+
+TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 1", "Capitale de l'Italie ?", "Appuie !"}));
+}
+
+TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheFooterTextAreNotEqual)
+{
+    EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Buzz !"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
