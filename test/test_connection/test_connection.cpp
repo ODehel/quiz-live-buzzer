@@ -781,6 +781,30 @@ protected:
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
 };
 
+// « Trop tard » sous l'en-tête de la question jouée (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3), de bout en bout : le numéro vient de l'écran de la question, `timer_end` ne porte aucun champ.
+class TimeUpHeaderRenderingTest : public ConnectedBuzzerTest
+{
+};
+
+TEST_F(TimeUpHeaderRenderingTest, TimerEndOfAnArmedMcqBuzzerShowsTheNumberOfItsQuestion)
+{
+    handler.OnMessageReceived("{\"type\":\"question_title\",\"question_index\":2,\"title\":\"Quel fleuve traverse Lisbonne ?\"}");
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"Tage\",\"Douro\",\"Minho\",\"Seine\"]}");
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TimeUpScreen{"Question 3"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"timer_end\"}");
+}
+
+TEST_F(TimeUpHeaderRenderingTest, TimerEndOfAnArmedSpeedBuzzerShowsTheNumberOfItsQuestion)
+{
+    handler.OnMessageReceived("{\"type\":\"question_open\",\"question_index\":4,\"title\":\"Quelle est la capitale du Portugal ?\"}");
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TimeUpScreen{"Question 5"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"timer_end\"}");
+}
+
 // `buzz_unlocked` reste ignoré en entier par un buzzer déjà armé : ni écran, ni changement de mode (US-FW-002 CA-2, US-FW-012 CA-13).
 class ArmingOpeningMessageRenderingTest : public ConnectedBuzzerTest
 {
