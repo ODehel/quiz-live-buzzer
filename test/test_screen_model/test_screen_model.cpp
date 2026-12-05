@@ -53,6 +53,16 @@ TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheFooterTextAreNotEqual
     EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Buzz !"}));
 }
 
+TEST(BuzzSentScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
+{
+    EXPECT_FALSE((BuzzSentScreen{"Question 1", "En attente des autres"}) == (BuzzSentScreen{"Question 2", "En attente des autres"}));
+}
+
+TEST(BuzzSentScreenEqualityTest, ScreensThatDifferByTheWaitingTextAreNotEqual)
+{
+    EXPECT_FALSE((BuzzSentScreen{"Question 1", "En attente des autres"}) == (BuzzSentScreen{"Question 1", "Buzz envoyé"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
