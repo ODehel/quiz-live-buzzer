@@ -9,6 +9,8 @@ Après le jalon 1 (une partie complète jouée en rendu plein écran), le buzzer
 
 **Exclus du jalon** (le hub ne les émet pas, ou décisions déjà prises, non rouvertes) : les capsules (thème et points à gagner), le chrono du buzzer (#99), `timer_tick`, `game_started`, `intermediate_ranking`, `game_end`, `game_resumed`, `question_media`, `play_*`, les réactions du personnage (US-FW-014), les animations et clignotements (US-FW-016), les couleurs (#55).
 
+> **Mise à jour du 2026-12-05 (décision #128)** : le hub émet désormais `game_resumed` (hub `aa7293a`, `connection-session.ts:206-207`), ainsi que `token_expiring_soon` et `token_expired` ; la liste ci-dessus reste celle du 2026-12-03. Les couleurs sont reprises par le jalon suivant, [JALON-ecrans-des-maquettes.md](JALON-ecrans-des-maquettes.md).
+
 ## 2. Décisions du jalon
 
 | # | Décision | Specs modifiées |
@@ -18,7 +20,7 @@ Après le jalon 1 (une partie complète jouée en rendu plein écran), le buzzer
 | #124 | Décision d'Olivier du 2026-12-05 : sur le podium, le nom est en haut et le score juste au-dessus de la marche (CA-3 et CA-9 dits dans le même sens, rendu inchangé) | US-FW-018 (CA-3, CA-9) |
 | #125 | Décision d'Olivier du 2026-12-05 : réponse SPEED longue, on garde la plus grande taille qui tient, nombre de lignes non figé ; `speed-07b` est une illustration de la borne de 40 caractères, pas une cible | US-FW-013 (CA-11, constat « plus de 40 caractères ») |
 
-Décisions précédentes non rouvertes : #55 (écrans monochromes, bandeau cadré et statique), #99 (pas de chrono), #101 (remise à zéro du buzzer à chaque question), #106 (« Question terminée »), #112 et #113 (buzzer invalidé), #114 (écran d'ouverture), #115 et #116 (bandeau d'état, troncature du nom), #26 (limites de la reconnexion), #58 (la question n'est pas restituée à la reconnexion).
+Décisions précédentes non rouvertes : #55 (écrans monochromes, bandeau cadré et statique ; **rouverte depuis par #128** pour la palette et les formes statiques, jalon « écrans des maquettes »), #99 (pas de chrono), #101 (remise à zéro du buzzer à chaque question), #106 (« Question terminée »), #112 et #113 (buzzer invalidé), #114 (écran d'ouverture), #115 et #116 (bandeau d'état, troncature du nom), #26 (limites de la reconnexion), #58 (la question n'est pas restituée à la reconnexion).
 
 ## 3. Ce que le hub émet vers un buzzer, et ce que le firmware en fait, pour ces écrans
 
