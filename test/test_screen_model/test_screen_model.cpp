@@ -182,6 +182,30 @@ TEST(PodiumRowEqualityTest, ScreensThatDifferByTheScoreAreNotEqual)
     EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{1, "Ana", 25}));
 }
 
+namespace
+{
+PodiumScreen ReferencePodium()
+{
+    return PodiumScreen{"Classement final", {PodiumRow{1, "Ana", 30}, PodiumRow{2, "Léa", 20}}};
+}
+} // namespace
+
+TEST(PodiumScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    PodiumScreen other = ReferencePodium();
+    other.title = "Podium";
+
+    EXPECT_FALSE(ReferencePodium() == other);
+}
+
+TEST(PodiumScreenEqualityTest, ScreensThatDifferByTheRowsAreNotEqual)
+{
+    PodiumScreen other = ReferencePodium();
+    other.rows[1].score = 25; // une seule ligne diffère, et d'un seul champ
+
+    EXPECT_FALSE(ReferencePodium() == other);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
