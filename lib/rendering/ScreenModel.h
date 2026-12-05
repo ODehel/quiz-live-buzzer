@@ -6,10 +6,11 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include "ColoredText.h"
 
 struct TextScreen
 {
-    std::string text;
+    ColoredText text;
 
     bool operator==(const TextScreen &other) const
     {
@@ -135,11 +136,11 @@ struct SpeedResultScreen
 // `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
 struct MarkedZonesScreen
 {
-    std::string headerText = {};
+    ColoredText headerText = {};
     std::vector<std::string> zoneTexts = {};
     std::optional<size_t> highlightedZone = std::nullopt;
     std::optional<size_t> playerZone = std::nullopt;
-    std::string textWithoutZones = {};
+    ColoredText textWithoutZones = {};
 
     bool operator==(const MarkedZonesScreen &other) const
     {

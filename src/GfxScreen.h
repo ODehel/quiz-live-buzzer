@@ -104,10 +104,10 @@ public:
     {
         std::visit(Overloaded{
                        [](const ScreenUnchanged &) {},
-                       [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
+                       [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text.Plain()); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
-                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone.value_or(noZone), markedZonesScreen.playerZone.value_or(noZone)); },
+                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText.Plain(), markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone.value_or(noZone), markedZonesScreen.playerZone.value_or(noZone)); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
