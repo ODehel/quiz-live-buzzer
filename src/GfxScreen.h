@@ -2,12 +2,14 @@
 #define GFX_SCREEN_H
 
 #include "BannerStyle.h"
+#include "ChoiceCardLayout.h"
 #include "ColoredText.h"
 #include "GfxFontMetrics.h"
 #include "Overloaded.h"
 #include "Palette.h"
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
+#include "QuestionTitleLayout.h"
 #include "Screen.h"
 #include "ScreenModel.h"
 #include "StatusBannerText.h"
@@ -18,6 +20,7 @@
 #include "fonts/OswaldRegular30.h"
 #include "fonts/OswaldRegular38.h"
 #include "fonts/OswaldRegular48.h"
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <string>
@@ -29,7 +32,8 @@ class GfxScreen : public Screen
 {
 private:
     static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
-    static const size_t zoneCount = 4;       // zones A à D
+    static constexpr size_t zoneCount = 4; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
+    static const int cardRadius = 20;        // coins des cartes de propositions (2,5 u de la maquette : `.card`)
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 
     // Les couleurs sont celles de `Palette` (RVB 888 : un `uint32_t`, que LovyanGFX range en RVB 565) ; le choix par rôle est fait en `lib/` (`ZoneStyle`, `BannerStyle`, `PodiumColumn`).
@@ -114,7 +118,7 @@ public:
         std::visit(Overloaded{
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
-                       [this, &topBar](const QuestionTitleScreen &titleScreen) { Show(topBar, titleScreen.label + " : " + titleScreen.title); },
+                       [this, &topBar](const QuestionTitleScreen &titleScreen) { ShowQuestionTitle(topBar, titleScreen); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
                        { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone, markedZonesScreen.playerZone); },
@@ -140,6 +144,23 @@ private:
         }
         DrawTopBar(topBar);
         DrawTextIn(text, 0, topBarHeight, lcd.width(), lcd.height() - topBarHeight);
+    }
+
+    // L'écran du titre d'une question (US-FW-011 CA-1, décision #129 S6) : sous le bandeau du haut, la pastille « Question N » (or, texte en encre, coins ronds) au-dessus du titre blanc centré ; le groupe est
+    // centré en hauteur dans la dalle, les positions viennent de `QuestionTitleLayout`.
+    void ShowQuestionTitle(const TopBar &topBar, const QuestionTitleScreen &screen)
+    {
+        const int bandTop = ClearAndDrawTopBar(topBar);
+        const QuestionTitleLayout layout(measurer, lcd.width(), lcd.height() - bandTop);
+        const QuestionTitlePlacement placement = layout.Place(screen.label, screen.title);
+        const ZoneRect &pill = placement.pill;
+        lcd.fillRoundRect(pill.x, bandTop + pill.y, pill.width, pill.height, pill.height / 2, Palette::Gold);
+        lcd.setFont(fonts[placement.pillFontSize]);
+        lcd.setTextSize(1);
+        lcd.setTextColor(Palette::Ink);
+        lcd.setTextDatum(middle_center);
+        lcd.drawString(screen.label.c_str(), pill.x + pill.width / 2, bandTop + pill.y + pill.height / 2);
+        DrawTextIn(screen.title, placement.title.x, bandTop + placement.title.y, placement.title.width, placement.title.height);
     }
 
     // « Hors jeu » : la pile commune, avec le symbole marche/arrêt dans l'anneau.
@@ -610,29 +631,49 @@ private:
         }
     }
 
-    // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran : le cadre de chacune est calculé par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (zone en évidence pleine,
-    // autres estompées, cadre rouge de la réponse fausse). `dimmedScreen` : l'écran de coupure, tout estompé.
+    // Dessine les cartes dans la bande (top, areaHeight), sans effacer l'écran : la carte de chacune est calculée par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (carte blanche, or pour la zone en évidence,
+    // autres estompées, cadre rouge de la réponse fausse), la pastille et la place du texte par `ChoiceCardLayout` (une seule pastille pour les quatre cartes). `dimmedScreen` : l'écran de coupure, tout estompé.
     void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone, bool dimmedScreen = false)
     {
         const ZoneGrid grid(lcd.width(), top, areaHeight);
-        for (size_t i = 0; i < zoneTexts.size() && i < zoneCount; ++i)
+        const size_t shown = std::min(zoneTexts.size(), zoneCount);
+        const ZoneRect firstZone = grid.At(0);
+        const ChoiceCardPlacement placement = ChoiceCardLayout(measurer, firstZone.width, firstZone.height).Place(std::vector<std::string>(zoneTexts.begin(), zoneTexts.begin() + shown));
+        for (size_t i = 0; i < shown; ++i)
         {
             const ZoneRect zone = grid.At(i);
             const ZoneRect frame = grid.FrameAt(i);
             const ZoneStyle style = ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen);
-            lcd.fillRect(frame.x, frame.y, frame.width, frame.height, style.card);
+            lcd.fillRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
             if (style.wrongFrame)
                 DrawWrongFrame(grid.WrongFrameAt(i), style.card);
-            DrawTextIn(zoneTexts[i], zone.x, zone.y, zone.width, zone.height, style.text);
+            DrawBadge(zone, placement, style);
+            DrawTextIn(zoneTexts[i], zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, style.text);
         }
     }
 
-    // Le cadre rouge de 6 px (décision #129 S2) : un rectangle rouge plein, puis son intérieur repeint de la couleur de la carte.
+    // La pastille ronde de la carte de `zone` et sa lettre, centrée, dans la police que `ChoiceCardLayout` a choisie pour la taille de la pastille.
+    void DrawBadge(const ZoneRect &zone, const ChoiceCardPlacement &placement, const ZoneStyle &style)
+    {
+        const ZoneRect &badge = placement.badge;
+        const int radius = badge.width / 2;
+        const int centerX = zone.x + badge.x + radius;
+        const int centerY = zone.y + badge.y + radius;
+        lcd.fillCircle(centerX, centerY, radius, style.badge);
+        lcd.setFont(fonts[placement.badgeFontSize]);
+        lcd.setTextSize(1);
+        lcd.setTextColor(style.badgeText);
+        lcd.setTextDatum(middle_center);
+        lcd.drawString(std::string(1, style.letter).c_str(), centerX, centerY);
+    }
+
+    // Le cadre rouge de 6 px (décision #129 S2) : un anneau rouge aux coins arrondis posé sur la carte, dont l'intérieur est repeint de la couleur de la carte.
     void DrawWrongFrame(const ZoneRect &outer, uint32_t cardColor)
     {
         const int stroke = ZoneGrid::WrongFrameStroke;
-        lcd.fillRect(outer.x, outer.y, outer.width, outer.height, Palette::Red);
-        lcd.fillRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, cardColor);
+        const int outerRadius = cardRadius - 1; // le rectangle extérieur est celui de la carte, retiré d'un pixel
+        lcd.fillRoundRect(outer.x, outer.y, outer.width, outer.height, outerRadius, Palette::Red);
+        lcd.fillRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
     }
 
     // Dessine un texte d'une seule couleur, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
