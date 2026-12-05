@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "FontMetrics.h"
+#include "Palette.h"
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "../fixtures/OswaldRegular30Advances.h"
@@ -36,6 +37,20 @@ TEST_F(PodiumLayoutTest, ASingleRowIsTheFirstStepAloneInTheCentreColumnWithItsCr
     EXPECT_EQ(columns[0].name, "Camille");
     EXPECT_EQ(columns[0].score, "195 pts");
     EXPECT_TRUE(columns[0].crowned);
+}
+
+// US-FW-018 CA-9, décision #128 Q7 : la marche suit la place d'arrivée dans le classement reçu, pas la colonne ; or, argent `#d9dcec`, orange `#ff9a2e`.
+TEST_F(PodiumLayoutTest, TheStepsAreGoldSilverAndOrangeByPlaceNotByColumn)
+{
+    const std::vector<PodiumColumn> columns = layout.Compute({{1, "Camille", 195}, {2, "Louis", 150}, {3, "Inès", 20}});
+
+    ASSERT_EQ(columns.size(), 3u);
+    EXPECT_EQ(columns[0].name, "Louis");
+    EXPECT_EQ(columns[0].stepColor, Palette::Silver);
+    EXPECT_EQ(columns[1].name, "Camille");
+    EXPECT_EQ(columns[1].stepColor, Palette::Gold);
+    EXPECT_EQ(columns[2].name, "Inès");
+    EXPECT_EQ(columns[2].stepColor, Palette::Orange);
 }
 
 // Disposition (CA-3) : la première ligne reçue au centre, la deuxième à gauche, la troisième à droite, de la plus haute marche à la plus basse
