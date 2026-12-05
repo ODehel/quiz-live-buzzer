@@ -1071,7 +1071,7 @@ TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixel
 // L'écran « Buzz envoyé » (US-FW-012 CA-6, décision #118), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de CA-6 : le libellé tient sur une ligne dans 780 px,
 // le disque de 120 px et son libellé tiennent dans la bande) : le libellé « En attente de confirmation » est en 38 px comme les pieds, l'en-tête de 60 px est suivi de la bande de 360 px
 // où le groupe (disque, écart, ligne du libellé) est centré.
-static const int WaitingLabelFontSize = 1; // Oswald 38 px, taille 1 de `ThreeRealFonts`, comme `GfxScreen::openingLabelFontSize`
+static const int WaitingLabelFontSize = 1; // Oswald 38 px, taille 1 de `ThreeRealFonts`, comme `GfxScreen::labelFontSize`
 
 TEST(BuzzSentLayoutTest, TheWaitingLabelFitsOnOneLineAt38Pixels)
 {

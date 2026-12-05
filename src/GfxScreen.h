@@ -68,7 +68,7 @@ private:
     // L'écart entre le disque et le libellé (24 px, la maquette `speed-01-open.html`) est un choix de session : la spec ne le donne pas.
     static const int openingDiscDiameter = 60;
     static const int openingDiscLabelGap = 24;
-    static const int openingLabelFontSize = 1; // Oswald 38 px, la taille des pieds (372 px pour « Appuie sur le bouton rouge », 293 px pour « Réponds à voix haute »)
+    static const int labelFontSize = 1; // Oswald 38 px, la taille des pieds (372 px pour « Appuie sur le bouton rouge », 293 px pour « Réponds à voix haute »)
 
     // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
     // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
@@ -434,7 +434,7 @@ private:
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawRuledHeader(screen.headerText, headerTop);
         const int bandTop = headerTop + HeaderBand::Height;
-        const int labelHeight = measurer.LineHeight(openingLabelFontSize);
+        const int labelHeight = measurer.LineHeight(labelFontSize);
         const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight;
         const int groupTop = bandTop + (lcd.height() - bandTop - groupHeight) / 2;
         const int centerX = lcd.width() / 2;
@@ -485,7 +485,7 @@ private:
     void DrawOpeningFooter(const std::string &label, int top)
     {
         const int middleY = top + SpeedOpeningScreen::FooterHeight / 2;
-        const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, openingLabelFontSize);
+        const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, labelFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
         lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, colorWhite);
         DrawFooterLabel(label, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
@@ -494,7 +494,7 @@ private:
     // Le libellé d'un pied ou celui de « Buzz envoyé », en 38 px blanc (« Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
     void DrawFooterLabel(const std::string &label, int x, int y, lgfx::textdatum_t datum)
     {
-        lcd.setFont(fonts[openingLabelFontSize]);
+        lcd.setFont(fonts[labelFontSize]);
         lcd.setTextSize(1);
         lcd.setTextColor(colorWhite);
         lcd.setTextDatum(datum);
