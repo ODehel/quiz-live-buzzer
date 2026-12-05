@@ -152,6 +152,21 @@ TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
     EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Redémarre le buzzer"}));
 }
 
+TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Autre titre", "Trop de joueurs", "Préviens le maître du jeu"}));
+}
+
+TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheCauseAreNotEqual)
+{
+    EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Connexion refusée", "Jeton expiré", "Préviens le maître du jeu"}));
+}
+
+TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
+{
+    EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Redémarre le buzzer"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
