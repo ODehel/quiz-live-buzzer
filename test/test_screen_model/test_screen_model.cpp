@@ -206,6 +206,65 @@ TEST(PodiumScreenEqualityTest, ScreensThatDifferByTheRowsAreNotEqual)
     EXPECT_FALSE(ReferencePodium() == other);
 }
 
+namespace
+{
+DimmedScreen ReferenceDimmed()
+{
+    DimmedScreen dimmed;
+    dimmed.text = "Texte";
+    dimmed.zoneTexts = {"Paris", "Lyon"};
+    dimmed.highlightedZone = 1;
+    dimmed.podium = {PodiumRow{1, "Ana", 30}};
+    dimmed.title = "Capitale de la France ?";
+    dimmed.answer = "Paris";
+    return dimmed;
+}
+} // namespace
+
+// `answer` est prouvé dans `test_retaining_screen` (`DimmedScreenEqualityTest.ScreensThatDifferByTheAnswerAreNotEqual`) ; les cinq autres champs le sont ici.
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
+{
+    DimmedScreen other = ReferenceDimmed();
+    other.text = "Autre texte";
+
+    EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheZoneTextsAreNotEqual)
+{
+    DimmedScreen other = ReferenceDimmed();
+    other.zoneTexts[1] = "Nice";
+
+    EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheHighlightedZoneAreNotEqual)
+{
+    DimmedScreen withoutZone = ReferenceDimmed();
+    withoutZone.highlightedZone = std::nullopt;
+    DimmedScreen otherZone = ReferenceDimmed();
+    otherZone.highlightedZone = 0;
+
+    EXPECT_FALSE(ReferenceDimmed() == withoutZone);
+    EXPECT_FALSE(ReferenceDimmed() == otherZone);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByThePodiumAreNotEqual)
+{
+    DimmedScreen other = ReferenceDimmed();
+    other.podium[0].name = "Léa";
+
+    EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    DimmedScreen other = ReferenceDimmed();
+    other.title = "Capitale de l'Italie ?";
+
+    EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
