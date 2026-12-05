@@ -2565,3 +2565,55 @@ Alternatives écartées :
 - Hub : aucun changement. `scripts/fake-hub.ps1` n'est pas étendu (smoke hors dépôt).
 
 **Condition de réouverture** — un smoke dont le bandeau, « Bonne réponse », la réponse (taille, centrage) ou la réponse atténuée à la coupure ne sont pas conformes ; un `points_earned` que le hub envoie autrement qu'en entier ; une demande de voir le gain en MCQ ou dans le bandeau du haut ; une réponse SPEED de plus de 40 caractères ou d'une seule lettre de A à D.
+
+## #123 — docs(specs): settle the contradictions found on the final screens
+
+**Contexte** — Le constat du podium sur la dalle (PR #176, 2026-12-05, cible 5 du jalon « rendu cible de la partie ») a relevé, sans verdict, que US-FW-018 CA-9 veut l'en-tête « Classement final » centré à 30 px alors que la décision #118 Q1 dit « tous les en-têtes de 60 px à gauche en 38 px ». Dans #118, « Choix de Claude, à relire en PR » lisait « tous les en-têtes » comme ne visant pas le podium. Code : `GfxScreen::ShowPodium` (`src/GfxScreen.h:302`) dessine l'en-tête par `DrawTextIn` dans 800 × 60 px, centré ; le 30 px est la plus grande taille qui tient dans les 40 px utiles. Maquettes `rank-01`, `rank-02`, `rank-02b` : `.bar.single`, centré. US-FW-017 CA-7 centre aussi « Classement provisoire ».
+
+**Décision** (choix d'Olivier du 2026-12-05, option recommandée par Claude) —
+- L'en-tête « Classement final » **reste centré en 30 px**, sans trait dessous. La décision #118 Q1 vise les en-têtes de la question, de l'accusé « Réponse enregistrée », de « Buzz envoyé » et du résultat MCQ ; elle **ne vise pas le podium**. US-FW-018 CA-9 n'est pas modifié sur ce point (précisé : « centré », « sans trait »).
+- Écartés : à gauche en 38 px comme les autres en-têtes (changement de code, trait à trancher, US-FW-017 CA-7 à suivre) ; centré en 38 px (ne suit ni #118 ni les maquettes).
+
+**Conséquences** —
+- Aucun code, aucun test, aucun script. US-FW-018 (statut, CA-9) ; `JALON-rendu-cible-de-la-partie.md` (portée de #118 Q1, lignes #123 à #125).
+- `DEBTS.md` : le point (b) de l'entrée « Podium : ordre du nom et du score ambigu (CA-3 / CA-9) et en-tête centré contre la décision #118 Q1 » est soldé ; l'entrée est supprimée avec le point (a) (#124).
+- Hub : aucun changement.
+
+**Condition de réouverture** — une demande de changer l'en-tête du podium (alignement, taille, trait) ; la rédaction de US-FW-017 si le classement intermédiaire doit suivre une autre règle.
+
+## #124 — docs(specs): settle the contradictions found on the final screens
+
+**Contexte** — Même constat du 2026-12-05 : US-FW-018 CA-3 dit « le nom puis le score » au-dessus de la marche, CA-9 dit « le score puis le nom ». CA-9 peut se lire de bas en haut, ce qui l'accorde à CA-3 : la contradiction est en partie de rédaction. Code : `PodiumLayout::ColumnFor` (`lib/rendering/PodiumLayout.h:77-78`) pose `scoreTop = stepTop - 44` puis `nameTop = scoreTop - 44` : le score juste au-dessus de la marche, le nom au-dessus du score, la couronne au-dessus du nom. La décision #104 écrit « ordonnées du score, du nom et de la couronne » (de bas en haut). Maquettes `rank-02` et `rank-02b` : le nom avant le score dans le DOM, donc le nom en haut. Smoke du 2026-12-05 : observation O10 « oui ».
+
+**Décision** (choix d'Olivier du 2026-12-05, option recommandée par Claude) —
+- Au-dessus de la marche, **le nom est en haut et le score juste au-dessus de la marche** : c'est CA-3, la maquette `rank-02b` et le rendu actuel. US-FW-018 CA-9 est reformulé pour dire la même chose que CA-3 (« de bas en haut : le score juste au-dessus de la marche, puis le nom au-dessus du score »), et CA-3 précise « dessous et juste au-dessus de la marche ».
+- Écarté : le score en haut et le nom juste au-dessus de la marche (lettre de l'ancien CA-9) : contredit CA-3 et les maquettes, échange des ordonnées de `PodiumLayout` et de ses tests, couronne au-dessus du score.
+
+**Conséquences** —
+- Aucun code, aucun test, aucun script. US-FW-018 CA-3 et CA-9.
+- `DEBTS.md` : l'entrée « Podium : ordre du nom et du score ambigu (CA-3 / CA-9) et en-tête centré contre la décision #118 Q1 » est supprimée (points (a) et (b) soldés, rien ne reste ; règle « soldé = supprimé »).
+- Hub : aucun changement.
+
+**Condition de réouverture** — une demande d'inverser le nom et le score, ou l'habillage de la maquette (pastille du nom, couleurs : US-FW-018 constat 3).
+
+## #125 — docs(specs): settle the contradictions found on the final screens
+
+**Contexte** — O16 de la PR #175 (observations hors dépôt, non relues ici) : une réponse SPEED de 40 caractères. US-FW-013 CA-11 et la décision #122 disent « la plus grande taille qui tient » (une ligne en 48 px pour une réponse réaliste) ; la maquette `speed-07b` la montre « en taille réduite, repliée sur deux lignes » (échelle propre à la maquette, `mockup.css:338-339`, pas les trois tailles d'Oswald). Code : `GfxScreen::ShowSpeedResult` (`src/GfxScreen.h:468-476`) appelle `DrawTextIn` sur 780 × 280 px utiles ; `TextLayout::Compute` (`lib/rendering/TextLayout.h:35`) prend la plus grande taille dont les lignes tiennent en hauteur, jusqu'à quatre lignes en 48 px. Mesures refaites le 2026-12-05 avec les avances de `test/fixtures/OswaldRegular48Advances.h` : « Le Palais des Papes à Avignon, en France » (la phrase de `speed-07b`) 701 px, une ligne ; « Le fleuve le plus long de France : Loire » (la phrase du test `SpeedResultLayoutTest.ARealisticAnswerOfFortyCharactersIsOnOneLineAtTheLargestSize`) 656 px ; 40 majuscules 800 px (deux lignes) ; 40 `W` 1400 px (deux lignes). Le « 734 px » de CA-11 n'est reproductible avec aucune de ces phrases.
+
+**Décision** (choix d'Olivier du 2026-12-05, option recommandée par Claude) —
+- **On garde le code** : la réponse SPEED est dessinée dans la plus grande taille qui tient, **le nombre de lignes n'est pas figé** (une ligne pour une réponse courante ou réaliste, deux lignes en 48 px pour les plus larges). `speed-07b` est une **illustration de la borne de 40 caractères, pas une cible de rendu**.
+- US-FW-013 CA-11 est corrigé : mesures refaites (656 et 701 px à la place de 734 px, 800 et 1400 px sur deux lignes), nombre de lignes non figé, `speed-07b` requalifiée. Le constat reporté « Réponse de plus de 40 caractères » renvoie à CA-11.
+- Écartés : réduire à 38 px sur deux lignes équilibrées au-delà d'une ligne (règle propre au SPEED, `TextLayout` n'a pas de plafond de lignes, tests à écrire, revient sur #122) ; plafonner la réponse à 38 px (« La Loire » ne serait plus en grand).
+
+**Constats reportés d'office** (hors partie jouée, écrits tels quels, sans question) —
+- `DEBTS.md:24`, entrée « Table de rendu §8.2 incomplète » : la phrase « son désarmement est implémenté (décision #101), pas son rendu (écran inchangé) » est périmée (rendu implémenté par #104, constaté sur la dalle le 2026-12-05) : corrigée.
+- `DEBTS.md:148` renvoyait à une dette « réponse SPEED de 40 caractères » qui n'a jamais existé dans `DEBTS.md` (entrées voisines : « Réponse SPEED d'un seul caractère de A à D prise pour un MCQ », « Réponse SPEED atténuée… », le faux hub sans réponse de 40 caractères dans « Messages du hub vers les buzzers… ») : le renvoi disparaît avec l'entrée.
+- `US-FW-018` : « Aucun smoke test n'a été lancé pour cette US » périmé (smoke de la PR #176) ; `US-FW-013` : « Aucun test ni smoke test n'a été écrit ou lancé pour cette US » périmé (tests natifs écrits, dessins CA-13 et CA-14 non constatés) ; `US-FW-015` CA-2 : « cibles 3 et 4 à écrire (non implémentées) » périmé (#121 et #122) ; `docs/specs/README.md` : US-FW-018 « CA-1 à CA-10 » et « écran « Merci d’avoir joué ! » » cochés alors que CA-8 et CA-10 sont repoussés par #100. Tous corrigés.
+- **`speed-07b` n'est pas modifiée** : `docs/mockups/` est le domaine des sessions `docs(mockups)` (historique de `git log -- docs/mockups`) et une session `docs(specs)` n'y touche pas (précédent : décisions #87 et #88, notes de `fail-02-out.html` et `fail-03-refused.html` laissées). Sa note (« taille réduite et repliée sur deux lignes ») reste fausse pour le firmware ; la nuance est dans US-FW-013 CA-11 et ici. À rouvrir par une session `docs(mockups)`.
+- Non traité, non contradictoire : un podium à égalité (rangs 1, 1, 3) montre deux « 1 » sur des marches de 128 et 88 px (CA-3, test d'égalité, smoke du 2026-12-05) ; l'entrée « Table de rendu §8.2 incomplète » (`DEBTS.md:24`, environ 6,4 Ko) reste démesurée (entrée « Entrées de DEBTS.md démesurées », `DEBTS.md:135`) : non scindée ici.
+
+**Conséquences** —
+- Aucun code, aucun test, aucun script. `US-FW-013` (CA-11, constat, mention de tests), `US-FW-015` (CA-2), `US-FW-018` (statut, mention de smoke, CA-3, CA-9), `docs/specs/README.md`, `JALON-rendu-cible-de-la-partie.md`, `DEBTS.md` (« Table de rendu §8.2 incomplète » corrigée ; « Podium : ordre du nom et du score ambigu… » supprimée).
+- Hub : aucun changement. Pas de smoke test.
+
+**Condition de réouverture** — un smoke dont une réponse SPEED de 40 caractères est illisible ou déborde de la zone de 780 × 280 px ; une demande de réduire la taille ou de figer le nombre de lignes ; la correction de `speed-07b` par une session `docs(mockups)`.
