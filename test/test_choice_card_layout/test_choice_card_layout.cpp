@@ -20,6 +20,26 @@ std::string Repeated(const std::string &character, int count)
     return text;
 }
 
+// Une police factice : un pixel par caractère, 40 px de ligne, une seule taille. La largeur de la place du texte se lit alors en caractères par ligne.
+class OnePixelPerCharacter : public TextMeasurer
+{
+public:
+    int SizeCount() const override
+    {
+        return 1;
+    }
+
+    int Width(const std::string &text, int) const override
+    {
+        return static_cast<int>(Utf8::CharacterCount(text));
+    }
+
+    int LineHeight(int) const override
+    {
+        return 40;
+    }
+};
+
 struct Fixture
 {
     ProportionalTextMeasurer measurer = RealFonts::Three();
@@ -90,6 +110,16 @@ TEST(ChoiceCardLayoutTest, TheBadgeShrinksJustEnoughForFortyFractionsToFit)
     EXPECT_EQ(f.BlockHeight(placement, fractions), UsableTextHeight);
     const ChoiceCardPlacement fullBadge = ChoiceCardLayout(f.measurer, ZoneWidth, ZoneHeight).Place({"Paris"});
     EXPECT_GT(f.BlockHeight(fullBadge, fractions), UsableTextHeight); // avec la pastille pleine, 200 px : elle débordait
+}
+
+// Né vert (contrat) : la pastille se réduit par pas de 8 px. Un mot de 1 100 caractères tient en 4 lignes (160 px) dès que la place du texte a 275 px, soit une pastille de 53 px au plus :
+// 48 px par pas de 8 px, et non 52 px par pas de 4. Muté : `BadgeStep = 4` (survivait aux polices réelles, dont aucune proposition de test ne tombe entre deux pas).
+TEST(ChoiceCardLayoutTest, TheBadgeShrinksInStepsOf8Pixels)
+{
+    OnePixelPerCharacter measurer;
+    const ChoiceCardLayout layout(measurer, ZoneWidth, ZoneHeight);
+
+    EXPECT_EQ(layout.Place({Repeated("x", 1100)}).badgeDiameter, 48);
 }
 
 // La taille de la pastille est commune aux quatre cartes (la maquette n'en a qu'une) : une seule proposition longue réduit les quatre.
