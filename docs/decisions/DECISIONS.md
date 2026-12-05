@@ -2699,3 +2699,23 @@ Alternatives écartées :
 - Hub : aucun changement.
 
 **Condition de réouverture** — une réponse à S1 à S9 (elle peut changer les CA d'une tranche) ; un smoke dont une couleur ou une forme n'est pas lisible sur la dalle ; une demande de dessiner le dégradé, de suivre les hauteurs de la maquette ou de passer à Barlow ; un hub qui émet `game_started`, `intermediate_ranking`, `game_end` ou `question_media` ; un deuxième CrowPanel.
+
+## #129 — docs(specs): settle the open points of the mockup palette
+
+**Date** : 2026-12-05. **Contexte** : le jalon « écrans des maquettes » (#128) a laissé neuf points de rendu (S1 à S9, `JALON-ecrans-des-maquettes.md` §5) à trancher avant la tranche 1. Interview d'Olivier, une question à la fois ; toutes les réponses suivent la recommandation de Claude.
+
+**Décisions** —
+- **S1** : bandeau « Raté » rouge `#e8174f`, texte blanc (le dessin fait foi, précédent #87).
+- **S2** : réponse fausse du joueur marquée par un cadre intérieur rouge `#e8174f` de 6 px ; le double cadre blanc de #121 est retiré (US-FW-013 CA-4) ; à la coupure, « sans double cadre » (#118 Q2) devient « sans cadre rouge ».
+- **S3** : modèle en segments (texte, couleur), testé en natif, pour les lettres colorées du résultat MCQ, « Raté… » / « Éliminé pour cette question » et le nom or de « X a buzzé ».
+- **S4** : zones non choisies et titre sous « X a buzzé » estompés, une seule opacité de 0,4 (le 0,45 de la maquette est ramené à 0,4) ; US-FW-011 CA-10 (« les trois autres restent cadrées ») réécrit.
+- **S5, S6** : pastilles A à D et pastille « Question N » séparée du titre décidées ; tailles mesurées en tranche 2, pastille réductible.
+- **S7** : bouton en relief et bouton enfoncé aux formes de la maquette, tailles actuelles (Q2).
+- **S8** : hors jalon, Oswald gardé.
+- **S9** : texte sur or, sur blanc et rang du podium en encre `#1b1058`.
+
+**Conséquences** — session `docs` : aucun code, aucun test, pas de smoke. Mis à jour : `JALON-ecrans-des-maquettes.md` (§5 réécrit, palette), US-FW-008, 011, 012, 013, 016, 018, `docs/specs/README.md`, `DEBTS.md` (entrée S1 à S9 réduite à S8 et aux mesures). Aucun CA n'est implémenté ni constaté. Hub : aucun changement.
+
+**Choix de Claude, à relire en PR** — S4 ramène 0,45 à 0,4 (un seul calcul de teintes) ; la préparation (temps 1) n'a pas relancé d'agent, les points et leurs recommandations étant déjà dans le jalon ; teintes 565 calculées en session, non vues sur la dalle.
+
+**Condition de réouverture** — une teinte ou une forme illisible sur la dalle au smoke de la tranche 1 ; une mesure de la tranche 2 qui ne tient pas avec la pastille réduite ; une demande de Barlow.

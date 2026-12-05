@@ -1,6 +1,6 @@
 # Jalon — écrans des maquettes, sur le buzzer
 
-> **Datation** : relevé du 2026-12-05, session `docs(specs): frame the mockup milestone on the buzzer` (décision #128). Firmware à `main` (`cd23b5f`) ; hub à `main` (`aa7293a`), lu à `src/websocket/connection-session.ts`, `src/websocket/ws-route.ts`, `src/websocket/token-expiry*.ts` et `src/games/default-game-pilot.ts`. Rien n'est implémenté ni constaté par cette session : documentation seule. Le réel fait foi : re-confronter le code avant chaque tranche.
+> **Datation** : relevé du 2026-12-05, session `docs(specs): frame the mockup milestone on the buzzer` (décision #128 ; points S1 à S9 tranchés le même jour par la décision #129). Firmware à `main` (`cd23b5f`) ; hub à `main` (`aa7293a`), lu à `src/websocket/connection-session.ts`, `src/websocket/ws-route.ts`, `src/websocket/token-expiry*.ts` et `src/games/default-game-pilot.ts`. Rien n'est implémenté ni constaté par cette session : documentation seule. Le réel fait foi : re-confronter le code avant chaque tranche.
 > Document de cadrage, pas une US : il ne crée aucun CA. Il dit quels CA des US-FW sont visés, lesquels restent repoussés, ce qui reste à trancher et dans quel ordre livrer les tranches. Il fait suite à [JALON-rendu-cible-de-la-partie.md](JALON-rendu-cible-de-la-partie.md) (jalon 2, terminé). Décision : #128 (`docs/decisions/DECISIONS.md`).
 
 ## 1. Objectif
@@ -43,9 +43,9 @@ Valeurs de `mockup.css` (`:15-32`) retenues par #128 Q1, Q5 et Q7. LovyanGFX re�
 | Estompé : blanc à 40 % sur le fond | `#977ee5` | `0x93FC` | `#947de7` | dernier écran atténué sous la coupure (remplace `#666666`, le blanc à 40 % sur noir) |
 | Ondes de liaison coupée : rose à 55 % sur le bandeau du haut | `#9d5694` | `0x9AB2` | `#9c5594` | icône de liaison coupée (remplace `#8C4E5B`, le rose à 55 % sur noir) |
 
-Une teinte estompée est un **mélange précalculé** : la dalle n'a pas d'alpha, et le fond uni (Q1) donne une seule valeur par teinte. Seul le blanc estompé à 40 % (la règle de US-FW-015 CA-11) est figé ici. Les autres (zones non choisies, titre sous « X a buzzé », carte blanche et encre estompées) dépendent du point S4 (§5).
+Une teinte estompée est un **mélange précalculé** : la dalle n'a pas d'alpha, et le fond uni (Q1) donne une seule valeur par teinte. Seul le blanc estompé à 40 % (la règle de US-FW-015 CA-11) est figé ici. Les autres (zones non choisies, titre sous « X a buzzé », carte blanche et encre estompées) suivent S4 : opacité unique de 0,4, calculée sur `#5228d4` par la tranche 1 (décision #129).
 
-Restent hors de la palette figée, à trancher (§5) : l'encre `#1b1058` (`0x188B`) contre le noir pour le texte sur or et sur blanc (S9) ; les pastilles A à D, `#1ec3ff` (`0x1E1F`), `#ff5fae` (`0xFAF5`), `#ff9a2e` (`0xFCC5`) et `#2fd68a` (`0x2EB1`) (S5) ; le reflet du bouton `#ff6a6a` (`0xFB4D`) (S7). Le dégradé de la maquette n'est pas dessiné (Q1).
+Restent à ajouter à la palette (tranchés en §5, décision #129) : l'encre `#1b1058` (`0x188B`) contre le noir pour le texte sur or et sur blanc (S9) ; les pastilles A à D, `#1ec3ff` (`0x1E1F`), `#ff5fae` (`0xFAF5`), `#ff9a2e` (`0xFCC5`) et `#2fd68a` (`0x2EB1`) (S5) ; le reflet du bouton `#ff6a6a` (`0xFB4D`) (S7). Le dégradé de la maquette n'est pas dessiné (Q1).
 
 ## 4. Ce que le hub émet vers un buzzer, et ce que le firmware en fait, pour ces écrans
 
@@ -56,47 +56,49 @@ Restent hors de la palette figée, à trancher (§5) : l'encre `#1b1058` (`0x188
 | mise sous tension (aucun message) | `start-01` | bandeau de l'init, « Buzz’ », « O’Live », « Connexion… » en trois lignes blanches | même texte sur le fond `#5228d4`, sans logo ni bandeau « Connexion… » en pied (5) |
 | `auth_success` | `start-04` (D4) | « En attente du maître du jeu » puis « La partie va bientôt commencer », blanc | anneau or avec une horloge, titre blanc, sous-titre lavande (5) |
 | `game_resumed` (émis depuis `aa7293a`) | `start-03` (D3) | « Partie en cours » puis « En attente d’une question », blanc | anneau or avec un triangle, titre blanc, sous-titre lavande (5) |
-| `question_title` | `qcm-01` | « Question N : titre » plein écran | pastille « Question N » et titre (2, après S6) |
-| `question_choices` | `qcm-02` | en-tête « Question N », quatre zones cadrées, « A : x » | en-tête `#4a27d6`, cartes et pastilles (2, après S5 et S9) |
-| appui local MCQ | `qcm-03` | zone choisie blanche, texte noir | zone choisie or (1, par le dessin partagé) ; autres zones estompées (après S4) |
-| `answer_received` | `qcm-04` | en-tête « Réponse enregistrée », zone choisie blanche | en-tête `#4a27d6`, coche, zone choisie or (1) ; autres zones estompées (après S4) |
+| `question_title` | `qcm-01` | « Question N : titre » plein écran | pastille « Question N » et titre (2, S6 tranché) |
+| `question_choices` | `qcm-02` | en-tête « Question N », quatre zones cadrées, « A : x » | en-tête `#4a27d6`, cartes et pastilles (2, S5 et S9 tranchés) |
+| appui local MCQ | `qcm-03` | zone choisie blanche, texte noir | zone choisie or (1, par le dessin partagé) ; autres zones estompées (S4 tranché) |
+| `answer_received` | `qcm-04` | en-tête « Réponse enregistrée », zone choisie blanche | en-tête `#4a27d6`, coche, zone choisie or (1) ; autres zones estompées (S4 tranché) |
 | `timer_end`, buzzer armé | `qcm-05` | « Trop tard » plein écran, sans en-tête | en-tête « Question N » avec trait, anneau rose vide, « Trop tard » en 48 px, sans zones (3) |
 | `question_result` MCQ | `qcm-06` à `qcm-08` | en-tête sur une ligne, bonne réponse blanche, double cadre | en-tête `#4a27d6`, bonne réponse or (1) ; lettres colorées (S3), cadre rouge (S2), estompé (S4) |
-| `question_open` | `speed-01` | en-tête « Question N » avec trait, titre, disque blanc et « Appuie sur le bouton rouge » | en-tête `#4a27d6`, bouton rouge en relief (4, après S7) |
-| appui local SPEED | `speed-02` | en-tête « Buzz envoyé » avec trait, disque blanc de 120 px, « En attente de confirmation » | en-tête `#4a27d6`, libellé lavande (1) ; « Buzz envoyé » or avec coche et bouton enfoncé (après S7) |
+| `question_open` | `speed-01` | en-tête « Question N » avec trait, titre, disque blanc et « Appuie sur le bouton rouge » | en-tête `#4a27d6`, bouton rouge en relief (4, S7 tranché) |
+| appui local SPEED | `speed-02` | en-tête « Buzz envoyé » avec trait, disque blanc de 120 px, « En attente de confirmation » | en-tête `#4a27d6`, libellé lavande (1) ; « Buzz envoyé » or avec coche et bouton enfoncé (S7 tranché) |
 | `buzz_accepted` | `speed-03` | bandeau « À toi ! » cadré, titre, « Réponds à voix haute » | bandeau or allumé, fixe ; pied lavande (4) |
 | `buzz_locked` | `speed-04` | bandeau « X a buzzé » cadré, titre | bandeau `#4a27d6` (4) ; nom or (S3), titre estompé (S4) |
-| `buzz_invalidated` | `speed-05` | « Raté… » puis « Éliminé pour cette question », blanc | seconde ligne lavande (1, après S3 : deux teintes dans un même texte) |
+| `buzz_invalidated` | `speed-05` | « Raté… » puis « Éliminé pour cette question », blanc | seconde ligne lavande (1, S3 tranché : deux teintes dans un même texte) |
 | `question_result` SPEED | `speed-06` à `speed-08` | bandeau d'état cadré, « Bonne réponse », réponse | « Validé · +N pts » or avec coche ; « Question terminée » `#4a27d6` ; « Bonne réponse » lavande (1) ; « Raté » rouge ou rose (S1) |
 | perte de la connexion établie | `fail-01` | bandeau rouge, dernier écran en `#666666` | fond `#5228d4`, dernier écran en `#977ee5` (1) |
 | 3ᵉ échec de reconnexion | `fail-02` | anneau rose, « Hors jeu », deux lignes blanches | deux lignes lavande (1) |
 | login refusé (`401`) | `fail-03` | anneau et cadenas roses, « Connexion refusée », deux lignes blanches | deux lignes lavande (1) |
 | `game_completed` | `rank-02` | marches blanches, rang noir, textes blancs, en-tête sans fond | marches or, argent, orange ; couronne et scores or ; en-tête `#4a27d6` (1) |
 
-## 5. Points à trancher avant une tranche
+## 5. Points de rendu tranchés (S1 à S9)
 
-Relevés au temps 1 de la session (S1 à S9), sans réponse d'Olivier. **Aucun n'est tranché ici.** Chacun se tranche dans une session `docs(specs)` dédiée, avant la tranche indiquée ; la tranche ne commence pas sans eux. La recommandation est celle du temps 1, pas une décision.
+Relevés au temps 1 de la session `docs(specs): frame the mockup milestone on the buzzer`, **tranchés par Olivier le 2026-12-05** (session `docs(specs): settle the open points of the mockup palette`, décision #129), tous sur la recommandation de Claude sauf mention. Aucune tranche n'attend plus de session `docs(specs)` pour ces points.
 
-| Point | Question | À trancher avant | Recommandation du temps 1 |
+| Point | Décision (#129) | Tranche | Reste à faire en code |
 |---|---|---|---|
-| S1 | Bandeau « Raté » : rouge `#e8174f` (`mockup.css:353`, `.banner.miss`) ou rose (prose de `speed-07`, US-FW-013) ? | la tranche 1 | rouge (précédent #87 : le dessin fait foi) |
-| S2 | Réponse fausse du joueur : cadre intérieur rouge de 6 px (`qcm-06`, `.card.miss`) ou double cadre blanc de #121 (US-FW-013 CA-4) ? Le double cadre disparaît-il ? À la coupure, « sans double cadre » (#118 Q2) devient-il « sans cadre rouge » ? | la tranche 1 | cadre rouge de 6 px, double cadre retiré |
-| S3 | Segments de couleur dans un même texte : lettres de l'en-tête du résultat MCQ (B or, C rose), « Raté… » rose et « Éliminé pour cette question » lavande, nom or de « X a buzzé ». Le modèle porte aujourd'hui une chaîne d'une couleur (`DisplayState::LcdTextForQuestionResult`, `StatusBannerText::Fit`, `TextScreen`) | la tranche 1 (le nom or : la tranche 4) | un modèle en segments, testé en natif |
-| S4 | Zones non choisies estompées (appui, accusé, résultat) et titre estompé sous « X a buzzé » : contredit US-FW-011 CA-10 (« les trois autres restent cadrées ») et #55. Opacité 0,4 (`.card.dim`, `.grid.dim`) ou 0,45 (`.prompt.dim`) ? | la tranche 1 (le titre : la tranche 4) | estompé, opacité à figer avec ses teintes sur `#5228d4` |
-| S5 | Pastilles de lettre A à D : une pastille de 72 px dans une carte de 396 × 176 px laisse environ 288 px de texte au lieu de 380 ; 40 caractères tiendraient en 4 lignes de 40 px « à la limite » (estimation, à mesurer avec `TextLayout`). Taille de la pastille, mesure de US-FW-008 CA-9 | la tranche 2 | mesurer d'abord ; pastille plus petite si cela ne tient pas |
-| S6 | Pastille « Question N » de `qcm-01` (or, encre, coins ronds) au-dessus du titre : scinder « Question N : titre » (US-FW-011 CA-1) ; un titre de 250 caractères dans 780 × environ 326 px est à mesurer (US-FW-008 CA-6) | la tranche 2 | pastille et titre séparés, après mesure |
-| S7 | Forme du bouton en relief (`speed-01`, sans dégradé : disque `#e8174f`, reflet `#ff6a6a`, anneau blanc, ombre portée) et du bouton enfoncé (`speed-02` : disque plat, anneau blanc, halo or ; « Buzz envoyé » or avec coche). Tailles : 60 et 120 px aujourd'hui | la tranche 1 (bouton enfoncé), la tranche 4 (bouton en relief) | figer la forme statique aux tailles actuelles (Q2) |
-| S8 | Police : Barlow Semi Condensed (maquette) contre Oswald. Q2 garde Oswald en 30, 38 et 48 px pour ce jalon ; le passage à Barlow n'est pas tranché | hors jalon (une session dédiée s'il est demandé) | Oswald |
-| S9 | Texte sur or et sur blanc : noir (`colorBlack`, aujourd'hui) ou encre `#1b1058` (`--ink`, `--on-gold`) ? Rang des marches du podium compris | la tranche 1 | l'encre |
+| S1 | Bandeau « Raté » **rouge `#e8174f`**, texte blanc (précédent #87 : le dessin fait foi) | 1 | US-FW-013 CA-8, CA-14 |
+| S2 | Réponse fausse du joueur : **cadre intérieur rouge `#e8174f` de 6 px** ; le **double cadre blanc de #121 est retiré** (US-FW-013 CA-4) ; à la coupure, « sans double cadre » (#118 Q2) devient « sans cadre rouge » | 1 | US-FW-013 CA-4, CA-13 ; tests natifs du double cadre à réécrire |
+| S3 | **Modèle en segments** (texte, couleur), testé en natif : lettres de l'en-tête du résultat MCQ (B or, C rose), « Raté… » rose et « Éliminé pour cette question » lavande, nom or de « X a buzzé » ; touche `DisplayState::LcdTextForQuestionResult`, `StatusBannerText::Fit`, `TextScreen` | 1 (nom or : 4) | US-FW-013 CA-2, US-FW-012 CA-9, CA-10 |
+| S4 | **Zones non choisies et titre sous « X a buzzé » estompés, une seule opacité de 0,4** (le 0,45 de `.prompt.dim` est ramené à 0,4) ; US-FW-011 CA-10 (« les trois autres restent cadrées ») est réécrit. Les teintes estompées sont des mélanges précalculés sur `#5228d4` (calcul par la tranche, validé en revue) | 1 (titre : 4) | US-FW-011 CA-10, US-FW-013 CA-3, US-FW-015 CA-2 |
+| S5 | **Pastilles A à D** (`#1ec3ff`, `#ff5fae`, `#ff9a2e`, `#2fd68a`) décidées ; **taille mesurée en tranche 2** avec `TextLayout` (40 caractères sur 4 lignes), la pastille est réductible pour que le texte tienne | 2 | US-FW-008 CA-9, US-FW-011 CA-2 |
+| S6 | **Pastille « Question N » séparée du titre** (US-FW-011 CA-1 scindé) ; taille mesurée en tranche 2 (titre de 250 caractères dans 780 × environ 326 px) | 2 | US-FW-008 CA-6, US-FW-011 CA-1 |
+| S7 | **Formes de la maquette aux tailles actuelles (Q2)** : bouton en relief (disque `#e8174f`, reflet `#ff6a6a`, anneau blanc, ombre) ; bouton enfoncé (disque plat, anneau blanc, halo or, « Buzz envoyé » or avec coche) | 1 (enfoncé), 4 (relief) | US-FW-012 CA-1, CA-6, CA-15 |
+| S8 | **Hors jalon** : Oswald gardé (Q2) ; Barlow demande une session dédiée | — | — |
+| S9 | Texte sur or, sur blanc et rang des marches du podium : **encre `#1b1058`** (`0x188B`), plus de noir | 1 | US-FW-011 CA-10, US-FW-012 CA-8, US-FW-013 CA-3 et CA-7, US-FW-016 CA-9, US-FW-018 CA-9 |
+
+**Teintes ajoutées à la palette (§3)** : encre `#1b1058` (RVB 565 `0x188B`), reflet du bouton `#ff6a6a` (`0xFB4D`), pastilles `#1ec3ff` (`0x1E1F`), `#ff5fae` (`0xFAF5`), `#2fd68a` (`0x2EB1`) ; `#ff9a2e` (`0xFCC5`) est déjà celle de l'orange. Les teintes estompées à 0,4 se calculent sur `#5228d4` en tranche 1 ; les valeurs 565 ci-dessus sont calculées en session, non vues sur la dalle.
 
 ## 6. CA des US-FW : visés et repoussés
 
 | US-FW | CA visés par le jalon | Repoussés ou hors jalon |
 |---|---|---|
-| 008 textes | CA-9 (sans préfixe « A : », mesure avec la pastille, après S5), CA-6 (titre sous la pastille, après S6) | taille commune aux quatre cartes, Barlow (S8) |
+| 008 textes | CA-9 (sans préfixe « A : », mesure avec la pastille, S5 tranché), CA-6 (titre sous la pastille, S6 tranché) | taille commune aux quatre cartes, Barlow (S8) |
 | 009 bandeau du haut | CA-6 (`#25107f`, sans trait, texte blanc, 60 px gardés), CA-8 (ondes `#9d5694`) | logo, points, rang, batterie, CA-2 (nom du participant) |
 | 010 init et attente | CA-1, CA-7 (init dans la palette, sans logo), CA-4, CA-5 (D3 : anneau or, triangle, sous-titre lavande) | logo, bandeau « Connexion… » en pied et son clignotement |
-| 011 QCM | CA-1 (S6), CA-2 (S5), CA-9 (Q3), CA-10 (or ; estompé après S4), CA-11, CA-12, CA-14 | CA-3, CA-7, CA-8, CA-15 (chrono), capsules, variantes urgentes |
+| 011 QCM | CA-1 (S6), CA-2 (S5), CA-9 (Q3), CA-10 (or ; estompé S4 tranché), CA-11, CA-12, CA-14 | CA-3, CA-7, CA-8, CA-15 (chrono), capsules, variantes urgentes |
 | 012 SPEED | CA-1 (S7), CA-5, CA-6 (S7), CA-8 (or, lavande), CA-9 (`#4a27d6` ; S3, S4), CA-10 (S3), CA-12 (Q3), CA-15 | CA-3, CA-4, CA-16 (chrono), capsules, R9 |
 | 013 résultat | CA-2 (S3), CA-3 (or), CA-4 (S2), CA-7 (or, coche), CA-8 (S1), CA-9 (`#4a27d6`), CA-11 (lavande), CA-13, CA-14 | réactions (US-FW-014), clignotement |
 | 015 coupure | CA-2 (ce que la coupure atténue des nouveaux écrans), CA-11 (fond, `#977ee5`), CA-12, CA-13 (lavande, Q5) | CA-5 (réaction), points de tentative animés |
