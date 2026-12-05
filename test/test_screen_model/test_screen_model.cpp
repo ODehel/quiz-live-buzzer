@@ -63,6 +63,26 @@ TEST(BuzzSentScreenEqualityTest, ScreensThatDifferByTheWaitingTextAreNotEqual)
     EXPECT_FALSE((BuzzSentScreen{"Question 1", "En attente des autres"}) == (BuzzSentScreen{"Question 1", "Buzz envoyé"}));
 }
 
+TEST(StatusBannerScreenEqualityTest, ScreensThatDifferByTheNameAreNotEqual)
+{
+    EXPECT_FALSE((StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", "Appuie !"}) == (StatusBannerScreen{"Léa", " a buzzé", "Capitale de la France ?", "Appuie !"}));
+}
+
+TEST(StatusBannerScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
+{
+    EXPECT_FALSE((StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", "Appuie !"}) == (StatusBannerScreen{"Ana", " à toi", "Capitale de la France ?", "Appuie !"}));
+}
+
+TEST(StatusBannerScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", "Appuie !"}) == (StatusBannerScreen{"Ana", " a buzzé", "Capitale de l'Italie ?", "Appuie !"}));
+}
+
+TEST(StatusBannerScreenEqualityTest, ScreensThatDifferByTheFooterTextAreNotEqual)
+{
+    EXPECT_FALSE((StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", "Appuie !"}) == (StatusBannerScreen{"Ana", " a buzzé", "Capitale de la France ?", ""}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
