@@ -2617,3 +2617,21 @@ Alternatives écartées :
 - Hub : aucun changement. Pas de smoke test.
 
 **Condition de réouverture** — un smoke dont une réponse SPEED de 40 caractères est illisible ou déborde de la zone de 780 × 280 px ; une demande de réduire la taille ou de figer le nombre de lignes ; la correction de `speed-07b` par une session `docs(mockups)`.
+
+## #126 — test(rendering): prove that the screen model equality operators catch a forgotten field
+
+**Contexte** — Les 14 `operator==` de `lib/rendering/ScreenModel.h` sont écrits à la main, champ par champ. Les tests du présentateur et de `RetainingScreen` comparent des modèles par `==` : une clause oubliée ou remplacée par `true` les laisse verts. Seuls `SpeedResultScreen` (3 champs) et `DimmedScreen::answer` (décision #122) avaient un test d'inégalité (dette « Opérateurs d'égalité des modèles d'écran : aucun test d'inégalité »).
+
+**Décision** (choix d'Olivier) —
+- Nouvelle suite `test/test_screen_model` ; les 3 tests de `SpeedResultScreen` y sont **déplacés** de `test_screen_presenter` (commit `refactor:` séparé, comportement inchangé). `DimmedScreenEqualityTest.ScreensThatDifferByTheAnswerAreNotEqual` reste dans `test_retaining_screen`.
+- **39 champs prouvés** de plus dans 12 modèles (avec `SpeedResultScreen` et `DimmedScreen::answer`, déjà prouvés, tous les champs des 13 modèles à champs le sont) (`ScreenUnchanged`, sans champ, exclu) : un test `<Modèle>EqualityTest.ScreensThatDifferByThe<Champ>AreNotEqual` par champ, qui ne change que ce champ ; `std::optional` : `nullopt` contre une valeur, puis deux valeurs ; vecteurs : un seul élément diffère ; `PodiumScreen::rows` : une seule ligne diffère, d'un seul champ.
+- Tests nés verts (contrat), commités `spec:` un modèle à la fois, **chacun muté** : la clause du champ remplacée par `true` dans l'`operator==`, la suite compilée et lancée, le test attendu seul rouge, l'en-tête restauré (script hors dépôt). 43 mutants tués sur 43 : les 39 nouveaux, les 3 de `SpeedResultScreen` et `DimmedScreen::answer` (leurs tests existants). Aucun champ non mutable.
+- Pas de test « deux modèles égaux » pour les autres modèles : un `operator==` qui renverrait `false` fait rougir les tests du présentateur dans les 12 modèles (mutant `return false` joué). Le précédent de `SpeedResultScreen` est gardé tel quel.
+- Écartés : l'égalité par défaut de C++20 ou `std::tie` (l'environnement est en gnu++17, et ce serait un refactor de production, hors périmètre).
+
+**Conséquences** —
+- Aucun code de production. `test_screen_model` (43 tests : 39 nouveaux, 4 déplacés), `test_screen_presenter` (83), `DEBTS.md`.
+- `DEBTS.md` : l'entrée « Opérateurs d'égalité des modèles d'écran : aucun test d'inégalité » est supprimée ; une entrée courte la remplace : l'égalité écrite à la main reste fragile à chaque champ ajouté, son test est à écrire avec lui.
+- Le build `esp32` n'est pas concerné (aucun fichier de `src/` ni de `lib/` modifié) ; la CI de la PR fait foi pour `pio test -e native`.
+
+**Condition de réouverture** — un champ ajouté à un modèle d'écran (son test à écrire avec lui) ; le passage à C++20 (l'égalité par défaut supprime la dette).

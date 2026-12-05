@@ -291,27 +291,6 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultWithoutTheCorrectFlagLeavesTh
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-// Nés verts (contrat) : l'égalité de `SpeedResultScreen` lit ses trois champs ; les tests du présentateur et de `RetainingScreen` comparent des modèles par `==`, donc un champ oublié les laisserait verts.
-TEST(SpeedResultScreenEqualityTest, TwoScreensWithTheSameThreeFieldsAreEqual)
-{
-    EXPECT_EQ((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}), (SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}));
-}
-
-TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheBannerTextAreNotEqual)
-{
-    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Raté", "Bonne réponse", "Paris"}));
-}
-
-TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerLabelAreNotEqual)
-{
-    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Réponse", "Paris"}));
-}
-
-TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
-{
-    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Bonne réponse", "Lyon"}));
-}
-
 TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones)
 {
     ScreenPresenter presenter;
