@@ -48,6 +48,19 @@ struct QuestionTitleScreen
     }
 };
 
+// « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3), à `timer_end` d'un mode armé : sous le bandeau du haut, l'en-tête `headerText` (« Question N », avec son trait comme l'écran d'ouverture),
+// puis, centrés dans la bande restante, l'anneau rose vide (pas de chrono : décision #99) et `text` (« Trop tard ») en 48 px. Ni zones, ni chrono, ni zone tactile.
+struct TimeUpScreen
+{
+    std::string headerText;
+    std::string text = "Trop tard"; // fixe : le libellé de l'écran, comme les titres de « Hors jeu » et de la coupure, mais sans producteur qui le varie
+
+    bool operator==(const TimeUpScreen &other) const
+    {
+        return headerText == other.headerText && text == other.text;
+    }
+};
+
 // Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
 struct ZonesScreen
 {
@@ -255,6 +268,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen>;
 
 #endif

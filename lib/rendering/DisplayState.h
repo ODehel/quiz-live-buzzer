@@ -56,7 +56,7 @@ public:
     std::string QuestionHeaderFor(const HubMessage &message) const
     {
         if (!message.HasQuestionIndex())
-            return "Question";
+            return QuestionLabelWithoutNumber();
         return QuestionLabel(message.QuestionIndex());
     }
 
@@ -168,9 +168,10 @@ public:
         return message.HasParticipantName() ? message.ParticipantName() : message.BuzzerUsername();
     }
 
-    std::string LcdTextForTimeUp() const
+    // L'en-tête de « Trop tard » : celui de la question retenue ; `timer_end` ne porte aucun champ, sans rien de retenu « Question » seul (US-FW-011 CA-3).
+    std::string TimeUpHeader(const std::string &retainedHeader) const
     {
-        return "Trop tard";
+        return retainedHeader.empty() ? QuestionLabelWithoutNumber() : retainedHeader;
     }
 
     // L'en-tête de « Buzz envoyé » (US-FW-012 CA-6) ; le libellé sous le disque est `WaitingForConfirmationText`.
@@ -254,6 +255,12 @@ public:
     }
 
 private:
+    // « Question » seul : une question sans numéro connu.
+    static std::string QuestionLabelWithoutNumber()
+    {
+        return "Question";
+    }
+
     // « Question N » : le hub numérote à partir de 0, l'écran à partir de 1.
     static std::string QuestionLabel(int questionIndex)
     {

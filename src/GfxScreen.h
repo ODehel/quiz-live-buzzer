@@ -64,6 +64,8 @@ private:
     static const int titleBoxHeight = 62;    // boîte d'encre du titre en 48 px
     static const int lineBoxHeight = 50;     // boîte d'encre d'une ligne en 38 px
     static const int outOfGameStackHeight = ringDiameter + stackGap + titleBoxHeight + stackGap + lineBoxHeight + stackGap + lineBoxHeight;
+    // « Trop tard » (décision #128 Q3) : le même anneau et le même titre en 48 px, sans les deux lignes.
+    static const int timeUpStackHeight = ringDiameter + stackGap + titleBoxHeight;
 
     // Le cadenas de « Connexion refusée » (US-FW-015 CA-13), lu dans `fail-03-refused.html` (viewBox 36, échelle 128/36) : un corps plein de 46 × 34 px
     // aux coins arrondis (rayon 8 px) et, au-dessus, un arceau en arc (jambes de 27 px d'entraxe, demi-cercle de rayon 13,5 px, trait de 8 px, bouts ronds).
@@ -129,7 +131,8 @@ public:
                        [this, &topBar](const SpeedOpeningScreen &speedOpeningScreen) { ShowSpeedOpening(topBar, speedOpeningScreen); },
                        [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); },
                        [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); },
-                       [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); }},
+                       [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); },
+                       [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); }},
                    screenModel);
     }
 
@@ -161,6 +164,29 @@ private:
         lcd.setTextDatum(middle_center);
         lcd.drawString(screen.label.c_str(), pill.x + pill.width / 2, bandTop + pill.y + pill.height / 2);
         DrawTextIn(screen.title, placement.title.x, bandTop + placement.title.y, placement.title.width, placement.title.height);
+    }
+
+    // « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3) : sous le bandeau du haut, l'en-tête de 60 px avec son trait (comme l'écran d'ouverture), puis le groupe de l'anneau vide et du libellé en 48 px,
+    // centré dans la bande restante (360 px avec le bandeau du haut). Ni zones ni chrono.
+    void ShowTimeUp(const TopBar &topBar, const TimeUpScreen &screen)
+    {
+        const int headerTop = ClearAndDrawTopBar(topBar);
+        DrawRuledHeader(screen.headerText, headerTop);
+        const int areaTop = headerTop + HeaderBand::Height;
+        DrawTimeUpGroup(screen.text, areaTop, lcd.height() - areaTop, false);
+    }
+
+    // L'anneau vide et le libellé en 48 px sous lui, le groupe centré dans la bande (areaTop, areaHeight). `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant.
+    void DrawTimeUpGroup(const std::string &text, int areaTop, int areaHeight, bool dimmed)
+    {
+        const int stackTop = areaTop + (areaHeight - timeUpStackHeight) / 2;
+        const int centerX = lcd.width() / 2;
+        DrawRing(centerX, stackTop + ringDiameter / 2, dimmed);
+        lcd.setTextSize(1);
+        lcd.setTextDatum(middle_center);
+        lcd.setFont(fonts[0]);
+        lcd.setTextColor(Palette::DimmedIf(Palette::White, dimmed));
+        lcd.drawString(text.c_str(), centerX, stackTop + ringDiameter + stackGap + titleBoxHeight / 2);
     }
 
     // « Hors jeu » : la pile commune, avec le symbole marche/arrêt dans l'anneau.
@@ -209,10 +235,10 @@ private:
     }
 
     // L'anneau de 128 px (trait de 9 px), rose `#ff8fa6`, dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
-    void DrawRing(int centerX, int centerY)
+    void DrawRing(int centerX, int centerY, bool dimmed = false)
     {
         const int outerRadius = ringDiameter / 2;
-        lcd.fillCircle(centerX, centerY, outerRadius, Palette::Pink);
+        lcd.fillCircle(centerX, centerY, outerRadius, Palette::DimmedIf(Palette::Pink, dimmed));
         lcd.fillCircle(centerX, centerY, outerRadius - ringStroke, Palette::Background);
     }
 

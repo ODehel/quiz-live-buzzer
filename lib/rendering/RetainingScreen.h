@@ -115,6 +115,11 @@ public:
                            dimmed.answer = speedResultScreen.answer;
                            Forward(topBar, speedResultScreen);
                        },
+                       [this, &topBar](const TimeUpScreen &timeUpScreen)
+                       {
+                           dimmed = DimmedScreen{};
+                           Forward(topBar, timeUpScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
