@@ -11,10 +11,12 @@
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "ZoneGrid.h"
+#include "ZoneStyle.h"
 #include "fonts/OswaldRegular30.h"
 #include "fonts/OswaldRegular38.h"
 #include "fonts/OswaldRegular48.h"
 #include <cmath>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -25,7 +27,6 @@ class GfxScreen : public Screen
 private:
     static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
     static const size_t zoneCount = 4;       // zones A à D
-    static const size_t noZone = zoneCount;  // indice hors grille : aucune zone en évidence
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 
     // Couleurs en RVB 888 (`uint32_t`) : LovyanGFX lit un `int` (comme `TFT_WHITE`) en RVB 565. Rouge, rose et gris sont des valeurs de maquette
@@ -107,7 +108,7 @@ public:
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text.Plain()); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
-                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText.Plain(), markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone.value_or(noZone), markedZonesScreen.playerZone.value_or(noZone)); },
+                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText.Plain(), markedZonesScreen.zoneTexts, markedZonesScreen.highlightedZone, markedZonesScreen.playerZone); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
@@ -365,7 +366,7 @@ private:
         if (!dimmed.podium.empty())
             DrawPodiumColumns(dimmed.podium, colorDimmed);
         else if (!dimmed.zoneTexts.empty())
-            DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone.value_or(noZone), noZone, colorDimmed);
+            DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
         else if (!dimmed.text.empty())
             DrawTextIn(dimmed.text, 0, top, lcd.width(), height, colorDimmed);
         else if (!dimmed.title.empty())
@@ -506,13 +507,13 @@ private:
     // Au-delà de quatre textes, les suivants ne sont pas dessinés.
     void ShowZones(const TopBar &topBar, const ZonesScreen &screen)
     {
-        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, noZone, noZone);
+        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, std::nullopt, std::nullopt);
     }
 
     // La mise en page de la question, reprise par l'appui local (« Question N »), l'accusé (« Réponse enregistrée ») et le résultat d'une question à choix multiples (l'en-tête sur une ligne) :
-    // mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px au même endroit, donc sans saut (US-FW-011 CA-12, US-FW-013 CA-5, décision #118) ; la zone `highlightedZone` est en blanc plein,
-    // la zone `playerZone` a un double cadre (US-FW-013 CA-4), `noZone` : aucune. Remplace les décisions #16 et #17 pour ces écrans.
-    void ShowZonesUnderHeader(const TopBar &topBar, const std::string &headerText, const std::vector<std::string> &zoneTexts, size_t highlightedZone, size_t playerZone)
+    // mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px au même endroit, donc sans saut (US-FW-011 CA-12, US-FW-013 CA-5, décision #118) ; la zone `highlightedZone` est en or plein,
+    // les autres estompées, la zone `playerZone` porte le cadre rouge (US-FW-013 CA-4, `ZoneStyle`). Remplace les décisions #16 et #17 pour ces écrans.
+    void ShowZonesUnderHeader(const TopBar &topBar, const std::string &headerText, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
@@ -537,27 +538,32 @@ private:
         lcd.drawString(text.c_str(), margin, middleY);
     }
 
-    // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran, de la couleur `color` (blanc, ou gris pour la coupure) : le cadre de chacune est calculé par `ZoneGrid`
-    // (retrait de 2 px), la zone `highlightedZone` est pleine avec un texte noir, la zone `playerZone` porte en plus un second cadre à 4 px à l'intérieur du premier (trait de 1 px comme lui).
-    void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, size_t highlightedZone, size_t playerZone, uint32_t color = colorWhite)
+    // Dessine les zones dans la bande (top, areaHeight), sans effacer l'écran : le cadre de chacune est calculé par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (zone en évidence pleine,
+    // autres estompées, cadre rouge de la réponse fausse). `dimmedScreen` : l'écran de coupure, tout estompé.
+    void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone, bool dimmedScreen = false)
     {
         const ZoneGrid grid(lcd.width(), top, areaHeight);
         for (size_t i = 0; i < zoneTexts.size() && i < zoneCount; ++i)
         {
             const ZoneRect zone = grid.At(i);
             const ZoneRect frame = grid.FrameAt(i);
-            const bool highlighted = (i == highlightedZone);
-            if (highlighted)
-                lcd.fillRect(frame.x, frame.y, frame.width, frame.height, color);
+            const ZoneStyle style = ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen);
+            if (style.filled)
+                lcd.fillRect(frame.x, frame.y, frame.width, frame.height, style.color);
             else
-                lcd.drawRect(frame.x, frame.y, frame.width, frame.height, color);
-            if (i == playerZone)
-            {
-                const ZoneRect playerFrame = grid.PlayerFrameAt(i);
-                lcd.drawRect(playerFrame.x, playerFrame.y, playerFrame.width, playerFrame.height, color);
-            }
-            DrawTextIn(zoneTexts[i], zone.x, zone.y, zone.width, zone.height, highlighted ? colorBlack : color);
+                lcd.drawRect(frame.x, frame.y, frame.width, frame.height, style.color);
+            if (style.wrongFrame)
+                DrawWrongFrame(grid.WrongFrameAt(i));
+            DrawTextIn(zoneTexts[i], zone.x, zone.y, zone.width, zone.height, style.text);
         }
+    }
+
+    // Le cadre rouge de 6 px (décision #129 S2) : un rectangle rouge plein, puis son intérieur repeint de la couleur du fond.
+    void DrawWrongFrame(const ZoneRect &outer)
+    {
+        const int stroke = ZoneGrid::WrongFrameStroke;
+        lcd.fillRect(outer.x, outer.y, outer.width, outer.height, colorRed);
+        lcd.fillRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, TFT_BLACK);
     }
 
     // Dessine le texte, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
