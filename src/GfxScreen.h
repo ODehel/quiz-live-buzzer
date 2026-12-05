@@ -80,9 +80,8 @@ private:
     static const int openingDiscLabelGap = 24;
     static const int labelFontSize = 1; // Oswald 38 px, la taille des pieds (372 px pour « Appuie sur le bouton rouge », 293 px pour « Réponds à voix haute »)
 
-    // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un cadre blanc de 800 × 60 px, texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
-    // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. L'épaisseur du trait (1 px, comme le trait sous l'en-tête de l'écran
-    // d'ouverture et celui du bandeau du haut) et le retrait du cadre (`ZoneGrid::FrameInset`, le même que celui des zones de US-FW-011 : une seule constante) sont des choix de session : la spec ne les donne pas.
+    // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un aplat de 800 × 60 px (`BannerStyle`), texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
+    // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. Le cadre blanc de 1 px est retiré : le bandeau est plein (décisions #128 Q1 et Q6).
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
 
     static const int podiumHeaderHeight = HeaderBand::Height;
