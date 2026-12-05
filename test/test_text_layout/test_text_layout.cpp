@@ -1085,7 +1085,7 @@ TEST(BuzzSentLayoutTest, TheWaitingLabelFitsOnOneLineAt38Pixels)
 TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const int bandHeight = 480 - TopBar::Height - BuzzSentScreen::HeaderHeight;
+    const int bandHeight = 480 - TopBar::Height - HeaderBand::Height;
 
     const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + measurer.LineHeight(WaitingLabelFontSize);
 

@@ -72,9 +72,8 @@ struct SpeedOpeningScreen
 // Le disque n'est pas dans le modèle : il est toujours là, c'est du dessin. Il n'y a ni titre ni chrono.
 struct BuzzSentScreen
 {
-    // L'en-tête de 60 px, puis la bande de 360 px où le groupe (le disque, l'écart, le libellé) est centré : choix de session, la spec ne donne que les 120 px du disque.
+    // L'en-tête (`HeaderBand::Height`, 60 px), puis la bande de 360 px où le groupe (le disque, l'écart, le libellé) est centré : choix de session, la spec ne donne que les 120 px du disque.
     // L'écart de 32 px est celui de la maquette `speed-02` (4 unités de 8 px). `GfxScreen` les dessine.
-    static constexpr int HeaderHeight = HeaderBand::Height;
     static constexpr int DiscDiameter = 120;
     static constexpr int DiscLabelGap = 32;
 

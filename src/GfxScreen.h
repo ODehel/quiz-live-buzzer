@@ -433,7 +433,7 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawRuledHeader(screen.headerText, headerTop);
-        const int bandTop = headerTop + BuzzSentScreen::HeaderHeight;
+        const int bandTop = headerTop + HeaderBand::Height;
         const int labelHeight = measurer.LineHeight(openingLabelFontSize);
         const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight;
         const int groupTop = bandTop + (lcd.height() - bandTop - groupHeight) / 2;
