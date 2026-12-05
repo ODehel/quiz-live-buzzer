@@ -218,6 +218,34 @@ TEST_F(LcdRendererTimeUpHeaderTest, TheNumberOfTheLatestQuestionReplacesTheOneBe
     ExpectTimeUpUnder("Question 6");
 }
 
+TEST_F(LcdRendererTimeUpHeaderTest, AnMcqQuestionWithoutNumberAfterASpeedQuestionGivesQuestionAlone)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(4).WithTitle("Quelle est la capitale du Portugal ?"));
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
+    lcdRenderer.Apply(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+
+    ExpectTimeUpUnder("Question");
+}
+
+TEST_F(LcdRendererTimeUpHeaderTest, ASpeedQuestionWithoutNumberAfterAnMcqQuestionGivesQuestionAlone)
+{
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(false));
+    lcdRenderer.Apply(HubMessage{"question_choices"}.WithQuestionIndex(2).WithChoices({"Paris", "Lyon", "Nice", "Lille"}));
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
+
+    ExpectTimeUpUnder("Question");
+}
+
+TEST_F(LcdRendererTimeUpHeaderTest, AnAuthSuccessForgetsTheRetainedHeader)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(4).WithTitle("Quelle est la capitale du Portugal ?"));
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+
+    ExpectTimeUpUnder("Question");
+}
+
 // Un message ignoré ne touche pas l'en-tête retenu : un `question_choices` reçu par un buzzer déjà armé (US-FW-011 CA-6) laisse l'écran, donc le numéro, d'avant.
 TEST_F(LcdRendererTimeUpHeaderTest, AnIgnoredQuestionChoicesKeepsTheRetainedHeader)
 {
