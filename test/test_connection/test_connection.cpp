@@ -860,7 +860,7 @@ class QuestionTitleThenChoicesTest : public ConnectedBuzzerTest
 protected:
     void ExpectTheTitleThenTheZonesAndTheAnswerToBeSent()
     {
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Question 2 : Capitale ?"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{QuestionTitleScreen{"Question 2", "Capitale ?"}})).Times(1);
         EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question"}})).Times(1);
         EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
     }

@@ -310,7 +310,7 @@ TEST(LcdRendererQuestionTitleTest, ShowsTheQuestionNumberAndTitleOnScreen)
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{TextScreen{"Question 3 : Quel fleuve traverse Lisbonne ?"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{QuestionTitleScreen{"Question 3", "Quel fleuve traverse Lisbonne ?"}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
 }
@@ -761,7 +761,7 @@ INSTANTIATE_TEST_SUITE_P(
         StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}}},
         StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
         StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}}},
-        StillRenderedCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitales"), ScreenModel{TextScreen{"Question 3 : Capitales"}}},
+        StillRenderedCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitales"), ScreenModel{QuestionTitleScreen{"Question 3", "Capitales"}}},
         StillRenderedCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}).WithQuestionIndex(2),
                           ScreenModel{ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question 3"}}},
         StillRenderedCase{HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 1200}}), ScreenModel{PodiumScreen{"Classement final", {{1, "Camille", 195}}}}}));
@@ -880,7 +880,7 @@ INSTANTIATE_TEST_SUITE_P(
     ChangingScreenKeepsTheTopBarTest,
     ::testing::Values(
         ChangingScreenCase{HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"), SpeedOpeningScreen{"Question", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"}, false},
-        ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), TextScreen{"Question 3 : Quel fleuve ?"}, false},
+        ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), QuestionTitleScreen{"Question 3", "Quel fleuve ?"}, false},
         ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
         ChangingScreenCase{HubMessage{"answer_received"}, MarkedZonesScreen{"Réponse enregistrée"}, true},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")}, false},

@@ -120,6 +120,15 @@ TEST_F(TappableZonesScreenTest, ATextScreenDeactivatesTheZones)
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
 
+TEST_F(TappableZonesScreenTest, TheQuestionTitleScreenDeactivatesTheZones)
+{
+    ShowTheFourZones();
+
+    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, TheWaitForTheGameMasterScreenOfAnAuthSuccessDeactivatesTheZones)
 {
     ShowTheFourZones();

@@ -114,30 +114,41 @@ TEST(DisplayStateTest, TimerTickWithoutRemainingSecondsShouldHaveNoTextToDisplay
     EXPECT_EQ(displayState.LcdTextFor(HubMessage{"timer_tick"}), "");
 }
 
-TEST(DisplayStateTest, QuestionTitleShouldDisplayTheQuestionNumberAndTitleOnScreen)
+// US-FW-011 CA-1, US-FW-008 CA-6 (décision #129 S6) : « Question N » est la pastille, séparée du titre ; le titre n'est plus précédé de « Question N : ».
+TEST(DisplayStateTest, QuestionTitleShouldGiveTheQuestionNumberForTheBadgeAndTheTitleSeparately)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_title"}.WithQuestionIndex(0).WithTitle("Quelle est la capitale de la France ?");
-    EXPECT_EQ(displayState.LcdTextFor(message), "Question 1 : Quelle est la capitale de la France ?");
+    EXPECT_TRUE(displayState.HasQuestionTitle(message));
+    EXPECT_EQ(displayState.QuestionTitleLabelFor(message), "Question 1");
+    EXPECT_EQ(message.Title(), "Quelle est la capitale de la France ?");
+    EXPECT_EQ(displayState.LcdTextFor(message), "");
 }
 
 TEST(DisplayStateTest, QuestionTitleShouldNumberTheQuestionFromItsIndexPlusOne)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_title"}.WithQuestionIndex(4).WithTitle("Quel fleuve traverse Lisbonne ?");
-    EXPECT_EQ(displayState.LcdTextFor(message), "Question 5 : Quel fleuve traverse Lisbonne ?");
+    EXPECT_EQ(displayState.QuestionTitleLabelFor(message), "Question 5");
 }
 
-TEST(DisplayStateTest, QuestionTitleWithoutQuestionIndexShouldHaveNoTextToDisplay)
+TEST(DisplayStateTest, QuestionTitleWithoutQuestionIndexShouldHaveNothingToDisplay)
 {
     DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"question_title"}.WithTitle("Quel fleuve traverse Lisbonne ?")), "");
+    EXPECT_FALSE(displayState.HasQuestionTitle(HubMessage{"question_title"}.WithTitle("Quel fleuve traverse Lisbonne ?")));
 }
 
-TEST(DisplayStateTest, QuestionTitleWithoutTitleShouldHaveNoTextToDisplay)
+TEST(DisplayStateTest, QuestionTitleWithoutTitleShouldHaveNothingToDisplay)
 {
     DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"question_title"}.WithQuestionIndex(0)), "");
+    EXPECT_FALSE(displayState.HasQuestionTitle(HubMessage{"question_title"}.WithQuestionIndex(0)));
+    EXPECT_FALSE(displayState.HasQuestionTitle(HubMessage{"question_title"}.WithQuestionIndex(0).WithTitle("")));
+}
+
+TEST(DisplayStateTest, AMessageOtherThanQuestionTitleShouldHaveNoQuestionTitle)
+{
+    DisplayState displayState;
+    EXPECT_FALSE(displayState.HasQuestionTitle(HubMessage{"question_open"}.WithQuestionIndex(0).WithTitle("Capitale ?")));
 }
 
 TEST(DisplayStateTest, QuestionChoicesHeaderShouldNumberTheQuestionFromItsIndexPlusOne)

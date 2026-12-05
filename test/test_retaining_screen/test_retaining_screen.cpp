@@ -73,6 +73,23 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastTextScreen)
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// Choix de réalisation (décision #131) : la coupure atténue l'écran du titre comme avant la pastille, en texte plein écran « Question N : titre » ; US-FW-015 CA-2 ne dit rien de la pastille.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionTitleAsOneFullScreenText)
+{
+    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Question 3 : Capitales", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheQuestionTitleScreenIsForwardedAsItIs)
+{
+    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{QuestionTitleScreen{"Question 3", "Capitales"}})).Times(1);
+
+    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
+}
+
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProducedIt)
 {
     screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});

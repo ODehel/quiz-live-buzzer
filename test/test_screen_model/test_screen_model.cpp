@@ -58,6 +58,21 @@ TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheFooterTextAreNotEqual
     EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Buzz !"}));
 }
 
+TEST(QuestionTitleScreenEqualityTest, ScreensThatDifferByTheLabelAreNotEqual)
+{
+    EXPECT_FALSE((QuestionTitleScreen{"Question 1", "Capitale de la France ?"}) == (QuestionTitleScreen{"Question 2", "Capitale de la France ?"}));
+}
+
+TEST(QuestionTitleScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((QuestionTitleScreen{"Question 1", "Capitale de la France ?"}) == (QuestionTitleScreen{"Question 1", "Capitale de l'Italie ?"}));
+}
+
+TEST(QuestionTitleScreenEqualityTest, IdenticalScreensAreEqual)
+{
+    EXPECT_TRUE((QuestionTitleScreen{"Question 1", "Capitale de la France ?"}) == (QuestionTitleScreen{"Question 1", "Capitale de la France ?"}));
+}
+
 TEST(BuzzSentScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
 {
     EXPECT_FALSE((BuzzSentScreen{"Question 1", "En attente des autres"}) == (BuzzSentScreen{"Question 2", "En attente des autres"}));
