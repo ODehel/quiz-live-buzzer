@@ -1,6 +1,7 @@
 # Jalon — écrans des maquettes, sur le buzzer
 
 > **Datation** : relevé du 2026-12-05, session `docs(specs): frame the mockup milestone on the buzzer` (décision #128 ; points S1 à S9 tranchés le même jour par la décision #129). Firmware à `main` (`cd23b5f`) ; hub à `main` (`aa7293a`), lu à `src/websocket/connection-session.ts`, `src/websocket/ws-route.ts`, `src/websocket/token-expiry*.ts` et `src/games/default-game-pilot.ts`. Rien n'est implémenté ni constaté par cette session : documentation seule. Le réel fait foi : re-confronter le code avant chaque tranche.
+> **Avancement (2026-12-05)** : tranche 1 implémentée (`feat(rendering): paint the result and feedback screens with the mockup palette`, décision #130) : socle, résultat, retours, coupure et podium ; palette, segments de couleur, style des zones et des bandeaux testés en natif, dessin lu, compilé contre les en-têtes réels de LovyanGFX 1.3.0 et rendu hors dépôt dans une sprite ; **non constaté sur la dalle** (smoke de la tranche 1 à jouer). Tranches 2 à 6 : à faire.
 > Document de cadrage, pas une US : il ne crée aucun CA. Il dit quels CA des US-FW sont visés, lesquels restent repoussés, ce qui reste à trancher et dans quel ordre livrer les tranches. Il fait suite à [JALON-rendu-cible-de-la-partie.md](JALON-rendu-cible-de-la-partie.md) (jalon 2, terminé). Décision : #128 (`docs/decisions/DECISIONS.md`).
 
 ## 1. Objectif

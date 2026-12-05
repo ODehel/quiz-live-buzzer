@@ -38,16 +38,16 @@ public:
             return PodiumFor(message);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
         if (displayState.IsSpeedResult(message))
-            return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer()};
+            return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer(), displayState.SpeedVerdictFor(message, buzzerBuzzed)};
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
         // Un buzzer déjà armé ignore `question_choices` (US-FW-002 CA-2) : ses zones ne seraient pas actives, l'écran ne bouge pas (US-FW-011 CA-6).
         if (!zones.empty())
             return questionArmed ? ScreenModel{ScreenUnchanged{}} : ScreenModel{ZonesScreen{zones, displayState.QuestionHeaderFor(message)}};
-        const std::string text = displayState.LcdTextFor(message);
+        const ColoredText text = displayState.LcdTextFor(message);
         // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
             return MarkedZonesScreen{text};
-        // Le résultat MCQ garde la mise en page de la question : l'en-tête sur une ligne, la bonne réponse en évidence, la zone d'une réponse fausse à double cadre (US-FW-013 CA-2 à CA-5) ;
+        // Le résultat MCQ garde la mise en page de la question : l'en-tête sur une ligne, la bonne réponse en évidence, la zone d'une réponse fausse au cadre rouge (US-FW-013 CA-2 à CA-5) ;
         // `RetainingScreen` y met les propositions, ou en fait son texte en deux lignes plein écran s'il n'en retient aucune (CA-6).
         const int highlightedZone = displayState.HighlightedZoneFor(message);
         if (highlightedZone != DisplayState::NoZone)

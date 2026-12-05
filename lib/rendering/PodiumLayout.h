@@ -3,7 +3,9 @@
 
 #include <string>
 #include <vector>
+#include <cstdint>
 #include "EllipsizedText.h"
+#include "Palette.h"
 #include "ScreenModel.h"
 #include "TextMeasurer.h"
 
@@ -22,6 +24,7 @@ struct PodiumColumn
     std::string name;
     std::string score;
     bool crowned;
+    uint32_t stepColor; // or, argent ou orange selon la place d'arrivée (US-FW-018 CA-9)
 };
 
 // La mise en page du podium (US-FW-018 CA-2 à CA-4, géométrie de la spec) : `GfxScreen` ne fait que dessiner ce qu'elle rend.
@@ -49,6 +52,7 @@ private:
         int stepHeight;
     };
     static constexpr Place Places[ColumnCount] = {{1, 128}, {0, 88}, {2, 60}};
+    static constexpr uint32_t StepColors[ColumnCount] = {Palette::Gold, Palette::Silver, Palette::Orange};
 
     const TextMeasurer &measurer;
     int fontSize;
@@ -79,7 +83,7 @@ private:
         return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, stepTop, Places[place].stepHeight, scoreTop, nameTop, nameTop - CrownHeight,
                 std::to_string(row.rank),
                 EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextMargin),
-                std::to_string(row.score) + " pts", place == 0};
+                std::to_string(row.score) + " pts", place == 0, StepColors[place]};
     }
 };
 

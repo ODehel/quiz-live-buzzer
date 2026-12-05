@@ -1059,7 +1059,7 @@ TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixel
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
     const TextLayout layout(measurer, 800 - 2 * margin, 480 - TopBar::Height - 2 * margin);
 
-    const TextLines placed = layout.Compute(DisplayState{}.LcdTextFor(HubMessage{"buzz_invalidated"}));
+    const TextLines placed = layout.Compute(DisplayState{}.LcdTextFor(HubMessage{"buzz_invalidated"}).Plain());
 
     EXPECT_EQ(0, placed.size);
     ASSERT_EQ(2u, placed.lines.size());
@@ -1104,7 +1104,7 @@ TEST(McqResultHeaderLayoutTest, TheHeaderWithAnyChoiceLettersFitsOnOneLineAt38Pi
         {
             const HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(std::string(1, correct)).WithPlayerAnswer(std::string(1, player));
 
-            const std::string header = DisplayState{}.McqResultHeaderFor(message);
+            const std::string header = DisplayState{}.McqResultHeaderFor(message).Plain();
 
             EXPECT_LE(measurer.Width(header, headerFontSize), usableWidth) << header;
         }

@@ -25,6 +25,7 @@
 #include "WebSocketEventListener.h"
 #include "TouchZoneReader.h"
 #include "TappableZonesScreen.h"
+#include "Palette.h"
 #include "RetainingScreen.h"
 #include "Gt911TouchReader.h"
 #include "TouchButtonReader.h"
@@ -183,7 +184,7 @@ void setup()
     pinMode(2, OUTPUT);
     digitalWrite(2, HIGH); // backlight dalle (GPIO2)
     lcd.init();            // pilote la dalle DIS07050H
-    lcd.fillScreen(TFT_BLACK);
+    lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <tuple>
 #include "ScreenPresenter.h"
+#include "../mocks/ExpectedTexts.h"
 
 TEST(ScreenPresenterTest, AuthSuccessPresentsTheWaitForTheGameMasterOnTwoLines)
 {
@@ -185,7 +186,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsThe
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
 
-    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : B", {}, 1, std::nullopt, "Bonne réponse : B\nVotre réponse : B"};
+    const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")};
     EXPECT_EQ(expected, screen);
 }
 
@@ -196,7 +197,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasWrongMarksTheZon
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), false);
 
-    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
+    const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "C"), {}, 1, 2, ExpectedTexts::McqResultWithoutZones("B", "C")};
     EXPECT_EQ(expected, screen);
 }
 
@@ -206,7 +207,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsThe
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("A"), false);
 
-    const ScreenModel expected = MarkedZonesScreen{"Bonne réponse : A", {}, 0, std::nullopt, "Bonne réponse : A"};
+    const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("A"), {}, 0, std::nullopt, ExpectedTexts::McqResultWithoutZones("A")};
     EXPECT_EQ(expected, screen);
 }
 
@@ -217,7 +218,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectPresentsTheValid
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true).WithPointsEarned(10), false);
 
-    const ScreenModel expected = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"};
+    const ScreenModel expected = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris", SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
 }
 
@@ -227,7 +228,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectWithoutPointsPre
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), false);
 
-    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", "Paris"};
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
 }
 
@@ -237,7 +238,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateW
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, true);
 
-    const ScreenModel expected = SpeedResultScreen{"Raté", "Bonne réponse", "Paris"};
+    const ScreenModel expected = SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed};
     EXPECT_EQ(expected, screen);
 }
 
@@ -247,7 +248,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuest
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, false);
 
-    const ScreenModel expected = SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"};
+    const ScreenModel expected = SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over};
     EXPECT_EQ(expected, screen);
 }
 
@@ -258,7 +259,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultCarriesAnAnswerOfFortyCharact
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(answer).WithCorrect(true), false);
 
-    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", answer};
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", answer, SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
 }
 
@@ -273,7 +274,7 @@ TEST_P(SpeedAnswerThatLooksLikeAChoiceTest, IsStillPresentedAsASpeedResult)
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithCorrect(true), false);
 
-    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", GetParam()};
+    const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", GetParam(), SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
 }
 

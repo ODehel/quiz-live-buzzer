@@ -75,17 +75,18 @@ TEST(ZoneGridTest, TheFrameOfAZoneIsInsetBy2PixelsOnEverySide)
     EXPECT_EQ(frame.height, 176);
 }
 
-// US-FW-013 CA-4 : le double cadre de la zone du joueur est un second cadre à 4 px à l'intérieur du premier (choix de session : 4 px d'après la spec, trait de 1 px comme le premier cadre).
-TEST(ZoneGridTest, ThePlayerFrameIs4PixelsInsideTheFrameOfTheZone)
+// US-FW-013 CA-4, décision #129 S2 : le cadre rouge de la réponse fausse du joueur est de 6 px et touche le trait du cadre de la zone par l'intérieur (le trait de 1 px du cadre blanc reste visible).
+TEST(ZoneGridTest, TheRedFrameOfTheWrongAnswerIs6PixelsThickJustInsideTheFrameOfTheZone)
 {
     ZoneGrid grid(800, 120, 360);
 
-    ZoneRect playerFrame = grid.PlayerFrameAt(2);
+    ZoneRect redFrame = grid.WrongFrameAt(2);
 
-    EXPECT_EQ(playerFrame.x, 6);
-    EXPECT_EQ(playerFrame.y, 306);
-    EXPECT_EQ(playerFrame.width, 388);
-    EXPECT_EQ(playerFrame.height, 168);
+    EXPECT_EQ(ZoneGrid::WrongFrameStroke, 6);
+    EXPECT_EQ(redFrame.x, 3);
+    EXPECT_EQ(redFrame.y, 303);
+    EXPECT_EQ(redFrame.width, 394);
+    EXPECT_EQ(redFrame.height, 174);
 }
 
 int main(int argc, char **argv)

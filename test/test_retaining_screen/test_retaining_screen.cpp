@@ -296,9 +296,9 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentAfterTheRetainedZonesWereErasedHasNe
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
-// Né vert (contrat, US-FW-015 CA-2, décision #118) : à la coupure, un résultat MCQ est atténué comme les quatre zones et la zone de la bonne réponse en évidence, sans le double cadre de la zone du joueur
+// Né vert (contrat, US-FW-015 CA-2, décision #118) : à la coupure, un résultat MCQ est atténué comme les quatre zones et la zone de la bonne réponse en évidence, sans le cadre rouge de la zone du joueur
 // (`DimmedScreen` ne le porte pas) et sans le texte d'en-tête.
-TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsAnMcqResultAsTheZonesWithTheRightAnswerHighlightedWithoutTheDoubleFrame)
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsAnMcqResultAsTheZonesWithTheRightAnswerHighlightedWithoutTheRedFrame)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});

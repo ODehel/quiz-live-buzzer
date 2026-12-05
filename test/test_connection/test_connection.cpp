@@ -25,6 +25,7 @@
 #include "../mocks/ScreenMocks.h"
 #include "../mocks/RetainedZonesEraserMocks.h"
 #include "ScreenLocalFeedback.h"
+#include "../mocks/ExpectedTexts.h"
 
 class MockMessageRenderer : public MessageRenderer
 {
@@ -2148,9 +2149,9 @@ protected:
         return StatusBannerScreen{name, " a buzzé", title, ""};
     }
 
-    void ExpectTheVerdictOfTheNextNotCorrectSpeedResult(const std::string &verdict)
+    void ExpectTheVerdictOfTheNextNotCorrectSpeedResult(const std::string &verdict, SpeedVerdict kind)
     {
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{verdict, "Bonne réponse", "La Loire"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{verdict, "Bonne réponse", "La Loire", kind}})).Times(1);
         handler.OnMessageReceived(notCorrectSpeedResult);
     }
 };
@@ -2161,14 +2162,14 @@ TEST_F(BuzzedStateWiringTest, AFreshBuzzerThatPressedShowsRateOnANotCorrectSpeed
     handler.OnMessageReceived(questionOpen);
     buzzerBehavior.OnBuzzPressed();
 
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté", SpeedVerdict::Missed);
 }
 
 TEST_F(BuzzedStateWiringTest, ABuzzerThatDidNotPressShowsQuestionTermineeOnANotCorrectSpeedResult)
 {
     handler.OnMessageReceived(questionOpen);
 
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée", SpeedVerdict::Over);
 }
 
 TEST_F(BuzzedStateWiringTest, TheNextQuestionOpenForgetsThatTheBuzzerBuzzed)
@@ -2178,7 +2179,7 @@ TEST_F(BuzzedStateWiringTest, TheNextQuestionOpenForgetsThatTheBuzzerBuzzed)
     handler.OnMessageReceived(notCorrectSpeedResult);
     handler.OnMessageReceived(questionOpen);
 
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée", SpeedVerdict::Over);
 }
 
 // Limite assumée (décision #26) : une reconnexion en cours de question efface l'état, le joueur qui avait buzzé voit « Question terminée ».
@@ -2191,7 +2192,7 @@ TEST_F(BuzzedStateWiringTest, TheAuthSuccessOfAReconnectionForgetsThatTheBuzzerB
     handler.OnConnectionEstablished();
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Question terminée", SpeedVerdict::Over);
 }
 
 // Nés verts (contrat, US-FW-012 CA-7) : `buzz_unlocked` ne remet pas l'état à faux ; l'`auth_success` qui répond à un `auth_refresh` ne l'efface pas (US-FW-007 CA-6).
@@ -2201,7 +2202,7 @@ TEST_F(BuzzedStateWiringTest, ABuzzUnlockedAfterThePressKeepsThatTheBuzzerBuzzed
     buzzerBehavior.OnBuzzPressed();
     handler.OnMessageReceived("{\"type\":\"buzz_unlocked\"}");
 
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté", SpeedVerdict::Missed);
 }
 
 TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBuzzerBuzzed)
@@ -2214,7 +2215,7 @@ TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBu
     handler.PollSession();
     handler.OnMessageReceived(AuthSuccess);
 
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté", SpeedVerdict::Missed);
 }
 
 // Le titre et le numéro du dernier `question_open` (US-FW-012 CA-7, CA-11), de bout en bout : le vrai `BuzzerBehavior` rend le buzzer Inerte après l'appui,
@@ -2283,7 +2284,7 @@ protected:
     {
         handler.OnMessageReceived(questionOpen);
         buzzerBehavior.OnBuzzPressed();
-        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{"Raté…\nÉliminé pour cette question"}})).Times(1);
+        EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{TextScreen{ExpectedTexts::Elimination()}})).Times(1);
         handler.OnMessageReceived(buzzInvalidated);
         ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
     }
@@ -2309,7 +2310,7 @@ TEST_F(InvalidatedBuzzerWiringTest, KeepsTheEliminationScreenAndStaysInertUntilT
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
     ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
-    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté");
+    ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté", SpeedVerdict::Missed);
 }
 
 TEST_F(InvalidatedBuzzerWiringTest, TheNextQuestionOpenGivesTheBuzzerItsPlaceBack)
@@ -2409,7 +2410,7 @@ TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
     handler.OnMessageReceived(questionOpen);
     buzzerBehavior.OnBuzzPressed();
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{"Validé", "Bonne réponse", "La Loire"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{"Validé", "Bonne réponse", "La Loire", SpeedVerdict::Validated}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
 }
@@ -2448,16 +2449,16 @@ protected:
 
     ScreenModel ResultOverTheZones() const
     {
-        return MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", fourZones, 1, 2, "Bonne réponse : B\nVotre réponse : C"};
+        return MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "C"), fourZones, 1, 2, ExpectedTexts::McqResultWithoutZones("B", "C")};
     }
 
     ScreenModel ResultWithoutZones() const
     {
-        return TextScreen{"Bonne réponse : B\nVotre réponse : C"};
+        return TextScreen{ExpectedTexts::McqResultWithoutZones("B", "C")};
     }
 };
 
-TEST_F(RetainedZonesWiringTest, TheResultOfTheQuestionShowsItsZonesUnderTheOneLineHeaderWithTheDoubleFrameOnTheWrongAnswer)
+TEST_F(RetainedZonesWiringTest, TheResultOfTheQuestionShowsItsZonesUnderTheOneLineHeaderWithTheRedFrameOnTheWrongAnswer)
 {
     EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
 
@@ -2510,29 +2511,29 @@ TEST_F(RetainedZonesWiringTest, TheTouchZonesAreInactiveUnderTheResultWhetherOrN
 class SpeedResultWiringTest : public RetainedZonesWiringTest
 {
 protected:
-    static ScreenModel Banner(const std::string &bannerText)
+    static ScreenModel Banner(const std::string &bannerText, SpeedVerdict verdict)
     {
-        return SpeedResultScreen{bannerText, "Bonne réponse", "La Loire"};
+        return SpeedResultScreen{bannerText, "Bonne réponse", "La Loire", verdict};
     }
 };
 
 TEST_F(SpeedResultWiringTest, ThePointsEarnedByTheHubReachTheBanner)
 {
-    EXPECT_CALL(mockScreen, Display(topBar, Banner("Validé · +10 pts"))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, Banner("Validé · +10 pts", SpeedVerdict::Validated))).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true,\"points_earned\":10,\"cumulative_score\":30}");
 }
 
 TEST_F(SpeedResultWiringTest, APointsEarnedThatIsNotAnIntegerStillShowsTheValidatedBanner)
 {
-    EXPECT_CALL(mockScreen, Display(topBar, Banner("Validé"))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, Banner("Validé", SpeedVerdict::Validated))).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true,\"points_earned\":\"dix\"}");
 }
 
 TEST_F(SpeedResultWiringTest, ANotCorrectResultShowsNoPointsEvenWhenTheHubSendsThem)
 {
-    EXPECT_CALL(mockScreen, Display(topBar, Banner("Question terminée"))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, Banner("Question terminée", SpeedVerdict::Over))).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":false,\"points_earned\":10}");
 }

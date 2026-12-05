@@ -19,7 +19,7 @@ class RetainingScreen : public Screen, public LastScreenReader, public RetainedZ
 private:
     Screen &screen;
     std::vector<std::string> zoneTexts;
-    std::string zonesHeader;
+    ColoredText zonesHeader;
     std::optional<size_t> chosenZone;
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
@@ -53,7 +53,7 @@ public:
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen)
                        {
-                           dimmed = DimmedScreen{textScreen.text, {}, std::nullopt};
+                           dimmed = DimmedScreen{textScreen.text.Plain(), {}, std::nullopt};
                            Forward(topBar, textScreen);
                        },
                        [this, &topBar](const ZonesScreen &zonesScreen)
@@ -69,13 +69,13 @@ public:
                            // Sans propositions retenues, un résultat MCQ n'a pas de zones à montrer : son texte prend tout l'écran (US-FW-013 CA-6).
                            if (zoneTexts.empty() && !markedZonesScreen.textWithoutZones.empty())
                            {
-                               dimmed = DimmedScreen{markedZonesScreen.textWithoutZones, {}, std::nullopt};
+                               dimmed = DimmedScreen{markedZonesScreen.textWithoutZones.Plain(), {}, std::nullopt};
                                Forward(topBar, TextScreen{markedZonesScreen.textWithoutZones});
                                return;
                            }
                            if (markedZonesScreen.highlightedZone)
                                chosenZone = markedZonesScreen.highlightedZone;
-                           const std::string header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
+                           const ColoredText header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
                            Forward(topBar, MarkedZonesScreen{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones});
                        },
