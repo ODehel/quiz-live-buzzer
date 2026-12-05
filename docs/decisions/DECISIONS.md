@@ -2719,3 +2719,21 @@ Alternatives écartées :
 **Choix de Claude, à relire en PR** — S4 ramène 0,45 à 0,4 (un seul calcul de teintes) ; la préparation (temps 1) n'a pas relancé d'agent, les points et leurs recommandations étant déjà dans le jalon ; teintes 565 calculées en session, non vues sur la dalle.
 
 **Condition de réouverture** — une teinte ou une forme illisible sur la dalle au smoke de la tranche 1 ; une mesure de la tranche 2 qui ne tient pas avec la pastille réduite ; une demande de Barlow.
+
+## #130 — feat(rendering): paint the result and feedback screens with the mockup palette
+
+**Date** : 2026-12-05. **Contexte** : tranche 1 du jalon « écrans des maquettes » (#128, points S1 à S9 tranchés par #129) : socle (fond, bandeaux), résultat, retours, coupure et podium aux couleurs de la maquette, géométrie gardée (Q2).
+
+**Décision** — le CDC et #129 tranchent tout ce qui est visible ; la session ne prend que les choix de réalisation ci-dessous, à relire en PR.
+- **Où vivent les couleurs** : `lib/rendering/Palette.h` (valeurs du JALON §3, `Mix`, `Dimmed`, `DimmedIf`), testé en natif ; le choix par rôle est en `lib/` (`ZoneStyle`, `BannerStyle`, `SpeedVerdict`, `PodiumColumn::stepColor`) ; `GfxScreen` ne choisit aucune teinte hors un `constexpr` (les ondes) et lit ces types.
+- **Segments (S3)** : `ColoredText` (segments texte et couleur, conversion implicite depuis une chaîne) est le type de `TextScreen::text`, `MarkedZonesScreen::headerText` et `textWithoutZones` ; `Split` rend les morceaux de chaque ligne mise en page, `WithoutMissingGlyphs` filtre comme `TextLayout`. Le repli sans propositions garde les couleurs de l'en-tête (même règle, un seul `McqResultText`). `StatusBannerText::Fit` et le nom or de « X a buzzé » : tranche 4, non touchés.
+- **Estompé (S4)** : une seule opacité de 0,4, `Dimmed(couleur) = Mix(couleur, #5228d4, 40)`, arrondi au plus proche canal par canal (blanc `#977ee5`, or `#976c98`, encre `#3c1ea2`, argent `#8870de`, orange `#975692`). Sur l'écran de coupure, la même règle vaut pour **toutes** les teintes : la zone en évidence passe en or et encre estompés (et non en un gris), les autres zones ne sont estompées qu'une fois, le podium garde ses trois marches estompées chacune. US-FW-015 CA-11 ne donne que le blanc.
+- **Cadre rouge (S2)** : 6 px, posé un pixel à l'intérieur du trait blanc du cadre de la zone (`ZoneGrid::WrongFrameAt`, `WrongFrameStroke`) ; `PlayerFrameAt` et `PlayerFrameGap` supprimés. La zone du joueur reste blanche, non estompée.
+- **Verdict (S1)** : `SpeedResultScreen::verdict` (Validated, Missed, Over) porte la couleur ; le texte du bandeau en dérive. « À toi ! » et « X a buzzé » prennent le bandeau sobre `#4a27d6` (`BannerStyle::Calm`) en attendant la tranche 4 ; le cadre blanc du bandeau d'état est retiré (aplat).
+- **Formes, à relever** : coche de 30 px (tracé de la maquette, pinceau de 4 px, écart de 12 px au texte, centrée avec le texte sur le bandeau « Validé », à gauche de « Buzz envoyé ») ; bouton enfoncé : disque rouge de 120 px, anneau blanc de 8 px, halo or de 12 px (1 et 2,5 unités de la maquette) ; le trait blanc de 1 px sous l'en-tête de l'ouverture et de « Buzz envoyé » est gardé sur le fond `#4a27d6` (la décision #128 ne retire que celui du bandeau du haut).
+- **Hors CA, non fait** : la coche de « Réponse enregistrée » (`qcm-04`) n'est visée par aucun CA de la tranche.
+
+**Conséquences** — code : `lib/rendering/` (Palette, ColoredText, ZoneStyle, BannerStyle, SpeedVerdict ; ScreenModel, DisplayState, ScreenPresenter, RetainingScreen, PodiumLayout, ZoneGrid) et `src/GfxScreen.h`, `src/main.cpp` ; quatre suites natives nouvelles (`test_palette`, `test_colored_text`, `test_zone_style`, `test_banner_style`) et des attentes réécrites (cadre rouge, segments, verdict). Docs : `DEBTS.md`, US-FW-009, 011, 012, 013, 015, 018, jalon. Le dessin n'est ni testé en natif ni constaté sur la dalle ; le build `esp32` n'a pas tourné dans la session (la CI fait foi).
+
+**Condition de réouverture** — un smoke de la tranche 1 dont une couleur, une coche, un halo ou le contraste de la zone estompée sont illisibles ; une demande de ne pas estomper l'or de la zone en évidence à la coupure.
+
