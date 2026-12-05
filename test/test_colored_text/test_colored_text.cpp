@@ -1,0 +1,81 @@
+#include <gtest/gtest.h>
+#include <string>
+#include <vector>
+#include "ColoredText.h"
+#include "Palette.h"
+
+TEST(ColoredTextTest, APlainTextIsOneWhiteSegment)
+{
+    const ColoredText text("Question 1");
+    EXPECT_EQ(text.Segments(), (std::vector<TextSegment>{{"Question 1", Palette::White}}));
+    EXPECT_EQ(text.Plain(), "Question 1");
+}
+
+TEST(ColoredTextTest, AnEmptyTextHasNoSegmentAndIsEmpty)
+{
+    const ColoredText text("");
+    EXPECT_TRUE(text.Segments().empty());
+    EXPECT_TRUE(text.empty());
+    EXPECT_EQ(text, ColoredText{});
+}
+
+TEST(ColoredTextTest, ThePlainTextOfSegmentsJoinsThemInOrder)
+{
+    const ColoredText text({{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}});
+    EXPECT_EQ(text.Plain(), "Bonne réponse : B");
+    EXPECT_FALSE(text.empty());
+}
+
+TEST(ColoredTextTest, TwoTextsWithTheSameWordsButAnotherColorAreNotEqual)
+{
+    EXPECT_NE(ColoredText({{"B", Palette::Gold}}), ColoredText({{"B", Palette::Pink}}));
+    EXPECT_EQ(ColoredText({{"B", Palette::Gold}}), ColoredText({{"B", Palette::Gold}}));
+}
+
+TEST(ColoredTextTest, ATextConvertsImplicitlyFromAStringAndFromALiteral)
+{
+    const std::string name = "Camille";
+    const ColoredText fromString = name;
+    const ColoredText fromLiteral = "Camille";
+    EXPECT_EQ(fromString, fromLiteral);
+}
+
+// Les lignes sont celles que `TextLayout` met en page : chacune est découpée dans les segments qu'elle recouvre.
+TEST(ColoredTextSplitTest, EachLineKeepsTheColorOfTheSegmentItIsCutFrom)
+{
+    const ColoredText text({{"Raté…\n", Palette::Pink}, {"Éliminé pour cette question", Palette::Lavender}});
+    const std::vector<std::vector<TextSegment>> lines = text.Split({"Raté…", "Éliminé pour cette question"});
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_EQ(lines[0], (std::vector<TextSegment>{{"Raté…", Palette::Pink}}));
+    EXPECT_EQ(lines[1], (std::vector<TextSegment>{{"Éliminé pour cette question", Palette::Lavender}}));
+}
+
+TEST(ColoredTextSplitTest, ALineThatCrossesSegmentsIsMadeOfOnePieceEach)
+{
+    const ColoredText text({{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"C", Palette::Pink}});
+    const std::vector<std::vector<TextSegment>> lines = text.Split({"Bonne réponse : B · Votre réponse : C"});
+    ASSERT_EQ(lines.size(), 1u);
+    EXPECT_EQ(lines[0], text.Segments());
+}
+
+// Une ligne repliée perd l'espace où elle a été coupée : la ligne suivante commence plus loin dans le texte.
+TEST(ColoredTextSplitTest, ASpaceDroppedAtAWrapIsNotDrawnAndTheNextLineStartsAtItsOwnWord)
+{
+    const ColoredText text({{"ab ", Palette::White}, {"cd", Palette::Gold}});
+    const std::vector<std::vector<TextSegment>> lines = text.Split({"ab", "cd"});
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_EQ(lines[0], (std::vector<TextSegment>{{"ab", Palette::White}}));
+    EXPECT_EQ(lines[1], (std::vector<TextSegment>{{"cd", Palette::Gold}}));
+}
+
+TEST(ColoredTextSplitTest, APlainTextSplitsIntoWhitePieces)
+{
+    const std::vector<std::vector<TextSegment>> lines = ColoredText("a\nb").Split({"a", "b"});
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_EQ(lines[1], (std::vector<TextSegment>{{"b", Palette::White}}));
+}
+
+TEST(ColoredTextSplitTest, NoLineGivesNoPiece)
+{
+    EXPECT_TRUE(ColoredText("abc").Split({}).empty());
+}
