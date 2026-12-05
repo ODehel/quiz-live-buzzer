@@ -76,6 +76,7 @@ struct BuzzSentScreen
     // L'écart de 32 px est celui de la maquette `speed-02` (4 unités de 8 px). `GfxScreen` les dessine.
     static constexpr int DiscDiameter = 120;
     static constexpr int DiscLabelGap = 32;
+    static constexpr int LabelFontSize = 1; // Oswald 38 px, indice 1 de `ThreeRealFonts` : la taille du libellé, lue par `GfxScreen::ShowBuzzSent` et par `test_text_layout`
 
     std::string headerText;
     std::string waitingText;

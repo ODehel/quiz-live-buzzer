@@ -434,12 +434,12 @@ private:
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawRuledHeader(screen.headerText, headerTop);
         const int bandTop = headerTop + HeaderBand::Height;
-        const int labelHeight = measurer.LineHeight(labelFontSize);
+        const int labelHeight = measurer.LineHeight(BuzzSentScreen::LabelFontSize);
         const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight;
         const int groupTop = bandTop + (lcd.height() - bandTop - groupHeight) / 2;
         const int centerX = lcd.width() / 2;
         lcd.fillCircle(centerX, groupTop + BuzzSentScreen::DiscDiameter / 2, BuzzSentScreen::DiscDiameter / 2, colorWhite);
-        DrawFooterLabel(screen.waitingText, centerX, groupTop + BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight / 2, middle_center);
+        DrawFooterLabel(screen.waitingText, BuzzSentScreen::LabelFontSize, centerX, groupTop + BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight / 2, middle_center);
     }
 
     // Le bandeau d'état de la rapidité : sous le bandeau du haut, le cadre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
@@ -478,7 +478,7 @@ private:
     // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
     void DrawStatusFooter(const std::string &label, int top)
     {
-        DrawFooterLabel(label, lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2, middle_center);
+        DrawFooterLabel(label, labelFontSize, lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2, middle_center);
     }
 
     // Le pied : le disque blanc plein à gauche du libellé, sur une ligne, le groupe centré sur la dalle et sur la hauteur du pied.
@@ -488,13 +488,13 @@ private:
         const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, labelFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
         lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, colorWhite);
-        DrawFooterLabel(label, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
+        DrawFooterLabel(label, labelFontSize, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
     }
 
-    // Le libellé d'un pied ou celui de « Buzz envoyé », en 38 px blanc (« Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
-    void DrawFooterLabel(const std::string &label, int x, int y, lgfx::textdatum_t datum)
+    // Le libellé d'un pied ou celui de « Buzz envoyé », en blanc, dans la police `fontSize` (38 px pour les deux : « Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
+    void DrawFooterLabel(const std::string &label, int fontSize, int x, int y, lgfx::textdatum_t datum)
     {
-        lcd.setFont(fonts[labelFontSize]);
+        lcd.setFont(fonts[fontSize]);
         lcd.setTextSize(1);
         lcd.setTextColor(colorWhite);
         lcd.setTextDatum(datum);
