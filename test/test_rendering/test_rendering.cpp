@@ -224,6 +224,26 @@ TEST(DisplayStateTest, SpeedResultThatIsCorrectShowsValideAndItsPointsInTheBanne
     EXPECT_EQ(displayState.SpeedResultBannerFor(SpeedResult(true).WithPointsEarned(10), false), "Validé · +10 pts");
 }
 
+// Décision #129 S1 : le verdict dit au dessin quel bandeau peindre ; il suit la même règle que le texte (`correct: true` fait foi, « a buzzé » ne se lit que sur un `correct` faux).
+TEST(DisplayStateTest, TheVerdictOfACorrectSpeedResultIsValidatedWhateverTheBuzzerDid)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.SpeedVerdictFor(SpeedResult(true), true), SpeedVerdict::Validated);
+    EXPECT_EQ(displayState.SpeedVerdictFor(SpeedResult(true), false), SpeedVerdict::Validated);
+}
+
+TEST(DisplayStateTest, TheVerdictOfANotCorrectSpeedResultIsMissedWhenTheBuzzerBuzzed)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.SpeedVerdictFor(SpeedResult(false), true), SpeedVerdict::Missed);
+}
+
+TEST(DisplayStateTest, TheVerdictOfANotCorrectSpeedResultIsOverWhenTheBuzzerDidNotBuzz)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.SpeedVerdictFor(SpeedResult(false), false), SpeedVerdict::Over);
+}
+
 class SpeedResultPointsTest : public ::testing::TestWithParam<std::pair<int, std::string>>
 {
 };

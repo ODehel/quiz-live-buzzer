@@ -630,7 +630,7 @@ TEST(LcdRendererTest, SpeedQuestionResultShowsTheValidatedBannerAndTheExpectedAn
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{SpeedResultScreen{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true));
 }
@@ -652,14 +652,14 @@ TEST_F(SpeedResultVerdictTest, ANotCorrectResultShowsRateWhenTheBuzzerBuzzed)
 {
     buzzedState.MarkBuzzed();
 
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
 
 TEST_F(SpeedResultVerdictTest, ANotCorrectResultShowsQuestionTermineeWhenTheBuzzerDidNotBuzz)
 {
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
@@ -669,7 +669,7 @@ TEST_F(SpeedResultVerdictTest, ARenderedQuestionOpenForgetsThatTheBuzzerBuzzed)
     buzzedState.MarkBuzzed();
     lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"));
 
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
@@ -679,7 +679,7 @@ TEST_F(SpeedResultVerdictTest, AnAuthSuccessForgetsThatTheBuzzerBuzzed)
     buzzedState.MarkBuzzed();
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
@@ -690,7 +690,7 @@ TEST_F(SpeedResultVerdictTest, AQuestionOpenWithoutTitleIsRenderedAndForgetsThat
     buzzedState.MarkBuzzed();
     lcdRenderer.Apply(HubMessage{"question_open"});
 
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
@@ -760,7 +760,7 @@ INSTANTIATE_TEST_SUITE_P(
         StillRenderedCase{HubMessage{"buzz_accepted"}, YourTurn()},
         StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}}},
         StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
-        StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "La Loire"}}},
+        StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}}},
         StillRenderedCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitales"), ScreenModel{TextScreen{"Question 3 : Capitales"}}},
         StillRenderedCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}).WithQuestionIndex(2),
                           ScreenModel{ZonesScreen{{"A : Paris", "B : Lyon", "C : Nice", "D : Lille"}, "Question 3"}}},
@@ -798,7 +798,7 @@ TEST_P(MessageThatKeepsTheBuzzedStateTest, KeepsThatTheBuzzerBuzzed)
     buzzedState.MarkBuzzed();
     lcdRenderer.Apply(HubMessage{GetParam()});
 
-    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "Paris"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed}})).Times(1);
 
     lcdRenderer.Apply(notCorrectSpeedResult);
 }
@@ -884,7 +884,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
         ChangingScreenCase{HubMessage{"answer_received"}, MarkedZonesScreen{"Réponse enregistrée"}, true},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")}, false},
-        ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}, false},
+        ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), SpeedResultScreen{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated}, false},
         ChangingScreenCase{HubMessage{"buzz_accepted"}, StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"}, false},
         ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), StatusBannerScreen{"Alice", " a buzzé", "", ""}, false},
         ChangingScreenCase{HubMessage{"buzz_invalidated"}, TextScreen{ExpectedTexts::Elimination()}, false},

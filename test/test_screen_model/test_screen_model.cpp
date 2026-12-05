@@ -23,6 +23,11 @@ TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
     EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Bonne réponse", "Lyon"}));
 }
 
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheVerdictAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed}) == (SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Over}));
+}
+
 TEST(TextScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
 {
     EXPECT_FALSE((TextScreen{"Connecté"}) == (TextScreen{"Déconnecté"}));
