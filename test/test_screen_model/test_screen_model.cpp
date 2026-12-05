@@ -1,0 +1,30 @@
+#include <gtest/gtest.h>
+#include "ScreenModel.h"
+
+// Nés verts (contrat) : l'égalité de chaque modèle d'écran lit tous ses champs ; les tests du présentateur et de `RetainingScreen` comparent des modèles par `==`, donc un champ oublié les laisserait verts.
+// Un test par champ, qui ne change que ce champ entre les deux modèles. Chacun a été muté (la clause du champ retirée de l'`operator==`).
+TEST(SpeedResultScreenEqualityTest, TwoScreensWithTheSameThreeFieldsAreEqual)
+{
+    EXPECT_EQ((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}), (SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}));
+}
+
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheBannerTextAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Raté", "Bonne réponse", "Paris"}));
+}
+
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerLabelAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Réponse", "Paris"}));
+}
+
+TEST(SpeedResultScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
+{
+    EXPECT_FALSE((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}) == (SpeedResultScreen{"Validé", "Bonne réponse", "Lyon"}));
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
