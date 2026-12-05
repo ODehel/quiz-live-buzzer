@@ -619,22 +619,19 @@ private:
             const ZoneRect zone = grid.At(i);
             const ZoneRect frame = grid.FrameAt(i);
             const ZoneStyle style = ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen);
-            if (style.filled)
-                lcd.fillRect(frame.x, frame.y, frame.width, frame.height, style.color);
-            else
-                lcd.drawRect(frame.x, frame.y, frame.width, frame.height, style.color);
+            lcd.fillRect(frame.x, frame.y, frame.width, frame.height, style.card);
             if (style.wrongFrame)
-                DrawWrongFrame(grid.WrongFrameAt(i));
+                DrawWrongFrame(grid.WrongFrameAt(i), style.card);
             DrawTextIn(zoneTexts[i], zone.x, zone.y, zone.width, zone.height, style.text);
         }
     }
 
-    // Le cadre rouge de 6 px (décision #129 S2) : un rectangle rouge plein, puis son intérieur repeint de la couleur du fond.
-    void DrawWrongFrame(const ZoneRect &outer)
+    // Le cadre rouge de 6 px (décision #129 S2) : un rectangle rouge plein, puis son intérieur repeint de la couleur de la carte.
+    void DrawWrongFrame(const ZoneRect &outer, uint32_t cardColor)
     {
         const int stroke = ZoneGrid::WrongFrameStroke;
         lcd.fillRect(outer.x, outer.y, outer.width, outer.height, Palette::Red);
-        lcd.fillRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, Palette::Background);
+        lcd.fillRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, cardColor);
     }
 
     // Dessine un texte d'une seule couleur, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
