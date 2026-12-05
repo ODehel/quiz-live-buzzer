@@ -1,0 +1,62 @@
+#include <gtest/gtest.h>
+#include "Palette.h"
+
+// Les valeurs de `docs/specs/JALON-ecrans-des-maquettes.md` §3 et §5 (décisions #128 et #129), en RVB 888.
+TEST(PaletteTest, TheSolidColorsAreThoseOfTheMockup)
+{
+    EXPECT_EQ(Palette::Background, 0x5228D4u);
+    EXPECT_EQ(Palette::TopBar, 0x25107Fu);
+    EXPECT_EQ(Palette::Header, 0x4A27D6u);
+    EXPECT_EQ(Palette::White, 0xFFFFFFu);
+    EXPECT_EQ(Palette::Gold, 0xFFD23Fu);
+    EXPECT_EQ(Palette::Lavender, 0xD9CCFFu);
+    EXPECT_EQ(Palette::Red, 0xE8174Fu);
+    EXPECT_EQ(Palette::Pink, 0xFF8FA6u);
+    EXPECT_EQ(Palette::Silver, 0xD9DCECu);
+    EXPECT_EQ(Palette::Orange, 0xFF9A2Eu);
+    EXPECT_EQ(Palette::Ink, 0x1B1058u);
+}
+
+TEST(PaletteTest, AMixOfZeroPercentIsTheBackgroundAndOfOneHundredPercentIsTheForeground)
+{
+    EXPECT_EQ(Palette::Mix(Palette::White, Palette::Background, 0), Palette::Background);
+    EXPECT_EQ(Palette::Mix(Palette::White, Palette::Background, 100), Palette::White);
+}
+
+// Les canaux se mélangent un à un, arrondis au plus proche : blanc à 40 % sur `#5228d4` donne R 0,4 x 255 + 0,6 x 82 = 151,2 -> 0x97,
+// G 0,4 x 255 + 0,6 x 40 = 126 -> 0x7E, B 0,4 x 255 + 0,6 x 212 = 229,2 -> 0xE5.
+TEST(PaletteTest, WhiteAtFortyPercentOnTheBackgroundIsTheDimmedWhiteOfTheSpec)
+{
+    EXPECT_EQ(Palette::Mix(Palette::White, Palette::Background, 40), 0x977EE5u);
+}
+
+// Rose à 55 % sur le bandeau du haut : R 0,55 x 255 + 0,45 x 37 = 156,9 -> 0x9D, G 85,85 -> 0x56, B 148,45 -> 0x94 (US-FW-009 CA-8).
+TEST(PaletteTest, PinkAtFiftyFivePercentOnTheTopBarIsTheWaveColorOfTheSpec)
+{
+    EXPECT_EQ(Palette::Mix(Palette::Pink, Palette::TopBar, 55), 0x9D5694u);
+}
+
+// Une seule opacité (0,4, décision #129 S4), sur le fond uni : une seule valeur par teinte.
+struct DimmedCase
+{
+    uint32_t color;
+    uint32_t expected;
+};
+
+class DimmedTest : public ::testing::TestWithParam<DimmedCase>
+{
+};
+
+TEST_P(DimmedTest, EveryColorIsMixedAtFortyPercentOnTheBackground)
+{
+    EXPECT_EQ(Palette::Dimmed(GetParam().color), GetParam().expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ColorsThatTheScreensDim,
+    DimmedTest,
+    ::testing::Values(DimmedCase{Palette::White, 0x977EE5u},
+                      DimmedCase{Palette::Gold, 0x976C98u},
+                      DimmedCase{Palette::Ink, 0x3C1EA2u},
+                      DimmedCase{Palette::Silver, 0x8870DEu},
+                      DimmedCase{Palette::Orange, 0x975692u}));
