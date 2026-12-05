@@ -7,6 +7,7 @@
 #include <variant>
 #include <vector>
 #include "ColoredText.h"
+#include "SpeedVerdict.h"
 
 struct TextScreen
 {
@@ -121,10 +122,11 @@ struct SpeedResultScreen
     std::string bannerText;
     std::string answerLabel;
     std::string answer;
+    SpeedVerdict verdict = SpeedVerdict::Over; // la couleur du bandeau : le texte ne se relit pas (`BannerStyle`)
 
     bool operator==(const SpeedResultScreen &other) const
     {
-        return bannerText == other.bannerText && answerLabel == other.answerLabel && answer == other.answer;
+        return bannerText == other.bannerText && answerLabel == other.answerLabel && answer == other.answer && verdict == other.verdict;
     }
 };
 

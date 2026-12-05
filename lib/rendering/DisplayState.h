@@ -6,6 +6,7 @@
 #include "ColoredText.h"
 #include "HubMessage.h"
 #include "Palette.h"
+#include "SpeedVerdict.h"
 
 class DisplayState
 {
@@ -86,9 +87,24 @@ public:
     {
         if (!IsSpeedResult(message))
             return "";
-        if (message.Correct())
+        switch (SpeedVerdictFor(message, buzzerBuzzed))
+        {
+        case SpeedVerdict::Validated:
             return ValidatedText(message);
-        return buzzerBuzzed ? "Raté" : "Question terminée";
+        case SpeedVerdict::Missed:
+            return "Raté";
+        case SpeedVerdict::Over:
+            break;
+        }
+        return "Question terminée";
+    }
+
+    // Le verdict d'un résultat SPEED (`IsSpeedResult` est vrai) : `correct: true` fait foi, sinon « ce buzzer a buzzé » distingue « Raté » de « Question terminée ».
+    SpeedVerdict SpeedVerdictFor(const HubMessage &message, bool buzzerBuzzed) const
+    {
+        if (message.Correct())
+            return SpeedVerdict::Validated;
+        return buzzerBuzzed ? SpeedVerdict::Missed : SpeedVerdict::Over;
     }
 
     // Le libellé de la bonne réponse : au-dessus de la réponse attendue d'un résultat SPEED (US-FW-013 CA-11), avant les deux points de l'en-tête d'un résultat MCQ (CA-2).
