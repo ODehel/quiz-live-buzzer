@@ -762,7 +762,7 @@ static const char *const BuzzedSuffix = " a buzzé";
 static std::string FitTheStatusBanner(const std::string &name, const std::string &fixedText = BuzzedSuffix, int panelWidth = PanelWidth)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    return StatusBannerText::Fit(measurer, StatusBannerFontSize, name, fixedText, panelWidth);
+    return StatusBannerText::FitName(measurer, StatusBannerFontSize, name, fixedText, panelWidth) + fixedText;
 }
 
 TEST(StatusBannerTextTest, ANameThatFitsIsFollowedByTheFixedText)

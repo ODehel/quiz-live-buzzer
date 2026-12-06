@@ -21,11 +21,6 @@ namespace StatusBannerText
         return EllipsizedText::Fit(measurer, size, name, nameWidth);
     }
 
-    inline std::string Fit(const TextMeasurer &measurer, int size, const std::string &name, const std::string &fixedText, int panelWidth)
-    {
-        return FitName(measurer, size, name, fixedText, panelWidth) + fixedText;
-    }
-
     // Le même texte en deux segments (décision #129 S3) : le nom tronqué dans `nameColor`, la partie fixe dans `textColor` ; sans nom (« À toi ! »), la partie fixe seule.
     inline ColoredText Colored(const TextMeasurer &measurer, int size, const std::string &name, const std::string &fixedText, int panelWidth, uint32_t nameColor, uint32_t textColor)
     {
