@@ -14,6 +14,18 @@ TEST(WaitingSymbolTest, TheClockIsTheOpenPolylineOfTheMockupScaledToTheRing)
     EXPECT_EQ(clock.points[2], (WaitingSymbol::Point{21, 14}));  // le bout de la petite aiguille : (6 u ; 4 u)
 }
 
+// US-FW-010 CA-4, décision #128 : le triangle de lecture de D3 (`start-03-resumed.html` : `M14.5 11.5L25 18L14.5 24.5Z`, plein, trait de 2 u et jointures rondes), à la même échelle 128/36.
+TEST(WaitingSymbolTest, ThePlayTriangleIsTheFilledPolygonOfTheMockupScaledToTheRing)
+{
+    const WaitingSymbol::Shape play = WaitingSymbol::ShapeOf(WaitingSymbol::Kind::Play);
+
+    EXPECT_TRUE(play.filled);
+    EXPECT_EQ(play.strokeWidth, 7); // 2 u * 128/36 = 7,1 px
+    EXPECT_EQ(play.points[0], (WaitingSymbol::Point{-12, -23})); // (-3,5 u ; -6,5 u)
+    EXPECT_EQ(play.points[1], (WaitingSymbol::Point{25, 0}));    // la pointe : 7 u à droite du centre
+    EXPECT_EQ(play.points[2], (WaitingSymbol::Point{-12, 23}));  // (-3,5 u ; 6,5 u)
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
