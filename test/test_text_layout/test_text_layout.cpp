@@ -978,3 +978,17 @@ TEST(McqResultHeaderLayoutTest, TheHeaderWithAnyChoiceLettersFitsOnOneLineAt38Pi
         }
     }
 }
+
+// D3 et D4 (US-FW-010 CA-4, US-FW-019 CA-8, décision #128), mesurés avec les largeurs réelles des trois polices. Nés verts (contrat de la spec : « En attente du maître du jeu » 472 px et « Partie en cours » 261 px
+// en 48 px) : le titre tient sur une ligne en 48 px et le sous-titre sur une ligne en 38 px, dans les 780 px de la dalle (800 px moins les marges de 10 px) ; `GfxScreen` les dessine sans les couper.
+TEST(WaitingScreenLayoutTest, TheTitlesFitOnOneLineAt48PixelsAndTheSubtitlesAt38Pixels)
+{
+    const int usableWidth = 800 - 2 * 10;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const DisplayState displayState;
+
+    EXPECT_EQ(472, measurer.Width(displayState.WaitingForGameMasterTitle(), 0));
+    EXPECT_EQ(261, measurer.Width(displayState.GameResumedTitle(), 0));
+    EXPECT_LE(measurer.Width(displayState.WaitingForGameMasterSubtitle(), 1), usableWidth);
+    EXPECT_LE(measurer.Width(displayState.GameResumedSubtitle(), 1), usableWidth);
+}
