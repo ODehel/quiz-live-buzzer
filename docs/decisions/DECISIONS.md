@@ -2902,3 +2902,17 @@ Alternatives écartées :
 **Fichiers** : `docs/specs/SPIKE-polices-et-formes-lissees.md` (nouveau), `docs/specs/README.md`, `docs/specs/JALON-ambiance-de-partie.md` (§1), `DEBTS.md` (deux entrées reformulées).
 
 **Condition de réouverture** : le surcoût de flash ne tient pas sans changer de partition ; le temps de dessin devient visible ; l'écart de largeurs casse la géométrie validée ; Olivier choisit un autre écran pilote.
+
+---
+
+## #139 — feat(rendering): smooth the cards and badges of the question choices
+
+**Date** : 2026-12-06. **Contexte** : tranche 2 du spike « formes et polices lissées » (décision #138, option B). `DrawZones`, `DrawBadge` et `DrawWrongFrame` dessinaient avec `fillRoundRect` et `fillCircle`, aux bords crénelés. Signatures lues dans LovyanGFX 1.3.0 (`LGFXBase.hpp`, `LGFXBase.cpp`) : `fillSmoothRoundRect(x, y, w, h, r, color)` et `fillSmoothCircle(x, y, r, color)` acceptent toute couleur par `const T&` (les `uint32_t` de `Palette` sont du RVB 888, comme pour les formes non lissées) ; elles n'ont **pas de paramètre de fond** : le lissage lit le pixel déjà dessiné (`fillRectAlpha`, panneau relu) et le mélange.
+
+**Décision** —
+- **S1** : les trois fonctions passent aux formes lissées, mêmes rayons, couleurs et cotes ; rien d'autre ne change.
+- **S2, fond** : aucune couleur de fond à passer, l'API n'en prend pas. Les cartes sont posées sur le fond déjà peint (tous les appelants font `fillScreen` avant `DrawZones`), la pastille sur la carte, le rouge sur la carte, l'intérieur du cadre sur le rouge : chaque bord se mélange avec la bonne couleur.
+- **S3, cotes** : `fillSmoothCircle` occupe le même carré (2r+1) que `fillCircle` ; `fillSmoothRoundRect` peut différer d'un pixel sur les coins, à voir au smoke.
+- **S4, non lissés** : `fillTriangle` et l'arc (aucune version lissée dans 1.3.0), podium, anneau, cadenas, autres écrans.
+
+**Conséquences** : aucun test natif possible (`src/` non compilable en natif, décision #92, dette D3/D4) ; la CI `esp32-build` prouve la compilation et mesure la flash. Dette ajoutée dans `DEBTS.md` (« Formes lissées : cartes et pastilles seulement »). Un seul commit `feat`, sans `red:` ni `green:` faute de test possible.
