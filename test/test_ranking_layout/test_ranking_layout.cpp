@@ -57,3 +57,20 @@ TEST_F(RankingLayoutTest, TheRowsAreStackedInTheOrderReceivedSixPixelsApart)
     EXPECT_EQ(rows[1].circleCenterY, 209);
     EXPECT_EQ(rows[2].name, "Chloé");
 }
+
+// US-FW-017 CA-3 : le cercle est or `#ffd23f`, argent `#d9dcec` ou orange `#ff9a2e` selon la place d'arrivée dans le classement reçu, pas selon le rang du hub (ici une égalité, 1, 1, 3) ; le rang est en encre `#1b1058`.
+TEST_F(RankingLayoutTest, TheCirclesAreGoldSilverAndOrangeByPlaceNotByRankWithTheRankInInk)
+{
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {1, "Bob", 135}, {3, "Chloé", 95}}});
+
+    ASSERT_EQ(rows.size(), 3u);
+    EXPECT_EQ(rows[0].circleColor, Palette::Gold);
+    EXPECT_EQ(rows[1].circleColor, Palette::Silver);
+    EXPECT_EQ(rows[2].circleColor, Palette::Orange);
+    EXPECT_EQ(rows[0].rankColor, Palette::Ink);
+    EXPECT_EQ(rows[1].rankColor, Palette::Ink);
+    EXPECT_EQ(rows[2].rankColor, Palette::Ink);
+    EXPECT_EQ(rows[0].rank, "1");
+    EXPECT_EQ(rows[1].rank, "1");
+    EXPECT_EQ(rows[2].rank, "3");
+}
