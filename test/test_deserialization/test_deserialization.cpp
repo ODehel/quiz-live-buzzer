@@ -538,6 +538,17 @@ TEST(MessageDeserializerRankingTest, ARankingOfASingleLineIsRead)
     EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 0, 0}}));
 }
 
+// `game_started` (US-FW-019 CA-2) : `quiz_name` est lu tel que le hub l'envoie, sans être recalculé.
+TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuizName)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"game_started\",\"quiz_name\":\"Culture générale saison 1\",\"question_count\":12}").value();
+
+    ASSERT_TRUE(message.HasQuizName());
+    EXPECT_EQ(message.QuizName(), "Culture générale saison 1");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
