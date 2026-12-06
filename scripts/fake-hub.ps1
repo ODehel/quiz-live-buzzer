@@ -9,6 +9,8 @@
     Once the buzzer is connected, an interactive menu sends one hub message per key press (render messages
     that the real hub never emits yet: question_title, question_open, buzz_locked...).
     Every message received from the buzzer (answer, buzz, auth_refresh...) is logged.
+    Keys [p] [r] [s] send game_started (D5, US-FW-019 CA-8) with the hub contract {type, quiz_name, question_count,
+    player_count}: a 40-character name (one line), a name of 40 "W" (two lines), "Culture generale saison 1".
     Keys [k] [l] [n] [o] send frames the buzzer must ignore without any visible effect (US-FW-004 CA-12):
     a binary frame, a ping, an unsolicited pong and a text message split into three fragments. The binary
     frame and the fragments carry a valid {"type":"timer_end"}: if the buzzer ever read them as a text
@@ -91,6 +93,12 @@ $menu = @(
        Json = '{"type":"question_result","correct_answer":"Berlin","correct":true}' },
     @{ Key = 'j'; Label = 'question_result : SPEED, rate'
        Json = '{"type":"question_result","correct_answer":"Berlin","correct":false}' },
+    @{ Key = 'p'; Label = 'game_started : nom de 40 caracteres (une ligne), 12 questions'
+       Json = '{"type":"game_started","quiz_name":"Grand quiz de culture g\u00e9n\u00e9rale du samedi","question_count":12,"player_count":4}' },
+    @{ Key = 'r'; Label = 'game_started : nom de 40 W (deux lignes), 12 questions'
+       Json = ('{{"type":"game_started","quiz_name":"{0}","question_count":12,"player_count":4}}' -f ('W' * 40)) },
+    @{ Key = 's'; Label = 'game_started : Culture generale saison 1, 12 questions'
+       Json = '{"type":"game_started","quiz_name":"Culture g\u00e9n\u00e9rale saison 1","question_count":12,"player_count":4}' },
     @{ Key = 'k'; Label = 'CA-12 : trame BINAIRE (octets de {"type":"timer_end"}), a ignorer'
        Action = { Send-WsBinary '{"type":"timer_end"}' } },
     @{ Key = 'l'; Label = 'CA-12 : PING (trame de controle 0x9), a ignorer'
