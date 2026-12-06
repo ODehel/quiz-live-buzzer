@@ -479,6 +479,8 @@ private:
             DrawPodiumColumns(dimmed.podium, true);
         else if (!dimmed.zoneTexts.empty())
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
+        else if (dimmed.waiting)
+            DrawDimmedWaiting(*dimmed.waiting); // la pile de D3 et D4 à la place de l'écran vivant, sans recentrage sous le bandeau rouge : pas de saut
         else if (dimmed.timeUp)
             DrawTimeUpGroup(dimmed.text, top, height, true); // l'anneau vide et le libellé, dans la bande de l'écran vivant (sous l'en-tête de 60 px, remplacé par le bandeau rouge) : pas de saut
         else if (!dimmed.text.empty())
@@ -487,6 +489,14 @@ private:
             DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, dimmedWhite); // la zone du titre de l'écran vivant, sans recentrage dans la bande
         else if (!dimmed.answer.empty())
             DrawTextIn(dimmed.answer, 0, top + SpeedResultScreen::LabelHeight, lcd.width(), height - SpeedResultScreen::LabelHeight, dimmedWhite); // la zone de la réponse de l'écran vivant (800 x 300 px), le libellé n'est pas redessiné
+    }
+
+    // D3 et D4 à la coupure (US-FW-015 CA-2, décision #135) : la pile de `ShowWaiting` (anneau or, symbole, titre, sous-titre), chaque teinte estompée. La pile est centrée dans la bande sous le bandeau du haut seul (`topBarHeight`),
+    // comme sur l'écran vivant, et non sous le bandeau rouge : l'anneau reste à y 126 à 254 (centre (400, 190)), le titre et le sous-titre à leur place. Le bandeau rouge (y 60 à 120) est peint ensuite et ne la touche pas (6 px d'écart).
+    void DrawDimmedWaiting(const WaitingScreen &waiting)
+    {
+        const int ringCenterY = DrawCenteredStack(topBarHeight, waiting.title, {waiting.subtitle}, Palette::Gold, true);
+        DrawWaitingSymbol(lcd.width() / 2, ringCenterY, WaitingSymbol::ShapeOf(waiting.symbol), true);
     }
 
     // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px

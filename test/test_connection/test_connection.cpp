@@ -1142,7 +1142,8 @@ TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithT
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnConnectionLost();
 
-    const DimmedScreen connected{"En attente du maître du jeu\nLa partie va bientôt commencer", {}, std::nullopt};
+    DimmedScreen connected;
+    connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     const TopBar cutTopBar = TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut();
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(cutTopBar, Lost(2, connected, true))).Times(1);
@@ -1286,7 +1287,8 @@ TEST_F(ConnectionLostRenderingTest, TheQuestionIsNotRestoredByTheAuthSuccessAndT
     handler.OnConnectionLost();
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    const DimmedScreen connected{"En attente du maître du jeu\nLa partie va bientôt commencer", {}, std::nullopt};
+    DimmedScreen connected;
+    connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, connected))).Times(1);
 
     handler.OnConnectionLost();

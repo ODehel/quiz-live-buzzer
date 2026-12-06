@@ -125,8 +125,9 @@ public:
                        },
                        [this, &topBar](const WaitingScreen &waitingScreen)
                        {
-                           // La coupure atténue D3 et D4 comme avant l'anneau : un texte plein écran de deux lignes (décision #134, comme #131 pour la pastille).
-                           dimmed = DimmedScreen{waitingScreen.title + "\n" + waitingScreen.subtitle, {}, std::nullopt};
+                           // La coupure atténue l'anneau or, son symbole, le titre et le sous-titre, à leur place de l'écran vivant (US-FW-015 CA-2, décision #135).
+                           dimmed = DimmedScreen{};
+                           dimmed.waiting = waitingScreen;
                            Forward(topBar, waitingScreen);
                        },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
