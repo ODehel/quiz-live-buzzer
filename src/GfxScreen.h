@@ -23,6 +23,11 @@
 #include "fonts/OswaldRegular30.h"
 #include "fonts/OswaldRegular38.h"
 #include "fonts/OswaldRegular48.h"
+#ifdef SMOOTH_FONTS
+#include "fonts/OswaldRegular30Vlw.h"
+#include "fonts/OswaldRegular38Vlw.h"
+#include "fonts/OswaldRegular48Vlw.h"
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -100,6 +105,10 @@ private:
 
     lgfx::LGFX_Device &lcd;
     const lgfx::GFXfont *fonts[3]; // de la plus grande taille (0) à la plus petite
+#ifdef SMOOTH_FONTS
+    const uint8_t *smoothFonts[3]; // les mêmes tailles, en VLW lissé
+    int loadedSmoothFont = -1;     // taille dont le VLW est chargé dans `lcd`, -1 si c'est un GFXfont
+#endif
     ProportionalTextMeasurer measurer;
     PodiumLayout podiumLayout;
 
@@ -107,6 +116,9 @@ public:
     GfxScreen(lgfx::LGFX_Device &lcd)
         : lcd(lcd),
           fonts{&OswaldRegular48, &OswaldRegular38, &OswaldRegular30},
+#ifdef SMOOTH_FONTS
+          smoothFonts{OswaldRegular48Vlw, OswaldRegular38Vlw, OswaldRegular30Vlw},
+#endif
           measurer({ReadFontMetrics(OswaldRegular48, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular38, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular30, QuizLineSpacingPercent)}),
@@ -140,6 +152,28 @@ public:
     }
 
 private:
+    // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px). Par défaut le GFXfont en 1 bit.
+    // Avec `SMOOTH_FONTS` (spike des polices lissées, env `esp32-smooth-fonts`), le VLW lissé de la même taille : `loadFont` relit l'en-tête du tableau en flash
+    // et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin enchaîne les tailles par texte, pas par glyphe :
+    // on ne recharge que si la taille change (coût d'un chargement non mesuré ; la trace `DRAW_TIME_US` donne le total par écran). Si le chargement échoue, retour au GFXfont.
+    // Un caractère hors du jeu réduit du VLW (voir `scripts/generate-vlw-font.py`) est dessiné comme un blanc, pas en GFXfont : choix du spike, à rouvrir à la décision.
+#ifdef SMOOTH_FONTS
+    void UseFont(int size)
+    {
+        if (loadedSmoothFont == size)
+            return;
+        loadedSmoothFont = lcd.loadFont(smoothFonts[size]) ? size : -1;
+        if (loadedSmoothFont < 0)
+            lcd.setFont(fonts[size]);
+    }
+#else
+    // `always_inline` : sans lui GCC (-Os) garde une fonction à part (+40 octets) et le binaire d'`esp32` changerait.
+    __attribute__((always_inline)) inline void UseFont(int size)
+    {
+        lcd.setFont(fonts[size]);
+    }
+#endif
+
     void Show(const TopBar &topBar, const ColoredText &text)
     {
         lcd.fillScreen(Palette::Background); // efface l'écran (pas d'empilement)
@@ -161,7 +195,7 @@ private:
         const QuestionTitlePlacement placement = layout.Place(screen.label, screen.title);
         const ZoneRect &pill = placement.pill;
         lcd.fillRoundRect(pill.x, bandTop + pill.y, pill.width, pill.height, pill.height / 2, Palette::Gold);
-        lcd.setFont(fonts[placement.pillFontSize]);
+        UseFont(placement.pillFontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(Palette::Ink);
         lcd.setTextDatum(middle_center);
@@ -194,7 +228,7 @@ private:
         DrawRing(centerX, ringCenterY, ringColor, dimmed);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_center);
-        lcd.setFont(fonts[0]);
+        UseFont(0);
         lcd.setTextColor(Palette::DimmedIf(Palette::White, dimmed));
         lcd.drawString(title.c_str(), centerX, stackTop + ringDiameter + stackGap + titleBoxHeight / 2);
         return ringCenterY;
@@ -243,7 +277,7 @@ private:
         const int centerX = lcd.width() / 2;
         const int ringCenterY = DrawRingAndTitle(stackTop, title, ringColor, dimmed);
 
-        lcd.setFont(fonts[1]);
+        UseFont(1);
         lcd.setTextColor(Palette::DimmedIf(Palette::Lavender, dimmed));
         int lineTop = stackTop + ringDiameter + stackGap + titleBoxHeight + stackGap;
         for (const std::string &line : lines)
@@ -334,7 +368,7 @@ private:
     {
         const int barFontSize = 2;
         lcd.fillRect(0, 0, lcd.width(), topBarHeight, Palette::TopBar);
-        lcd.setFont(fonts[barFontSize]);
+        UseFont(barFontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(Palette::White);
         const int middle = (topBarHeight - 1) / 2;
@@ -434,7 +468,7 @@ private:
     {
         lcd.fillRoundRect(column.x, column.stepTop, column.width, column.stepHeight + stepCornerRadius, stepCornerRadius, Palette::DimmedIf(column.stepColor, dimmed));
         lcd.fillRect(column.x, PodiumLayout::BandBottom, column.width, stepCornerRadius, Palette::Background);
-        lcd.setFont(fonts[podiumRankFontSize]);
+        UseFont(podiumRankFontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(Palette::DimmedIf(Palette::Ink, dimmed));
         lcd.setTextDatum(middle_center);
@@ -622,7 +656,7 @@ private:
         const int groupLeft = (lcd.width() - groupWidth) / 2;
         const int middleY = top + HeaderBand::Height / 2;
         DrawCheck(groupLeft, middleY, style.text);
-        lcd.setFont(fonts[statusBannerFontSize]);
+        UseFont(statusBannerFontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(style.text);
         lcd.setTextDatum(middle_left);
@@ -669,7 +703,7 @@ private:
     // Le libellé d'un pied ou celui de « Buzz envoyé », de la couleur `color` (blanc par défaut), dans la police `fontSize` (38 px pour les deux : « Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.
     void DrawFooterLabel(const std::string &label, int fontSize, int x, int y, lgfx::textdatum_t datum, uint32_t color = Palette::White)
     {
-        lcd.setFont(fonts[fontSize]);
+        UseFont(fontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(color);
         lcd.setTextDatum(datum);
@@ -689,10 +723,16 @@ private:
     // les autres estompées, la zone `playerZone` porte le cadre rouge (US-FW-013 CA-4, `ZoneStyle`). Remplace les décisions #16 et #17 pour ces écrans.
     void ShowZonesUnderHeader(const TopBar &topBar, const ColoredText &headerText, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone)
     {
+#ifdef MEASURE_DRAW_TIME
+        const uint32_t drawStart = micros();
+#endif
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
         const int areaTop = headerTop + ZonesScreen::HeaderHeight;
         DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
+#ifdef MEASURE_DRAW_TIME
+        Serial.printf("DRAW_TIME_US zones %lu\n", static_cast<unsigned long>(micros() - drawStart)); // lu par le smoke du spike : une ligne par dessin
+#endif
     }
 
     // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118).
@@ -706,7 +746,7 @@ private:
     // (les lettres d'un résultat MCQ ne sont pas de la couleur du reste, décision #129 S3). Laisse le datum à `middle_left` : l'appelant le change s'il dessine d'autres textes.
     void DrawLeftAlignedBandText(const ColoredText &text, int middleY, int left = margin)
     {
-        lcd.setFont(fonts[1]);
+        UseFont(1);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_left);
         const ColoredText drawn = text.WithoutMissingGlyphs();
@@ -747,7 +787,7 @@ private:
         const int centerX = zone.x + badge.x + radius;
         const int centerY = zone.y + badge.y + radius;
         lcd.fillSmoothCircle(centerX, centerY, radius, style.badge);
-        lcd.setFont(fonts[placement.badgeFontSize]);
+        UseFont(placement.badgeFontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(style.badgeText);
         lcd.setTextDatum(middle_center);
@@ -778,7 +818,7 @@ private:
         const TextLines placed = layout.Compute(drawn.Plain()); // taille et lignes
         const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 
-        lcd.setFont(fonts[placed.size]);
+        UseFont(placed.size);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_left);
         const int lineHeight = measurer.LineHeight(placed.size); // pas entre deux lignes (pas fontHeight(), qui couvre tous les glyphes)
