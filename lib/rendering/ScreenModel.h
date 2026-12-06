@@ -257,7 +257,7 @@ struct PodiumScreen
 };
 
 // Ce que l'écran de coupure atténue : le dernier écran affiché, sans son texte d'en-tête (le bandeau rouge en prend la place).
-// Un texte plein écran, des propositions dont l'une peut être en évidence, les lignes d'un podium (sans son en-tête), le titre d'un écran de rapidité ou la réponse attendue d'un résultat de rapidité ; tout vide : rien à atténuer.
+// Un texte plein écran, des propositions dont l'une peut être en évidence, les lignes d'un podium (sans son en-tête), le titre d'un écran de rapidité, la réponse attendue d'un résultat de rapidité, la pile de D3 et D4 ou le nom et le nombre de questions de D5 ; tout vide : rien à atténuer.
 struct DimmedScreen
 {
     // La zone du titre d'un écran de rapidité (US-FW-015 CA-2, décision #115) : 800 x 280 px sous le bandeau rouge, la même que sur l'écran vivant (pas de saut, mêmes lignes).
@@ -272,10 +272,11 @@ struct DimmedScreen
     bool timeUp = false; // « Trop tard » : l'anneau vide au-dessus de `text`, le libellé (US-FW-015 CA-2, décision #128 Q3), à leur place de l'écran vivant
     std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)
     std::optional<WaitingScreen> waiting = std::nullopt; // D3 et D4 : l'anneau or, son symbole, le titre et le sous-titre, à leur place de l'écran vivant (US-FW-015 CA-2, décision #135)
+    std::optional<GameIntroScreen> gameIntro = std::nullopt; // D5 : le nom du quiz et « N questions », à leur place de l'écran vivant (US-FW-015 CA-2, US-FW-019 CA-5)
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting && gameIntro == other.gameIntro;
     }
 };
 
