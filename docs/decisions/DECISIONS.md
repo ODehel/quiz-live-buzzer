@@ -2833,3 +2833,22 @@ Alternatives écartées :
 **Conséquences** — code : `lib/rendering/` (`ScreenModel.h`, `RetainingScreen.h`) et `src/GfxScreen.h` ; tests : `test_screen_model` (égalité), `test_retaining_screen` (D4, D3, remplacement de l'écran d'avant), `test_connection` (D4 réécrit, D3 de bout en bout `spec:`). Le dessin n'est pas testé en natif et jamais constaté sur la dalle (smoke : oui) ; il a été compilé en syntaxe contre LovyanGFX 1.3.0 (`-Wall -Werror=switch`, backend framebuffer). Docs : `DEBTS.md` (dette « D3 et D4 atténués… » soldée et supprimée, « sept contenus » mise à jour), US-FW-015, jalon.
 
 **Condition de réouverture** — un smoke où l'anneau ou le symbole estompé est illisible, saute à la coupure ou mord le bandeau rouge ; une demande d'un autre rendu du sous-titre estompé ; un huitième contenu de `DimmedScreen` (dette « sept contenus »).
+
+
+## #136 — chore(scripts): check the fine geometry of the target screens on the panel
+
+**Date** : 2026-12-06. **Contexte** : les tranches 1 à 5 du jalon « écrans des maquettes » (#130 à #134, #135) ont posé la palette et les formes statiques, sans jamais les voir sur la dalle : le dessin n'est pas testable en natif et le dépôt n'a aucun outil de mesure (ni capture, ni `readRect`). La tranche 6 (JALON §7) devait choisir le moyen de constat, que le cadrage (#128) laissait ouvert.
+
+**Décision** — le constat se fait **à l'œil d'Olivier, sur la dalle**, par un script de smoke PowerShell 7 **hors dépôt** (comme tous les smokes précédents), avec le faux hub embarqué (précédent PR #176) :
+- **Moyen** : questions guidées, écran par écran, réponses courtes et en positif (couleur nommée, forme, position relative « centré / décalé », « lisible oui / non »). Écarté : des photos de la dalle (angle et lumière faussent les mesures fines), un outil de mesure dans le firmware (hors d'une tranche `chore`).
+- **Ce qui n'est pas constaté** : toute mesure au pixel (disque de 120 px, anneau de 8 px, halo de 12 px, coche de 30 px, cadre de 6 px, pile de 288 px, marches de 128, 88 et 60 px) reste « non constatée » (précédent #118). Les valeurs chiffrées sont une cible, jamais une assertion. La dalle est une TN : les teintes voisines (or et jaune, lavande et blanc, estompé et violet) sont jugées de face, sans valeur exacte.
+- **Périmètre** : les écrans des tranches 1 à 5 et les dessins monochromes du jalon 2 (tranches 2 à 4), jamais vus sur la dalle : init, D3, D4 ; MCQ (titre, propositions, appui, enregistré, « Trop tard », résultats) ; SPEED (ouverture, « Buzz envoyé », « À toi ! », « X a buzzé », « Raté », résultats) ; coupure sur un MCQ, un SPEED, D3 et D4 ; podium, « Hors jeu », « Connexion refusée » ; socle de la palette.
+- **Aucun code touché** : la PR ne contient que de la documentation ; le titre `chore(scripts)` est celui du lot (#128), gardé tel quel bien que le script reste hors dépôt (point à challenger).
+
+**Points à challenger** — (1) le titre `chore(scripts)` pour une PR de documentation seule ; (2) 85 observations et 60 à 75 minutes la première fois : le script sait ne rejouer que certaines scènes (`-Scenes`) ; (3) le podium est joué avec le format `game_completed` lu dans US-FW-018, jamais émis par le hub réel ; (4) le faux hub est seul à parler : aucun message réel du hub n'est exercé ; (5) le CDC et la maquette `start-04` se contredisent (titre sur une ligne ou deux) : le script suit le CDC.
+
+**Conséquences** — documentation : cette entrée, la ligne « Avancement » du JALON et la dette « Rendu cible : mesures au pixel non constatées sur la dalle » (reformulée avec le constat). Aucun code, aucun test. Le résultat du smoke est consigné dans le corps de la PR.
+
+**Constat (2026-12-06, `main` à `875ff63`)** — smoke joué par Olivier sur le CrowPanel 5″ Basic : 14 assertions sur 14, 85 observations dont 84 « oui ». Le seul « non », O42 (« coche au centre du disque » de « Buzz envoyé »), est une question mal posée : la coche est dans l'en-tête, avant le texte (JALON S7, US-FW-012 CA-6) ; la photo de la dalle la montre en or. Aucun écart de dessin : la dette devient « mesures au pixel non constatées ».
+
+**Condition de réouverture** — un écart constaté au smoke (couleur, forme ou position non conforme à la maquette) : une session `fix(rendering)` par écart ; un outil de mesure au pixel ; un deuxième CrowPanel (IPS).
