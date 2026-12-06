@@ -32,6 +32,14 @@ TEST(PaletteTest, WhiteAtFortyPercentOnTheBackgroundIsTheDimmedWhiteOfTheSpec)
 }
 
 // Rose à 55 % sur le bandeau du haut : R 0,55 x 255 + 0,45 x 37 = 156,9 -> 0x9D, G 85,85 -> 0x56, B 148,45 -> 0x94 (US-FW-009 CA-8).
+// Le classement intermédiaire (US-FW-017 CA-3, CA-4) : le fond d'une ligne, blanc à 14 % sur `#5228d4` : R 0,14 x 255 + 0,86 x 82 = 106,2 -> 0x6A, G 0,14 x 255 + 0,86 x 40 = 70,1 -> 0x46, B 0,14 x 255 + 0,86 x 212 = 218 -> 0xDA ;
+// le cercle neutre, blanc à 22 % : R 0,22 x 255 + 0,78 x 82 = 120,1 -> 0x78, G 0,22 x 255 + 0,78 x 40 = 87,3 -> 0x57, B 0,22 x 255 + 0,78 x 212 = 221,46 -> 0xDD.
+TEST(PaletteTest, TheRankingRowAndTheNeutralCircleAreWhiteAtFourteenAndTwentyTwoPercentOnTheBackground)
+{
+    EXPECT_EQ(Palette::RankingRow, 0x6A46DAu);
+    EXPECT_EQ(Palette::NeutralCircle, 0x7857DDu);
+}
+
 TEST(PaletteTest, PinkAtFiftyFivePercentOnTheTopBarIsTheWaveColorOfTheSpec)
 {
     EXPECT_EQ(Palette::Mix(Palette::Pink, Palette::TopBar, 55), 0x9D5694u);

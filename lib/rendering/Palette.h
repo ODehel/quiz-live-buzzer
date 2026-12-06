@@ -41,6 +41,9 @@ namespace Palette
         return mixed;
     }
 
+    // Le fond d'une ligne du classement intermédiaire (blanc à 14 % de la maquette, `.row`), mélangé de la même façon.
+    inline constexpr uint32_t RankingRow = Mix(White, Background, 14);
+
     // Le cercle de rang neutre du classement intermédiaire (blanc à 22 % de la maquette, `.pos`) : le blanc mélangé au fond, comme les teintes estompées (un mélange précalculé sur `#5228d4`, la dalle n'a pas d'alpha).
     inline constexpr uint32_t NeutralCircle = Mix(White, Background, 22);
 
