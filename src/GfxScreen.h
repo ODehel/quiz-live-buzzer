@@ -731,7 +731,7 @@ private:
             const ZoneRect zone = grid.At(i);
             const ZoneRect frame = grid.FrameAt(i);
             const ZoneStyle style = ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen);
-            lcd.fillRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
+            lcd.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
             if (style.wrongFrame)
                 DrawWrongFrame(grid.WrongFrameAt(i), style.card);
             DrawBadge(zone, placement, style);
@@ -746,7 +746,7 @@ private:
         const int radius = badge.width / 2;
         const int centerX = zone.x + badge.x + radius;
         const int centerY = zone.y + badge.y + radius;
-        lcd.fillCircle(centerX, centerY, radius, style.badge);
+        lcd.fillSmoothCircle(centerX, centerY, radius, style.badge);
         lcd.setFont(fonts[placement.badgeFontSize]);
         lcd.setTextSize(1);
         lcd.setTextColor(style.badgeText);
@@ -759,8 +759,8 @@ private:
     {
         const int stroke = ZoneGrid::WrongFrameStroke;
         const int outerRadius = cardRadius - 1; // le rectangle extérieur est celui de la carte, retiré d'un pixel
-        lcd.fillRoundRect(outer.x, outer.y, outer.width, outer.height, outerRadius, Palette::Red);
-        lcd.fillRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
+        lcd.fillSmoothRoundRect(outer.x, outer.y, outer.width, outer.height, outerRadius, Palette::Red);
+        lcd.fillSmoothRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
     }
 
     // Dessine un texte d'une seule couleur, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
