@@ -165,6 +165,15 @@ TEST_F(RetainingScreenTest, ForwardsTheWaitingScreenWithItsTopBarAsItIs)
     screen.Display(TopBar::ForPlayer("Camille"), waiting);
 }
 
+// Né vert (contrat) : D5 part tel quel, avec son bandeau du haut.
+TEST_F(RetainingScreenTest, ForwardsTheGameIntroWithItsTopBarAsItIs)
+{
+    const ScreenModel gameIntro = GameIntroScreen{"Quiz", "10 questions"};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), gameIntro)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), gameIntro);
+}
+
 TEST_F(RetainingScreenTest, TheQuestionTitleScreenIsForwardedAsItIs)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{QuestionTitleScreen{"Question 3", "Capitales"}})).Times(1);

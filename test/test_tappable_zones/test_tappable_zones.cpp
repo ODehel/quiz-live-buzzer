@@ -185,6 +185,21 @@ TEST_F(TappableZonesScreenTest, AGameCompletedPodiumDeactivatesTheZonesAndForwar
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
+// D5 n'a aucune zone tactile (US-FW-019 CA-6) : les quatre zones d'une question qui le précède sont désactivées, partout sur la dalle. Né vert (le repli générique).
+TEST_F(TappableZonesScreenTest, AGameIntroDeactivatesTheZonesAndForwardsItsTopBar)
+{
+    ShowTheFourZones();
+    const ScreenModel gameIntro = GameIntroScreen{"Culture générale saison 1", "12 questions"};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), gameIntro));
+    screen.Display(TopBar::ForPlayer("Camille"), gameIntro);
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AnOutOfGameScreenDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();
