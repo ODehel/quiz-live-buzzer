@@ -549,6 +549,31 @@ TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuizName)
     EXPECT_EQ(message.QuizName(), "Culture générale saison 1");
 }
 
+// Un `quiz_name` inexploitable (US-FW-019 CA-2) n'est pas lu : absent, d'un autre type ou texte vide.
+class UnusableQuizNameTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableQuizNameTest, IsNotRead)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"game_started\",\"question_count\":12" + GetParam() + "}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_FALSE(message->HasQuizName());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAQuizNameCanBeUnusable,
+    UnusableQuizNameTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"quiz_name\":null"},
+        std::string{",\"quiz_name\":12"},
+        std::string{",\"quiz_name\":[\"Quiz\"]"},
+        std::string{",\"quiz_name\":\"\""}));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
