@@ -1,0 +1,46 @@
+#include <gtest/gtest.h>
+#include <iterator>
+#include <string>
+#include <vector>
+#include "FontMetrics.h"
+#include "Palette.h"
+#include "ProportionalTextMeasurer.h"
+#include "RankingLayout.h"
+#include "../fixtures/OswaldRegular30Advances.h"
+
+// Le classement intermédiaire de US-FW-017 (CA-3, CA-4, géométrie) sur les largeurs réelles d'Oswald 30 px, la police des lignes (taille 2 de `GfxScreen`).
+// Copie de la fabrique de `test_podium_layout` (dette « Largeurs de test copiées de la police »).
+static ProportionalTextMeasurer Oswald30()
+{
+    std::vector<std::pair<uint32_t, int>> extras;
+    for (size_t i = 0; i < std::size(OswaldRegular30ExtraCodes); ++i)
+        extras.emplace_back(OswaldRegular30ExtraCodes[i], OswaldRegular30ExtraAdvances[i]);
+    return ProportionalTextMeasurer({FontMetrics((OswaldRegular30YAdvance * 100 + 50) / 100, std::vector<int>(std::begin(OswaldRegular30Advances), std::end(OswaldRegular30Advances)), extras)});
+}
+
+class RankingLayoutTest : public ::testing::Test
+{
+protected:
+    ProportionalTextMeasurer measurer = Oswald30();
+    RankingLayout layout{measurer, 0};
+};
+
+// Géométrie (US-FW-017, `mockup.css` à 8 px l'unité) : la ligne de 776 px à x 12 (marges de 12 px), 50 px de haut, la première à y 128 ; dedans, le remplissage de 16 px, le cercle de 34 px, un écart de 16 px, puis le nom ;
+// le score est aligné à droite, à 16 px du bord de la ligne.
+TEST_F(RankingLayoutTest, ASingleRowIsTheBoxOf776x50PixelsAtY128WithItsCircleItsNameAndItsScore)
+{
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}}});
+
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_EQ(rows[0].x, 12);
+    EXPECT_EQ(rows[0].top, 128);
+    EXPECT_EQ(rows[0].width, 776);
+    EXPECT_EQ(rows[0].height, 50);
+    EXPECT_EQ(rows[0].circleCenterX, 45); // 12 + 16 + 17
+    EXPECT_EQ(rows[0].circleCenterY, 153); // 128 + 25
+    EXPECT_EQ(rows[0].nameX, 78);          // 12 + 16 + 34 + 16
+    EXPECT_EQ(rows[0].scoreRight, 772);    // 12 + 776 - 16
+    EXPECT_EQ(rows[0].rank, "1");
+    EXPECT_EQ(rows[0].name, "Alice");
+    EXPECT_EQ(rows[0].score, "135 pts");
+}
