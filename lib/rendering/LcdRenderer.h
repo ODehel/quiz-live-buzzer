@@ -43,7 +43,7 @@ public:
             return;
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
-        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader);
+        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader, topBar.playerName);
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
         screen.Display(topBar, screenModel);
