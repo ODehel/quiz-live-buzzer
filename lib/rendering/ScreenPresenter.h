@@ -48,8 +48,9 @@ public:
             return GameIntroScreen{message.QuizName(), displayState.QuestionCountLabel(message.QuestionCount())};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
+        // Un buzzer armé ignore `intermediate_ranking` en entier (US-FW-017 CA-5) ; un buzzer Inerte, y compris après sa réponse, son buzz ou invalidé, en remplace son écran (CA-2).
         if (message.Type() == "intermediate_ranking" && message.HasRanking())
-            return RankingFor(message, buzzerUsername);
+            return questionArmed ? ScreenModel{ScreenUnchanged{}} : RankingFor(message, buzzerUsername);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
         if (displayState.IsSpeedResult(message))
             return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer(), displayState.SpeedVerdictFor(message, buzzerBuzzed)};
