@@ -406,7 +406,8 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         HubTypeCase{"QuestionTitle", "question_title"},
         HubTypeCase{"QuestionResult", "question_result"},
-        HubTypeCase{"GameCompleted", "game_completed"}),
+        HubTypeCase{"GameCompleted", "game_completed"},
+        HubTypeCase{"GameStarted", "game_started"}),
     HubTypeCaseName);
 
 INSTANTIATE_TEST_SUITE_P(
