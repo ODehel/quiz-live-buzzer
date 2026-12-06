@@ -2887,3 +2887,18 @@ Alternatives écartées :
 **Points à challenger** — (1) l'en-tête de `rank-01` (étend #123 par défaut) ; (2) « Ne » de D3 rendu en nombre sans ordinal, séparation sans « … » ; (3) le buzzer Inerte qui a répondu, buzzé ou est invalidé perd son écran au classement (constat 6) ; (4) D5 reste indéfiniment si le maître n'envoie rien (constat 1) ; (5) les cotes de `rank-01` (lignes de 50 px, colonne du nom de 566 px) sont reprises de `mockup.css` et calculées en session, non mesurées ; (6) `player_count` retiré sans avis du hub, qui ne l'émet pas.
 
 **Condition de réouverture** — Olivier demande l'en-tête à gauche en 38 px (rouvre #123) ; un smoke où les lignes, le cercle de rang ou la ligne du buzzer sont illisibles ou mal placés ; le hub refuse `buzzer_username` dans `intermediate_ranking` (retour à une autre identification) ou émet `game_started` avec d'autres champs ; un maître du jeu qui oublie le bouton (classement automatique) ; le lot B (`game_end`, `rank-03`).
+
+## #138 — docs(specs): frame the smooth fonts spike on the buzzer
+
+**Date** : 2026-12-06. **Contexte** : le crénelage des textes et des formes (polices Oswald 1 bit, `fillCircle`, `fillRoundRect`, `fillTriangle`) ; Olivier a chiffré les options dans une session d'investigation du 2026-12-06 puis choisi le spike « A + B » sur le CrowPanel 5″ Basic. Cette session est le cadrage (docs seule) ; le code suit en tranches. Détail : `docs/specs/SPIKE-polices-et-formes-lissees.md`.
+
+**Décision** (choix d'Olivier du 2026-12-06 : spike A + B d'abord, cadrage `docs(specs)` en premier) —
+- **S1, périmètre** : A (polices VLW lissées) et B (`fillSmoothCircle`, `fillSmoothRoundRect`) sur **un seul écran pilote**, la question à choix multiples (proposé, à confirmer en revue), avec un jeu de glyphes réduit. Triangle et arc non lissés, hors périmètre.
+- **S2, écartés** : sprite plein écran (C, n'adoucit rien), LVGL (D, à reconsidérer après le spike, avec l'Advanced ou pour de vraies animations).
+- **S3, ordre** (proposé par la session) : B d'abord (`feat(rendering)`, sans flash), puis A (`chore(rendering)`, derrière un drapeau de build), puis une décision `docs(specs)`.
+- **S4, flash et partition** : marge de 218 331 octets pour un surcoût estimé à environ 200 Ko (non mesuré) ; la partition (table sans OTA, environ 2 Mo) n'est décidée qu'au vu de la mesure, jamais dans une PR de rendu.
+- **S5, rouvre** la dette « Polices en 1 bit » et « Géométrie fine et polices lissées » : l'évaluation se fait d'abord sur le Basic, plus seulement sur l'Advanced. Le spike est **hors du jalon « ambiance de partie »** mais précède ses tranches 2 et 3.
+
+**Fichiers** : `docs/specs/SPIKE-polices-et-formes-lissees.md` (nouveau), `docs/specs/README.md`, `docs/specs/JALON-ambiance-de-partie.md` (§1), `DEBTS.md` (deux entrées reformulées).
+
+**Condition de réouverture** : le surcoût de flash ne tient pas sans changer de partition ; le temps de dessin devient visible ; l'écart de largeurs casse la géométrie validée ; Olivier choisit un autre écran pilote.
