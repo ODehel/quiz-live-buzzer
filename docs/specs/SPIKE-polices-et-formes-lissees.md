@@ -68,3 +68,26 @@ Script hors dépôt, questions guidées d'après ce document (emplacement exact 
 3. Le jeu de glyphes réduit : il refuse tout caractère hors liste jusqu'à la décision.
 4. La partition sans OTA : à confirmer avec la procédure de flashage.
 5. Les chiffres de flash du surcoût restent des estimations jusqu'à la tranche 3.
+
+## 10. Résultat et décision (tranche 4, décision #141)
+
+> Relevé du 2026-12-06 (PR #191, #192, #193 fusionnées ; smoke de #193 joué par Olivier sur le Basic).
+
+| Mesure | Avant | Après | Lecture |
+|---|---|---|---|
+| Formes lissées (B, #192) | 1 096 449 o | 1 096 945 o (+496 o, 83,7 %) | Gain visible (8/8 et 25/25 « oui »), sans flash |
+| Polices VLW 30/38/48 (A, #193) | 1 095 717 o | 1 294 085 o (+198 368 o, 98,7 % de 1 310 720) | Marge 16 635 o : tient, sans place pour le son |
+| Temps de dessin de l'écran des propositions (médiane, 12 mesures) | 83,6 ms | 104,1 ms | Rapport 1,25, aucun retard perçu à l'appui |
+| Rendu à l'œil (15 observations) | | | 15/15 « oui » ; `ñ ß` blancs comme prévu |
+| Glyphes | 233 (GFXfont) | 133 (VLW) | `“ ” – — ñ ß ¿` manquants |
+
+**Conditions d'abandon (§8)** : aucune n'est atteinte. La flash tient sans changer de partition, mais seulement à 98,7 % ; le temps de dessin n'est pas visible ; les largeurs sont identiques par construction.
+
+**Décision** : généraliser A sur le Basic, avec les 233 glyphes du CDC et une table de partition sans OTA d'environ 2 Mo (détail : décision #141, P1 à P6). Les écarts à lever dans la tranche de code `feat(rendering): show smooth quiz fonts on every screen` :
+
+1. Jeu complet de glyphes aux trois tailles, surcoût de flash à mesurer (estimation +90 Ko).
+2. Table de partition : lecture des usages de `nvs` et de `spiffs`, puis choix de la table, procédure de flashage complet pour Olivier.
+3. Défaut dans `esp32` : retrait du drapeau `SMOOTH_FONTS`, ou conservation d'un repli GFXfont si `loadFont` échoue (déjà en place).
+4. Smoke à l'œil sur les écrans qui portent le plus de texte (QCM, rapidité, résultat, classement) et trace du temps de dessin.
+
+**Hors décision** : l'Advanced (16 Mo, IPS) garde sa propre évaluation (dette « Géométrie fine et polices lissées »).
