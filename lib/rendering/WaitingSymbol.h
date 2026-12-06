@@ -9,7 +9,8 @@ namespace WaitingSymbol
 {
     enum class Kind
     {
-        Clock
+        Clock,
+        Play
     };
 
     struct Point
@@ -30,9 +31,16 @@ namespace WaitingSymbol
         int strokeWidth; // pinceau rond, en pixels
     };
 
-    inline constexpr Shape ShapeOf(Kind)
+    inline constexpr Shape ShapeOf(Kind kind)
     {
-        return {{{{0, -30}, {0, 2}, {21, 14}}}, false, 11};
+        switch (kind)
+        {
+        case Kind::Clock:
+            return {{{{0, -30}, {0, 2}, {21, 14}}}, false, 11};
+        case Kind::Play:
+            return {{{{-12, -23}, {25, 0}, {-12, 23}}}, true, 7};
+        }
+        return {};
     }
 }
 
