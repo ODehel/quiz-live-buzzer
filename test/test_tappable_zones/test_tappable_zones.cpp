@@ -159,6 +159,17 @@ TEST_F(TappableZonesScreenTest, TheWaitForAQuestionScreenOfAGameResumedDeactivat
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
+// Né vert (contrat) : le modèle `WaitingScreen` lui-même, hors présenteur, désactive les zones (US-FW-010 CA-4, US-FW-019 CA-1).
+TEST_F(TappableZonesScreenTest, AWaitingScreenDeactivatesTheZones)
+{
+    ShowTheFourZones();
+
+    screen.Display(TopBar::ForPlayer("Camille"), WaitingScreen{"Titre", "Sous-titre", WaitingSymbol::Kind::Clock});
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 // Le podium n'a aucune zone tactile (US-FW-018 CA-5) : les quatre zones d'une question qui le précède sont désactivées, partout sur la dalle.
 TEST_F(TappableZonesScreenTest, AGameCompletedPodiumDeactivatesTheZonesAndForwardsItsTopBar)
 {
