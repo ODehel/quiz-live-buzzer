@@ -74,3 +74,18 @@ TEST_F(RankingLayoutTest, TheCirclesAreGoldSilverAndOrangeByPlaceNotByRankWithTh
     EXPECT_EQ(rows[1].rank, "1");
     EXPECT_EQ(rows[2].rank, "3");
 }
+
+// US-FW-017 CA-4 : la ligne du buzzer, sous les trois premières, au même écart de 6 px (296), dans le même style mais au cercle neutre (blanc à 22 % sur le fond, `.pos`), le rang du hub en blanc ; ni or, ni argent, ni orange.
+TEST_F(RankingLayoutTest, TheRowOfTheBuzzerComesLastWithANeutralCircle)
+{
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {2, "Bob", 120}, {3, "Chloé", 95}}, PodiumRow{5, "Emma", 10}});
+
+    ASSERT_EQ(rows.size(), 4u);
+    EXPECT_EQ(rows[3].top, 296);
+    EXPECT_EQ(rows[3].circleCenterY, 321);
+    EXPECT_EQ(rows[3].rank, "5");
+    EXPECT_EQ(rows[3].name, "Emma");
+    EXPECT_EQ(rows[3].score, "10 pts");
+    EXPECT_EQ(rows[3].circleColor, Palette::Mix(Palette::White, Palette::Background, 22));
+    EXPECT_EQ(rows[3].rankColor, Palette::White);
+}
