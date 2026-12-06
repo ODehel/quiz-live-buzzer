@@ -30,7 +30,7 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | Message hub | Lecture et rendu firmware | Écart |
 |---|---|---|
 | `auth_success` {username, role, expires_in} (`:303`) | D4 « En attente du maître du jeu / La partie va bientôt commencer », bandeau avec `username` | D4 s'affiche aussi à une reconnexion en pleine partie (A2, S2) |
-| *(rien au `POST /start`)* (`default-game-service.ts` `startGame`) | D5 `game_started` (US-FW-019 CA-2 à CA-4) : non implémenté | Le buzzer reste sur D4 jusqu'à la première question ; D5 hors jalon |
+| *(rien au `POST /start`)* (`default-game-service.ts` `startGame`) | D5 `game_started` (US-FW-019 CA-2 à CA-4) : non implémenté | Le buzzer reste sur D4 jusqu'à la première question ; D5 hors jalon (**visée depuis par le jalon « ambiance de partie »**, décision #137) |
 | `question_title` {question_index, "MCQ", title, time_limit} (`:107`) | « Question N : titre » ; `time_limit` non lu | Désarme (#101, US-FW-002 CA-11) : implémenté le 2026-11-30 |
 | `question_choices` {question_index, choices[4], started_at, time_limit} (`:121`) | Quatre zones « A : … » sous l'en-tête « Question N » (N = `question_index` + 1), arme le MCQ ; `time_limit` et `started_at` ignorés | Ignoré si déjà armé (US-FW-002 CA-2) ; en-tête implémenté le 2026-12-01 (décision #107) ; numéro de question observé « oui » le 2026-12-02 (q4_grid) ; chrono hors jalon |
 | `question_open` {question_index, "SPEED", title, started_at, time_limit} (`:109`) | Écran d'ouverture (« Question N », titre, pied avec le disque blanc ; décision #114, 2026-12-02), désarme puis arme le SPEED, toujours rendu, même sans titre (implémenté le 2026-11-30 pour le mode) | Désarme puis arme, toujours rendu (#101, US-FW-003 CA-12, US-FW-012 CA-13) : implémenté |
@@ -63,9 +63,9 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | 014 réactions | | tous (l'écran du message s'affiche d'emblée) |
 | 015 coupure, élimination, refus | inchangés | |
 | 016 animer l'écran | | tous (chrono et clignotements) |
-| 017 classement intermédiaire | | tous (non émis) |
+| 017 classement intermédiaire | | tous (non émis) ; **réécrite et visée depuis par le jalon « ambiance de partie »** (décision #137) |
 | 018 classement final | CA-1 à CA-7, CA-9 (sur `game_completed`) : **tranche 1** | CA-8, CA-10 (`game_end`) |
-| 019 attente du maître | CA-1 (D4) | CA-2 à CA-8 (`game_started` non émis) |
+| 019 attente du maître | CA-1 (D4) | CA-2 à CA-8 (`game_started` non émis) ; D5 **visée depuis par le jalon « ambiance de partie »** (décision #137) |
 | 020, 021, 022 média, sons, configuration | | tous |
 
 Les CA de rendu « non implémentés » listés comme nécessaires (par exemple le modèle d'écran SPEED de US-FW-013 CA-11 ; les bandeaux d'état de US-FW-012 CA-8 et CA-9 sont implémentés depuis la décision #116) suivent la lecture du § 1 : le rendu plein écran actuel suffit pour jouer ; leur mise en page cible reste en dette (`DEBTS.md`, « Écran de question », « Écran de rapidité », « Écran de résultat ») et est reprise par le jalon [JALON-rendu-cible-de-la-partie.md](JALON-rendu-cible-de-la-partie.md).
