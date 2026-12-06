@@ -140,23 +140,31 @@ private:
         return SpeedOpeningScreen{displayState.QuestionHeaderFor(questionOpen), questionOpen.Title(), displayState.OpeningFooter()};
     }
 
-    static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2)
+    static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2) ; les trois lignes du classement intermédiaire (US-FW-017 CA-3)
+
+    static PodiumRow RowOf(const RankingLine &line)
+    {
+        return {line.rank, line.participantName, line.cumulativeScore};
+    }
+
+    // Les trois premières lignes reçues au plus, dans l'ordre du hub : le podium et le classement intermédiaire.
+    static std::vector<PodiumRow> FirstRows(const std::vector<RankingLine> &ranking)
+    {
+        std::vector<PodiumRow> rows;
+        for (size_t i = 0; i < ranking.size() && i < PodiumStepCount; ++i)
+            rows.push_back(RowOf(ranking[i]));
+        return rows;
+    }
 
     ScreenModel RankingFor(const HubMessage &message, const std::string &buzzerUsername) const
     {
-        RankingScreen ranking{displayState.RankingTitle(), {}};
-        for (size_t i = 0; i < message.Ranking().size() && i < PodiumStepCount; ++i)
-        {
-            const RankingLine &line = message.Ranking()[i];
-            ranking.rows.push_back({line.rank, line.participantName, line.cumulativeScore});
-        }
+        RankingScreen ranking{displayState.RankingTitle(), FirstRows(message.Ranking())};
         // Le buzzer est reconnu par l'égalité exacte de son `username` avec le `buzzer_username` d'une ligne : seules les lignes sous les trois premières comptent, une ligne du podium n'en ajoute pas (US-FW-017 CA-4).
         for (size_t i = PodiumStepCount; i < message.Ranking().size(); ++i)
         {
-            const RankingLine &line = message.Ranking()[i];
-            if (line.buzzerUsername == buzzerUsername)
+            if (message.Ranking()[i].buzzerUsername == buzzerUsername)
             {
-                ranking.buzzerRow = PodiumRow{line.rank, line.participantName, line.cumulativeScore};
+                ranking.buzzerRow = RowOf(message.Ranking()[i]);
                 break;
             }
         }
@@ -165,13 +173,7 @@ private:
 
     ScreenModel PodiumFor(const HubMessage &message) const
     {
-        PodiumScreen podium{displayState.PodiumTitle(), {}};
-        for (size_t i = 0; i < message.Ranking().size() && i < PodiumStepCount; ++i)
-        {
-            const RankingLine &line = message.Ranking()[i];
-            podium.rows.push_back({line.rank, line.participantName, line.cumulativeScore});
-        }
-        return podium;
+        return PodiumScreen{displayState.PodiumTitle(), FirstRows(message.Ranking())};
     }
 };
 
