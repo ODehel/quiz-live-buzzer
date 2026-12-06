@@ -47,6 +47,8 @@ public:
             return GameIntroScreen{message.QuizName(), displayState.QuestionCountLabel(message.QuestionCount())};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
+        if (message.Type() == "intermediate_ranking" && message.HasRanking())
+            return RankingFor(message);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
         if (displayState.IsSpeedResult(message))
             return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer(), displayState.SpeedVerdictFor(message, buzzerBuzzed)};
@@ -137,6 +139,17 @@ private:
     }
 
     static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2)
+
+    ScreenModel RankingFor(const HubMessage &message) const
+    {
+        RankingScreen ranking{displayState.RankingTitle(), {}};
+        for (size_t i = 0; i < message.Ranking().size() && i < PodiumStepCount; ++i)
+        {
+            const RankingLine &line = message.Ranking()[i];
+            ranking.rows.push_back({line.rank, line.participantName, line.cumulativeScore});
+        }
+        return ranking;
+    }
 
     ScreenModel PodiumFor(const HubMessage &message) const
     {
