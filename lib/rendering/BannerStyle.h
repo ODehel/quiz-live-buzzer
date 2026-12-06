@@ -26,7 +26,13 @@ struct BannerStyle
         return Calm(); // inatteignable : le `switch` couvre l'énumération (-Werror=switch), ce retour tait l'avertissement de fin de fonction
     }
 
-    // Le bandeau sobre : « Question terminée » et, en attendant l'habillage de la rapidité (tranche 4), « À toi ! » et « X a buzzé ».
+    // « À toi ! » (US-FW-012 CA-8) : l'état allumé du clignotement, fixe (décision #128 Q6), texte en encre (décision #129 S9) ; le même fond que « Validé », sans coche.
+    static BannerStyle YourTurn()
+    {
+        return {Palette::Gold, Palette::Ink, false};
+    }
+
+    // Le bandeau sobre : « Question terminée » et « X a buzzé » (US-FW-012 CA-9).
     static BannerStyle Calm()
     {
         return {Palette::Header, Palette::White, false};
