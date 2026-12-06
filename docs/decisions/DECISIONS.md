@@ -2989,3 +2989,26 @@ Alternatives écartées :
 **Points à challenger** — (1) « 1 questions » au singulier (G6) ; (2) D5 reste indéfiniment si le maître n'envoie rien (constat 9 de US-FW-019, hérité de #137) ; (3) un buzzer connecté après `/start` ne voit jamais D5 (constat 5) ; (4) le dessin de `GfxScreen` n'est pas compilé pour l'`esp32` dans la session (seulement un contrôle de syntaxe contre une doublure de LovyanGFX hors dépôt) et n'est pas constaté sur la dalle ; la CI `esp32-build` et le smoke font foi ; (5) le script `fake-hub.ps1` n'a pas été exécuté (pas de PowerShell dans la session) ; (6) le nom du quiz n'est pas plafonné à deux lignes (40 caractères au plus : le plafond n'est pas atteint) ; (7) numéro de décision pris à la suite de #142 de `main` : à renuméroter si une autre PR l'a pris.
 
 ---
+
+---
+
+## #144 — docs(specs): frame the images and sounds milestone on the buzzer
+
+**Date** : 2026-12-06. **Contexte** : le jalon « ambiance de partie » est presque terminé (rank-01 en cours dans une autre session) ; Olivier veut que les jalons suivants portent sur les images et les sons. Contraintes du Basic : table sans OTA de 2 Mo (#141), flash à 71,2 % (#195), `spiffs` de 1 920 Kio ; LVGL reporté à l'Advanced. Le hub n'émet aucun son et ne sert aucun fichier (US-FW-020 constat 2, US-FW-021 constat 1). Cadrage `grill-cadrage`, six questions, les six recommandations retenues. Olivier demande ensuite de partir **directement sur l'Advanced** (16 Mo, IPS, qu'il compte acheter). Fiches Elecrow : le Basic a un ampli intégré (I²S 17, 18, 42) ; l'Advance 5.0 a un ampli intégré sur PH2.0 2 broches (I²S LRCLK 6, BCLK 5, DIN 4) et sa fente microSD **partage** les broches 4 à 6 avec le haut-parleur.
+
+**Décision** (détail : `docs/specs/JALON-images-et-sons.md`) —
+- **D1, ordre** : lot A sons système, lot B photo de question, lot C jingles et son de question. Écartés : la photo d'abord (trois dépôts, décodeur non mesuré), tout dans un seul jalon.
+- **D2, lecteur** : lecteur WAV maison pour le lot A (+20 à 40 Ko estimés, pas de GPL, analyse testable en natif) ; ESP32-audioI2S rouvert au lot C. **Reconfirmé** après le passage à l'Advanced (la flash n'est plus l'argument). Écarté : ESP32-audioI2S tout de suite (+150 à 350 Ko, GPL-3.0), un spike de mesure des deux.
+- **D3, fichiers** : dix WAV 16 kHz mono générés par un script versionné, non commités, gravés en LittleFS par le smoke (`uploadfs`). Écartés : des WAV commités (469 Kio dans git), des tableaux dans l'application (469 Ko sur 585 libres), des sons CC0 ou enregistrés (dépendance à Olivier).
+- **D4, périmètre** : hub et buzzer seulement ; pas de bouton Angular d'ambiance dans le lot A.
+- **D5, volume** : constante de configuration ; broches I²S en constantes (l'Advanced diffère).
+- **D6, cible** : CrowPanel Advance 5.0 ; tranche 0 = environnement de build de la carte (écran IPS, table de 16 Mo, broches par carte) ; le Basic ne reçoit pas les médias. Écarté : spécifier pour les deux cartes, attendre l'achat pour cadrer.
+- **D7, formats** : le hub n'accepte que jpeg et wav (PR #332 du hub) ; lot B = décodeur JPEG seul, lot C = flux WAV avec le lecteur maison ; mp3, ogg, PNG et ESP32-audioI2S abandonnés tant qu'aucun besoin ne revient. Confirmé par Olivier le 2026-12-06.
+- **Conséquences sur les US** : US-FW-021 CA-7 et CA-12 passent au lot C, CA-11 est confirmé avec la partition de 1 920 Kio, la bibliothèque candidate de #64 n'est plus retenue pour le lot A ; US-FW-020 est tout entière le lot B.
+
+**Fichiers** : `docs/specs/JALON-images-et-sons.md`, `docs/specs/README.md`, `docs/specs/US-FW-021-sons.md`, `DEBTS.md`.
+
+**À challenger** : (1) tous les chiffres de flash et de PSRAM sont des estimations ; (2) taille de la PSRAM et pilote d'écran de l'Advanced non lus sur la fiche ; (3) Olivier n'a ni l'Advanced ni haut-parleur (2026-12-06) : F0 et F3 attendent l'achat, F1 et F2 non ; (3 bis) la décision #141 (sans OTA, 2 Mo) ne vaut que pour le Basic ; (4) le lot C, donc les jingles, attend l'Advanced ; (5) le contrat hub (`play_system_sound`) est repris de US-FW-021 lue à `ed6bd31`, non relu ; (6) le numéro #144 peut entrer en conflit avec celui de la tranche rank-01 en cours.
+
+**Condition de réouverture** : l'Advanced arrive (F0 : broches, pilote, version de la carte, PSRAM mesurée), le haut-parleur n'est pas audible sans claquement, ou le lot B ou C est cadré.
+
