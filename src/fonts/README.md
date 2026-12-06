@@ -10,21 +10,21 @@ Trois tailles d'Oswald Regular (corps 30, 38 et 48 px) au format `lgfx::GFXfont`
 
 Les trois tables de glyphes pèsent 2 796 octets chacune (233 glyphes de 12 octets : 224 de Latin-1, puis `Œ`, `œ`, `–`, `—`, `’`, `“`, `”`, `…`, `€`), plus 42 octets de plages d'encodage (`lgfx::EncodeRange`, 7 plages de 6 octets : Latin-1, U+0152-U+0153, U+2013-U+2014, U+2019, U+201C-U+201D, U+2026, U+20AC).
 
-## Polices VLW lissées (spike, derrière `SMOOTH_FONTS`)
+## Polices VLW lissées (police dessinée, décision #141)
 
-Les mêmes trois tailles en niveaux de gris (8 bits d'alpha), au format VLW de Processing, que `lgfx::LGFX_Device::loadFont(const uint8_t*)` lit. Elles ne sont compilées que par l'env `esp32-smooth-fonts` (`-DSMOOTH_FONTS`) ; `esp32` ne les voit pas.
+Les mêmes trois tailles en niveaux de gris (8 bits d'alpha), au format VLW de Processing, que `lgfx::LGFX_Device::loadFont(const uint8_t*)` lit. Ce sont les polices que `GfxScreen::UseFont` charge pour tous les écrans de l'env `esp32` ; le GFXfont 1 bit ne sert plus qu'à mesurer (`ReadFontMetrics`) et de repli si `loadFont` échoue.
 
 | Fichier | Tableau | Octets |
 |---|---|---|
-| `OswaldRegular30Vlw.h` | `OswaldRegular30Vlw` | 39 958 |
-| `OswaldRegular38Vlw.h` | `OswaldRegular38Vlw` | 57 998 |
-| `OswaldRegular48Vlw.h` | `OswaldRegular48Vlw` | 90 283 |
+| `OswaldRegular30Vlw.h` | `OswaldRegular30Vlw` | 72 063 |
+| `OswaldRegular38Vlw.h` | `OswaldRegular38Vlw` | 104 869 |
+| `OswaldRegular48Vlw.h` | `OswaldRegular48Vlw` | 163 538 |
 
-**Jeu réduit** (133 glyphes) : ASCII U+0020-U+007E, `àâäçéèêëîïôöùûüÿ`, `ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ`, `œ`, `Œ`, `’`, `…`, `«`, `»`, `€`. Ne sont **pas** dans le jeu : `Ÿ` (le GFXfont ne l'a pas non plus, `GlyphFilter` le remplace par `?`), le reste de Latin-1 (`¿`, `ß`, `×`…) et `–`, `—`, `“`, `”`, que le GFXfont dessine. LovyanGFX dessine ces codes comme un blanc de 2/7 de la hauteur de ligne, pas en GFXfont : choix du spike, à trancher à la décision.
+**233 glyphes** comme le GFXfont (US-FW-008 CA-11) : U+0020-U+00FF, dont les contrôles U+007F-U+009F qui reçoivent le glyphe de `?`, plus `Œ œ – — ’ “ ” … €`. `Ÿ` n'y est pas (le GFXfont ne l'a pas non plus, `GlyphFilter` le remplace par `?`). Tout autre code est dessiné par LovyanGFX comme un blanc.
 
 **Mêmes mesures que le GFXfont** : l'avance de chaque glyphe est celle du GFXfont (même chargement monochrome, `(advance.x + 32) >> 6`) ; l'en-tête reçoit la montée et la descente du GFXfont, ce qui donne à LovyanGFX (`maxAscent + maxDescent`) la même hauteur de ligne et la même ligne de base. `GfxFontMetrics` et `TextLayout` restent donc valables sans lecteur de métriques VLW. Un bitmap lissé qui dépasse l'enveloppe est rogné.
 
-Régénérer (même source et mêmes commandes d'amont que ci-dessus) :
+Régénérer (même source et mêmes commandes d'amont que ci-dessous) :
 
 ```bash
 for s in 30 38 48; do
