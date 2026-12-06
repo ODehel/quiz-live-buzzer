@@ -47,6 +47,9 @@ namespace Palette
         return Mix(color, Background, DimmedPercent);
     }
 
+    // Le blanc estompé, celui des textes et titres de l'écran de coupure et du titre de « X a buzzé ».
+    inline constexpr uint32_t DimmedWhite = Dimmed(White);
+
     // La teinte d'un écran vivant, ou estompée sur l'écran de coupure (`dimmed`).
     constexpr uint32_t DimmedIf(uint32_t color, bool dimmed)
     {

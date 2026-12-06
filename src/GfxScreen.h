@@ -439,7 +439,7 @@ private:
     {
         const int top = topBarHeight + lostBannerHeight;
         const int height = lcd.height() - top;
-        const uint32_t dimmedWhite = Palette::Dimmed(Palette::White);
+        const uint32_t dimmedWhite = Palette::DimmedWhite;
         if (!dimmed.podium.empty())
             DrawPodiumColumns(dimmed.podium, true);
         else if (!dimmed.zoneTexts.empty())

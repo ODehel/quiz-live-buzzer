@@ -20,7 +20,7 @@ struct StatusBannerStyle
     {
         if (screen.name.empty())
             return {BannerStyle::YourTurn(), Palette::Ink, Palette::White, Palette::Lavender};
-        return {BannerStyle::Calm(), Palette::Gold, Palette::Dimmed(Palette::White), Palette::White};
+        return {BannerStyle::Calm(), Palette::Gold, Palette::DimmedWhite, Palette::White};
     }
 };
 
