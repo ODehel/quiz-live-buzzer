@@ -128,3 +128,56 @@ TEST_F(RankingLayoutTest, OnlyThreeRowsAreLaidOutPlusTheRowOfTheBuzzer)
     EXPECT_EQ(rows[3].name, "Emma");
     EXPECT_EQ(rows[3].top, 296);
 }
+
+// Moins de trois lignes (US-FW-017 CA-7) : autant de boîtes que de lignes, sans boîte vide ; un classement vide n'en pose aucune. Né vert (contrat).
+TEST_F(RankingLayoutTest, AsManyBoxesAsRowsWithoutAnEmptyBox)
+{
+    EXPECT_EQ(layout.Compute(RankingScreen{"Classement provisoire", {}}).size(), 0u);
+    EXPECT_EQ(layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 4}}}).size(), 1u);
+    EXPECT_EQ(layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 4}, {2, "Bob", 3}}}).size(), 2u);
+}
+
+// Le score « 0 pts » (US-FW-017 CA-3 : un classement sans question jouée, `0` et `0`) est écrit tel quel. Né vert (contrat).
+TEST_F(RankingLayoutTest, AZeroScoreIsWrittenAsZeroPoints)
+{
+    EXPECT_EQ(layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 0}}})[0].score, "0 pts");
+}
+
+// Mesures de la géométrie (US-FW-017, « à mesurer avec les avances réelles d'Oswald 30 px ») : les cotes de départ tiennent. Nés verts (mesures).
+// La colonne du nom est de 566 px ; la ligne de 50 px contient la hauteur de ligne d'Oswald 30 px (44 px) ; quatre lignes font 218 px, de y 128 à y 346 sur la dalle de 480 px ;
+// le rang à deux chiffres (« 10 », 27 px) tient dans le cercle de 34 px.
+TEST_F(RankingLayoutTest, TheStartingDimensionsOfTheSpecHold)
+{
+    EXPECT_EQ(RankingLayout::NameColumnWidth, 566);
+    EXPECT_LE(measurer.LineHeight(0), RankingLayout::RowHeight);
+    EXPECT_EQ(measurer.LineHeight(0), 44);
+    EXPECT_EQ(4 * RankingLayout::RowHeight + 3 * RankingLayout::RowGap, 218);
+    EXPECT_EQ(RankingLayout::BandTop + 218, 346);
+    EXPECT_EQ(measurer.Width("10", 0), 27);
+    EXPECT_LE(measurer.Width("10", 0), RankingLayout::CircleDiameter);
+}
+
+// Le score, aligné à droite sur 112 px, ne touche pas le nom le plus large (qui s'arrête à x 644) : « 0 pts » 56 px, « 135 pts » 79 px, « 1200 pts » 97 px tiennent dans la colonne ;
+// « 10000 pts » (115 px) la dépasse de 3 px, dans l'écart de 16 px, à 13 px du nom le plus large. Né vert (mesure).
+class ScoreColumnTest : public ::testing::TestWithParam<std::pair<int, int>>
+{
+};
+
+TEST_P(ScoreColumnTest, NeverTouchesTheWidestName)
+{
+    ProportionalTextMeasurer measurer = Oswald30();
+    RankingLayout layout{measurer, 0};
+    const int score = GetParam().first;
+
+    const RankingRowBox box = layout.Compute(RankingScreen{"Classement provisoire", {{1, std::string(40, 'W'), score}}})[0];
+
+    const int scoreWidth = measurer.Width(box.score, 0);
+    EXPECT_EQ(scoreWidth, GetParam().second);
+    const int widestNameRight = box.nameX + RankingLayout::NameColumnWidth; // 644
+    EXPECT_GT(box.scoreRight - scoreWidth, widestNameRight);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    FromZeroToFiveDigits,
+    ScoreColumnTest,
+    ::testing::Values(std::make_pair(0, 56), std::make_pair(135, 79), std::make_pair(1200, 97), std::make_pair(10000, 115)));
