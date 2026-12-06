@@ -60,8 +60,8 @@ public:
     std::vector<RankingRowBox> Compute(const RankingScreen &screen) const
     {
         std::vector<RankingRowBox> boxes;
-        for (const PodiumRow &row : screen.rows)
-            boxes.push_back(BoxFor(row, boxes.size(), PlaceColors[boxes.size()], Palette::Ink));
+        for (size_t place = 0; place < screen.rows.size() && place < PlaceCount; ++place)
+            boxes.push_back(BoxFor(screen.rows[place], place, PlaceColors[place], Palette::Ink));
         // La ligne du buzzer, reconnu hors des trois premières : sous elles, au même écart, le cercle neutre et le rang en blanc (le texte de la ligne, `.pos` sans `.g1` à `.g3`).
         if (screen.buzzerRow)
             boxes.push_back(BoxFor(*screen.buzzerRow, boxes.size(), Palette::NeutralCircle, Palette::White));
