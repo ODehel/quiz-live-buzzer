@@ -1,11 +1,15 @@
 # Jalon — images et sons, sur le buzzer
 
-> **Datation** : relevé du 2026-12-06, session `docs(specs): frame the images and sounds milestone on the buzzer` (décision #144), sur le cadrage d'Olivier du même jour (`grill-cadrage`, cinq questions). Firmware à `main` (`49eab03`, PR #196). Le hub `quiz-live-server` n'a pas été relu par cette session : ce que le firmware attend de lui est repris des US-FW-020 et 021 (lues à `ed6bd31`) et **à confirmer dans la session de cadrage du hub**. Rien n'est implémenté ni mesuré sur la dalle : les chiffres de flash et de PSRAM sont des **estimations**.
+> **Datation** : relevé du 2026-12-06, session `docs(specs): frame the images and sounds milestone on the buzzer` (décision #144), sur le cadrage d'Olivier du même jour (`grill-cadrage`, six questions). Firmware à `main` (`49eab03`, PR #196). Le hub `quiz-live-server` n'a pas été relu par cette session : ce que le firmware attend de lui est repris des US-FW-020 et 021 (lues à `ed6bd31`) et **à confirmer dans la session de cadrage du hub**. Rien n'est implémenté ni mesuré sur la dalle : les chiffres sont des **estimations**, et la carte cible (CrowPanel Advance 5.0) n'est **pas encore entre les mains d'Olivier**.
 > Document de cadrage, pas une US : il ne crée aucun CA. Il dit dans quel ordre livrer les images et les sons, avec quel budget, et quels CA de US-FW-020 et US-FW-021 sont visés. Il fait suite à [JALON-ambiance-de-partie.md](JALON-ambiance-de-partie.md). Décision : #144.
 
-## 1. Objectif et ordre
+## 1. Objectif, cible et ordre
 
-Après l'ambiance visuelle (`start-05`, `rank-01`), le buzzer devient **audible**, puis **illustré**, sur le CrowPanel 5″ **Basic** (4 Mo de flash, table sans OTA de la décision #141). Trois lots, dans cet ordre :
+Après l'ambiance visuelle (`start-05`, `rank-01`), le buzzer devient **audible**, puis **illustré**. Choix d'Olivier du 2026-12-06 : on spécifie **directement pour le CrowPanel Advance 5.0** (IPS 800×480, **16 Mo de flash**, PSRAM OPI, haut-parleur et micro intégrés), qu'il compte acheter. Le **Basic** (4 Mo, table sans OTA de la décision #141) reste sur l'environnement actuel, sans médias.
+
+**Tranche 0, prérequis de tout le jalon** : un environnement de build pour l'Advanced (écran IPS et son pilote, tactile, table de partitions de 16 Mo, broches audio). Le firmware actuel ne cible que le Basic. Aucun smoke test du jalon ne se joue avant la réception de la carte.
+
+Trois lots, dans cet ordre :
 
 | Lot | Contenu | Dépôts | CA visés |
 |---|---|---|---|
@@ -15,50 +19,54 @@ Après l'ambiance visuelle (`start-05`, `rank-01`), le buzzer devient **audible*
 
 Le lot A est choisi d'abord parce que c'est le seul qui **n'exige aucun fichier servi par le hub** et qu'il mesure le haut-parleur et la lecture avant d'engager les photos.
 
-**Hors jalon** : LVGL et les animations (à évaluer avec les CrowPanel Advanced), le classement final (`rank-03`), plusieurs buzzers, les boutons d'ambiance du maître dans Angular (`WAITING`, `SUSPENSE` : lot C ou jalon suivant), un volume réglé à distance.
+**Hors jalon** : LVGL et les animations (à évaluer sur l'Advanced, après ce jalon), le classement final (`rank-03`), plusieurs buzzers, le micro et le buzzer de la carte, les boutons d'ambiance du maître dans Angular (`WAITING`, `SUSPENSE` : lot B ou C), un volume réglé à distance, la lecture des sons depuis la carte microSD.
 
 ## 2. Budget (estimations, non mesurées)
 
-Base : application 2 031 616 o, flash à 71,2 % après la PR #195, soit **environ 585 Ko libres** ; partition `spiffs` 0x1E0000 = **1 920 Kio** (les 1 408 Kio supposés par US-FW-020 et 021 sont périmés) ; PSRAM 8 Mo d'après la fiche produit Elecrow (module N4R8, à confirmer au premier `ESP.getPsramSize()`), dont 768 Ko pour le tampon d'écran.
+**Advance 5.0** (fiche Elecrow) : flash **16 Mo** (réglage « 16MB (128Mb) »), PSRAM **OPI** (taille non indiquée, 8 Mo probables, à lire au premier `ESP.getPsramSize()`), table fournie « Huge APP » 3 Mo sans OTA plus 1 Mo de données : **nous la remplaçons** par une table à nous (tranche 0). La flash n'est plus la contrainte : le budget se juge sur la **PSRAM** et sur le **temps de décodage**.
 
 | Élément | Flash appli | Partition de données | PSRAM |
 |---|---|---|---|
 | Lecteur WAV maison + I²S + LittleFS (lot A) | +20 à 40 Ko | — | quelques Ko |
-| Dix sons système, WAV 16 kHz mono 16 bits, 1,5 s | — | 469 Kio (24 %) ; 646 Kio à 22,05 kHz | — |
+| Dix sons système, WAV 16 kHz mono 16 bits, 1,5 s | — | 469 Kio ; 646 Kio à 22,05 kHz | — |
 | Décodeurs JPEG et PNG de LovyanGFX (lot B) | +30 à 60 Ko | — | photo décodée 764×400 = 611 Ko, plus le fichier (100 à 300 Ko typique) |
-| Vingt personnages PNG (US-FW-014) | — | 355 Kio (18 %) | 1,8 Mo si dix sont gardés en RGB565 |
+| Vingt personnages PNG (US-FW-014) | — | 355 Kio | 1,8 Mo si dix sont gardés en RGB565 |
 | Lecteur mp3/ogg (lot C), ESP32-audioI2S | +150 à 350 Ko | — | 0,1 à 0,6 Mo |
 
-Pire cas cumulé A+B+C : environ +440 Ko de flash sur 585, environ 4 Mo de PSRAM sur 8, 43 % de la partition de données avec les personnages. Cela **tient, sans place pour LVGL** : cohérent avec son report à l'Advanced. Le décodage d'une photo (0,2 à 0,5 s estimé) bloque la boucle WebSocket (US-FW-020 constat 4). Un fichier de 10 Mo (limite du hub) ne tient pas en mémoire : une limite de poids côté buzzer, ou un redimensionnement côté hub, est à trancher au cadrage du lot B.
+Pire cas cumulé : environ 4 Mo de PSRAM sur 8 (tampon d'écran compris), quelques Mo de données : **tient largement**. Le décodage d'une photo (0,2 à 0,5 s estimé) bloque la boucle WebSocket (US-FW-020 constat 4). Un fichier de 10 Mo (limite du hub) ne tient pas en mémoire : une limite de poids côté buzzer, ou un redimensionnement côté hub, est à trancher au cadrage du lot B.
 
-**Matériel** (fiche Elecrow, schéma non lu) : amplificateur intégré, prise haut-parleur 2 broches ; I²S LRCLK 18, BCLK 42, DIN 17 sur le Basic. La fiche de l'Advanced donne BCLK en 0 : les broches audio sont **une constante de configuration**, pas du code en dur. Une fente microSD existe (SPI 10 à 13) : écartée pour ce jalon (broches non vérifiées, copie manuelle des fichiers).
+**Matériel** (fiche Elecrow, schéma non lu) : haut-parleur sur un connecteur **PH2.0 2 broches**, amplificateur intégré, I²S **LRCLK 6, BCLK 5, DIN 4** ; micro I²S (IO2, IO19, IO20), buzzer (IO8) et batterie hors jalon. La fente **microSD partage les broches 4, 5 et 6 avec le haut-parleur** : les deux sont **exclusifs**, d'où des sons en flash, pas sur carte. Les broches audio sont **des constantes de configuration par carte** (le Basic : LRCLK 18, BCLK 42, DIN 17). La fiche a plusieurs versions de carte (rétroéclairage et buzzer déplacés en v1.1) : la version d'Olivier est à relever à la réception.
 
 ## 3. Décisions (cadrage d'Olivier, 2026-12-06)
 
 | # | Décision | Raison donnée |
 |---|---|---|
 | D1 | Ordre A (sons système), B (photo), C (jingles, son de question) | recommandation retenue : A ne demande aucun fichier au hub et mesure l'audio d'abord |
-| D2 | **Lecteur WAV maison** pour le lot A ; ESP32-audioI2S (GPL-3.0, mp3/ogg) rouvert au lot C | dix WAV produits par nous : inutile de payer mp3, ogg et GPL ; analyse du WAV testable en natif |
+| D2 | **Lecteur WAV maison** pour le lot A ; ESP32-audioI2S (GPL-3.0, mp3/ogg) rouvert au lot C. Reconfirmé après le passage à l'Advanced : la flash n'est plus l'argument, la simplicité et la GPL le restent | dix WAV produits par nous : mp3 et ogg ne se paient qu'au premier jingle ; analyse du WAV testable en natif |
 | D3 | WAV **générés par un script versionné**, non commités ; gravure LittleFS (`uploadfs`) par le script de smoke | sans licence, reproductible ; remplaçables par de plus beaux sons sans toucher au code |
-| D4 | Lot A = **hub et buzzer seulement** ; le hub déclenche les huit sons d'événement, `WAITING` et `SUSPENSE` sont joués par le buzzer si le hub les envoie, sans bouton Angular | l'essentiel de l'ambiance est dans les huit sons ; les boutons du maître rejoignent le lot B/C |
-| D5 | **Volume = constante de configuration**, réglée à l'oreille au smoke ; broches I²S en constantes | on n'a jamais entendu ce haut-parleur ; réglage à distance rouvert si la soirée le demande |
+| D4 | Lot A = **hub et buzzer seulement** ; le hub déclenche les huit sons d'événement, `WAITING` et `SUSPENSE` sont joués par le buzzer si le hub les envoie, sans bouton Angular | l'essentiel de l'ambiance est dans les huit sons |
+| D5 | **Volume = constante de configuration**, réglée à l'oreille au smoke ; broches I²S en constantes par carte | on n'a jamais entendu ce haut-parleur |
+| D6 | **Cible = CrowPanel Advance 5.0** ; tranche 0 = son environnement de build ; le Basic ne reçoit pas les médias | demande d'Olivier : « partons directement sur les specs de l'Advanced » |
 
-## 4. Tranches du lot A
+## 4. Tranches
 
-Hub d'abord pour l'émission (session de cadrage hub, puis `feat(websocket)`), mais les tranches firmware 1 et 2 **ne dépendent pas du hub** (faux hub) :
+Hub d'abord pour l'émission (session de cadrage hub, puis `feat(websocket)`), mais les tranches firmware F1 et F2 **ne dépendent ni du hub ni de la carte** (faux hub, lecteur factice) :
 
 | # | Titre du commit | Contenu | Smoke test |
 |---|---|---|---|
+| F0 | `chore(rendering): add the CrowPanel Advanced build environment` | env PlatformIO de l'Advanced, table de 16 Mo (OTA à rouvrir : #141 ne vaut que pour le Basic), configuration LovyanGFX du pilote IPS, tactile, broches par carte ; le Basic ne bouge pas | **oui**, carte reçue requise |
 | F1 | `chore(scripts): generate the system sounds` | script Python déterministe → `data/<sound_id>.wav` (ignoré par git), test Python | non |
 | F2 | `chore(sound): queue the system sound messages` | `sound_id` lu, file de quatre, ambiance coupée, Éliminé et liaison perdue (CA-1 à CA-6, CA-8, CA-9), lecteur factice ; code dormant | non |
-| F3 | `feat(sound): play the system sounds on the speaker` | analyse du WAV, I²S, montage LittleFS, câblage, volume, faux hub à une touche par son (CA-10, CA-11, CA-13) | **oui**, haut-parleur branché requis |
+| F3 | `feat(sound): play the system sounds on the speaker` | analyse du WAV, I²S, montage LittleFS, câblage, volume, faux hub à une touche par son (CA-10, CA-11, CA-13) | **oui**, carte et haut-parleur requis |
 
-Le scope `sound` est à ajouter au glossaire des noms de discussion (« Son »).
+Le scope `sound` est à ajouter au glossaire des noms de discussion (« Son »). Les lots B et C sont à cadrer après F3 (mesures réelles).
 
 ## 5. Points ouverts
 
-- **Haut-parleur** : Olivier n'en a **pas** au 2026-12-06. F1 et F2 n'en ont pas besoin ; **F3 attend qu'il en ait un** (prise 2 broches de la carte : PH2.0 d'après la fiche du Basic, 1,25 mm d'après celle de l'Advanced, à vérifier avant l'achat). En attendant, le lot B (photo) peut passer devant F3 si Olivier le décide.
-- **Montage LittleFS** sur `spiffs` et nom de la table : jamais vérifié sur la carte (US-FW-021 constat 3).
-- **Lot B** : JPEG baseline seul, ou PNG aussi ; redimensionnement au hub ou plafond de poids au buzzer ; spike de mesure du décodage avant le `feat`.
-- **Lot C** : licence GPL-3.0 d'ESP32-audioI2S à relire par Olivier ; lecteur à rouvrir avec l'Advanced (16 Mo).
-- **Ordre de grandeur des estimations** : à remplacer par la flash lue dans le job `esp32-build` de chaque tranche.
+- **Carte et haut-parleur** : Olivier n'a ni l'Advanced ni haut-parleur au 2026-12-06. F0 et F3 attendent la carte ; l'Advanced porte déjà un connecteur PH2.0 2 broches : un haut-parleur 8 Ω, 1 W environ avec ce connecteur (puissance de l'ampli non publiée, à vérifier).
+- **Porter le firmware** : pilote d'écran de l'Advanced (ST7262, noté dans la mémoire du projet, non lu sur la fiche), broches RGB, version de la carte, `board_build.arduino.memory_type` : tout est à lire à la réception.
+- **Table de 16 Mo** : taille de la partition de données, OTA ou non, montage LittleFS : jamais vérifiés sur la carte (US-FW-021 constat 3).
+- **Lot B** : JPEG baseline seul ou PNG aussi ; redimensionnement au hub ou plafond de poids au buzzer ; spike de mesure du décodage avant le `feat`.
+- **Lot C** : licence GPL-3.0 d'ESP32-audioI2S à relire par Olivier avant toute distribution du binaire.
+- **Angular** : le cadrage Angular du même jour (PR #144 du dépôt Angular) prévoit un panneau de sons dans `Play` avec les sons système **et les jingles**. Côté buzzer, le **lot A ne lit que les sons système** (WAV PCM 16 bits mono 16 kHz, préchargés) ; un jingle (mp3, wav, ogg) n'est joué qu'au **lot C**. Un jingle envoyé avant le lot C est ignoré par le buzzer : à ordonner entre les deux jalons.
+- **Estimations** à remplacer par les mesures réelles de F0 et F3.

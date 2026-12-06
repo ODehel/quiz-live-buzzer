@@ -2994,19 +2994,20 @@ Alternatives écartées :
 
 ## #144 — docs(specs): frame the images and sounds milestone on the buzzer
 
-**Date** : 2026-12-06. **Contexte** : le jalon « ambiance de partie » est presque terminé (rank-01 en cours dans une autre session) ; Olivier veut que les jalons suivants portent sur les images et les sons. Contraintes : CrowPanel 5″ Basic, table sans OTA de 2 Mo (#141), flash à 71,2 % (#195), `spiffs` de 1 920 Kio gardé pour les sons, LVGL reporté à l'Advanced. Le hub n'émet aucun son et ne sert aucun fichier (US-FW-020 constat 2, US-FW-021 constat 1). Cadrage `grill-cadrage`, cinq questions, les cinq recommandations retenues. Nouveau : la fiche Elecrow du Basic donne un amplificateur intégré (I²S 17, 18, 42) et une fente microSD ; celle de l'Advanced donne BCLK en 0.
+**Date** : 2026-12-06. **Contexte** : le jalon « ambiance de partie » est presque terminé (rank-01 en cours dans une autre session) ; Olivier veut que les jalons suivants portent sur les images et les sons. Contraintes du Basic : table sans OTA de 2 Mo (#141), flash à 71,2 % (#195), `spiffs` de 1 920 Kio ; LVGL reporté à l'Advanced. Le hub n'émet aucun son et ne sert aucun fichier (US-FW-020 constat 2, US-FW-021 constat 1). Cadrage `grill-cadrage`, six questions, les six recommandations retenues. Olivier demande ensuite de partir **directement sur l'Advanced** (16 Mo, IPS, qu'il compte acheter). Fiches Elecrow : le Basic a un ampli intégré (I²S 17, 18, 42) ; l'Advance 5.0 a un ampli intégré sur PH2.0 2 broches (I²S LRCLK 6, BCLK 5, DIN 4) et sa fente microSD **partage** les broches 4 à 6 avec le haut-parleur.
 
 **Décision** (détail : `docs/specs/JALON-images-et-sons.md`) —
 - **D1, ordre** : lot A sons système, lot B photo de question, lot C jingles et son de question. Écartés : la photo d'abord (trois dépôts, décodeur non mesuré), tout dans un seul jalon.
-- **D2, lecteur** : lecteur WAV maison pour le lot A (+20 à 40 Ko estimés, pas de GPL, analyse testable en natif) ; ESP32-audioI2S rouvert au lot C. Écarté : ESP32-audioI2S tout de suite (+150 à 350 Ko, GPL-3.0), un spike de mesure des deux.
+- **D2, lecteur** : lecteur WAV maison pour le lot A (+20 à 40 Ko estimés, pas de GPL, analyse testable en natif) ; ESP32-audioI2S rouvert au lot C. **Reconfirmé** après le passage à l'Advanced (la flash n'est plus l'argument). Écarté : ESP32-audioI2S tout de suite (+150 à 350 Ko, GPL-3.0), un spike de mesure des deux.
 - **D3, fichiers** : dix WAV 16 kHz mono générés par un script versionné, non commités, gravés en LittleFS par le smoke (`uploadfs`). Écartés : des WAV commités (469 Kio dans git), des tableaux dans l'application (469 Ko sur 585 libres), des sons CC0 ou enregistrés (dépendance à Olivier).
 - **D4, périmètre** : hub et buzzer seulement ; pas de bouton Angular d'ambiance dans le lot A.
 - **D5, volume** : constante de configuration ; broches I²S en constantes (l'Advanced diffère).
+- **D6, cible** : CrowPanel Advance 5.0 ; tranche 0 = environnement de build de la carte (écran IPS, table de 16 Mo, broches par carte) ; le Basic ne reçoit pas les médias. Écarté : spécifier pour les deux cartes, attendre l'achat pour cadrer.
 - **Conséquences sur les US** : US-FW-021 CA-7 et CA-12 passent au lot C, CA-11 est confirmé avec la partition de 1 920 Kio, la bibliothèque candidate de #64 n'est plus retenue pour le lot A ; US-FW-020 est tout entière le lot B.
 
 **Fichiers** : `docs/specs/JALON-images-et-sons.md`, `docs/specs/README.md`, `docs/specs/US-FW-021-sons.md`, `DEBTS.md`.
 
-**À challenger** : (1) tous les chiffres de flash et de PSRAM sont des estimations ; (2) la marge de 585 Ko vient du 71,2 % de la PR #195, non relu dans la CI ; (3) Olivier n'a pas de haut-parleur (2026-12-06) : F3 attend l'achat, F1 et F2 non ; (4) le lot C, donc les jingles, attend l'Advanced ; (5) le contrat hub (`play_system_sound`) est repris de US-FW-021 lue à `ed6bd31`, non relu ; (6) le numéro #144 peut entrer en conflit avec celui de la tranche rank-01 en cours.
+**À challenger** : (1) tous les chiffres de flash et de PSRAM sont des estimations ; (2) taille de la PSRAM et pilote d'écran de l'Advanced non lus sur la fiche ; (3) Olivier n'a ni l'Advanced ni haut-parleur (2026-12-06) : F0 et F3 attendent l'achat, F1 et F2 non ; (3 bis) la décision #141 (sans OTA, 2 Mo) ne vaut que pour le Basic ; (4) le lot C, donc les jingles, attend l'Advanced ; (5) le contrat hub (`play_system_sound`) est repris de US-FW-021 lue à `ed6bd31`, non relu ; (6) le numéro #144 peut entrer en conflit avec celui de la tranche rank-01 en cours.
 
-**Condition de réouverture** : la flash mesurée par F3 dépasse la marge, le haut-parleur n'est pas audible sans claquement, ou les CrowPanel Advanced arrivent (lot C, LVGL).
+**Condition de réouverture** : l'Advanced arrive (F0 : broches, pilote, version de la carte, PSRAM mesurée), le haut-parleur n'est pas audible sans claquement, ou le lot B ou C est cadré.
 
