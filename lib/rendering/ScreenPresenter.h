@@ -18,7 +18,7 @@ public:
     // `retainedQuestionHeader` : l'en-tête de la dernière question affichée (« Question N »), que `timer_end` (qui ne porte aucun champ) reprend ; vide : « Question » seul (US-FW-011 CA-9, US-FW-012 CA-12).
     // `buzzerUsername` : l'`username` de la dernière `auth_success` (le nom du bandeau du haut), avec lequel `intermediate_ranking` reconnaît la ligne de ce buzzer (US-FW-017 CA-4) ; vide : aucun retenu.
     ScreenModel ScreenFor(const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false, const std::optional<SpeedOpeningScreen> &retainedOpening = std::nullopt,
-                          const std::string &retainedQuestionHeader = "", [[maybe_unused]] const std::string &buzzerUsername = "") const
+                          const std::string &retainedQuestionHeader = "", const std::string &buzzerUsername = "") const
     {
         if (message.Type() == "timer_end")
             return questionArmed ? ScreenModel{TimeUpScreen{displayState.TimeUpHeader(retainedQuestionHeader)}} : ScreenModel{ScreenUnchanged{}};
@@ -49,7 +49,7 @@ public:
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         if (message.Type() == "intermediate_ranking" && message.HasRanking())
-            return RankingFor(message);
+            return RankingFor(message, buzzerUsername);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
         if (displayState.IsSpeedResult(message))
             return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer(), displayState.SpeedVerdictFor(message, buzzerBuzzed)};
@@ -141,13 +141,23 @@ private:
 
     static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2)
 
-    ScreenModel RankingFor(const HubMessage &message) const
+    ScreenModel RankingFor(const HubMessage &message, const std::string &buzzerUsername) const
     {
         RankingScreen ranking{displayState.RankingTitle(), {}};
         for (size_t i = 0; i < message.Ranking().size() && i < PodiumStepCount; ++i)
         {
             const RankingLine &line = message.Ranking()[i];
             ranking.rows.push_back({line.rank, line.participantName, line.cumulativeScore});
+        }
+        // Le buzzer est reconnu par l'égalité exacte de son `username` avec le `buzzer_username` d'une ligne : seules les lignes sous les trois premières comptent, une ligne du podium n'en ajoute pas (US-FW-017 CA-4).
+        for (size_t i = PodiumStepCount; i < message.Ranking().size(); ++i)
+        {
+            const RankingLine &line = message.Ranking()[i];
+            if (line.buzzerUsername == buzzerUsername)
+            {
+                ranking.buzzerRow = PodiumRow{line.rank, line.participantName, line.cumulativeScore};
+                break;
+            }
         }
         return ranking;
     }
