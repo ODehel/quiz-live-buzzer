@@ -83,12 +83,44 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionTitleAsOneFull
     screen.Display(CutTopBar, LostScreen(1));
 }
 
-// Choix de réalisation (décision #134, comme #131 pour la pastille) : la coupure atténue D3 et D4 comme avant l'anneau, en texte plein écran de deux lignes ; US-FW-015 CA-2 ne dit rien de l'anneau ni du symbole.
-TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheWaitingScreenAsItsTwoLinesOfText)
+// US-FW-015 CA-2 (amendé, décision #135) : à la coupure, D3 et D4 gardent l'anneau or, son symbole, le titre et le sous-titre, estompés ; le modèle retient l'écran d'attente tel quel, sans texte plein écran.
+namespace
 {
-    screen.Display(TopBar::ForPlayer("Camille"), WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock});
+DimmedScreen DimmedWaiting(const WaitingScreen &waiting)
+{
+    DimmedScreen dimmed;
+    dimmed.waiting = waiting;
+    return dimmed;
+}
+} // namespace
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"En attente du maître du jeu\nLa partie va bientôt commencer", {}, std::nullopt})})).Times(1);
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingTheClockTheTitleAndTheSubtitleOfTheAuthSuccessWaitingScreen)
+{
+    const WaitingScreen waiting{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
+    screen.Display(TopBar::ForPlayer("Camille"), waiting);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedWaiting(waiting))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingThePlayTriangleTheTitleAndTheSubtitleOfTheResumedGameWaitingScreen)
+{
+    const WaitingScreen waiting{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
+    screen.Display(TopBar::ForPlayer("Camille"), waiting);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedWaiting(waiting))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheWaitingScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    const WaitingScreen waiting{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::ForPlayer("Camille"), waiting);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedWaiting(waiting))})).Times(1);
 
     screen.Display(CutTopBar, LostScreen(1));
 }
