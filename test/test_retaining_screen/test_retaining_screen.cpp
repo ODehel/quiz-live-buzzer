@@ -125,6 +125,38 @@ TEST_F(RetainingScreenTest, TheWaitingScreenReplacesWhatTheScreenBeforeWouldHave
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// US-FW-015 CA-2 (huitième contenu de `DimmedScreen`, US-FW-019 CA-5) : à la coupure, D5 garde le nom du quiz et « N questions », estompés, à leur place de l'écran vivant ; le modèle retient D5 tel quel.
+namespace
+{
+DimmedScreen DimmedGameIntro(const GameIntroScreen &gameIntro)
+{
+    DimmedScreen dimmed;
+    dimmed.gameIntro = gameIntro;
+    return dimmed;
+}
+} // namespace
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuizNameAndTheQuestionCountOfTheGameIntro)
+{
+    const GameIntroScreen gameIntro{"Culture générale saison 1", "12 questions"};
+    screen.Display(TopBar::ForPlayer("Camille"), gameIntro);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedGameIntro(gameIntro))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheGameIntroReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    const GameIntroScreen gameIntro{"Quiz", "10 questions"};
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::ForPlayer("Camille"), gameIntro);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedGameIntro(gameIntro))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 TEST_F(RetainingScreenTest, ForwardsTheWaitingScreenWithItsTopBarAsItIs)
 {
     const ScreenModel waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
