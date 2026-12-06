@@ -252,10 +252,10 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
     screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
-TEST_F(RetainingScreenTest, ATextScreenBetweenTheZonesAndTheResultDoesNotForgetTheZones)
+TEST_F(RetainingScreenTest, TheTimeUpScreenBetweenTheZonesAndTheResultDoesNotForgetTheZones)
 {
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), TextScreen{"Trop tard"});
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
 
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"Bonne réponse : D", FourZones, 3, std::nullopt, "Bonne réponse : D"}})).Times(1);
 
@@ -383,9 +383,9 @@ TEST_F(RetainingScreenTest, TheLastScreenIsTheLastOneDisplayedWhoeverProducedIt)
     const LastScreenReader &reader = screen;
 
     screen.Display(TopBar::Hidden(), ZonesScreen{FourZones});
-    screen.Display(TopBar::Hidden(), TextScreen{"Trop tard"});
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
 
-    EXPECT_EQ(reader.LastScreen(), ScreenModel{TextScreen{"Trop tard"}});
+    EXPECT_EQ(reader.LastScreen(), ScreenModel{TimeUpScreen{"Question 3"}});
 }
 
 TEST_F(RetainingScreenTest, AnUnchangedScreenDoesNotReplaceTheLastScreen)
@@ -547,6 +547,45 @@ TEST_F(RetainingScreenTest, TheSpeedResultReplacesWhatTheScreenBeforeWouldHaveDi
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// « Trop tard » (US-FW-015 CA-2, décision #128 Q3, #118 Q2) : sous le bandeau rouge, seuls l'anneau vide et le libellé sont atténués, à leur place de l'écran vivant ; l'en-tête est remplacé par le bandeau.
+namespace
+{
+DimmedScreen DimmedTimeUp(const std::string &text = "Trop tard")
+{
+    DimmedScreen dimmed;
+    dimmed.text = text;
+    dimmed.timeUp = true;
+    return dimmed;
+}
+} // namespace
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingAndTheLabelOfTheTimeUpScreen)
+{
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTimeUp())})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheTimeUpScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTimeUp())})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+// Contrat : les attentes de la coupure comparent des `DimmedScreen` par `==` ; l'anneau (`timeUp`) compte, le libellé de « Trop tard » aussi.
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTimeUpRingAreNotEqual)
+{
+    DimmedScreen textOnly;
+    textOnly.text = "Trop tard";
+    EXPECT_FALSE(DimmedTimeUp() == textOnly);
+    EXPECT_EQ(DimmedTimeUp(), DimmedTimeUp());
+}
 // Né vert (contrat) : l'égalité de `DimmedScreen` lit `answer` ; les attentes de la coupure comparent des `DimmedScreen` par `==`.
 TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
 {

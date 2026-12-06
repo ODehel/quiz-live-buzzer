@@ -115,6 +115,14 @@ public:
                            dimmed.answer = speedResultScreen.answer;
                            Forward(topBar, speedResultScreen);
                        },
+                       [this, &topBar](const TimeUpScreen &timeUpScreen)
+                       {
+                           // Seuls l'anneau vide et le libellé sont atténués, à leur place de l'écran vivant : l'en-tête est remplacé par le bandeau rouge (US-FW-015 CA-2, décision #118 Q2).
+                           dimmed = DimmedScreen{};
+                           dimmed.text = timeUpScreen.text;
+                           dimmed.timeUp = true;
+                           Forward(topBar, timeUpScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;

@@ -2,6 +2,7 @@
 #define LCD_RENDERER_H
 
 #include <optional>
+#include <string>
 #include <variant>
 #include "ArmedModeReader.h"
 #include "BuzzedState.h"
@@ -24,6 +25,9 @@ private:
     ScreenPresenter presenter;
     // Le dernier écran d'ouverture rendu : le titre et le numéro de la question, que `buzz_unlocked` ne porte pas (US-FW-012 CA-7, CA-11).
     std::optional<SpeedOpeningScreen> retainedOpening;
+    // L'en-tête (« Question N ») de la dernière question affichée, SPEED ou MCQ : `timer_end` ne porte aucun champ, « Trop tard » le reprend (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3).
+    // Un seul champ pour les deux types : la dernière question affichée remplace l'autre, le numéro d'une question d'avant n'est jamais repris.
+    std::string retainedQuestionHeader;
 
 public:
     LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState, RetainedZonesEraser &retainedZonesEraser)
@@ -39,15 +43,19 @@ public:
             return;
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
-        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening);
+        const ScreenModel screenModel = presenter.ScreenFor(message, armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader);
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
         screen.Display(topBar, screenModel);
         // Un message ignoré ne touche pas la question retenue ; l'`auth_success` d'une connexion ou d'une reconnexion l'efface, comme l'état ci-dessous (US-FW-012 CA-7).
         if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
             retainedOpening = *opening;
+        RetainQuestionHeader(screenModel);
         if (message.Type() == "auth_success")
+        {
             retainedOpening.reset();
+            retainedQuestionHeader.clear();
+        }
         // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé et les propositions retenues sont celles de la question d'avant ; l'`auth_success`
         // d'une connexion ou d'une reconnexion efface aussi l'état (US-FW-012 CA-7, limite de la décision #26) et les propositions (US-FW-013 CA-6). Un message ignoré ne les touche pas, ni `buzz_unlocked`.
         // La réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
@@ -70,6 +78,18 @@ public:
     {
         visibleTopBar.Set(visibleTopBar.Current().WithLinkCut());
         screen.Display(visibleTopBar.Current(), presenter.ScreenForConnectionLost(attempt));
+    }
+
+private:
+    // L'écran d'une question (l'ouverture SPEED, le titre MCQ, les propositions) donne son en-tête ; tout autre écran ne touche pas l'en-tête retenu.
+    void RetainQuestionHeader(const ScreenModel &screenModel)
+    {
+        if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
+            retainedQuestionHeader = opening->headerText;
+        else if (const QuestionTitleScreen *title = std::get_if<QuestionTitleScreen>(&screenModel))
+            retainedQuestionHeader = title->label;
+        else if (const ZonesScreen *zones = std::get_if<ZonesScreen>(&screenModel))
+            retainedQuestionHeader = zones->headerText;
     }
 };
 

@@ -241,7 +241,7 @@ DimmedScreen ReferenceDimmed()
 }
 } // namespace
 
-// `answer` est prouvé dans `test_retaining_screen` (`DimmedScreenEqualityTest.ScreensThatDifferByTheAnswerAreNotEqual`) ; les cinq autres champs le sont ici.
+// `answer` est prouvé dans `test_retaining_screen` (`DimmedScreenEqualityTest.ScreensThatDifferByTheAnswerAreNotEqual`) ; les autres champs (dont `timeUp`) le sont ici.
 TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
 {
     DimmedScreen other = ReferenceDimmed();
@@ -283,6 +283,22 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
     other.title = "Capitale de l'Italie ?";
 
     EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTimeUpFlagAreNotEqual)
+{
+    DimmedScreen other = ReferenceDimmed();
+    other.timeUp = true;
+
+    EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
+TEST(TimeUpScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
+{
+    TimeUpScreen other{"Question 3"};
+    other.text = "Perdu";
+
+    EXPECT_FALSE(TimeUpScreen{"Question 3"} == other);
 }
 
 namespace

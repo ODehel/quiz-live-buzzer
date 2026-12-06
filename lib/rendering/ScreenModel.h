@@ -48,6 +48,19 @@ struct QuestionTitleScreen
     }
 };
 
+// « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3), à `timer_end` d'un mode armé : sous le bandeau du haut, l'en-tête `headerText` (« Question N », avec son trait comme l'écran d'ouverture),
+// puis, centrés dans la bande restante, l'anneau rose vide (pas de chrono : décision #99) et `text` (« Trop tard ») en 48 px. Ni zones, ni chrono, ni zone tactile.
+struct TimeUpScreen
+{
+    std::string headerText;
+    std::string text = "Trop tard"; // fixe : le libellé de l'écran, comme les titres de « Hors jeu » et de la coupure, mais sans producteur qui le varie
+
+    bool operator==(const TimeUpScreen &other) const
+    {
+        return headerText == other.headerText && text == other.text;
+    }
+};
+
 // Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
 struct ZonesScreen
 {
@@ -228,11 +241,12 @@ struct DimmedScreen
     std::optional<size_t> highlightedZone = std::nullopt;
     std::vector<PodiumRow> podium = {};
     std::string title = ""; // l'écran d'ouverture, « À toi ! » ou « X a buzzé » : le titre retenu seul, sans bandeau ni pied
+    bool timeUp = false; // « Trop tard » : l'anneau vide au-dessus de `text`, le libellé (US-FW-015 CA-2, décision #128 Q3), à leur place de l'écran vivant
     std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && answer == other.answer;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer;
     }
 };
 
@@ -255,6 +269,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen>;
 
 #endif
