@@ -653,6 +653,46 @@ TEST(ScreenPresenterGameStartedTest, PresentsTheQuizNameAndItsQuestionCountAsThe
     EXPECT_EQ(expected, screen);
 }
 
+// Un `game_started` inexploitable (US-FW-019 CA-2) laisse l'écran inchangé : sans nom, sans nombre de questions, sans rien. Né vert (contrat) : chaque garde de `ScreenPresenter` est muté dans la PR.
+TEST(ScreenPresenterGameStartedTest, LeavesTheScreenUnchangedWithoutAQuizNameOrWithoutAQuestionCount)
+{
+    ScreenPresenter presenter;
+    const ScreenModel unchanged = ScreenUnchanged{};
+
+    EXPECT_EQ(unchanged, presenter.ScreenFor(HubMessage{"game_started"}, false));
+    EXPECT_EQ(unchanged, presenter.ScreenFor(HubMessage{"game_started"}.WithQuizName("Quiz"), false));
+    EXPECT_EQ(unchanged, presenter.ScreenFor(HubMessage{"game_started"}.WithQuestionCount(12), false));
+}
+
+// Le buzzer armé (MCQ non répondu, SPEED non buzzé) ou non, D5 est le même (US-FW-019 CA-4) : seul le désarmement dépend du mode. Né vert.
+TEST(ScreenPresenterGameStartedTest, PresentsTheGameIntroWhetherOrNotAQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+    const HubMessage message = HubMessage{"game_started"}.WithQuizName("Quiz").WithQuestionCount(10);
+
+    EXPECT_EQ(presenter.ScreenFor(message, false), presenter.ScreenFor(message, true));
+    EXPECT_TRUE(std::holds_alternative<GameIntroScreen>(presenter.ScreenFor(message, true)));
+}
+
+// Seul `game_started` produit D5 : un autre message qui porterait les mêmes champs n'en produit pas. Né vert.
+TEST(ScreenPresenterGameStartedTest, AMessageOfAnotherTypeCarryingTheSameFieldsDoesNotPresentTheGameIntro)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_tick"}.WithQuizName("Quiz").WithQuestionCount(10), false);
+
+    EXPECT_FALSE(std::holds_alternative<GameIntroScreen>(screen));
+}
+
+// Le bandeau du haut reste celui de l'`auth_success` (US-FW-019 CA-7) : D5 ne le change pas. Né vert.
+TEST(ScreenPresenterGameStartedTest, KeepsTheVisibleTopBar)
+{
+    ScreenPresenter presenter;
+    const TopBar visible = TopBar::ForPlayer("quiz_buzzer_01");
+
+    EXPECT_EQ(visible, presenter.TopBarFor(HubMessage{"game_started"}.WithQuizName("Quiz").WithQuestionCount(10), visible));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
