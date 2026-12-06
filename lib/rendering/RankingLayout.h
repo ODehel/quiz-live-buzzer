@@ -35,6 +35,7 @@ public:
     static constexpr int RowWidth = PanelWidth - 2 * RowX;
     static constexpr int BandTop = 128; // sous le bandeau du haut (60 px) et l'en-tête (60 px), 16 u
     static constexpr int RowHeight = 50;
+    static constexpr int RowGap = 6; // 0,8 u
     static constexpr int RowPadding = 16;
     static constexpr int CircleDiameter = 34;
     static constexpr int ElementGap = 16;
@@ -52,16 +53,16 @@ public:
     {
         std::vector<RankingRowBox> boxes;
         for (const PodiumRow &row : screen.rows)
-            boxes.push_back(BoxFor(row));
+            boxes.push_back(BoxFor(row, boxes.size()));
         return boxes;
     }
 
 private:
-    RankingRowBox BoxFor(const PodiumRow &row) const
+    RankingRowBox BoxFor(const PodiumRow &row, size_t position) const
     {
         (void)measurer;
         (void)fontSize;
-        const int top = BandTop;
+        const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,
                 std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", 0, 0};
     }
