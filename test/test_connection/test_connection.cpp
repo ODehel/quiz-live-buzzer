@@ -1294,6 +1294,19 @@ TEST_F(ConnectionLostRenderingTest, TheQuestionIsNotRestoredByTheAuthSuccessAndT
     handler.OnConnectionLost();
 }
 
+// Test `spec:` né vert (US-FW-015 CA-2, décision #135) : le câblage réel de D3 (`game_resumed`, triangle de lecture) jusqu'à la coupure ; le D4 est prouvé par le test voisin.
+TEST_F(ConnectionLostRenderingTest, TheLossAfterTheResumedGameDimsTheRingThePlayTriangleTheTitleAndTheSubtitle)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"game_resumed\"}");
+
+    DimmedScreen resumed;
+    resumed.waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, resumed))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
 TEST_F(ConnectionLostRenderingTest, NothingIsDisplayedWhenTheConnectionClosesBeforeTheFirstAuthSuccess)
 {
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
