@@ -2934,3 +2934,23 @@ Alternatives écartées :
 **Conséquences** : dette « Polices lissées : spike derrière un drapeau… » ajoutée. Vérifié : 39 suites natives (1 310 tests) compilées à la main, trois builds `esp32` avec une chaîne locale (le registre PlatformIO est bloqué dans la session). Commits `red:`, `green:` pour le générateur Python ; pas de test natif possible pour `src/` (décision #92).
 
 **Condition de réouverture** : la décision `docs(specs): decide the smooth fonts after the spike`, ou un smoke qui voit un défaut de rendu.
+
+## #141 — docs(specs): decide the smooth fonts after the spike
+
+**Date** : 2026-12-06. **Contexte** : tranche 4 du spike (décision #138). Mesures de #140 et du smoke d'Olivier (PR #193, CrowPanel 5″ Basic, firmware `069ea91`, 29/29 assertions, 15/15 observations « oui ») : flash +198 368 o (98,7 % de `default.csv`, marge 16 635 o), temps de dessin de l'écran des propositions 83,6 ms (GFXfont) contre 104,1 ms (VLW), rapport 1,25, aucun retard perçu à l'appui, bords plus doux aux trois tailles, mise en page identique. Les formes lissées (B) sont généralisées depuis #139. Le CDC (US-FW-008 CA-1, CA-11 et CA-12) exige déjà tout Latin-1 plus `Œ œ – — ’ “ ” … €`.
+
+**Décision** (choix d'Olivier du 2026-12-06, carte « Généraliser sur le Basic ») —
+- **P1, généraliser A sur le Basic** : les polices VLW lissées deviennent la police de tous les écrans de l'env `esp32` (plus de drapeau `SMOOTH_FONTS` ; les envs `esp32-smooth-fonts` et `esp32-draw-time` sont retirés ou réduits à la trace, à trancher dans la tranche de code).
+- **P2, parité de glyphes avec le GFXfont** : les 233 glyphes de US-FW-008 CA-11 (U+0020 à U+00FF plus `Œ œ – — ’ “ ” … €`) aux trois tailles. Le jeu réduit de 133 glyphes (S4 de #140) est abandonné : il dessinait en blanc `“ ” – — ñ ß ¿`, une régression du CDC. `Ÿ` reste absent (le GFXfont ne l'a pas, `GlyphFilter` le remplace par `?`). Surcoût attendu : environ +90 Ko par rapport aux 188 Ko actuels des tableaux, **estimation non mesurée**, à relever dans la tranche de code.
+- **P3, partition** : table sans OTA d'environ 2 Mo pour l'application, à la place de `default.csv` (1 310 720 o), pour l'env `esp32` du Basic. Aucun `ArduinoOTA`, `esp_ota` ni `HTTPUpdate` dans `src/` ni `lib/`. Le changement de table s'applique par un flashage complet : Olivier le joue une fois, la procédure est donnée à la tranche de code. Le choix de la table exacte (taille de `nvs`, présence de `spiffs`) est fait dans la tranche de code après lecture des usages de `nvs` et `spiffs` (aucun relevé dans `src/` ni `lib/`). Les CrowPanel Advanced (16 Mo) auront leur propre table, à décider à leur arrivée.
+- **P4, mêmes mesures** : on garde les avances du GFXfont dans les VLW (S2 de #140) ; pas de lecteur de métriques VLW.
+- **P5, hors périmètre** : triangle, arc, anneau, couronne et symboles restent crénelés (rien de lissé dans LovyanGFX 1.3.0) ; Barlow (S8 de #128) ; LVGL reste écarté tant qu'il n'est pas décidé (les VLW seraient alors remplacés, le générateur et le jeu de glyphes survivent).
+- **P6, suite** : une session `feat(rendering): show smooth quiz fonts on every screen` (glyphes complets, partition, défaut dans `esp32`, mesure de flash et de temps de dessin au smoke), puis le retrait du code de mesure si Olivier n'en veut plus.
+
+**Fichiers** : `docs/specs/SPIKE-polices-et-formes-lissees.md` (§10), `docs/specs/US-FW-008-afficher-des-textes-lisibles.md` (CA-11), `DEBTS.md` (quatre entrées), `docs/decisions/DECISIONS.md`.
+
+**À challenger** : (1) texte lissé mais anneau, triangles et podium crénelés : le contraste se verra ; (2) l'estimation de +90 Ko ; (3) le coût de dessin 1,25 × mesuré sur un seul écran ; (4) la partition sans OTA ferme la porte à une mise à jour sans fil sur le Basic ; (5) le lecteur de son (US-FW-021) est supposé tenir dans la marge de la nouvelle table.
+
+**Condition de réouverture** : la flash mesurée par la tranche de code dépasse la table choisie, un smoke voit une frange, un décalage de ligne de base ou un retard à l'appui, ou LVGL est adopté.
+
+---
