@@ -41,6 +41,8 @@ public:
             buzzerBehavior.OnQuestionResult();
         else if (type == "game_completed")
             buzzerBehavior.OnGameCompleted();
+        else if (type == "game_started")
+            buzzerBehavior.OnGameStarted();
         else if (type == "timer_end")
             buzzerBehavior.OnTimerEnd();
         else if (type == "buzz_unlocked")
