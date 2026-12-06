@@ -653,6 +653,39 @@ TEST(ScreenPresenterIntermediateRankingTest, PresentsTheRowsOfTheRankingAsTheHub
     EXPECT_EQ(expected, screen);
 }
 
+// Un classement de `count` lignes, rangs 1 à `count`, chaque participant à son siège : « Joueur N », « quiz_buzzer_0N », 100 - N points.
+static std::vector<RankingLine> SeatedRanking(int count)
+{
+    std::vector<RankingLine> ranking;
+    for (int rank = 1; rank <= count; ++rank)
+        ranking.push_back({rank, "Joueur " + std::to_string(rank), 100 - rank, 1000 * rank, "quiz_buzzer_" + std::to_string(rank)});
+    return ranking;
+}
+
+static ScreenModel RankingScreenFor(const HubMessage &message, const std::string &buzzerUsername, bool questionArmed = false)
+{
+    return ScreenPresenter{}.ScreenFor(message, questionArmed, false, std::nullopt, "", buzzerUsername);
+}
+
+// Le buzzer reconnu hors des trois premières lignes (US-FW-017 CA-4, CA-7 : 4e, 8e, 10e) : sa ligne, avec le rang du hub, son nom et son score, est ajoutée sous les trois premières.
+class RecognizedBelowThePodiumTest : public ::testing::TestWithParam<int>
+{
+};
+
+TEST_P(RecognizedBelowThePodiumTest, AddsTheRowOfTheBuzzerUnderTheFirstThree)
+{
+    const int place = GetParam();
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(10));
+
+    const ScreenModel screen = RankingScreenFor(message, "quiz_buzzer_" + std::to_string(place));
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}},
+                                               PodiumRow{place, "Joueur " + std::to_string(place), 100 - place}};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(FourthEighthAndTenth, RecognizedBelowThePodiumTest, ::testing::Values(4, 8, 10));
+
 // `game_started` (US-FW-019 CA-3) : D5 porte le nom du quiz tel que reçu et « N questions », N venant du hub ; rien d'autre (ni numéro de partie, ni nombre de joueurs).
 TEST(ScreenPresenterGameStartedTest, PresentsTheQuizNameAndItsQuestionCountAsTheHubGaveThem)
 {

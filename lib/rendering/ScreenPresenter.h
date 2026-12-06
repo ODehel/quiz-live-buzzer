@@ -16,8 +16,9 @@ public:
     // `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), que lit le texte d'un résultat SPEED (US-FW-013 CA-8, CA-9).
     // `retainedOpening` : l'écran d'ouverture du dernier `question_open` rendu, que `buzz_unlocked` (qui ne porte ni titre ni numéro) fait revenir (US-FW-012 CA-7, CA-11).
     // `retainedQuestionHeader` : l'en-tête de la dernière question affichée (« Question N »), que `timer_end` (qui ne porte aucun champ) reprend ; vide : « Question » seul (US-FW-011 CA-9, US-FW-012 CA-12).
+    // `buzzerUsername` : l'`username` de la dernière `auth_success` (le nom du bandeau du haut), avec lequel `intermediate_ranking` reconnaît la ligne de ce buzzer (US-FW-017 CA-4) ; vide : aucun retenu.
     ScreenModel ScreenFor(const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false, const std::optional<SpeedOpeningScreen> &retainedOpening = std::nullopt,
-                          const std::string &retainedQuestionHeader = "") const
+                          const std::string &retainedQuestionHeader = "", [[maybe_unused]] const std::string &buzzerUsername = "") const
     {
         if (message.Type() == "timer_end")
             return questionArmed ? ScreenModel{TimeUpScreen{displayState.TimeUpHeader(retainedQuestionHeader)}} : ScreenModel{ScreenUnchanged{}};
