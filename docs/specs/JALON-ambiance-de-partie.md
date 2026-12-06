@@ -43,7 +43,7 @@ Décisions gardées : #5 (état armé lu avant l'aiguillage), #31 (« provisoire
 | 017 classement intermédiaire | CA-1 à CA-10 (réécrits le 2026-12-06) : lecture avec `buzzer_username`, trois lignes, ligne du buzzer, armé ignoré, sortie, cas limites, dessin, coupure | temps total, capsules, `rank-01b`, `rank-01c`, points et rang du bandeau (constats 7 et 8) |
 | 018 classement final | aucun CA modifié : le constat 1 est mis à jour (le podium reste distinct de `rank-01`, aucune marque d'identité sur `game_completed`) | CA-8, CA-10 (`game_end`, lot B), « Tu es Ne sur N » |
 | 019 attente du maître | CA-2, CA-3, CA-4, CA-5, CA-6, CA-7, CA-8 pour D5 (CA-2, CA-3, CA-5, CA-8 réécrits le 2026-12-06 : sans `player_count`, D4 du texte de `start-05`) | capsules, « Quiz #08 », thème, nom du participant (constats 2 à 4) |
-| 015 coupure | CA-2, CA-11 : ce que la coupure atténue de D5 et du classement (`DimmedScreen` : un huitième contenu, dette « sept contenus ») | CA-5 (réaction) |
+| 015 coupure | CA-2, CA-11 : ce que la coupure atténue de D5 et du classement (`DimmedScreen` : deux contenus de plus, le huitième `gameIntro` et le neuvième `ranking`, dette « sept contenus ») | CA-5 (réaction) |
 
 ## 5. Points de rendu à confirmer (relevés à la rédaction, aucun n'est tranché au-delà de D1 à D6)
 
