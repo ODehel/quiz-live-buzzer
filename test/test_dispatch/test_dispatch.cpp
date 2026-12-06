@@ -395,6 +395,7 @@ INSTANTIATE_TEST_SUITE_P(
         HubTypeCase{"BuzzAccepted", "buzz_accepted"},
         HubTypeCase{"BuzzInvalidated", "buzz_invalidated"},
         HubTypeCase{"GameResumed", "game_resumed"},
+        HubTypeCase{"IntermediateRanking", "intermediate_ranking"},
         HubTypeCase{"TokenExpired", "token_expired"},
         HubTypeCase{"PlaySoundUrl", "play_sound_url"},
         HubTypeCase{"PlaySystemSound", "play_system_sound"}),
