@@ -2847,6 +2847,8 @@ Alternatives écartées :
 
 **Points à challenger** — (1) le titre `chore(scripts)` pour une PR de documentation seule ; (2) 85 observations et 60 à 75 minutes la première fois : le script sait ne rejouer que certaines scènes (`-Scenes`) ; (3) le podium est joué avec le format `game_completed` lu dans US-FW-018, jamais émis par le hub réel ; (4) le faux hub est seul à parler : aucun message réel du hub n'est exercé ; (5) le CDC et la maquette `start-04` se contredisent (titre sur une ligne ou deux) : le script suit le CDC.
 
-**Conséquences** — documentation : cette entrée, la ligne « Avancement » du JALON et la dette « Rendu cible : géométrie fine à constater sur la dalle » (mise à jour avec le constat d'Olivier). Aucun code, aucun test. Le résultat du smoke est consigné dans le corps de la PR.
+**Conséquences** — documentation : cette entrée, la ligne « Avancement » du JALON et la dette « Rendu cible : mesures au pixel non constatées sur la dalle » (reformulée avec le constat). Aucun code, aucun test. Le résultat du smoke est consigné dans le corps de la PR.
+
+**Constat (2026-12-06, `main` à `875ff63`)** — smoke joué par Olivier sur le CrowPanel 5″ Basic : 14 assertions sur 14, 85 observations dont 84 « oui ». Le seul « non », O42 (« coche au centre du disque » de « Buzz envoyé »), est une question mal posée : la coche est dans l'en-tête, avant le texte (JALON S7, US-FW-012 CA-6) ; la photo de la dalle la montre en or. Aucun écart de dessin : la dette devient « mesures au pixel non constatées ».
 
 **Condition de réouverture** — un écart constaté au smoke (couleur, forme ou position non conforme à la maquette) : une session `fix(rendering)` par écart ; un outil de mesure au pixel ; un deuxième CrowPanel (IPS).
