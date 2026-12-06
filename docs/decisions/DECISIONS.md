@@ -3012,3 +3012,18 @@ Alternatives écartées :
 
 **Condition de réouverture** : l'Advanced arrive (F0 : broches, pilote, version de la carte, PSRAM mesurée), le haut-parleur n'est pas audible sans claquement, ou le lot B ou C est cadré.
 
+
+## #145 — chore(scripts): generate the system sounds
+
+**Date** : 2026-12-06. **Contexte** : tranche F1 du jalon « images et sons » (décision #144, D3) : produire les dix WAV du catalogue de US-018 sans commiter de binaire. Aucun comportement du buzzer ne change ; aucun smoke test (pas de carte ni de haut-parleur).
+
+**Décision** —
+- `scripts/generate-system-sounds.py` écrit `data/<sound_id>.wav` (casse exacte, WAV PCM 16 bits mono 16 kHz), bibliothèque standard seulement, sortie déterministe. Dossier de sortie en argument, `data/` par défaut. `data/` est ignoré par git ; la gravure LittleFS (`uploadfs`) reste au script de smoke de F3.
+- Sons synthétisés (notes sinus, carré, dent de scie, fondu de 10 ms contre les claquements), de 0,12 s à 1,5 s, pic à 80 % de la pleine échelle : le volume final reste la constante du firmware (D5). Total mesuré : environ 265 Kio sur 469 Kio de budget. Leur tonalité est un premier jet, à juger à l'oreille avec le haut-parleur ; on les remplace en modifiant `SOUNDS`.
+- Test : `python3 scripts/test_generate_system_sounds.py` (huit cas : catalogue, format, durée, pic, absence de claquement, sons distincts, déterminisme, budget).
+
+**À challenger** : (1) le test Python n'est pas lancé par la CI (comme `test_generate_vlw_font.py`) ; (2) `math.sin` peut différer d'un bit selon la plateforme : le déterminisme vaut sur une même machine ; (3) le numéro #145 peut entrer en conflit avec une autre session en cours ; (4) aucun son n'a été écouté.
+
+**Fichiers** : `scripts/generate-system-sounds.py`, `scripts/test_generate_system_sounds.py`, `.gitignore`, `docs/specs/US-FW-021-sons.md` (constat 3).
+
+**Condition de réouverture** : les sons sont écoutés (F3), ou le lot C change le format.

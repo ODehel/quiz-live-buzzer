@@ -11,3 +11,5 @@ Thumbs.db
 
 # Secrets (non versionnés — cf. provisioning NFC §10 à terme)
 src/secrets.h
+# Sons système générés par scripts/generate-system-sounds.py (décision #144)
+/data/
