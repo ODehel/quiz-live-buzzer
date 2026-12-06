@@ -538,6 +538,22 @@ TEST(MessageDeserializerRankingTest, ARankingOfASingleLineIsRead)
     EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 0, 0}}));
 }
 
+// `intermediate_ranking` (US-FW-017 CA-1) : chaque ligne porte le `buzzer_username` de son participant, lu tel que le hub l'envoie, dans l'ordre reçu.
+TEST(MessageDeserializerIntermediateRankingTest, EachLineHasTheBuzzerUsernameOfItsParticipant)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"intermediate_ranking\",\"ranking\":["
+        "{\"rank\":1,\"participant_name\":\"Alice\",\"participant_order\":2,\"buzzer_username\":\"quiz_buzzer_02\",\"cumulative_score\":10,\"total_time_ms\":1234},"
+        "{\"rank\":2,\"participant_name\":\"Bob\",\"participant_order\":1,\"buzzer_username\":\"quiz_buzzer_01\",\"cumulative_score\":5,\"total_time_ms\":900}]}").value();
+
+    ASSERT_TRUE(message.HasRanking());
+    ASSERT_EQ(message.Ranking().size(), 2u);
+    EXPECT_EQ(message.Ranking()[0].buzzerUsername, std::optional<std::string>{"quiz_buzzer_02"});
+    EXPECT_EQ(message.Ranking()[1].buzzerUsername, std::optional<std::string>{"quiz_buzzer_01"});
+}
+
 // `game_started` (US-FW-019 CA-2) : `quiz_name` est lu tel que le hub l'envoie, sans être recalculé.
 TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuizName)
 {

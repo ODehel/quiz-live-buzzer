@@ -1,21 +1,24 @@
 #ifndef HUB_MESSAGE_H
 #define HUB_MESSAGE_H
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
-// Une ligne du classement du hub (`game_completed`) : le rang est celui du hub, jamais recalculé (US-FW-018 CA-1).
+// Une ligne du classement du hub (`game_completed`, `intermediate_ranking`) : le rang est celui du hub, jamais recalculé (US-FW-018 CA-1, US-FW-017 CA-1).
+// `buzzerUsername` : le compte du buzzer de ce participant (`intermediate_ranking` seulement), sans valeur pour un participant sans siège (US-FW-017 CA-1).
 struct RankingLine
 {
     int rank;
     std::string participantName;
     int cumulativeScore;
     int totalTimeMs;
+    std::optional<std::string> buzzerUsername = std::nullopt;
 
     bool operator==(const RankingLine &other) const
     {
-        return rank == other.rank && participantName == other.participantName && cumulativeScore == other.cumulativeScore && totalTimeMs == other.totalTimeMs;
+        return rank == other.rank && participantName == other.participantName && cumulativeScore == other.cumulativeScore && totalTimeMs == other.totalTimeMs && buzzerUsername == other.buzzerUsername;
     }
 };
 
