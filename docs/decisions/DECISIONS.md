@@ -3027,3 +3027,23 @@ Alternatives écartées :
 **Fichiers** : `scripts/generate-system-sounds.py`, `scripts/test_generate_system_sounds.py`, `.gitignore`, `docs/specs/US-FW-021-sons.md` (constat 3).
 
 **Condition de réouverture** : les sons sont écoutés (F3), ou le lot C change le format.
+
+
+## #146 — docs(specs): frame the buzzer enclosure
+
+**Date** : 2026-12-06. **Contexte** : Olivier veut modéliser le boîtier du buzzer avec ses éléments intérieurs, pour le CrowPanel Advance 5.0 (décision #144, D6) qu'il n'a pas encore. Aucune pièce en main : cahier des charges avant toute modélisation. Six questions courtes, recommandations acceptées (« go »).
+
+**Décision** (détail : `hardware/enclosure/CDC-boitier.md`) —
+- **B1-B2** : impression 3D FDM, modèle écrit en **CadQuery**, paramétré, cotes inconnues en paramètres « à mesurer ». Écartés : OpenSCAD, CAO à la souris.
+- **B3** : pupitre, écran incliné ≈ 20°, bouton sur le dessus devant l'écran, base lestée.
+- **B4** : bouton d'arcade 60 mm par défaut.
+- **B5** : batterie en option (logement réservé).
+- **B6** : USB-C à l'arrière, RST/BOOT par trous d'épingle, sélecteur S1/S0 réglé au montage, microSD sans accès.
+- **B7** : dossier `hardware/enclosure/` de ce dépôt. Écarté : un dépôt dédié.
+- **Constat** : l'Advance n'expose aucun GPIO libre comme l'IO38 du Basic. Recommandation : bouton sur **IO19** (UART1-OUT), à vérifier sur le schéma ; IO20 exclu (sortie du micro). La broche du bouton devient une constante par carte en F0.
+
+**À challenger** : (1) aucune cote de fixation ni position de connecteur n'est publiée : le modèle attend les mesures ; (2) l'encombrement 136,4 × 84,7 × 15,4 mm ne dit pas s'il inclut la coque ; (3) IO19 non vérifié sur le schéma ; (4) taille du plateau et imprimante inconnues ; (5) le numéro #146 peut entrer en conflit avec une autre session en cours.
+
+**Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`.
+
+**Condition de réouverture** : la carte, le haut-parleur ou le bouton arrivent et contredisent une cote ou le câblage, ou Olivier choisit un autre bouton.
