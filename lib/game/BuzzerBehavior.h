@@ -113,6 +113,12 @@ public:
         Disarm();
     }
 
+    // Une nouvelle partie repart d'un état propre (US-FW-019 CA-4) ; un Éliminé reste Inerte, il ne reçoit rien.
+    void OnGameStarted()
+    {
+        Disarm();
+    }
+
     void OnTimerEnd()
     {
         Disarm();

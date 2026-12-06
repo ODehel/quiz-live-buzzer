@@ -10,6 +10,14 @@ TEST(DisplayStateTest, TheWaitForTheGameMasterHasATitleAndASubtitle)
     EXPECT_EQ(displayState.WaitingForGameMasterSubtitle(), "La partie va bientôt commencer");
 }
 
+// D5 (US-FW-019 CA-3) : « N questions », le nombre du hub tel quel (au moins dix : US-008 CA-1, le singulier n'est pas dit par la spec).
+TEST(DisplayStateTest, TheGameIntroCountsTheQuestionsOfTheHub)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.QuestionCountLabel(12), "12 questions");
+    EXPECT_EQ(displayState.QuestionCountLabel(10), "10 questions");
+}
+
 TEST(DisplayStateTest, TheGameResumedHasATitleAndASubtitle)
 {
     DisplayState displayState;

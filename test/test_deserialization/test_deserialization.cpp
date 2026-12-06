@@ -538,6 +538,90 @@ TEST(MessageDeserializerRankingTest, ARankingOfASingleLineIsRead)
     EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 0, 0}}));
 }
 
+// `game_started` (US-FW-019 CA-2) : `quiz_name` est lu tel que le hub l'envoie, sans être recalculé.
+TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuizName)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"game_started\",\"quiz_name\":\"Culture générale saison 1\",\"question_count\":12}").value();
+
+    ASSERT_TRUE(message.HasQuizName());
+    EXPECT_EQ(message.QuizName(), "Culture générale saison 1");
+}
+
+// Un `quiz_name` inexploitable (US-FW-019 CA-2) n'est pas lu : absent, d'un autre type ou texte vide.
+class UnusableQuizNameTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableQuizNameTest, IsNotRead)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"game_started\",\"question_count\":12" + GetParam() + "}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_FALSE(message->HasQuizName());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAQuizNameCanBeUnusable,
+    UnusableQuizNameTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"quiz_name\":null"},
+        std::string{",\"quiz_name\":12"},
+        std::string{",\"quiz_name\":[\"Quiz\"]"},
+        std::string{",\"quiz_name\":\"\""}));
+
+// `question_count` (US-FW-019 CA-2) : l'entier du hub, tel quel ; `player_count`, que le hub envoie aussi, n'est pas lu (décision #137 D6).
+TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuestionCount)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"game_started\",\"quiz_name\":\"Quiz\",\"question_count\":12,\"player_count\":4}").value();
+
+    ASSERT_TRUE(message.HasQuestionCount());
+    EXPECT_EQ(message.QuestionCount(), 12);
+}
+
+// Un `question_count` inexploitable (US-FW-019 CA-2) n'est pas lu : absent, d'un autre type, non entier, ou inférieur à 1 (la borne : 0 refusé, 1 lu).
+class UnusableQuestionCountTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableQuestionCountTest, IsNotRead)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"game_started\",\"quiz_name\":\"Quiz\"" + GetParam() + "}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_FALSE(message->HasQuestionCount());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAQuestionCountCanBeUnusable,
+    UnusableQuestionCountTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"question_count\":null"},
+        std::string{",\"question_count\":\"12\""},
+        std::string{",\"question_count\":12.5"},
+        std::string{",\"question_count\":true"},
+        std::string{",\"question_count\":0"},
+        std::string{",\"question_count\":-3"}));
+
+TEST(MessageDeserializerGameStartedTest, ParsedGameStartedOfASingleQuestionIsRead)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"game_started\",\"quiz_name\":\"Quiz\",\"question_count\":1}").value();
+
+    ASSERT_TRUE(message.HasQuestionCount());
+    EXPECT_EQ(message.QuestionCount(), 1);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

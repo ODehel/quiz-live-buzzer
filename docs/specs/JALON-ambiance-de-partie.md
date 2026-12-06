@@ -71,7 +71,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dé
 
 **Ce que porte chaque tranche** (précisions de rédaction ; chaque tranche re-confronte le code) :
 
-- **Tranche 2** : `HubMessage` lit `quiz_name` et `question_count` ; `MessageDeserializer`, `ScreenPresenter` (un modèle d'écran de texte à deux segments de couleur sur le fond violet), `DisplayState` (le libellé « N questions »), `HubMessageDispatcher` et `BuzzerBehavior` (`game_started` remet le buzzer Inerte, dans tous les modes sauf Éliminé, même inexploitable : constat 5), `RetainingScreen` et `GfxScreen::DrawDimmed` (D5 estompé), `GfxScreen::Show` (dessin). Faux hub : une touche `game_started`. Mesures de « N questions » à 38 px et du nom de 40 « W » à 48 px.
+- **Tranche 2** (**faite le 2026-12-06**, décision #143 : `GameIntroScreen` au lieu d'un modèle à deux segments de couleur ; D5 testé en natif, dessin non compilé pour l'`esp32` ici ni constaté sur la dalle, smoke à faire) : `HubMessage` lit `quiz_name` et `question_count` ; `MessageDeserializer`, `ScreenPresenter` (un modèle d'écran de texte à deux segments de couleur sur le fond violet), `DisplayState` (le libellé « N questions »), `HubMessageDispatcher` et `BuzzerBehavior` (`game_started` remet le buzzer Inerte, dans tous les modes sauf Éliminé, même inexploitable : constat 5), `RetainingScreen` et `GfxScreen::DrawDimmed` (D5 estompé), `GfxScreen::Show` (dessin). Faux hub : une touche `game_started`. Mesures de « N questions » à 38 px et du nom de 40 « W » à 48 px.
 - **Tranche 3** : `RankingLine` gagne `buzzerUsername` ; `ScreenPresenter` produit un modèle de liste (trois lignes et la ligne du buzzer) qui dépend de l'`username` retenu de la dernière `auth_success` ; `LcdRenderer` lit l'état armé pour ce type (ignoré si armé) ; un `RankingLayout` testé en natif sur le modèle de `PodiumLayout` ; `RetainingScreen` et `GfxScreen::DrawDimmed` ; `GfxScreen` (dessin). Faux hub : une touche `intermediate_ranking` avec et sans `buzzer_username`.
 - **Constats d'office**, tous consignés dans US-FW-017 et US-FW-019, listés en §8, à challenger en revue.
 
@@ -88,7 +88,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dé
 9. **Buzzer sans siège ou absent de la liste** : trois lignes seules.
 10. **Éliminé** : silence total, rien reçu (US-FW-006 CA-9).
 11. **Noms longs** tronqués par « … » selon les largeurs réelles (US-FW-018 CA-3, US-FW-008 CA-1).
-12. **Smoke futur** : touches `game_started` et `intermediate_ranking` à ajouter au faux hub (`scripts/fake-hub.ps1`), avec les `feat`.
+12. **Smoke futur** : touches `game_started` (`p`, `r`, `s`, faites le 2026-12-06) et `intermediate_ranking` (à ajouter avec la tranche 3) au faux hub (`scripts/fake-hub.ps1`).
 13. **Temps total** : non affiché.
 
 ## 9. Dettes nommées par le jalon

@@ -43,6 +43,8 @@ public:
             return WaitingScreen{displayState.WaitingForGameMasterTitle(), displayState.WaitingForGameMasterSubtitle(), WaitingSymbol::Kind::Clock};
         if (message.Type() == "game_resumed")
             return WaitingScreen{displayState.GameResumedTitle(), displayState.GameResumedSubtitle(), WaitingSymbol::Kind::Play};
+        if (message.Type() == "game_started" && message.HasQuizName() && message.HasQuestionCount())
+            return GameIntroScreen{message.QuizName(), displayState.QuestionCountLabel(message.QuestionCount())};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.

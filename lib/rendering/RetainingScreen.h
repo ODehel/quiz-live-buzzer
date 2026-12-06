@@ -130,6 +130,13 @@ public:
                            dimmed.waiting = waitingScreen;
                            Forward(topBar, waitingScreen);
                        },
+                       [this, &topBar](const GameIntroScreen &gameIntroScreen)
+                       {
+                           // La coupure atténue le nom du quiz et « N questions », à leur place de l'écran vivant (US-FW-015 CA-2, US-FW-019 CA-5).
+                           dimmed = DimmedScreen{};
+                           dimmed.gameIntro = gameIntroScreen;
+                           Forward(topBar, gameIntroScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;

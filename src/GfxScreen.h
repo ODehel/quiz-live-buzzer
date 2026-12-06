@@ -141,7 +141,8 @@ public:
                        [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); },
                        [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); },
                        [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); },
-                       [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); }},
+                       [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); },
+                       [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); }},
                    screenModel);
     }
 
@@ -237,6 +238,31 @@ private:
     {
         const int ringCenterY = DrawRingStack(topBar, screen.title, {screen.subtitle}, Palette::Gold);
         DrawWaitingSymbol(lcd.width() / 2, ringCenterY, WaitingSymbol::ShapeOf(screen.symbol));
+    }
+
+    // D5 (US-FW-019 CA-8, décision #137 D4) : fond violet, bandeau du haut, puis la pile de D4 sans l'anneau, centrée dans le reste de la dalle (`DrawGameIntroStack`) ; ni anneau, ni capsule, ni horloge.
+    void ShowGameIntro(const TopBar &topBar, const GameIntroScreen &screen)
+    {
+        DrawGameIntroStack(ClearAndDrawTopBar(topBar), screen, false);
+    }
+
+    // Le nom du quiz en 48 px blanc, sur une ou, au pire (40 « W »), deux lignes, sans rognage (`TextLayout::Wrap` coupe aux espaces et, faute d'espace, dans le mot : `DrawTextIn` reprend la même mise en page, la boîte étant
+    // juste assez haute pour que la taille 48 px soit gardée), puis, `stackGap` dessous, « N questions » en 38 px lavande dans sa boîte de `lineBoxHeight`. La pile est centrée dans la bande qui va de `areaTop` à la fin de la dalle.
+    // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire) ne touche pas le bandeau rouge, qui s'arrête à y 120.
+    void DrawGameIntroStack(int areaTop, const GameIntroScreen &screen, bool dimmed)
+    {
+        const TextLayout layout(measurer, lcd.width() - 2 * margin, lcd.height() - areaTop - 2 * margin);
+        const int nameLineCount = static_cast<int>(layout.Wrap(GlyphFilter::ReplaceCodesWithoutGlyph(screen.quizName), 0).size());
+        const int nameHeight = nameLineCount * measurer.LineHeight(0);
+        const int stackHeight = nameHeight + stackGap + lineBoxHeight;
+        const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
+        DrawTextIn(screen.quizName, 0, stackTop - margin, lcd.width(), nameHeight + 2 * margin, Palette::DimmedIf(Palette::White, dimmed));
+
+        UseFont(1);
+        lcd.setTextSize(1);
+        lcd.setTextDatum(middle_center);
+        lcd.setTextColor(Palette::DimmedIf(Palette::Lavender, dimmed));
+        lcd.drawString(screen.questionCountLabel.c_str(), lcd.width() / 2, stackTop + nameHeight + stackGap + lineBoxHeight / 2);
     }
 
     // Fond violet, bandeau du haut, puis la pile centrée dans le reste de la dalle (`DrawCenteredStack`) : l'anneau vide de la couleur `ringColor`, le titre en 48 px blanc, puis une ligne en 38 px lavande (décision #128 Q5)
@@ -497,6 +523,8 @@ private:
             DrawPodiumColumns(dimmed.podium, true);
         else if (!dimmed.zoneTexts.empty())
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
+        else if (dimmed.gameIntro)
+            DrawGameIntroStack(topBarHeight, *dimmed.gameIntro, true); // D5 à la place de l'écran vivant, centrée sous le bandeau du haut seul, sans recentrage sous le bandeau rouge : pas de saut
         else if (dimmed.waiting)
             DrawDimmedWaiting(*dimmed.waiting); // la pile de D3 et D4 à la place de l'écran vivant, sans recentrage sous le bandeau rouge : pas de saut
         else if (dimmed.timeUp)

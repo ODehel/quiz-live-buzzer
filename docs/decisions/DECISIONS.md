@@ -2970,3 +2970,22 @@ Alternatives écartées :
 **À challenger** : (1) +152 Ko mesurés sur les tableaux, la flash réelle est celle du job `esp32-build` ; (2) repli GFXfont gardé ; (3) `phy_init` explicite ; (4) pas de mise à jour sans fil sur le Basic ; (5) temps de dessin non mesuré sur tous les écrans ; (6) build `esp32` et tests natifs non exécutés dans la session (registre PlatformIO inaccessible), la CI fait foi.
 
 ---
+
+## #143 — feat(rendering): show the game start like the mockup
+
+**Date** : 2026-12-06. **Contexte** : tranche 2 du jalon « ambiance de partie » (décision #137, D4 à D6) : le buzzer rend D5 (`start-05`) à `game_started`. CA : US-FW-019 CA-2 à CA-8 (partie D5), US-FW-015 CA-2 (D5 retenu et atténué sous le bandeau de coupure).
+
+**Décision** —
+- **G1, lecture** : `HubMessage` porte `quiz_name` et `question_count` (`WithQuizName`, `WithQuestionCount`, `HasQuizName`, `HasQuestionCount`) ; `MessageDeserializer::Parse` ne les pose que s'ils sont exploitables (texte non vide ; entier d'au moins 1), comme le classement. `player_count` n'est pas lu (D6).
+- **G2, modèle** : `GameIntroScreen{quizName, questionCountLabel}` (`ScreenModel.h`), produit par `ScreenPresenter` quand le type est `game_started` et que les deux champs sont exploitables ; sinon `ScreenUnchanged`. Le libellé « N questions » vient de `DisplayState::QuestionCountLabel`. Écarté : un modèle de texte à deux segments de couleur (le jalon §7 le proposait) : le nom peut passer sur deux lignes et le libellé a sa police, un modèle nommé suit les autres écrans.
+- **G3, aiguillage** : `BuzzerBehavior::OnGameStarted` (`Disarm()`), appelé par `HubMessageDispatcher::Dispatch` sur le type seul (désarme même un message inexploitable, constat 7). `LcdRenderer` est inchangé : il ne lit pas l'état armé pour ce type.
+- **G4, coupure** : `RetainingScreen` retient D5 dans `DimmedScreen.gameIntro` (huitième contenu) ; `GfxScreen::DrawDimmed` le redessine estompé à la place de l'écran vivant (`DrawGameIntroStack(topBarHeight, …, true)`), sans saut.
+- **G5, dessin** : `GfxScreen::ShowGameIntro` : fond violet, bandeau du haut, puis `DrawGameIntroStack` : le nom en 48 px blanc (`TextLayout::Wrap` compte les lignes, `DrawTextIn` les dessine, la boîte étant juste assez haute pour garder 48 px), écart de 24 px (`stackGap`), « N questions » en 38 px lavande dans la boîte de 50 px (`lineBoxHeight`), la pile centrée sous le bandeau du haut ; aucune constante nouvelle. Mesures (`GameIntroLayoutTest`) : 435 px (25 caractères), 716 px (40 caractères, une ligne), 40 « W » en deux lignes de 770 et 630 px sans caractère perdu ; « 12 questions » 173 px et « 10 questions » 175 px à 38 px ; pile la plus haute 202 px sur 420 px.
+- **G6, pluriel** : « N questions » pour tout N, « 1 questions » compris : le CDC ne dit rien du singulier, le plus simple a été retenu (US-FW-019 constat 10).
+- **G7, faux hub** : trois touches, `p` (nom de 40 caractères), `r` (40 « W »), `s` (« Culture générale saison 1 »), chacune 12 questions, message `{"type":"game_started","quiz_name":…,"question_count":12,"player_count":4}` ; `player_count` est envoyé comme le hub pour prouver qu'il est ignoré.
+
+**Fichiers** : `lib/serialization/HubMessage.h`, `MessageDeserializer.cpp`, `lib/rendering/DisplayState.h`, `ScreenModel.h`, `ScreenPresenter.h`, `RetainingScreen.h`, `lib/game/BuzzerBehavior.h`, `lib/dispatch/HubMessageDispatcher.h`, `src/GfxScreen.h`, `scripts/fake-hub.ps1`, tests de `test_deserialization`, `test_game`, `test_dispatch`, `test_rendering`, `test_screen_presenter`, `test_retaining_screen`, `test_tappable_zones`, `test_connection`, `test_text_layout`, `test_screen_model`, US-FW-019, US-FW-015 (CA-2), `JALON-ambiance-de-partie.md`, `DEBTS.md`.
+
+**Points à challenger** — (1) « 1 questions » au singulier (G6) ; (2) D5 reste indéfiniment si le maître n'envoie rien (constat 9 de US-FW-019, hérité de #137) ; (3) un buzzer connecté après `/start` ne voit jamais D5 (constat 5) ; (4) le dessin de `GfxScreen` n'est pas compilé pour l'`esp32` dans la session (seulement un contrôle de syntaxe contre une doublure de LovyanGFX hors dépôt) et n'est pas constaté sur la dalle ; la CI `esp32-build` et le smoke font foi ; (5) le script `fake-hub.ps1` n'a pas été exécuté (pas de PowerShell dans la session) ; (6) le nom du quiz n'est pas plafonné à deux lignes (40 caractères au plus : le plafond n'est pas atteint) ; (7) numéro de décision pris à la suite de #142 de `main` : à renuméroter si une autre PR l'a pris.
+
+---

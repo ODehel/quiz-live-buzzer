@@ -2157,6 +2157,95 @@ TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows
     handler.OnConnectionLost();
 }
 
+// `game_started` de bout en bout, câblage de `main.cpp` (US-FW-019 CA-2 à CA-5) : le message JSON du hub, lu puis rendu et aiguillé. Nés verts (contrats), mutés dans la PR.
+class GameStartedWiringTest : public ConnectionLostRenderingTest
+{
+protected:
+    const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_01");
+    // Le format du hub, `player_count` compris : le firmware l'ignore (décision #137 D6).
+    const char *const gameStarted = "{\"type\":\"game_started\",\"quiz_name\":\"Culture générale saison 1\",\"question_count\":12,\"player_count\":4}";
+    const ScreenModel gameIntro = GameIntroScreen{"Culture générale saison 1", "12 questions"};
+
+    void ArmAnMcqQuestion()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    }
+
+    void ArmASpeedQuestion()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}");
+    }
+};
+
+TEST_F(GameStartedWiringTest, AnArmedMcqBuzzerShowsTheGameIntroAndIsDisarmedWithoutSendingAnything)
+{
+    ArmAnMcqQuestion();
+    ASSERT_TRUE(buzzerBehavior.IsArmed());
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(topBar, gameIntro)).Times(1);
+
+    handler.OnMessageReceived(gameStarted);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(GameStartedWiringTest, AnArmedSpeedBuzzerShowsTheGameIntroAndIsDisarmedWithoutSendingAnything)
+{
+    ArmASpeedQuestion();
+    ASSERT_TRUE(buzzerBehavior.IsArmed());
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(topBar, gameIntro)).Times(1);
+
+    handler.OnMessageReceived(gameStarted);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+// Constat 7 de US-FW-019 : le dispatcher ne reçoit que le type, un `game_started` inexploitable laisse l'écran inchangé mais désarme quand même.
+TEST_F(GameStartedWiringTest, AGameStartedWithoutUsableFieldsLeavesTheScreenUnchangedButStillDisarmsTheBuzzer)
+{
+    ArmAnMcqQuestion();
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"game_started\",\"quiz_name\":\"\",\"question_count\":0}");
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+// Tout message qui produit un écran remplace D5 (US-FW-019 CA-5) : un second `game_started`, puis la première question, sans minuterie.
+TEST_F(GameStartedWiringTest, ASecondGameStartedReplacesTheGameIntro)
+{
+    ArmAnMcqQuestion();
+    handler.OnMessageReceived(gameStarted);
+
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{GameIntroScreen{"Autre quiz", "10 questions"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"game_started\",\"quiz_name\":\"Autre quiz\",\"question_count\":10}");
+}
+
+TEST_F(GameStartedWiringTest, TheFirstQuestionReplacesTheGameIntro)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(gameStarted);
+
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{QuestionTitleScreen{"Question 1", "Quelle est la capitale ?"}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_title\",\"question_index\":0,\"title\":\"Quelle est la capitale ?\"}");
+}
+
+TEST_F(GameStartedWiringTest, ATimerTickLeavesTheGameIntroOnScreen)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(gameStarted);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"timer_tick\",\"remaining_seconds\":25}");
+}
+
 namespace
 {
 // Le câblage de `main.cpp` pour l'état « ce buzzer a buzzé » (US-FW-012 CA-7) : le feedback local réel le pose à l'appui, le rendu réel le lit
