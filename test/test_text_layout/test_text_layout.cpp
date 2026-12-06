@@ -992,3 +992,41 @@ TEST(WaitingScreenLayoutTest, TheTitlesFitOnOneLineAt48PixelsAndTheSubtitlesAt38
     EXPECT_LE(measurer.Width(displayState.WaitingForGameMasterSubtitle(), 1), usableWidth);
     EXPECT_LE(measurer.Width(displayState.GameResumedSubtitle(), 1), usableWidth);
 }
+
+// D5 (US-FW-019 CA-3, CA-8, décision #137 D4), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de la spec : 435 px, 716 px, 770 et 630 px à 48 px) : le nom du quiz en 48 px passe sur une ligne
+// (25 et 40 caractères) ou, au pire (40 « W »), sur deux lignes, jamais rognées ; « N questions » en 38 px tient sur une ligne ; la pile (nom, écart de 24 px, ligne de 50 px) tient sous le bandeau du haut.
+TEST(GameIntroLayoutTest, TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestionCountFitsOnOneLineAt38Pixels)
+{
+    const int usableWidth = 800 - 2 * 10;
+    const int bandHeight = 480 - TopBar::Height;
+    const int stackGap = 24;      // `GfxScreen::stackGap`
+    const int lineBoxHeight = 50; // `GfxScreen::lineBoxHeight`, une ligne en 38 px
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, usableWidth, bandHeight);
+    const DisplayState displayState;
+
+    const std::string saison = "Culture générale saison 1";
+    const std::string grand = "Grand quiz de culture générale du samedi";
+    const std::string widest = Repeat("W", 40);
+    EXPECT_EQ(25u, Utf8::CharacterCount(saison));
+    EXPECT_EQ(40u, Utf8::CharacterCount(grand));
+    EXPECT_EQ(435, measurer.Width(saison, 0));
+    EXPECT_EQ(716, measurer.Width(grand, 0));
+    EXPECT_EQ(Lines{saison}, layout.Wrap(saison, 0));
+    EXPECT_EQ(Lines{grand}, layout.Wrap(grand, 0));
+
+    const Lines widestLines = layout.Wrap(widest, 0);
+    ASSERT_EQ(2u, widestLines.size());
+    EXPECT_EQ(770, measurer.Width(widestLines[0], 0));
+    EXPECT_EQ(630, measurer.Width(widestLines[1], 0));
+    EXPECT_EQ(widest, widestLines[0] + widestLines[1]); // aucun caractère rogné
+
+    for (const int count : {10, 12, 99, 100})
+        EXPECT_LE(measurer.Width(displayState.QuestionCountLabel(count), 1), usableWidth);
+    EXPECT_EQ(173, measurer.Width(displayState.QuestionCountLabel(12), 1));
+    EXPECT_EQ(175, measurer.Width(displayState.QuestionCountLabel(10), 1));
+
+    const int worstStack = static_cast<int>(widestLines.size()) * measurer.LineHeight(0) + stackGap + lineBoxHeight;
+    EXPECT_EQ(202, worstStack);
+    EXPECT_LE(worstStack, bandHeight);
+}
