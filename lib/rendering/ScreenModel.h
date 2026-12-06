@@ -192,6 +192,19 @@ struct WaitingScreen
     }
 };
 
+// D5 (`game_started`, US-FW-019 CA-3, CA-8, décision #137 D4) : sur le fond violet, sous le bandeau du haut, la pile de D4 sans l'anneau : le `quizName` en 48 px blanc (jusqu'à deux lignes, sans rognage),
+// puis `questionCountLabel` (« N questions ») en 38 px lavande. Ni anneau, ni capsule, ni horloge, ni zones. Aucune géométrie neuve.
+struct GameIntroScreen
+{
+    std::string quizName;
+    std::string questionCountLabel;
+
+    bool operator==(const GameIntroScreen &other) const
+    {
+        return quizName == other.quizName && questionCountLabel == other.questionCountLabel;
+    }
+};
+
 // « Hors jeu » (CDC §8.2, US-FW-015 CA-8) : un anneau avec le symbole marche/arrêt, le titre, la cause et la seule sortie, sans zones.
 struct OutOfGameScreen
 {
@@ -285,6 +298,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen>;
 
 #endif

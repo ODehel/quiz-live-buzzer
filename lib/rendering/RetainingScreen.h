@@ -130,6 +130,11 @@ public:
                            dimmed.waiting = waitingScreen;
                            Forward(topBar, waitingScreen);
                        },
+                       [this, &topBar](const GameIntroScreen &gameIntroScreen)
+                       {
+                           dimmed = DimmedScreen{};
+                           Forward(topBar, gameIntroScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
