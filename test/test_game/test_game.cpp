@@ -926,7 +926,7 @@ TEST_F(BuzzerBehaviorTest, TheBuzzerStaysLockedWhileTheBuzzIsBeingSent)
     EXPECT_FALSE(wasArmedDuringTheSend);
 }
 
-// Une question qui s'ouvre (`question_title`) ou se ferme (`question_result`, `game_completed`) remet le buzzer à Inerte, sans rien émettre
+// Une question qui s'ouvre (`question_title`) ou se ferme (`question_result`, `game_completed`), ou une partie qui démarre (`game_started`, US-FW-019 CA-4) remet le buzzer à Inerte, sans rien émettre
 // ni déclencher de feedback (US-FW-002 CA-11, décision #101).
 struct QuestionBoundaryCase
 {
@@ -996,5 +996,6 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         QuestionBoundaryCase{"QuestionTitle", &BuzzerBehavior::OnQuestionTitle},
         QuestionBoundaryCase{"QuestionResult", &BuzzerBehavior::OnQuestionResult},
-        QuestionBoundaryCase{"GameCompleted", &BuzzerBehavior::OnGameCompleted}),
+        QuestionBoundaryCase{"GameCompleted", &BuzzerBehavior::OnGameCompleted},
+        QuestionBoundaryCase{"GameStarted", &BuzzerBehavior::OnGameStarted}),
     QuestionBoundaryCaseName);
