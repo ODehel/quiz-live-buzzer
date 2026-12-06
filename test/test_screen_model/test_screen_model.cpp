@@ -238,6 +238,7 @@ DimmedScreen ReferenceDimmed()
     dimmed.title = "Capitale de la France ?";
     dimmed.answer = "Paris";
     dimmed.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
+    dimmed.gameIntro = GameIntroScreen{"Culture générale saison 1", "12 questions"};
     return dimmed;
 }
 } // namespace
@@ -303,6 +304,26 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheWaitingContentAreNotEqual)
 
     EXPECT_FALSE(ReferenceDimmed() == withoutWaiting);
     EXPECT_FALSE(ReferenceDimmed() == otherSymbol);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheGameIntroAreNotEqual)
+{
+    DimmedScreen withoutGameIntro = ReferenceDimmed();
+    withoutGameIntro.gameIntro = std::nullopt;
+    DimmedScreen otherName = ReferenceDimmed();
+    otherName.gameIntro->quizName = "Autre quiz";
+
+    EXPECT_FALSE(ReferenceDimmed() == withoutGameIntro);
+    EXPECT_FALSE(ReferenceDimmed() == otherName);
+}
+
+TEST(GameIntroScreenEqualityTest, ScreensThatDifferByTheQuizNameOrByTheQuestionCountLabelAreNotEqual)
+{
+    const GameIntroScreen reference{"Culture générale saison 1", "12 questions"};
+
+    EXPECT_TRUE(reference == (GameIntroScreen{"Culture générale saison 1", "12 questions"}));
+    EXPECT_FALSE(reference == (GameIntroScreen{"Autre quiz", "12 questions"}));
+    EXPECT_FALSE(reference == (GameIntroScreen{"Culture générale saison 1", "10 questions"}));
 }
 
 TEST(TimeUpScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
