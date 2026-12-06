@@ -226,6 +226,12 @@ public:
         return "Préviens le maître du jeu";
     }
 
+    // D5, l'écran de `game_started` (US-FW-019 CA-3) : « N questions », N venant du hub.
+    std::string QuestionCountLabel(int questionCount) const
+    {
+        return std::to_string(questionCount) + " questions";
+    }
+
     // L'en-tête du podium de `game_completed` (US-FW-018 CA-2).
     std::string PodiumTitle() const
     {
