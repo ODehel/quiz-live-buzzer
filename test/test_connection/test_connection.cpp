@@ -2246,6 +2246,90 @@ TEST_F(GameStartedWiringTest, ATimerTickLeavesTheGameIntroOnScreen)
     handler.OnMessageReceived("{\"type\":\"timer_tick\",\"remaining_seconds\":25}");
 }
 
+// `intermediate_ranking` de bout en bout, câblage de `main.cpp` (US-FW-017 CA-1, CA-2, CA-4, CA-5) : le message JSON du hub, tel qu'il est attendu (`participant_order` et `buzzer_username` `null` compris), lu puis rendu et aiguillé.
+// Nés verts (contrats), mutés dans la PR.
+namespace
+{
+const char *const AuthSuccessOfQuizBuzzer05 = "{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_05\",\"expires_in\":3600}";
+}
+
+class IntermediateRankingWiringTest : public ConnectionLostRenderingTest
+{
+protected:
+    const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_05");
+    const char *const intermediateRanking =
+        "{\"type\":\"intermediate_ranking\",\"ranking\":["
+        "{\"rank\":1,\"participant_name\":\"Alice\",\"participant_order\":3,\"buzzer_username\":\"quiz_buzzer_03\",\"cumulative_score\":50,\"total_time_ms\":1234},"
+        "{\"rank\":2,\"participant_name\":\"Bob\",\"participant_order\":1,\"buzzer_username\":\"quiz_buzzer_01\",\"cumulative_score\":40,\"total_time_ms\":1500},"
+        "{\"rank\":3,\"participant_name\":\"Chloé\",\"participant_order\":2,\"buzzer_username\":\"quiz_buzzer_02\",\"cumulative_score\":30,\"total_time_ms\":1600},"
+        "{\"rank\":4,\"participant_name\":\"David\",\"participant_order\":5,\"buzzer_username\":null,\"cumulative_score\":20,\"total_time_ms\":1700},"
+        "{\"rank\":5,\"participant_name\":\"Emma\",\"participant_order\":4,\"buzzer_username\":\"quiz_buzzer_05\",\"cumulative_score\":10,\"total_time_ms\":1800}]}";
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+
+    void ArmAnMcqQuestion()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    }
+
+    void ArmASpeedQuestion()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+        handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}");
+    }
+};
+
+TEST_F(IntermediateRankingWiringTest, AnInertBuzzerShowsTheRankingWithItsOwnRowAndStaysInert)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(topBar, ranking)).Times(1);
+
+    handler.OnMessageReceived(intermediateRanking);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(IntermediateRankingWiringTest, AnArmedMcqBuzzerIgnoresItAndStaysArmed)
+{
+    ArmAnMcqQuestion();
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+
+    handler.OnMessageReceived(intermediateRanking);
+
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(IntermediateRankingWiringTest, AnArmedSpeedBuzzerIgnoresItAndStaysArmed)
+{
+    ArmASpeedQuestion();
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+
+    handler.OnMessageReceived(intermediateRanking);
+
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+// Un buzzer qui s'est connecté après le démarrage de la partie (aucune ligne ne porte son `username`) voit les trois premières lignes, sans sa place (US-FW-017 CA-8).
+TEST_F(IntermediateRankingWiringTest, ABuzzerOfNoRowShowsTheFirstThreeRowsOnly)
+{
+    handler.OnMessageReceived("{\"type\":\"auth_success\",\"username\":\"quiz_buzzer_09\"}");
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_09"), ScreenModel{RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}}})).Times(1);
+
+    handler.OnMessageReceived(intermediateRanking);
+}
+
+// Une reconnexion change le compte retenu : le classement suivant reconnaît le nouveau `username` (US-FW-017 CA-4, `auth_success` de la dernière connexion).
+TEST_F(IntermediateRankingWiringTest, TheUsernameOfTheLatestAuthSuccessIsTheOneRecognized)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+    handler.OnMessageReceived("{\"type\":\"auth_success\",\"username\":\"quiz_buzzer_01\"}");
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}}})).Times(1);
+
+    handler.OnMessageReceived(intermediateRanking);
+}
+
 namespace
 {
 // Le câblage de `main.cpp` pour l'état « ce buzzer a buzzé » (US-FW-012 CA-7) : le feedback local réel le pose à l'appui, le rendu réel le lit
