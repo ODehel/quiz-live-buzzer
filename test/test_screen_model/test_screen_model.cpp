@@ -239,6 +239,7 @@ DimmedScreen ReferenceDimmed()
     dimmed.answer = "Paris";
     dimmed.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     dimmed.gameIntro = GameIntroScreen{"Culture générale saison 1", "12 questions"};
+    dimmed.ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}}, PodiumRow{5, "Emma", 10}};
     return dimmed;
 }
 } // namespace
@@ -324,6 +325,28 @@ TEST(GameIntroScreenEqualityTest, ScreensThatDifferByTheQuizNameOrByTheQuestionC
     EXPECT_TRUE(reference == (GameIntroScreen{"Culture générale saison 1", "12 questions"}));
     EXPECT_FALSE(reference == (GameIntroScreen{"Autre quiz", "12 questions"}));
     EXPECT_FALSE(reference == (GameIntroScreen{"Culture générale saison 1", "10 questions"}));
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheRankingAreNotEqual)
+{
+    DimmedScreen withoutRanking = ReferenceDimmed();
+    withoutRanking.ranking = std::nullopt;
+    DimmedScreen otherRow = ReferenceDimmed();
+    otherRow.ranking->rows[0].name = "Autre";
+
+    EXPECT_FALSE(ReferenceDimmed() == withoutRanking);
+    EXPECT_FALSE(ReferenceDimmed() == otherRow);
+}
+
+TEST(RankingScreenEqualityTest, ScreensThatDifferByTheTitleTheRowsOrTheRowOfTheBuzzerAreNotEqual)
+{
+    const RankingScreen reference{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}};
+
+    EXPECT_TRUE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Autre", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}}, PodiumRow{5, "Emma", 10}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{6, "Emma", 10}}));
 }
 
 TEST(TimeUpScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)

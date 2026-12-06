@@ -178,6 +178,37 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRowsOfTheIntermediateR
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+TEST_F(RetainingScreenTest, TheIntermediateRankingReplacesWhatTheScreenBeforeWouldHaveDimmed)
+{
+    const RankingScreen ranking{"Classement provisoire", {{1, "Alice", 50}}};
+    screen.Display(TopBar::Hidden(), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::ForPlayer("Camille"), ranking);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedRanking(ranking))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, TheNextScreenReplacesTheIntermediateRankingToDim)
+{
+    screen.Display(TopBar::ForPlayer("Camille"), RankingScreen{"Classement provisoire", {{1, "Alice", 50}}});
+    screen.Display(TopBar::ForPlayer("Camille"), GameIntroScreen{"Quiz", "10 questions"});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedGameIntro(GameIntroScreen{"Quiz", "10 questions"}))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, ForwardsTheIntermediateRankingWithItsTopBarAsItIs)
+{
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), ranking)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), ranking);
+    EXPECT_EQ(ranking, screen.LastScreen());
+}
+
 TEST_F(RetainingScreenTest, ForwardsTheWaitingScreenWithItsTopBarAsItIs)
 {
     const ScreenModel waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
