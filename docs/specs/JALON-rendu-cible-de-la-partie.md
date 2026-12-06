@@ -9,6 +9,8 @@ Après le jalon 1 (une partie complète jouée en rendu plein écran), le buzzer
 
 **Exclus du jalon** (le hub ne les émet pas, ou décisions déjà prises, non rouvertes) : les capsules (thème et points à gagner), le chrono du buzzer (#99), `timer_tick`, `game_started`, `intermediate_ranking`, `game_end`, `game_resumed`, `question_media`, `play_*`, les réactions du personnage (US-FW-014), les animations et clignotements (US-FW-016), les couleurs (#55).
 
+> **Mise à jour du 2026-12-06 (décision #137)** : `game_started` et `intermediate_ranking` sont repris par le jalon « ambiance de partie » ([JALON-ambiance-de-partie.md](JALON-ambiance-de-partie.md)) ; ils restent non émis par le hub.
+>
 > **Mise à jour du 2026-12-05 (décision #128)** : le hub émet désormais `game_resumed` (hub `aa7293a`, `connection-session.ts:206-207`), ainsi que `token_expiring_soon` et `token_expired` ; la liste ci-dessus reste celle du 2026-12-03. Les couleurs sont reprises par le jalon suivant, [JALON-ecrans-des-maquettes.md](JALON-ecrans-des-maquettes.md).
 
 ## 2. Décisions du jalon

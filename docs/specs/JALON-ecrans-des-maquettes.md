@@ -8,7 +8,7 @@
 
 Après le jalon 2 (la mise en page cible des maquettes, en monochrome), le buzzer prend la **palette et les formes statiques des maquettes** (`docs/mockups/`) pour les écrans **joignables avec le hub actuel** : `start-01` à `start-04`, `qcm-*`, `speed-*`, `fail-*` et `rank-02`. La décision #55 (écrans monochromes) est **rouverte** pour la palette (or, rose, violet, rouge, estompé) et les formes statiques (pastilles, anneau, coche, bouton en relief). La **géométrie actuelle est gardée** (#128 Q2) : bandeau du haut, en-têtes et bandeaux de 60 px, zones de 400 × 180 px, Oswald en 30, 38 et 48 px. La partie se joue comme aux jalons 1 et 2 : **un seul buzzer physique** (Olivier n'a qu'un CrowPanel 5″ Basic) et un buzzer simulé par un script hors dépôt (#109), contre le hub réel, piloté par Angular.
 
-**Hors jalon** (décidé le 2026-12-05) : `start-05`, `rank-01*`, `rank-03`, `pre-*` (le hub n'émet pas leurs messages), les variantes « urgent » (`qcm-02b`, `speed-01c`), les réactions du personnage (US-FW-014), la batterie, la configuration (`start-06`), les capsules (thème, points à gagner, temps imparti), le chrono (#99), les avatars, les animations et clignotements (US-FW-016), le logo de l'init (dette).
+**Hors jalon** (décidé le 2026-12-05) : `start-05`, `rank-01*` (**repris depuis par le jalon « ambiance de partie »**, [JALON-ambiance-de-partie.md](JALON-ambiance-de-partie.md), décision #137), `rank-03`, `pre-*` (le hub n'émet pas leurs messages), les variantes « urgent » (`qcm-02b`, `speed-01c`), les réactions du personnage (US-FW-014), la batterie, la configuration (`start-06`), les capsules (thème, points à gagner, temps imparti), le chrono (#99), les avatars, les animations et clignotements (US-FW-016), le logo de l'init (dette).
 
 **Constats qui changent le périmètre** (relevés au 2026-12-05) :
 
@@ -105,7 +105,7 @@ Relevés au temps 1 de la session `docs(specs): frame the mockup milestone on th
 | 015 coupure | CA-2 (ce que la coupure atténue des nouveaux écrans), CA-11 (fond, `#977ee5`), CA-12, CA-13 (lavande, Q5) | CA-5 (réaction), points de tentative animés |
 | 016 animer | CA-9 réécrit (Q6 : allumé or, éteint `#4a27d6`) ; seul l'état allumé est dessiné, fixe | CA-1 à CA-8, CA-10 (le clignotement lui-même) |
 | 018 classement final | CA-9 (Q7) | pastille du nom, ligne « Tu es Ne sur M », CA-8, CA-10 (`game_end`) |
-| 019 attente du maître | CA-1, CA-8 (D4 : anneau or, horloge, sous-titre lavande) | CA-2 à CA-5 (D5, `game_started` non émis) |
+| 019 attente du maître | CA-1, CA-8 (D4 : anneau or, horloge, sous-titre lavande) | CA-2 à CA-5 (D5, `game_started` non émis) : **repris par le jalon « ambiance de partie »** (tranche 2, décision #137) |
 
 ## 7. Tranches ordonnées
 
@@ -137,11 +137,12 @@ Une ligne par tranche, une PR chacune, dans cet ordre ; **palette d'abord**. Cha
 - **`start-01`** : le logo est en dette ; les trois lignes de texte restent ; le bandeau or « Connexion… » en pied et son clignotement restent reportés (démarrage bloquant, US-FW-016).
 - **`fail-03`** (démarrage) : les écrans de #87 à #89, inchangés sauf le fond (Q1) et la lavande (Q5).
 - **Ligne « Tu es Ne sur M » et pastille du nom du podium** : le hub ne dit pas au buzzer quel participant il est (US-FW-018 constat 1) ; non dessinées.
+- **Suite (2026-12-06, décision #137)** : `start-05` (D5, `game_started`) et `rank-01` (`intermediate_ranking`) sont visés par le jalon « ambiance de partie » ; la ligne « Hors jalon » du §1 et le tableau du §6 datent du 2026-12-05. Ils restent **non constatés** : le hub ne les émet pas.
 - **Flash** : le build `esp32` de la CI à `cd23b5f` occupe 82,8 % (1 085 309 octets sur 1 310 720, run 47520727384). Le « environ 76 % » cité au cadrage ne se retrouve ni dans le dépôt ni dans la CI.
 
 ## 9. Dettes nommées par le jalon
 
-Voir `DEBTS.md` : « Logo de l'init : format et poids non décidés » (condition : décision sur le format et le poids du logo) ; « Écrans maquettés pilotés par des messages non émis » (`start-05`, `rank-01*`, `rank-03`, `pre-*` ; condition : le hub émet `game_started`, `intermediate_ranking`, `game_end`, `question_media`) ; « Réactions, animations et chrono inchangés par le jalon des maquettes » (US-FW-014, US-FW-016, #99) ; « Un seul vrai buzzer pour les smoke » (condition : un deuxième CrowPanel) ; « Écrans des maquettes : points de rendu à trancher (S1 à S9) » (§5) ; et les entrées « … : habillage de la maquette reporté », réduites à ce qui reste.
+Voir `DEBTS.md` : « Logo de l'init : format et poids non décidés » (condition : décision sur le format et le poids du logo) ; « Écrans maquettés pilotés par des messages non émis » (`start-05` et `rank-01*` visés depuis par le jalon « ambiance de partie » ; restent `rank-03` et `pre-*` ; condition : le hub émet `game_end`, `question_media`) ; « Réactions, animations et chrono inchangés par le jalon des maquettes » (US-FW-014, US-FW-016, #99) ; « Un seul vrai buzzer pour les smoke » (condition : un deuxième CrowPanel) ; « Écrans des maquettes : points de rendu à trancher (S1 à S9) » (§5) ; et les entrées « … : habillage de la maquette reporté », réduites à ce qui reste.
 
 ## 10. Lot
 
