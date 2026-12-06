@@ -181,3 +181,9 @@ INSTANTIATE_TEST_SUITE_P(
     FromZeroToFiveDigits,
     ScoreColumnTest,
     ::testing::Values(std::make_pair(0, 56), std::make_pair(135, 79), std::make_pair(1200, 97), std::make_pair(10000, 115)));
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
