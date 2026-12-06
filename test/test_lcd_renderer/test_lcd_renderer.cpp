@@ -34,7 +34,7 @@ TEST(LcdRendererTest, AuthSuccessMessageShowsTheWaitForTheGameMasterOnScreen)
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }
@@ -103,7 +103,7 @@ TEST(LcdRendererTest, GameResumedMessageShowsTheWaitForAQuestionOnScreenUnderThe
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"Partie en cours\nEn attente d’une question"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"game_resumed"});
 }
@@ -659,7 +659,7 @@ TEST_P(GameCompletedRenderingTest, ShowsThePodiumUnderTheTopBarWhetherOrNotAQues
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}));
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     const ScreenModel podium = PodiumScreen{"Classement final", {{1, "Camille", 195}, {2, "Louis", 120}}};
@@ -851,7 +851,7 @@ INSTANTIATE_TEST_SUITE_P(
         StillRenderedCase{HubMessage{"buzz_invalidated"}, ScreenModel{TextScreen{ExpectedTexts::Elimination()}}},
         StillRenderedCase{HubMessage{"buzz_accepted"}, YourTurn()},
         StillRenderedCase{HubMessage{"question_open"}.WithTitle("Quel est le plus long fleuve ?"), ScreenModel{SpeedOpeningScreen{"Question", "Quel est le plus long fleuve ?", "Appuie sur le bouton rouge"}}},
-        StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}},
+        StillRenderedCase{HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}},
         StillRenderedCase{HubMessage{"question_result"}.WithCorrectAnswer("La Loire").WithCorrect(false), ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}}},
         StillRenderedCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitales"), ScreenModel{QuestionTitleScreen{"Question 3", "Capitales"}}},
         StillRenderedCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}).WithQuestionIndex(2),
@@ -1183,7 +1183,7 @@ TEST(LcdRendererLinkLostTest, AnAuthSuccessAfterTheLossShowsALinkedTopBarAgain)
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.ShowLinkLost(1);
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }

@@ -3,16 +3,18 @@
 #include "DisplayState.h"
 #include "Palette.h"
 
-TEST(DisplayStateTest, AuthSuccessShouldDisplayTheWaitForTheGameMasterOnTwoLines)
+TEST(DisplayStateTest, TheWaitForTheGameMasterHasATitleAndASubtitle)
 {
     DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"auth_success"}), "En attente du maître du jeu\nLa partie va bientôt commencer");
+    EXPECT_EQ(displayState.WaitingForGameMasterTitle(), "En attente du maître du jeu");
+    EXPECT_EQ(displayState.WaitingForGameMasterSubtitle(), "La partie va bientôt commencer");
 }
 
-TEST(DisplayStateTest, GameResumedShouldDisplayTheWaitForAQuestionOnTwoLines)
+TEST(DisplayStateTest, TheGameResumedHasATitleAndASubtitle)
 {
     DisplayState displayState;
-    EXPECT_EQ(displayState.LcdTextFor(HubMessage{"game_resumed"}), "Partie en cours\nEn attente d’une question");
+    EXPECT_EQ(displayState.GameResumedTitle(), "Partie en cours");
+    EXPECT_EQ(displayState.GameResumedSubtitle(), "En attente d’une question");
 }
 
 TEST(DisplayStateTest, QuestionChoicesShouldGiveOneZoneTextPerChoice)
