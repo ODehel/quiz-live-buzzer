@@ -23,11 +23,9 @@
 #include "fonts/OswaldRegular30.h"
 #include "fonts/OswaldRegular38.h"
 #include "fonts/OswaldRegular48.h"
-#ifdef SMOOTH_FONTS
 #include "fonts/OswaldRegular30Vlw.h"
 #include "fonts/OswaldRegular38Vlw.h"
 #include "fonts/OswaldRegular48Vlw.h"
-#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -104,11 +102,9 @@ private:
     static const int crownWidth = 32;
 
     lgfx::LGFX_Device &lcd;
-    const lgfx::GFXfont *fonts[3]; // de la plus grande taille (0) à la plus petite
-#ifdef SMOOTH_FONTS
-    const uint8_t *smoothFonts[3]; // les mêmes tailles, en VLW lissé
+    const lgfx::GFXfont *fonts[3]; // de la plus grande taille (0) à la plus petite : mesure et repli si le VLW ne se charge pas
+    const uint8_t *smoothFonts[3]; // les mêmes tailles, en VLW lissé : la police dessinée
     int loadedSmoothFont = -1;     // taille dont le VLW est chargé dans `lcd`, -1 si c'est un GFXfont
-#endif
     ProportionalTextMeasurer measurer;
     PodiumLayout podiumLayout;
 
@@ -116,9 +112,7 @@ public:
     GfxScreen(lgfx::LGFX_Device &lcd)
         : lcd(lcd),
           fonts{&OswaldRegular48, &OswaldRegular38, &OswaldRegular30},
-#ifdef SMOOTH_FONTS
           smoothFonts{OswaldRegular48Vlw, OswaldRegular38Vlw, OswaldRegular30Vlw},
-#endif
           measurer({ReadFontMetrics(OswaldRegular48, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular38, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular30, QuizLineSpacingPercent)}),
@@ -152,12 +146,9 @@ public:
     }
 
 private:
-    // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px). Par défaut le GFXfont en 1 bit.
-    // Avec `SMOOTH_FONTS` (spike des polices lissées, env `esp32-smooth-fonts`), le VLW lissé de la même taille : `loadFont` relit l'en-tête du tableau en flash
-    // et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin enchaîne les tailles par texte, pas par glyphe :
-    // on ne recharge que si la taille change (coût d'un chargement non mesuré ; la trace `DRAW_TIME_US` donne le total par écran). Si le chargement échoue, retour au GFXfont.
-    // Un caractère hors du jeu réduit du VLW (voir `scripts/generate-vlw-font.py`) est dessiné comme un blanc, pas en GFXfont : choix du spike, à rouvrir à la décision.
-#ifdef SMOOTH_FONTS
+    // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px) : le VLW lissé (8 bits d'alpha, 233 glyphes, avances du GFXfont, décision #141).
+    // `loadFont` relit l'en-tête du tableau en flash et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin
+    // enchaîne les tailles par texte, pas par glyphe : on ne recharge que si la taille change. Si le chargement échoue, repli sur le GFXfont 1 bit de la même taille.
     void UseFont(int size)
     {
         if (loadedSmoothFont == size)
@@ -166,13 +157,6 @@ private:
         if (loadedSmoothFont < 0)
             lcd.setFont(fonts[size]);
     }
-#else
-    // `always_inline` : sans lui GCC (-Os) garde une fonction à part (+40 octets) et le binaire d'`esp32` changerait.
-    __attribute__((always_inline)) inline void UseFont(int size)
-    {
-        lcd.setFont(fonts[size]);
-    }
-#endif
 
     void Show(const TopBar &topBar, const ColoredText &text)
     {
@@ -723,16 +707,10 @@ private:
     // les autres estompées, la zone `playerZone` porte le cadre rouge (US-FW-013 CA-4, `ZoneStyle`). Remplace les décisions #16 et #17 pour ces écrans.
     void ShowZonesUnderHeader(const TopBar &topBar, const ColoredText &headerText, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone)
     {
-#ifdef MEASURE_DRAW_TIME
-        const uint32_t drawStart = micros();
-#endif
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
         const int areaTop = headerTop + ZonesScreen::HeaderHeight;
         DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
-#ifdef MEASURE_DRAW_TIME
-        Serial.printf("DRAW_TIME_US zones %lu\n", static_cast<unsigned long>(micros() - drawStart)); // lu par le smoke du spike : une ligne par dessin
-#endif
     }
 
     // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118).

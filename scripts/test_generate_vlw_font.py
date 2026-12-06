@@ -65,10 +65,12 @@ class GenerateVlwFontTest(unittest.TestCase):
         codes = list(range(self.gfx.FIRST, self.gfx.LAST + 1)) + self.gfx.EXTRA_CODES
         return dict(zip(codes, glyphs))
 
-    def test_the_glyph_set_is_the_reduced_one_in_code_order(self):
+    def test_the_glyph_set_is_the_whole_gfx_font_except_the_missing_y_diaeresis_in_code_order(self):
+        # US-FW-008 CA-11 : Latin-1 plus Œ œ – — ’ “ ” … € ; Ÿ (U+0178) n'est pas dans le GFXfont.
         glyphs, _height, _baseline = read_vlw(self.render(30))
         codes = [g[0] for g in glyphs]
-        expected = set(range(0x20, 0x7F)) | {ord(c) for c in "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜœŒ’…«»€"}
+        expected = set(range(0x20, 0x100)) | {ord(c) for c in "Œœ–—’“”…€"}
+        self.assertEqual(len(codes), 233)
         self.assertEqual(codes, sorted(expected))
 
     def test_every_advance_is_the_one_of_the_gfx_font(self):

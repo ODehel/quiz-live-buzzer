@@ -2954,3 +2954,19 @@ Alternatives écartées :
 **Condition de réouverture** : la flash mesurée par la tranche de code dépasse la table choisie, un smoke voit une frange, un décalage de ligne de base ou un retard à l'appui, ou LVGL est adopté.
 
 ---
+
+## #142 — feat(rendering): show smooth quiz fonts on every screen
+
+**Date** : 2026-12-06. **Contexte** : tranche de code annoncée par la décision #141 (P1 à P6). Aucun CA nouveau : CA-11 de US-FW-008 (233 glyphes) est tenu avec des polices à 8 bits d'alpha.
+
+**Décision** —
+- **S1, VLW par défaut** : `GfxScreen::UseFont` charge toujours le VLW (plus de `#ifdef SMOOTH_FONTS`) ; le GFXfont reste pour la mesure (`ReadFontMetrics`) et comme repli si `loadFont` échoue. Les envs `esp32-smooth-fonts` et `esp32-draw-time` et la trace `DRAW_TIME_US` sont retirés (P6 : Olivier n'a plus à comparer les deux rendus).
+- **S2, 233 glyphes** : `scripts/generate-vlw-font.py` produit Latin-1 (U+0020 à U+00FF) plus `EXTRA_CODES` du générateur GFXfont, un contrôle absent de la police recevant le glyphe de `?` comme dans le GFXfont. Test Python en `red:` puis `green:`. Tableaux : 72 063, 104 869 et 163 538 octets (340 470 au total, +152 Ko sur le jeu réduit : l'estimation de +90 Ko de #141 était trop basse).
+- **S3, partition** : relevé des usages dans `src/` et `lib/` (aucun `ArduinoOTA`, `esp_ota`, `HTTPUpdate`, `Update.h`, `Preferences`/NVS, SPIFFS ni LittleFS) ; `partitions-no-ota.csv` : `nvs` 20 Ko et `phy_init` 4 Ko (par prudence, la pile Wi-Fi les lit), `factory` 0x1F0000 (2 031 616 o) à la place des deux `app` de 1,25 Mo, `spiffs` 0x1E0000 conservé pour les sons de US-FW-021 (LittleFS), `coredump` 128 Ko. Flash complète exigée une fois (nouvelle table et plus d'`otadata`).
+- **S4, repli GFXfont conservé** : coût du GFXfont encore lié (quelques dizaines de Ko), gardé pour qu'un échec de `loadFont` (mémoire) ne laisse pas un écran sans texte. Alternative écartée : retirer le repli et les en-têtes GFX du binaire, qui oblige à un autre lecteur de métriques.
+
+**Fichiers** : `src/GfxScreen.h`, `platformio.ini`, `partitions-no-ota.csv`, `scripts/generate-vlw-font.py`, `scripts/test_generate_vlw_font.py`, `src/fonts/*Vlw.h`, `src/fonts/README.md`, `DEBTS.md`, US-FW-008 CA-11.
+
+**À challenger** : (1) +152 Ko mesurés sur les tableaux, la flash réelle est celle du job `esp32-build` ; (2) repli GFXfont gardé ; (3) `phy_init` explicite ; (4) pas de mise à jour sans fil sur le Basic ; (5) temps de dessin non mesuré sur tous les écrans ; (6) build `esp32` et tests natifs non exécutés dans la session (registre PlatformIO inaccessible), la CI fait foi.
+
+---
