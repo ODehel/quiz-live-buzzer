@@ -685,6 +685,26 @@ TEST(LcdRendererTest, GameCompletedWithoutUsableRankingLeavesTheScreenUnchanged)
     lcdRenderer.Apply(HubMessage{"game_completed"});
 }
 
+// `intermediate_ranking` (US-FW-017 CA-2, CA-4) : le classement remplace l'écran d'un buzzer Inerte, sous le bandeau du haut de l'`auth_success` ; le buzzer se reconnaît par l'`username` de cette `auth_success`,
+// retenu dans le bandeau du haut, comparé au `buzzer_username` des lignes.
+TEST(LcdRendererIntermediateRankingTest, ShowsTheRankingWithTheRowOfTheBuzzerRecognizedByTheUsernameOfTheLastAuthSuccess)
+{
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_05"), testing::_));
+    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
+
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_05"), ranking)).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"intermediate_ranking"}.WithRanking(
+        {{1, "Alice", 50, 1, "quiz_buzzer_01"}, {2, "Bob", 40, 1, "quiz_buzzer_02"}, {3, "Chloé", 30, 1, "quiz_buzzer_03"}, {4, "David", 20, 1, std::nullopt}, {5, "Emma", 10, 1, "quiz_buzzer_05"}}));
+}
+
 TEST(LcdRendererTest, McqQuestionResultShowsTheOneLineHeaderWithTheCorrectZoneHighlighted)
 {
     testing::StrictMock<MockScreen> mockScreen;
