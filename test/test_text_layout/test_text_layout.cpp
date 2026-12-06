@@ -9,6 +9,8 @@
 #include "HubMessage.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
+#include "ColoredText.h"
+#include "Palette.h"
 #include "StatusBannerText.h"
 #include "TextLayout.h"
 #include "TopBar.h"
@@ -798,6 +800,34 @@ TEST(StatusBannerTextTest, ANameOnePixelWiderThanTheRoomLeftByTheFixedTextIsTrun
     const std::string name = std::string(30, 'W') + "Bm";
 
     EXPECT_EQ(FitTheStatusBanner(name), std::string(30, 'W') + "B… a buzzé");
+}
+
+// Le bandeau en segments (US-FW-012 CA-8 et CA-9, décisions #129 S3 et S9) : le nom d'une couleur, la partie fixe d'une autre ; sans nom (« À toi ! »), la partie fixe seule.
+static ColoredText ColorTheStatusBanner(const std::string &name, const std::string &fixedText, uint32_t nameColor, uint32_t textColor, int panelWidth = PanelWidth)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    return StatusBannerText::Colored(measurer, StatusBannerFontSize, name, fixedText, panelWidth, nameColor, textColor);
+}
+
+TEST(StatusBannerTextTest, TheNameIsGoldAndTheFixedTextWhite)
+{
+    const ColoredText banner = ColorTheStatusBanner("Julien", BuzzedSuffix, Palette::Gold, Palette::White);
+
+    EXPECT_EQ(banner, (ColoredText{{"Julien", Palette::Gold}, {" a buzzé", Palette::White}}));
+}
+
+TEST(StatusBannerTextTest, WithoutANameTheFixedTextIsAloneInItsColor)
+{
+    const ColoredText banner = ColorTheStatusBanner("", "À toi !", Palette::Gold, Palette::Ink);
+
+    EXPECT_EQ(banner, (ColoredText{{"À toi !", Palette::Ink}}));
+}
+
+TEST(StatusBannerTextTest, ATooWideNameIsTruncatedInGoldAndTheFixedTextStaysWhiteAndWhole)
+{
+    const ColoredText banner = ColorTheStatusBanner(std::string(50, 'W'), BuzzedSuffix, Palette::Gold, Palette::White);
+
+    EXPECT_EQ(banner, (ColoredText{{std::string(30, 'W') + "…", Palette::Gold}, {" a buzzé", Palette::White}}));
 }
 
 // Né vert (contrat de CA-9, revue) : `GfxScreen` place le texte du bandeau avec `DrawTextIn` dans 800 × 60 px, marges de 10 px retirées : une boîte de 780 × 40 px, jeu nul
