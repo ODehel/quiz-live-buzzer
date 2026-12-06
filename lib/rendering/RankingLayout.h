@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "Palette.h"
 #include "ScreenModel.h"
 #include "TextMeasurer.h"
 
@@ -41,6 +42,9 @@ public:
     static constexpr int ElementGap = 16;
 
 private:
+    static constexpr size_t PlaceCount = 3;
+    static constexpr uint32_t PlaceColors[PlaceCount] = {Palette::Gold, Palette::Silver, Palette::Orange}; // la place d'arrivée, comme `PodiumLayout`
+
     const TextMeasurer &measurer;
     int fontSize;
 
@@ -64,7 +68,7 @@ private:
         (void)fontSize;
         const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,
-                std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", 0, 0};
+                std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", PlaceColors[position], Palette::Ink};
     }
 };
 
