@@ -641,6 +641,18 @@ TEST(ScreenPresenterGameCompletedTest, AMessageOfAnotherTypeCarryingARankingDoes
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
+// `game_started` (US-FW-019 CA-3) : D5 porte le nom du quiz tel que reçu et « N questions », N venant du hub ; rien d'autre (ni numéro de partie, ni nombre de joueurs).
+TEST(ScreenPresenterGameStartedTest, PresentsTheQuizNameAndItsQuestionCountAsTheHubGaveThem)
+{
+    ScreenPresenter presenter;
+    const HubMessage message = HubMessage{"game_started"}.WithQuizName("Culture générale saison 1").WithQuestionCount(12);
+
+    const ScreenModel screen = presenter.ScreenFor(message, false);
+
+    const ScreenModel expected = GameIntroScreen{"Culture générale saison 1", "12 questions"};
+    EXPECT_EQ(expected, screen);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
