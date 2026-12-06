@@ -1142,7 +1142,8 @@ TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithT
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnConnectionLost();
 
-    const DimmedScreen connected{"En attente du maître du jeu\nLa partie va bientôt commencer", {}, std::nullopt};
+    DimmedScreen connected;
+    connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     const TopBar cutTopBar = TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut();
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(cutTopBar, Lost(2, connected, true))).Times(1);
@@ -1286,8 +1287,22 @@ TEST_F(ConnectionLostRenderingTest, TheQuestionIsNotRestoredByTheAuthSuccessAndT
     handler.OnConnectionLost();
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    const DimmedScreen connected{"En attente du maître du jeu\nLa partie va bientôt commencer", {}, std::nullopt};
+    DimmedScreen connected;
+    connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, connected))).Times(1);
+
+    handler.OnConnectionLost();
+}
+
+// Test `spec:` né vert (US-FW-015 CA-2, décision #135) : le câblage réel de D3 (`game_resumed`, triangle de lecture) jusqu'à la coupure ; le D4 est prouvé par le test voisin.
+TEST_F(ConnectionLostRenderingTest, TheLossAfterTheResumedGameDimsTheRingThePlayTriangleTheTitleAndTheSubtitle)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"game_resumed\"}");
+
+    DimmedScreen resumed;
+    resumed.waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, resumed))).Times(1);
 
     handler.OnConnectionLost();
 }

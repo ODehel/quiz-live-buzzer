@@ -258,10 +258,11 @@ struct DimmedScreen
     std::string title = ""; // l'écran d'ouverture, « À toi ! » ou « X a buzzé » : le titre retenu seul, sans bandeau ni pied
     bool timeUp = false; // « Trop tard » : l'anneau vide au-dessus de `text`, le libellé (US-FW-015 CA-2, décision #128 Q3), à leur place de l'écran vivant
     std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)
+    std::optional<WaitingScreen> waiting = std::nullopt; // D3 et D4 : l'anneau or, son symbole, le titre et le sous-titre, à leur place de l'écran vivant (US-FW-015 CA-2, décision #135)
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting;
     }
 };
 
