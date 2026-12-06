@@ -10,6 +10,7 @@
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "QuestionTitleLayout.h"
+#include "RankingLayout.h"
 #include "ReliefButton.h"
 #include "Screen.h"
 #include "ScreenModel.h"
@@ -98,6 +99,9 @@ private:
     static const int podiumHeaderHeight = HeaderBand::Height;
     static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
     static const int podiumRankFontSize = 1;
+    // Le classement intermédiaire (US-FW-017 CA-9) : l'en-tête de 60 px comme celui du podium, puis les lignes de `RankingLayout` (50 px de haut, coins de 16 px), tout en 30 px (Oswald, la plus petite police).
+    static const int rankingFontSize = 2;
+    static const int rankingRowRadius = 16; // 2 u de la maquette (`.row`)
     static const int stepCornerRadius = 12;
     static const int crownWidth = 32;
 
@@ -107,6 +111,7 @@ private:
     int loadedSmoothFont = -1;     // taille dont le VLW est chargé dans `lcd`, -1 si c'est un GFXfont
     ProportionalTextMeasurer measurer;
     PodiumLayout podiumLayout;
+    RankingLayout rankingLayout;
 
 public:
     GfxScreen(lgfx::LGFX_Device &lcd)
@@ -116,7 +121,8 @@ public:
           measurer({ReadFontMetrics(OswaldRegular48, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular38, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular30, QuizLineSpacingPercent)}),
-          podiumLayout(measurer, podiumNameFontSize)
+          podiumLayout(measurer, podiumNameFontSize),
+          rankingLayout(measurer, rankingFontSize)
     {
     }
 
@@ -143,7 +149,7 @@ public:
                        [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); },
                        [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); },
                        [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); },
-                       [](const RankingScreen &) {}}, // dessin : commit « draw the intermediate ranking »
+                       [this, &topBar](const RankingScreen &rankingScreen) { ShowRanking(topBar, rankingScreen); }},
                    screenModel);
     }
 
@@ -499,6 +505,40 @@ private:
         lcd.fillTriangle(right, top + 2, right, bandTop, right - 12, bandTop, color);
     }
 
+    // Le classement intermédiaire : fond violet, bandeau du haut, l'en-tête centré à 30 px sur `#4a27d6` (800 × 60 px, sans trait, comme celui du podium), puis les lignes (US-FW-017 CA-9).
+    void ShowRanking(const TopBar &topBar, const RankingScreen &screen)
+    {
+        ClearAndDrawTopBar(topBar);
+        DrawHeaderBand(topBarHeight);
+        DrawTextIn(screen.title, 0, topBarHeight, lcd.width(), HeaderBand::Height);
+        DrawRankingRows(screen, false);
+    }
+
+    // Les lignes posées par `RankingLayout`, estompées à la coupure (`dimmed`) : le fond de ligne translucide aux coins de 16 px, le cercle de rang (or, argent, orange ou neutre) avec le rang du hub en encre ou en blanc,
+    // le nom en blanc à gauche et le score en or à droite, tout en 30 px. Les formes sont lissées (`fillSmooth...`, décision #139).
+    void DrawRankingRows(const RankingScreen &screen, bool dimmed)
+    {
+        UseFont(rankingFontSize);
+        lcd.setTextSize(1);
+        for (const RankingRowBox &row : rankingLayout.Compute(screen))
+        {
+            lcd.fillSmoothRoundRect(row.x, row.top, row.width, row.height, rankingRowRadius, Palette::DimmedIf(Palette::RankingRow, dimmed));
+            // Un `fillSmoothCircle` de rayon r couvre 2r + 1 px : le cercle de 34 px est un `fillSmoothRoundRect` carré aux coins de 17 px.
+            const int circleRadius = RankingLayout::CircleDiameter / 2;
+            lcd.fillSmoothRoundRect(row.circleCenterX - circleRadius, row.circleCenterY - circleRadius, RankingLayout::CircleDiameter, RankingLayout::CircleDiameter, circleRadius, Palette::DimmedIf(row.circleColor, dimmed));
+            const int middleY = row.top + row.height / 2;
+            lcd.setTextColor(Palette::DimmedIf(row.rankColor, dimmed));
+            lcd.setTextDatum(middle_center);
+            lcd.drawString(row.rank.c_str(), row.circleCenterX, middleY);
+            lcd.setTextColor(Palette::DimmedIf(Palette::White, dimmed));
+            lcd.setTextDatum(middle_left);
+            lcd.drawString(row.name.c_str(), row.nameX, middleY);
+            lcd.setTextColor(Palette::DimmedIf(Palette::Gold, dimmed));
+            lcd.setTextDatum(middle_right);
+            lcd.drawString(row.score.c_str(), row.scoreRight, middleY);
+        }
+    }
+
     // La coupure : fond violet, bandeau du haut (liaison barrée), le dernier écran atténué sous le bandeau rouge, puis le bandeau.
     // Quand la coupure est déjà à l'écran (`bannerOnly`), seul le bandeau est repeint : ni le bandeau du haut ni le contenu n'ont changé.
     void ShowConnectionLost(const TopBar &topBar, const ConnectionLostScreen &screen)
@@ -513,7 +553,7 @@ private:
     }
 
     // Le dernier écran, redessiné estompé (chaque teinte à 40 % sur le fond : le blanc devient `#977ee5`, US-FW-015 CA-11) sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
-    // ou les propositions à leur place (zone en évidence : or et encre estompés, sans cadre rouge), ou les colonnes du podium sans leur en-tête, ou le titre d'un écran de rapidité,
+    // ou les propositions à leur place (zone en évidence : or et encre estompés, sans cadre rouge), ou les colonnes du podium sans leur en-tête, ou les lignes du classement intermédiaire, ou le titre d'un écran de rapidité,
     // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115), ou la réponse attendue d'un résultat de rapidité, seule, dans la zone de 800 x 300 px de l'écran vivant (décision #118 Q2). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
@@ -522,6 +562,8 @@ private:
         const uint32_t dimmedWhite = Palette::DimmedWhite;
         if (!dimmed.podium.empty())
             DrawPodiumColumns(dimmed.podium, true);
+        else if (dimmed.ranking)
+            DrawRankingRows(*dimmed.ranking, true); // les lignes à leur place de l'écran vivant (sous y 128), sous le bandeau rouge qui s'arrête à y 120 : pas de saut
         else if (!dimmed.zoneTexts.empty())
             DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
         else if (dimmed.gameIntro)
