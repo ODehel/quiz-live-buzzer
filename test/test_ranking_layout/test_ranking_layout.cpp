@@ -117,3 +117,14 @@ INSTANTIATE_TEST_SUITE_P(
         std::make_pair(std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais V."}, std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais V."}),
         std::make_pair(std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais-Duponts"}, std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais-D…"}),
         std::make_pair(std::string(40, 'W'), std::string(24, 'W') + "…")));
+
+// US-FW-017 CA-9 : trois lignes au plus, plus celle du buzzer. Une quatrième ligne d'un modèle n'est pas dessinée (les trois couleurs de place sont les seules) ; la ligne du buzzer, elle, reste.
+TEST_F(RankingLayoutTest, OnlyThreeRowsAreLaidOutPlusTheRowOfTheBuzzer)
+{
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 4}, {2, "Bob", 3}, {3, "Chloé", 2}, {4, "David", 1}}, PodiumRow{5, "Emma", 0}});
+
+    ASSERT_EQ(rows.size(), 4u);
+    EXPECT_EQ(rows[2].name, "Chloé");
+    EXPECT_EQ(rows[3].name, "Emma");
+    EXPECT_EQ(rows[3].top, 296);
+}
