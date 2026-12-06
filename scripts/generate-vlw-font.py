@@ -4,8 +4,9 @@
 Usage : python3 scripts/generate-vlw-font.py <police.ttf> <taille en px> <nom> <sortie.h>
 Dépendance : pip install freetype-py
 
-Jeu de glyphes réduit (spike « polices lissées », tranche 3) : ASCII U+0020-U+007E, les lettres accentuées du
-français (minuscules et capitales), œ, Œ, ’, …, «, » et €. Ÿ (U+0178) est absent : le GFXfont n'a pas ce glyphe
+Jeu de glyphes de US-FW-008 CA-11, le même que le GFXfont de `generate-gfx-font.py` : 233 glyphes, U+0020 à U+00FF
+(Latin-1) plus Œ, œ, –, —, ’, “, ”, … et € (`EXTRA_CODES`). Comme dans le GFXfont, un code de Latin-1 absent de la
+police (les contrôles U+007F à U+009F) reçoit le glyphe de `?`. Ÿ (U+0178) est absent : le GFXfont n'a pas ce glyphe
 et `GlyphFilter` le remplace par `?` avant le dessin. Tout autre code n'a pas de glyphe : LovyanGFX le dessine
 comme un blanc.
 
@@ -26,8 +27,15 @@ import sys
 
 import freetype
 
-REDUCED_CHARACTERS = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜœŒ’…«»€"
-CODES = sorted(set(range(0x20, 0x7F)) | {ord(c) for c in REDUCED_CHARACTERS})
+LATIN_1 = range(0x20, 0x100)
+FILL_CODE = ord("?")
+
+
+def glyph_codes(gfx):
+    """Les codes du jeu, triés : Latin-1 puis `EXTRA_CODES` du GFXfont (tous au-delà de U+00FF)."""
+    return sorted(set(LATIN_1) | set(gfx.EXTRA_CODES))
+
+
 VLW_VERSION = 11
 
 
@@ -72,10 +80,13 @@ def generate(ttf, size):
     face = freetype.Face(ttf)
     face.set_pixel_sizes(0, size)
     glyphs = []
-    for code in CODES:
-        if face.get_char_index(code) == 0:
+    gfx = load_gfx_generator()
+    for code in glyph_codes(gfx):
+        # Latin-1 absent de la police : le glyphe de `?`, comme le GFXfont ; hors Latin-1, une absence est une erreur.
+        if face.get_char_index(code) == 0 and code in gfx.EXTRA_CODES:
             raise SystemExit("La police ne contient pas U+%04X" % code)
-        width, height, left, top, alpha = read_glyph(face, code, ascent, descent)
+        source = code if face.get_char_index(code) != 0 else FILL_CODE
+        width, height, left, top, alpha = read_glyph(face, source, ascent, descent)
         glyphs.append((code, width, height, advances[code], top, left, alpha))
     return glyphs, ascent, descent, y_advance
 
@@ -92,7 +103,7 @@ def encode(glyphs, ascent, descent, y_advance):
 def to_header(data, name, ttf, size):
     lines = [
         "// Généré par scripts/generate-vlw-font.py : ne pas modifier à la main.",
-        "// Police : %s, %d px, VLW lissé (8 bits d'alpha), jeu réduit : ASCII, lettres accentuées du français, Œ, œ, ’, …, «, », €. Licence : SIL OFL 1.1 (voir OFL.txt)." % (ttf, size),
+        "// Police : %s, %d px, VLW lissé (8 bits d'alpha), 233 glyphes : Latin-1, Œ, œ, –, —, ’, “, ”, …, €. Licence : SIL OFL 1.1 (voir OFL.txt)." % (ttf, size),
         "#ifndef %s_H" % name.upper(),
         "#define %s_H" % name.upper(),
         "",
