@@ -705,6 +705,63 @@ TEST(LcdRendererIntermediateRankingTest, ShowsTheRankingWithTheRowOfTheBuzzerRec
         {{1, "Alice", 50, 1, "quiz_buzzer_01"}, {2, "Bob", 40, 1, "quiz_buzzer_02"}, {3, "Chloé", 30, 1, "quiz_buzzer_03"}, {4, "David", 20, 1, std::nullopt}, {5, "Emma", 10, 1, "quiz_buzzer_05"}}));
 }
 
+namespace
+{
+const HubMessage RankingOfFiveWithTheBuzzerFifth = HubMessage{"intermediate_ranking"}.WithRanking(
+    {{1, "Alice", 50, 1, "quiz_buzzer_01"}, {2, "Bob", 40, 1, "quiz_buzzer_02"}, {3, "Chloé", 30, 1, "quiz_buzzer_03"}, {4, "David", 20, 1, std::nullopt}, {5, "Emma", 10, 1, "quiz_buzzer_05"}});
+}
+
+class LcdRendererIntermediateRankingFixture : public ::testing::Test
+{
+protected:
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    void SetUp() override
+    {
+        EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_05"), testing::_)).Times(testing::AnyNumber());
+        lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
+        testing::Mock::VerifyAndClearExpectations(&mockScreen);
+    }
+};
+
+// Né vert (contrat, US-FW-017 CA-5) : un buzzer armé ignore le classement en entier, l'état armé est lu avant le message. Mutant tué : l'état armé remplacé par « non armé » dans `LcdRenderer`.
+TEST_F(LcdRendererIntermediateRankingFixture, AnArmedBuzzerDoesNotDisplayIt)
+{
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+
+    lcdRenderer.Apply(RankingOfFiveWithTheBuzzerFifth);
+}
+
+// Né vert (contrat, US-FW-017 CA-2) : un buzzer Inerte parce qu'invalidé pour la question, ou qui a buzzé, voit son écran remplacé par le classement.
+// Mutant tué : l'écran d'élimination protégé contre tout message (la garde de `buzz_locked` et `buzz_unlocked` étendue à tous les types).
+TEST_F(LcdRendererIntermediateRankingFixture, AnInvalidatedBuzzerDisplaysIt)
+{
+    ON_CALL(armedModeReader, IsInvalidated()).WillByDefault(testing::Return(true));
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::An<const ScreenModel &>())).Times(1);
+
+    lcdRenderer.Apply(RankingOfFiveWithTheBuzzerFifth);
+}
+
+// Né vert (contrat, US-FW-017 CA-6) : le classement reste à l'écran. `timer_tick` et `timer_end` d'un buzzer Inerte ne le remplacent pas ; le premier message qui produit un écran (une question) le remplace.
+TEST_F(LcdRendererIntermediateRankingFixture, StaysUntilTheNextScreenProducingMessage)
+{
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::An<const ScreenModel &>())).Times(1);
+    lcdRenderer.Apply(RankingOfFiveWithTheBuzzerFifth);
+
+    lcdRenderer.Apply(HubMessage{"timer_tick"}.WithRemainingSeconds(10));
+    lcdRenderer.Apply(HubMessage{"timer_end"});
+    testing::Mock::VerifyAndClearExpectations(&mockScreen);
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{QuestionTitleScreen{"Question 1", "Quel fleuve traverse Lisbonne ?"}})).Times(1);
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(0).WithTitle("Quel fleuve traverse Lisbonne ?"));
+}
+
 TEST(LcdRendererTest, McqQuestionResultShowsTheOneLineHeaderWithTheCorrectZoneHighlighted)
 {
     testing::StrictMock<MockScreen> mockScreen;
