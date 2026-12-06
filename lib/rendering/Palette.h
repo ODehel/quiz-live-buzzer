@@ -41,6 +41,9 @@ namespace Palette
         return mixed;
     }
 
+    // Le cercle de rang neutre du classement intermédiaire (blanc à 22 % de la maquette, `.pos`) : le blanc mélangé au fond, comme les teintes estompées (un mélange précalculé sur `#5228d4`, la dalle n'a pas d'alpha).
+    inline constexpr uint32_t NeutralCircle = Mix(White, Background, 22);
+
     // La teinte estompée : le fond étant uni, une seule valeur par teinte (le blanc donne `#977ee5`).
     constexpr uint32_t Dimmed(uint32_t color)
     {

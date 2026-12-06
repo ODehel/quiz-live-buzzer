@@ -57,18 +57,21 @@ public:
     {
         std::vector<RankingRowBox> boxes;
         for (const PodiumRow &row : screen.rows)
-            boxes.push_back(BoxFor(row, boxes.size()));
+            boxes.push_back(BoxFor(row, boxes.size(), PlaceColors[boxes.size()], Palette::Ink));
+        // La ligne du buzzer, reconnu hors des trois premières : sous elles, au même écart, le cercle neutre et le rang en blanc (le texte de la ligne, `.pos` sans `.g1` à `.g3`).
+        if (screen.buzzerRow)
+            boxes.push_back(BoxFor(*screen.buzzerRow, boxes.size(), Palette::NeutralCircle, Palette::White));
         return boxes;
     }
 
 private:
-    RankingRowBox BoxFor(const PodiumRow &row, size_t position) const
+    RankingRowBox BoxFor(const PodiumRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
     {
         (void)measurer;
         (void)fontSize;
         const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,
-                std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", PlaceColors[position], Palette::Ink};
+                std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", circleColor, rankColor};
     }
 };
 
