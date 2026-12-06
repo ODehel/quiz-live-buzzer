@@ -57,7 +57,7 @@ Le scope `sound` est à ajouter au glossaire des noms de discussion (« Son »).
 
 ## 5. Points ouverts
 
-- **Haut-parleur** : branché sur le Basic d'Olivier ? Condition de F3.
+- **Haut-parleur** : Olivier n'en a **pas** au 2026-12-06. F1 et F2 n'en ont pas besoin ; **F3 attend qu'il en ait un** (prise 2 broches de la carte : PH2.0 d'après la fiche du Basic, 1,25 mm d'après celle de l'Advanced, à vérifier avant l'achat). En attendant, le lot B (photo) peut passer devant F3 si Olivier le décide.
 - **Montage LittleFS** sur `spiffs` et nom de la table : jamais vérifié sur la carte (US-FW-021 constat 3).
 - **Lot B** : JPEG baseline seul, ou PNG aussi ; redimensionnement au hub ou plafond de poids au buzzer ; spike de mesure du décodage avant le `feat`.
 - **Lot C** : licence GPL-3.0 d'ESP32-audioI2S à relire par Olivier ; lecteur à rouvrir avec l'Advanced (16 Mo).

@@ -3006,7 +3006,7 @@ Alternatives écartées :
 
 **Fichiers** : `docs/specs/JALON-images-et-sons.md`, `docs/specs/README.md`, `docs/specs/US-FW-021-sons.md`, `DEBTS.md`.
 
-**À challenger** : (1) tous les chiffres de flash et de PSRAM sont des estimations ; (2) la marge de 585 Ko vient du 71,2 % de la PR #195, non relu dans la CI ; (3) le haut-parleur d'Olivier est-il branché ? (4) le lot C, donc les jingles, attend l'Advanced ; (5) le contrat hub (`play_system_sound`) est repris de US-FW-021 lue à `ed6bd31`, non relu ; (6) le numéro #144 peut entrer en conflit avec celui de la tranche rank-01 en cours.
+**À challenger** : (1) tous les chiffres de flash et de PSRAM sont des estimations ; (2) la marge de 585 Ko vient du 71,2 % de la PR #195, non relu dans la CI ; (3) Olivier n'a pas de haut-parleur (2026-12-06) : F3 attend l'achat, F1 et F2 non ; (4) le lot C, donc les jingles, attend l'Advanced ; (5) le contrat hub (`play_system_sound`) est repris de US-FW-021 lue à `ed6bd31`, non relu ; (6) le numéro #144 peut entrer en conflit avec celui de la tranche rank-01 en cours.
 
 **Condition de réouverture** : la flash mesurée par F3 dépasse la marge, le haut-parleur n'est pas audible sans claquement, ou les CrowPanel Advanced arrivent (lot C, LVGL).
 
