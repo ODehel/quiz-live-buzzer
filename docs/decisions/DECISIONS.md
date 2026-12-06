@@ -2915,4 +2915,4 @@ Alternatives écartées :
 - **S3, cotes** : `fillSmoothCircle` occupe le même carré (2r+1) que `fillCircle` ; `fillSmoothRoundRect` peut différer d'un pixel sur les coins, à voir au smoke.
 - **S4, non lissés** : `fillTriangle` et l'arc (aucune version lissée dans 1.3.0), podium, anneau, cadenas, autres écrans.
 
-**Conséquences** : aucun test natif possible (`src/` non compilable en natif, décision #127) ; la CI `esp32-build` prouve la compilation et mesure la flash. Dette ajoutée dans `DEBTS.md` (« Formes lissées : cartes et pastilles seulement »). Un seul commit `feat`, sans `red:` ni `green:` faute de test possible.
+**Conséquences** : aucun test natif possible (`src/` non compilable en natif, décision #92, dette D3/D4) ; la CI `esp32-build` prouve la compilation et mesure la flash. Dette ajoutée dans `DEBTS.md` (« Formes lissées : cartes et pastilles seulement »). Un seul commit `feat`, sans `red:` ni `green:` faute de test possible.
