@@ -89,3 +89,31 @@ TEST_F(RankingLayoutTest, TheRowOfTheBuzzerComesLastWithANeutralCircle)
     EXPECT_EQ(rows[3].circleColor, Palette::Mix(Palette::White, Palette::Background, 22));
     EXPECT_EQ(rows[3].rankColor, Palette::White);
 }
+
+// US-FW-017 CA-3 (colonne du nom : 800 - 2 x 12 - 2 x 16 - 34 - 2 x 16 - 112 = 566 px, mesures d'Oswald 30 px) : un nom qui tient est rendu entier (« Camille » 81 px, 27 caractères 310 px, 50 caractères 551 px) ;
+// un nom plus large est tronqué par « … » selon les largeurs réelles (55 caractères : 620 px, tronqué à 565 px ; 40 « W » : 880 px, 24 « W » et « … » à 545 px).
+class NameColumnTest : public ::testing::TestWithParam<std::pair<std::string, std::string>>
+{
+};
+
+TEST_P(NameColumnTest, IsTheNameAsItFitsInTheColumnOf566Pixels)
+{
+    ProportionalTextMeasurer measurer = Oswald30();
+    RankingLayout layout{measurer, 0};
+
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, GetParam().first, 10}}});
+
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_EQ(rows[0].name, GetParam().second);
+    EXPECT_LE(measurer.Width(rows[0].name, 0), 566);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    WholeAndEllipsized,
+    NameColumnTest,
+    ::testing::Values(
+        std::make_pair(std::string{"Camille"}, std::string{"Camille"}),
+        std::make_pair(std::string{"Jean-Baptiste Dupont-Martin"}, std::string{"Jean-Baptiste Dupont-Martin"}),
+        std::make_pair(std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais V."}, std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais V."}),
+        std::make_pair(std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais-Duponts"}, std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais-D…"}),
+        std::make_pair(std::string(40, 'W'), std::string(24, 'W') + "…")));
