@@ -785,6 +785,15 @@ TEST(ScreenPresenterIntermediateRankingTest, LeavesTheScreenUnchangedWithoutUsab
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, RankingScreenFor(HubMessage{"intermediate_ranking"}, "quiz_buzzer_1"));
 }
 
+// Le buzzer armé (MCQ non répondu, SPEED non buzzé) ignore `intermediate_ranking` en entier (US-FW-017 CA-5, décision #5) : l'état armé est lu avant le message, comme pour `question_choices`.
+TEST(ScreenPresenterIntermediateRankingTest, AnArmedBuzzerLeavesTheScreenUnchanged)
+{
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(6));
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, RankingScreenFor(message, "quiz_buzzer_5", true));
+    EXPECT_TRUE(std::holds_alternative<RankingScreen>(RankingScreenFor(message, "quiz_buzzer_5", false)));
+}
+
 // `game_started` (US-FW-019 CA-3) : D5 porte le nom du quiz tel que reçu et « N questions », N venant du hub ; rien d'autre (ni numéro de partie, ni nombre de joueurs).
 TEST(ScreenPresenterGameStartedTest, PresentsTheQuizNameAndItsQuestionCountAsTheHubGaveThem)
 {
