@@ -44,6 +44,8 @@ private:
     int pointsEarned = 0; // absent ou non entier : 0, que l'écran lit comme « pas de gain » (US-FW-013 CA-7)
     bool hasRanking = false;
     std::vector<RankingLine> ranking;
+    bool hasQuizName = false;
+    std::string quizName;
 
 public:
     explicit HubMessage(std::string type) : type(std::move(type))
@@ -251,6 +253,24 @@ public:
     const std::vector<RankingLine> &Ranking() const
     {
         return ranking;
+    }
+
+    HubMessage WithQuizName(std::string name) const
+    {
+        HubMessage copy = *this;
+        copy.hasQuizName = true;
+        copy.quizName = std::move(name);
+        return copy;
+    }
+
+    bool HasQuizName() const
+    {
+        return hasQuizName;
+    }
+
+    const std::string &QuizName() const
+    {
+        return quizName;
     }
 };
 

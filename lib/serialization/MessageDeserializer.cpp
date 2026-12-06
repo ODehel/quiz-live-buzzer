@@ -95,5 +95,7 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
         if (allUsable)
             message = message.WithRanking(ranking);
     }
+    if (doc["quiz_name"].is<const char *>())
+        message = message.WithQuizName(doc["quiz_name"].as<std::string>());
     return message;
 }
