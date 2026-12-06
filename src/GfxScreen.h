@@ -221,7 +221,7 @@ private:
         DrawWaitingSymbol(lcd.width() / 2, ringCenterY, WaitingSymbol::ShapeOf(screen.symbol));
     }
 
-    // Fond violet, bandeau du haut, puis la pile centrée dans le reste de la dalle : l'anneau vide de la couleur `ringColor`, le titre en 48 px blanc, puis une ligne en 38 px lavande (décision #128 Q5)
+    // Fond violet, bandeau du haut, puis la pile centrée dans le reste de la dalle (`DrawCenteredStack`) : l'anneau vide de la couleur `ringColor`, le titre en 48 px blanc, puis une ligne en 38 px lavande (décision #128 Q5)
     // par élément de `lines` (la cause et la sortie de « Hors jeu » ; le sous-titre de D3 et D4). Rend l'ordonnée du centre de l'anneau : le symbole s'y dessine ensuite.
     int DrawRingStack(const TopBar &topBar, const std::string &title, const std::vector<std::string> &lines, uint32_t ringColor)
     {
@@ -232,13 +232,19 @@ private:
             DrawTopBar(topBar);
             areaTop = topBarHeight;
         }
+        return DrawCenteredStack(areaTop, title, lines, ringColor);
+    }
+
+    // La pile de l'anneau (anneau, titre, lignes) centrée dans la bande qui va de `areaTop` à la fin de la dalle ; rend l'ordonnée du centre de l'anneau. `dimmed` : la coupure, chaque teinte estompée.
+    int DrawCenteredStack(int areaTop, const std::string &title, const std::vector<std::string> &lines, uint32_t ringColor, bool dimmed = false)
+    {
         const int stackHeight = ringDiameter + stackGap + titleBoxHeight + static_cast<int>(lines.size()) * (stackGap + lineBoxHeight);
         const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
         const int centerX = lcd.width() / 2;
-        const int ringCenterY = DrawRingAndTitle(stackTop, title, ringColor);
+        const int ringCenterY = DrawRingAndTitle(stackTop, title, ringColor, dimmed);
 
         lcd.setFont(fonts[1]);
-        lcd.setTextColor(Palette::Lavender);
+        lcd.setTextColor(Palette::DimmedIf(Palette::Lavender, dimmed));
         int lineTop = stackTop + ringDiameter + stackGap + titleBoxHeight + stackGap;
         for (const std::string &line : lines)
         {
@@ -249,18 +255,20 @@ private:
     }
 
     // Le symbole de D3 et D4, or, au pinceau rond de `strokeWidth` (une ligne brisée ouverte, ou un polygone plein cerné du même trait), les points relatifs au centre de l'anneau.
-    void DrawWaitingSymbol(int centerX, int centerY, const WaitingSymbol::Shape &shape)
+    // `dimmed` : la coupure, l'or estompé.
+    void DrawWaitingSymbol(int centerX, int centerY, const WaitingSymbol::Shape &shape, bool dimmed = false)
     {
+        const uint32_t gold = Palette::DimmedIf(Palette::Gold, dimmed);
         const std::array<WaitingSymbol::Point, 3> &points = shape.points;
         const int brushRadius = shape.strokeWidth / 2;
         if (shape.filled)
-            lcd.fillTriangle(centerX + points[0].x, centerY + points[0].y, centerX + points[1].x, centerY + points[1].y, centerX + points[2].x, centerY + points[2].y, Palette::Gold);
+            lcd.fillTriangle(centerX + points[0].x, centerY + points[0].y, centerX + points[1].x, centerY + points[1].y, centerX + points[2].x, centerY + points[2].y, gold);
         const size_t edgeCount = shape.filled ? points.size() : points.size() - 1;
         for (size_t i = 0; i < edgeCount; ++i)
         {
             const WaitingSymbol::Point &from = points[i];
             const WaitingSymbol::Point &to = points[(i + 1) % points.size()];
-            BrushSegment(static_cast<float>(centerX + from.x), static_cast<float>(centerY + from.y), static_cast<float>(centerX + to.x), static_cast<float>(centerY + to.y), brushRadius, Palette::Gold);
+            BrushSegment(static_cast<float>(centerX + from.x), static_cast<float>(centerY + from.y), static_cast<float>(centerX + to.x), static_cast<float>(centerY + to.y), brushRadius, gold);
         }
     }
 
