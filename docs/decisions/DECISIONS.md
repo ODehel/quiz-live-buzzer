@@ -2916,3 +2916,21 @@ Alternatives écartées :
 - **S4, non lissés** : `fillTriangle` et l'arc (aucune version lissée dans 1.3.0), podium, anneau, cadenas, autres écrans.
 
 **Conséquences** : aucun test natif possible (`src/` non compilable en natif, décision #92, dette D3/D4) ; la CI `esp32-build` prouve la compilation et mesure la flash. Dette ajoutée dans `DEBTS.md` (« Formes lissées : cartes et pastilles seulement »). Un seul commit `feat`, sans `red:` ni `green:` faute de test possible.
+
+---
+
+## #140 — chore(rendering): measure smooth fonts on the question choices screen
+
+**Date** : 2026-12-06. **Contexte** : tranche 3 du spike (décision #138, option A). Format lu dans LovyanGFX 1.3.0 (`lgfx_fonts.cpp`, `VLWfont::loadFont`, `drawChar`) : en-tête de six entiers gros-boutiens, 28 octets par glyphe triés par code (code, hauteur, largeur, avance, dY, dX, 0), puis les bitmaps 8 bits ; `loadFont` calcule `yAdvance = maxAscent + maxDescent` d'après l'en-tête et les glyphes ASCII et hors Latin-1, `setFont` libère la police chargée.
+
+**Décision** —
+- **S1, deux envs sans CI** : `esp32-draw-time` (GFXfont, trace) et `esp32-smooth-fonts` (VLW, trace), qui étendent `esp32` ; `esp32` et la CI ne changent pas. Contrat avec le smoke : ces deux noms et la ligne série `DRAW_TIME_US zones <µs>`, une par dessin de `ShowZonesUnderHeader`.
+- **S2, mêmes mesures que le GFXfont** : avances, montée et descente du VLW sont celles du GFXfont (le générateur reprend `generate-gfx-font.py`), donc ni lecteur de métriques VLW (YAGNI) ni changement de mise en page. Les bitmaps lissés qui dépassent l'enveloppe sont rognés.
+- **S3, un point de choix** : `GfxScreen::UseFont` remplace les dix `lcd.setFont(fonts[...])` ; sous le drapeau, `loadFont` si la taille change, repli sur le GFXfont si le chargement échoue ; hors drapeau, `always_inline` pour que le binaire d'`esp32` garde la même taille (sans lui, +40 octets).
+- **S4, jeu réduit refusé hors liste** (CDC §9.3) : `Ÿ` est omis (pas de glyphe GFX, filtré en `?`) ; `“ ” – —` et le Latin-1 hors français sont dessinés comme des blancs sous le drapeau. Alternative écartée : repli GFXfont par texte, qui demande de connaître le texte au point de choix.
+- **S5, partition** : `default.csv` suffit (98,7 %) ; la table sans OTA n'est pas nécessaire et n'est pas décidée ici (CDC §5).
+- **S6, Ÿ et mesure** : le temps de dessin et le coût d'un `loadFont` ne se mesurent pas dans la session (pas de carte) ; Olivier les lit sur la dalle.
+
+**Conséquences** : dette « Polices lissées : spike derrière un drapeau… » ajoutée. Vérifié : 39 suites natives (1 310 tests) compilées à la main, trois builds `esp32` avec une chaîne locale (le registre PlatformIO est bloqué dans la session). Commits `red:`, `green:` pour le générateur Python ; pas de test natif possible pour `src/` (décision #92).
+
+**Condition de réouverture** : la décision `docs(specs): decide the smooth fonts after the spike`, ou un smoke qui voit un défaut de rendu.
