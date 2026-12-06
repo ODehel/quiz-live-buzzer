@@ -574,6 +574,17 @@ INSTANTIATE_TEST_SUITE_P(
         std::string{",\"quiz_name\":[\"Quiz\"]"},
         std::string{",\"quiz_name\":\"\""}));
 
+// `question_count` (US-FW-019 CA-2) : l'entier du hub, tel quel ; `player_count`, que le hub envoie aussi, n'est pas lu (décision #137 D6).
+TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuestionCount)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"game_started\",\"quiz_name\":\"Quiz\",\"question_count\":12,\"player_count\":4}").value();
+
+    ASSERT_TRUE(message.HasQuestionCount());
+    EXPECT_EQ(message.QuestionCount(), 12);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
