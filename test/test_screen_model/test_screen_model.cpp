@@ -237,6 +237,7 @@ DimmedScreen ReferenceDimmed()
     dimmed.podium = {PodiumRow{1, "Ana", 30}};
     dimmed.title = "Capitale de la France ?";
     dimmed.answer = "Paris";
+    dimmed.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     return dimmed;
 }
 } // namespace
@@ -291,6 +292,17 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheTimeUpFlagAreNotEqual)
     other.timeUp = true;
 
     EXPECT_FALSE(ReferenceDimmed() == other);
+}
+
+TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheWaitingContentAreNotEqual)
+{
+    DimmedScreen withoutWaiting = ReferenceDimmed();
+    withoutWaiting.waiting = std::nullopt;
+    DimmedScreen otherSymbol = ReferenceDimmed();
+    otherSymbol.waiting->symbol = WaitingSymbol::Kind::Play;
+
+    EXPECT_FALSE(ReferenceDimmed() == withoutWaiting);
+    EXPECT_FALSE(ReferenceDimmed() == otherSymbol);
 }
 
 TEST(TimeUpScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)
