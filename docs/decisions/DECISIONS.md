@@ -3003,6 +3003,7 @@ Alternatives écartées :
 - **D4, périmètre** : hub et buzzer seulement ; pas de bouton Angular d'ambiance dans le lot A.
 - **D5, volume** : constante de configuration ; broches I²S en constantes (l'Advanced diffère).
 - **D6, cible** : CrowPanel Advance 5.0 ; tranche 0 = environnement de build de la carte (écran IPS, table de 16 Mo, broches par carte) ; le Basic ne reçoit pas les médias. Écarté : spécifier pour les deux cartes, attendre l'achat pour cadrer.
+- **D7, formats** : le hub n'accepte que jpeg et wav (PR #332 du hub) ; lot B = décodeur JPEG seul, lot C = flux WAV avec le lecteur maison ; mp3, ogg, PNG et ESP32-audioI2S abandonnés tant qu'aucun besoin ne revient. Confirmé par Olivier le 2026-12-06.
 - **Conséquences sur les US** : US-FW-021 CA-7 et CA-12 passent au lot C, CA-11 est confirmé avec la partition de 1 920 Kio, la bibliothèque candidate de #64 n'est plus retenue pour le lot A ; US-FW-020 est tout entière le lot B.
 
 **Fichiers** : `docs/specs/JALON-images-et-sons.md`, `docs/specs/README.md`, `docs/specs/US-FW-021-sons.md`, `DEBTS.md`.
