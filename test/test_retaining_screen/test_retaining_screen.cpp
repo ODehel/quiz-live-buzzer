@@ -157,6 +157,27 @@ TEST_F(RetainingScreenTest, TheGameIntroReplacesWhatTheScreenBeforeWouldHaveDimm
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// US-FW-015 CA-2 (neuvième contenu de `DimmedScreen`, US-FW-017 CA-10) : à la coupure, le classement garde ses lignes et celle du buzzer, estompées, à leur place de l'écran vivant ; le modèle retient le classement tel quel.
+namespace
+{
+DimmedScreen DimmedRanking(const RankingScreen &ranking)
+{
+    DimmedScreen dimmed;
+    dimmed.ranking = ranking;
+    return dimmed;
+}
+} // namespace
+
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRowsOfTheIntermediateRankingTheRowOfTheBuzzerIncluded)
+{
+    const RankingScreen ranking{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+    screen.Display(TopBar::ForPlayer("Emma"), ranking);
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedRanking(ranking))})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
 TEST_F(RetainingScreenTest, ForwardsTheWaitingScreenWithItsTopBarAsItIs)
 {
     const ScreenModel waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
