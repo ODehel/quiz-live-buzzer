@@ -28,6 +28,17 @@ struct RankingRowBox
 // La mise en page du classement intermédiaire (US-FW-017 CA-3, CA-4, CA-9, géométrie de la spec) : `GfxScreen` ne fait que dessiner ce qu'elle rend.
 class RankingLayout
 {
+public:
+    // La ligne de la maquette (`.rows`, `.row`, à 8 px l'unité) : marges latérales de 12 px, 50 px de haut, remplissage de 16 px, cercle de rang de 34 px, écart de 16 px.
+    static constexpr int PanelWidth = 800;
+    static constexpr int RowX = 12;
+    static constexpr int RowWidth = PanelWidth - 2 * RowX;
+    static constexpr int BandTop = 128; // sous le bandeau du haut (60 px) et l'en-tête (60 px), 16 u
+    static constexpr int RowHeight = 50;
+    static constexpr int RowPadding = 16;
+    static constexpr int CircleDiameter = 34;
+    static constexpr int ElementGap = 16;
+
 private:
     const TextMeasurer &measurer;
     int fontSize;
@@ -37,11 +48,22 @@ public:
     {
     }
 
-    std::vector<RankingRowBox> Compute(const RankingScreen &) const
+    std::vector<RankingRowBox> Compute(const RankingScreen &screen) const
+    {
+        std::vector<RankingRowBox> boxes;
+        for (const PodiumRow &row : screen.rows)
+            boxes.push_back(BoxFor(row));
+        return boxes;
+    }
+
+private:
+    RankingRowBox BoxFor(const PodiumRow &row) const
     {
         (void)measurer;
         (void)fontSize;
-        return {};
+        const int top = BandTop;
+        return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,
+                std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", 0, 0};
     }
 };
 
