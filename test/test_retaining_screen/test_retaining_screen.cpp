@@ -83,6 +83,24 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionTitleAsOneFull
     screen.Display(CutTopBar, LostScreen(1));
 }
 
+// Choix de réalisation (décision #134, comme #131 pour la pastille) : la coupure atténue D3 et D4 comme avant l'anneau, en texte plein écran de deux lignes ; US-FW-015 CA-2 ne dit rien de l'anneau ni du symbole.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheWaitingScreenAsItsTwoLinesOfText)
+{
+    screen.Display(TopBar::ForPlayer("Camille"), WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock});
+
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"En attente du maître du jeu\nLa partie va bientôt commencer", {}, std::nullopt})})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen(1));
+}
+
+TEST_F(RetainingScreenTest, ForwardsTheWaitingScreenWithItsTopBarAsItIs)
+{
+    const ScreenModel waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), waiting)).Times(1);
+
+    screen.Display(TopBar::ForPlayer("Camille"), waiting);
+}
+
 TEST_F(RetainingScreenTest, TheQuestionTitleScreenIsForwardedAsItIs)
 {
     EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{QuestionTitleScreen{"Question 3", "Capitales"}})).Times(1);

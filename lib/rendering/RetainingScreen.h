@@ -123,6 +123,12 @@ public:
                            dimmed.timeUp = true;
                            Forward(topBar, timeUpScreen);
                        },
+                       [this, &topBar](const WaitingScreen &waitingScreen)
+                       {
+                           // La coupure atténue D3 et D4 comme avant l'anneau : un texte plein écran de deux lignes (décision #134, comme #131 pour la pastille).
+                           dimmed = DimmedScreen{waitingScreen.title + "\n" + waitingScreen.subtitle, {}, std::nullopt};
+                           Forward(topBar, waitingScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;

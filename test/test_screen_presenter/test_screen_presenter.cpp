@@ -3,22 +3,22 @@
 #include "ScreenPresenter.h"
 #include "../mocks/ExpectedTexts.h"
 
-TEST(ScreenPresenterTest, AuthSuccessPresentsTheWaitForTheGameMasterOnTwoLines)
+TEST(ScreenPresenterTest, AuthSuccessPresentsTheWaitForTheGameMasterWithAClock)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"auth_success"}, false);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"En attente du maître du jeu\nLa partie va bientôt commencer"}}, screen);
+    EXPECT_EQ((ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}), screen);
 }
 
-TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionOnTwoLines)
+TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionWithAPlayTriangle)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_resumed"}, false);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Partie en cours\nEn attente d’une question"}}, screen);
+    EXPECT_EQ((ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}), screen);
 }
 
 TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionEvenWhenAQuestionIsArmed)
@@ -27,7 +27,7 @@ TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionEvenWhenAQuestio
 
     const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_resumed"}, true);
 
-    EXPECT_EQ(ScreenModel{TextScreen{"Partie en cours\nEn attente d’une question"}}, screen);
+    EXPECT_EQ((ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}), screen);
 }
 
 class MessageWithoutDisplayTest : public ::testing::TestWithParam<std::string>

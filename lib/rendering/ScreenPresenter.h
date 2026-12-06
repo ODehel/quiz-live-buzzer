@@ -38,6 +38,11 @@ public:
                        : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "question_title")
             return displayState.HasQuestionTitle(message) ? ScreenModel{QuestionTitleScreen{displayState.QuestionTitleLabelFor(message), message.Title()}} : ScreenModel{ScreenUnchanged{}};
+        // D4 et D3 : un titre et un sous-titre autour d'un symbole, quel que soit l'état armé (US-FW-010 CA-5, US-FW-019 CA-1).
+        if (message.Type() == "auth_success")
+            return WaitingScreen{displayState.WaitingForGameMasterTitle(), displayState.WaitingForGameMasterSubtitle(), WaitingSymbol::Kind::Clock};
+        if (message.Type() == "game_resumed")
+            return WaitingScreen{displayState.GameResumedTitle(), displayState.GameResumedSubtitle(), WaitingSymbol::Kind::Play};
         if (message.Type() == "game_completed" && message.HasRanking())
             return PodiumFor(message);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
