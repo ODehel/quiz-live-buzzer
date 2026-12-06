@@ -46,6 +46,8 @@ private:
     std::vector<RankingLine> ranking;
     bool hasQuizName = false;
     std::string quizName;
+    bool hasQuestionCount = false;
+    int questionCount = 0;
 
 public:
     explicit HubMessage(std::string type) : type(std::move(type))
@@ -271,6 +273,24 @@ public:
     const std::string &QuizName() const
     {
         return quizName;
+    }
+
+    HubMessage WithQuestionCount(int count) const
+    {
+        HubMessage copy = *this;
+        copy.hasQuestionCount = true;
+        copy.questionCount = count;
+        return copy;
+    }
+
+    bool HasQuestionCount() const
+    {
+        return hasQuestionCount;
+    }
+
+    int QuestionCount() const
+    {
+        return questionCount;
     }
 };
 
