@@ -62,3 +62,13 @@ int main(int argc, char **argv)
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
+
+// Né vert (mutant survivant de la revue : les inégalités ci-dessus laissaient passer -9, -12 ou 9 changés d'un cran) : la position et le rayon du reflet, choix de session figés.
+TEST(ReliefButtonTest, TheHighlightIsAtMinusNineAndMinusTwelveWithARadiusOfNine)
+{
+    const ReliefButton::Circle highlight = ReliefButton::Layers()[3];
+
+    EXPECT_EQ(highlight.dx, -9);
+    EXPECT_EQ(highlight.dy, -12);
+    EXPECT_EQ(highlight.radius, 9);
+}
