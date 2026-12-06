@@ -142,7 +142,8 @@ public:
                        [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); },
                        [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); },
                        [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); },
-                       [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); }},
+                       [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); },
+                       [](const RankingScreen &) {}}, // dessin : commit « draw the intermediate ranking »
                    screenModel);
     }
 

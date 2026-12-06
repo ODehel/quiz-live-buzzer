@@ -631,14 +631,26 @@ TEST(ScreenPresenterGameCompletedTest, LeavesTheScreenUnchangedWithoutUsableRank
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-// Seul `game_completed` produit un podium : un autre message qui porterait un tableau `ranking` (le classement intermédiaire, US-FW-017) n'en produit pas.
+// Seul `game_completed` produit un podium : un autre message qui porterait un tableau `ranking` n'en produit pas (le classement intermédiaire a son écran, US-FW-017).
 TEST(ScreenPresenterGameCompletedTest, AMessageOfAnotherTypeCarryingARankingDoesNotPresentThePodium)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"intermediate_ranking"}.WithRanking({{1, "Camille", 195, 42000}}), false);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_tick"}.WithRanking({{1, "Camille", 195, 42000}}), false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// `intermediate_ranking` (US-FW-017 CA-2, CA-3, décision #137 D1) : l'écran du classement, l'en-tête « Classement provisoire » et les lignes dans l'ordre du hub, le rang du hub (ici une égalité, 1, 1, 3), sans temps.
+TEST(ScreenPresenterIntermediateRankingTest, PresentsTheRowsOfTheRankingAsTheHubGaveThem)
+{
+    ScreenPresenter presenter;
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking({{1, "Alice", 135, 83200}, {1, "Camille", 135, 83200}, {3, "Bob", 95, 124000}});
+
+    const ScreenModel screen = presenter.ScreenFor(message, false);
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {1, "Camille", 135}, {3, "Bob", 95}}};
+    EXPECT_EQ(expected, screen);
 }
 
 // `game_started` (US-FW-019 CA-3) : D5 porte le nom du quiz tel que reçu et « N questions », N venant du hub ; rien d'autre (ni numéro de partie, ni nombre de joueurs).

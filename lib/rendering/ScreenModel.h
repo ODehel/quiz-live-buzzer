@@ -231,7 +231,7 @@ struct LoginRefusedScreen
     }
 };
 
-// Une marche du podium (US-FW-018 CA-3) : le rang du hub, le nom et le score cumulé de la ligne du classement.
+// Une marche du podium (US-FW-018 CA-3) ou une ligne du classement intermédiaire (US-FW-017 CA-3, CA-4) : le rang du hub, le nom et le score cumulé de la ligne du classement.
 struct PodiumRow
 {
     int rank;
@@ -253,6 +253,20 @@ struct PodiumScreen
     bool operator==(const PodiumScreen &other) const
     {
         return title == other.title && rows == other.rows;
+    }
+};
+
+// Le classement intermédiaire de `intermediate_ranking` (US-FW-017 CA-2 à CA-4, décision #137 D1 à D3) : l'en-tête `title`, les `rows` (les trois premières lignes reçues, au plus) puis, si le buzzer est reconnu hors de ces trois lignes,
+// sa propre ligne `buzzerRow` (même style, cercle neutre). Pas le podium : une liste de lignes, comme la maquette `rank-01`.
+struct RankingScreen
+{
+    std::string title;
+    std::vector<PodiumRow> rows;
+    std::optional<PodiumRow> buzzerRow = std::nullopt;
+
+    bool operator==(const RankingScreen &other) const
+    {
+        return title == other.title && rows == other.rows && buzzerRow == other.buzzerRow;
     }
 };
 
@@ -299,6 +313,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen>;
 
 #endif

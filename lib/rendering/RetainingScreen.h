@@ -137,6 +137,11 @@ public:
                            dimmed.gameIntro = gameIntroScreen;
                            Forward(topBar, gameIntroScreen);
                        },
+                       [this, &topBar](const RankingScreen &rankingScreen)
+                       {
+                           dimmed = DimmedScreen{};
+                           Forward(topBar, rankingScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
