@@ -10,8 +10,10 @@
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "QuestionTitleLayout.h"
+#include "ReliefButton.h"
 #include "Screen.h"
 #include "ScreenModel.h"
+#include "StatusBannerStyle.h"
 #include "StatusBannerText.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
@@ -80,14 +82,13 @@ private:
 
     // Le podium (US-FW-018 CA-9) : l'en-tête de 60 px sous le bandeau du haut, les colonnes de `PodiumLayout` sur la ligne y 380. Le rayon des coins hauts des marches,
     // la taille du rang (38 px : la boîte d'encre de 50 px tient dans la plus basse marche, 60 px) et la forme de la couronne sont des choix de session : la spec ne les donne pas.
-    // Le pied de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-15) : un disque blanc plein de 60 px, puis le libellé en 38 px, le groupe centré dans les 80 px du pied.
-    // L'écart entre le disque et le libellé (24 px, la maquette `speed-01-open.html`) est un choix de session : la spec ne le donne pas.
-    static const int openingDiscDiameter = 60;
+    // Le pied de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-15) : le bouton rouge en relief (`ReliefButton`, disque de 60 px), puis le libellé en 38 px, le groupe centré sur la largeur de la dalle
+    // et le bouton centré sur la hauteur des 80 px du pied. L'écart entre le disque et le libellé (24 px, la maquette `speed-01-open.html`) est un choix de session : la spec ne le donne pas ; l'anneau et l'ombre le mordent de 5 px.
     static const int openingDiscLabelGap = 24;
     static const int labelFontSize = 1; // Oswald 38 px, la taille des pieds (372 px pour « Appuie sur le bouton rouge », 293 px pour « Réponds à voix haute »)
 
-    // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un aplat de 800 × 60 px (`BannerStyle`), texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
-    // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px, centré seul, sans disque. Le cadre blanc de 1 px est retiré : le bandeau est plein (décisions #128 Q1 et Q6).
+    // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un aplat de 800 × 60 px (`StatusBannerStyle`), texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
+    // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px lavande, centré seul, sans disque. Le cadre blanc de 1 px est retiré : le bandeau est plein (décisions #128 Q1 et Q6).
     static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
 
     static const int podiumHeaderHeight = HeaderBand::Height;
@@ -438,7 +439,7 @@ private:
     {
         const int top = topBarHeight + lostBannerHeight;
         const int height = lcd.height() - top;
-        const uint32_t dimmedWhite = Palette::Dimmed(Palette::White);
+        const uint32_t dimmedWhite = Palette::DimmedWhite;
         if (!dimmed.podium.empty())
             DrawPodiumColumns(dimmed.podium, true);
         else if (!dimmed.zoneTexts.empty())
@@ -537,7 +538,7 @@ private:
         DrawFooterLabel(screen.waitingText, BuzzSentScreen::LabelFontSize, centerX, groupTop + BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight / 2, middle_center, Palette::Lavender);
     }
 
-    // Le bouton enfoncé (décision #129 S7) : le halo or, l'anneau blanc, puis le disque rouge plat, du plus grand au plus petit rayon. Pas de reflet ni d'ombre portée : c'est le bouton en relief, tranche 4.
+    // Le bouton enfoncé (décision #129 S7) : le halo or, l'anneau blanc, puis le disque rouge plat, du plus grand au plus petit rayon. Pas de reflet ni d'ombre portée : c'est le bouton en relief (`DrawReliefButton`).
     void DrawPressedButton(int centerX, int centerY)
     {
         const int discRadius = BuzzSentScreen::DiscDiameter / 2;
@@ -546,29 +547,32 @@ private:
         lcd.fillCircle(centerX, centerY, discRadius, Palette::Red);
     }
 
-    // Le bandeau d'état de la rapidité : sous le bandeau du haut, le bandeau sobre de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
+    // Le bandeau d'état de la rapidité : sous le bandeau du haut, le bandeau de 800 × 60 px portant le texte centré (le nom, tronqué par « … » s'il ne tient pas avec la partie fixe, puis
     // la partie fixe : `StatusBannerText`), la zone du titre de 800 x 280 px au même endroit que sur l'écran d'ouverture, puis le pied de 80 px s'il y en a un : « X a buzzé » laisse
     // les 80 px du bas vides. Le texte du bandeau tient sur une ligne, donc `DrawTextIn` le place en 30 px dans les 40 px utiles de la bande de 60 px (comme l'en-tête du podium).
+    // `StatusBannerStyle` choisit tout : « À toi ! » or allumé en encre, titre blanc, pied lavande ; « X a buzzé » sobre, nom or, titre estompé.
     void ShowStatusBanner(const TopBar &topBar, const StatusBannerScreen &screen)
     {
+        const StatusBannerStyle style = StatusBannerStyle::For(screen);
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        DrawStatusBanner(StatusBannerText::Fit(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width()), bannerTop, BannerStyle::Calm());
+        DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width(), style.name, style.banner.text), bannerTop, style.banner);
         const int titleTop = bannerTop + StatusBannerScreen::BannerHeight;
-        DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight);
+        DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight, style.title);
         if (!screen.footerText.empty())
-            DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight);
+            DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight, style.footer);
     }
 
-    // Le bandeau d'état de 60 px qui commence à `top` : le fond et la couleur du texte sont ceux de `style` (`BannerStyle`), le texte est centré en 30 px sur une ligne ; avec une coche (« Validé »),
-    // le groupe coche, écart et texte est centré sur la largeur de la dalle.
-    void DrawStatusBanner(const std::string &text, int top, const BannerStyle &style)
+    // Le bandeau d'état de 60 px qui commence à `top` : le fond est celui de `style` (`BannerStyle`), le texte, dont chaque segment porte sa couleur, est centré en 30 px sur une ligne ; avec une coche (« Validé »),
+    // le groupe coche, écart et texte est centré sur la largeur de la dalle, le texte d'une seule couleur, celle de `style`.
+    void DrawStatusBanner(const ColoredText &banner, int top, const BannerStyle &style)
     {
         lcd.fillRect(0, top, lcd.width(), HeaderBand::Height, style.background);
         if (!style.check)
         {
-            DrawTextIn(text, 0, top, lcd.width(), HeaderBand::Height, style.text);
+            DrawTextIn(banner, 0, top, lcd.width(), HeaderBand::Height);
             return;
         }
+        const std::string text = banner.Plain();
         const int groupWidth = checkSize + checkGap + measurer.Width(text, statusBannerFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
         const int middleY = top + HeaderBand::Height / 2;
@@ -586,27 +590,35 @@ private:
     void ShowSpeedResult(const TopBar &topBar, const SpeedResultScreen &screen)
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        DrawStatusBanner(screen.bannerText, bannerTop, BannerStyle::For(screen.verdict));
+        const BannerStyle bannerStyle = BannerStyle::For(screen.verdict);
+        DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, bannerTop, bannerStyle);
         const int labelTop = bannerTop + SpeedResultScreen::BannerHeight;
         DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
         const int answerTop = labelTop + SpeedResultScreen::LabelHeight;
         DrawTextIn(screen.answer, 0, answerTop, lcd.width(), lcd.height() - answerTop);
     }
 
-    // Le pied de « À toi ! » : le libellé seul, sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
-    void DrawStatusFooter(const std::string &label, int top)
+    // Le pied de « À toi ! » : le libellé seul, en lavande (décision #128 Q5), sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
+    void DrawStatusFooter(const std::string &label, int top, uint32_t color)
     {
-        DrawFooterLabel(label, labelFontSize, lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2, middle_center);
+        DrawFooterLabel(label, labelFontSize, lcd.width() / 2, top + StatusBannerScreen::FooterHeight / 2, middle_center, color);
     }
 
-    // Le pied : le disque blanc plein à gauche du libellé, sur une ligne, le groupe centré sur la dalle et sur la hauteur du pied.
+    // Le pied : le bouton rouge en relief à gauche du libellé, sur une ligne, le groupe centré sur la largeur de la dalle ; le bouton (anneau et ombre compris) est centré sur la hauteur du pied, le libellé sur le disque.
     void DrawOpeningFooter(const std::string &label, int top)
     {
-        const int middleY = top + SpeedOpeningScreen::FooterHeight / 2;
-        const int groupWidth = openingDiscDiameter + openingDiscLabelGap + measurer.Width(label, labelFontSize);
+        const int middleY = top + ReliefButton::CenterYIn(SpeedOpeningScreen::FooterHeight);
+        const int groupWidth = ReliefButton::DiscDiameter + openingDiscLabelGap + measurer.Width(label, labelFontSize);
         const int groupLeft = (lcd.width() - groupWidth) / 2;
-        lcd.fillCircle(groupLeft + openingDiscDiameter / 2, middleY, openingDiscDiameter / 2, Palette::White);
-        DrawFooterLabel(label, labelFontSize, groupLeft + openingDiscDiameter + openingDiscLabelGap, middleY, middle_left);
+        DrawReliefButton(groupLeft + ReliefButton::DiscDiameter / 2, middleY);
+        DrawFooterLabel(label, labelFontSize, groupLeft + ReliefButton::DiscDiameter + openingDiscLabelGap, middleY, middle_left);
+    }
+
+    // Le bouton en relief (décision #129 S7) : les disques de `ReliefButton::Layers`, du fond vers le dessus (ombre, anneau blanc, disque rouge, reflet), chacun à son décalage du centre du disque.
+    void DrawReliefButton(int centerX, int centerY)
+    {
+        for (const ReliefButton::Circle &layer : ReliefButton::Layers())
+            lcd.fillCircle(centerX + layer.dx, centerY + layer.dy, layer.radius, layer.color);
     }
 
     // Le libellé d'un pied ou celui de « Buzz envoyé », de la couleur `color` (blanc par défaut), dans la police `fontSize` (38 px pour les deux : « Appuie sur le bouton rouge » : 372 px, « Réponds à voix haute » : 293 px), ancré en (x, y) selon `datum`.

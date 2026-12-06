@@ -1,7 +1,9 @@
 #ifndef STATUS_BANNER_TEXT_H
 #define STATUS_BANNER_TEXT_H
 
+#include <cstdint>
 #include <string>
+#include "ColoredText.h"
 #include "EllipsizedText.h"
 #include "TextMeasurer.h"
 
@@ -13,10 +15,18 @@ namespace StatusBannerText
     inline constexpr int Margin = 10;
 
     // Le nom seul est tronqué (`EllipsizedText`), dans la largeur de la ligne moins celle de la partie fixe : tronquer le texte entier ferait disparaître « a buzzé ».
-    inline std::string Fit(const TextMeasurer &measurer, int size, const std::string &name, const std::string &fixedText, int panelWidth)
+    inline std::string FitName(const TextMeasurer &measurer, int size, const std::string &name, const std::string &fixedText, int panelWidth)
     {
         const int nameWidth = panelWidth - 2 * Margin - measurer.Width(fixedText, size);
-        return EllipsizedText::Fit(measurer, size, name, nameWidth) + fixedText;
+        return EllipsizedText::Fit(measurer, size, name, nameWidth);
+    }
+
+    // Le même texte en deux segments (décision #129 S3) : le nom tronqué dans `nameColor`, la partie fixe dans `textColor` ; sans nom (« À toi ! »), la partie fixe seule.
+    inline ColoredText Colored(const TextMeasurer &measurer, int size, const std::string &name, const std::string &fixedText, int panelWidth, uint32_t nameColor, uint32_t textColor)
+    {
+        if (name.empty())
+            return ColoredText{{fixedText, textColor}};
+        return ColoredText{{FitName(measurer, size, name, fixedText, panelWidth), nameColor}, {fixedText, textColor}};
     }
 }
 

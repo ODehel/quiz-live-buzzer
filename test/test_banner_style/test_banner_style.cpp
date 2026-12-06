@@ -32,7 +32,17 @@ TEST(BannerStyleTest, OverIsTheCalmBanner)
     EXPECT_FALSE(style.check);
 }
 
-// Le bandeau d'état de la rapidité (« À toi ! », « X a buzzé ») est sobre en attendant son habillage (tranche 4) : le même que « Question terminée ».
+// US-FW-012 CA-8, US-FW-016 CA-9, décisions #128 Q6 et #129 S9 : « À toi ! » en bandeau or plein, état allumé et fixe, texte en encre, sans coche.
+TEST(BannerStyleTest, YourTurnIsALitGoldBannerWithInkTextAndNoCheck)
+{
+    const BannerStyle style = BannerStyle::YourTurn();
+
+    EXPECT_EQ(style.background, Palette::Gold);
+    EXPECT_EQ(style.text, Palette::Ink);
+    EXPECT_FALSE(style.check);
+}
+
+// Le bandeau sobre : « Question terminée » et « X a buzzé » (US-FW-012 CA-9).
 TEST(BannerStyleTest, TheCalmBannerIsOnTheHeaderColorWithWhiteText)
 {
     const BannerStyle style = BannerStyle::Calm();

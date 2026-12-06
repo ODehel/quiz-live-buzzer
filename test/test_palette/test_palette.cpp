@@ -15,6 +15,7 @@ TEST(PaletteTest, TheSolidColorsAreThoseOfTheMockup)
     EXPECT_EQ(Palette::Silver, 0xD9DCECu);
     EXPECT_EQ(Palette::Orange, 0xFF9A2Eu);
     EXPECT_EQ(Palette::Ink, 0x1B1058u);
+    EXPECT_EQ(Palette::ButtonHighlight, 0xFF6A6Au);
 }
 
 TEST(PaletteTest, AMixOfZeroPercentIsTheBackgroundAndOfOneHundredPercentIsTheForeground)
