@@ -44,3 +44,16 @@ TEST_F(RankingLayoutTest, ASingleRowIsTheBoxOf776x50PixelsAtY128WithItsCircleIts
     EXPECT_EQ(rows[0].name, "Alice");
     EXPECT_EQ(rows[0].score, "135 pts");
 }
+
+// Les lignes sont empilées dans l'ordre reçu, à 6 px d'écart (0,8 u) : 128, 184, 240.
+TEST_F(RankingLayoutTest, TheRowsAreStackedInTheOrderReceivedSixPixelsApart)
+{
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {2, "Bob", 120}, {3, "Chloé", 95}}});
+
+    ASSERT_EQ(rows.size(), 3u);
+    EXPECT_EQ(rows[0].top, 128);
+    EXPECT_EQ(rows[1].top, 184);
+    EXPECT_EQ(rows[2].top, 240);
+    EXPECT_EQ(rows[1].circleCenterY, 209);
+    EXPECT_EQ(rows[2].name, "Chloé");
+}
