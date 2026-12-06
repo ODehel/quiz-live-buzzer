@@ -1,0 +1,21 @@
+#include <gtest/gtest.h>
+#include "WaitingSymbol.h"
+
+// US-FW-019 CA-8, décision #128 : l'horloge de D4 (`start-04-waiting-master.html`), dans l'anneau. Le tracé de la maquette (viewBox 36, centre 18 : `M18 9.5V18.5L24 22`, trait de 3 u, bouts ronds)
+// est ramené à l'échelle 128/36 de l'anneau, comme le cadenas de « Connexion refusée » : les points sont relatifs au centre de l'anneau, arrondis au pixel.
+TEST(WaitingSymbolTest, TheClockIsTheOpenPolylineOfTheMockupScaledToTheRing)
+{
+    const WaitingSymbol::Shape clock = WaitingSymbol::ShapeOf(WaitingSymbol::Kind::Clock);
+
+    EXPECT_FALSE(clock.filled);
+    EXPECT_EQ(clock.strokeWidth, 11); // 3 u * 128/36 = 10,7 px
+    EXPECT_EQ(clock.points[0], (WaitingSymbol::Point{0, -30}));  // le haut de la grande aiguille : -8,5 u
+    EXPECT_EQ(clock.points[1], (WaitingSymbol::Point{0, 2}));    // le pivot : 0,5 u sous le centre
+    EXPECT_EQ(clock.points[2], (WaitingSymbol::Point{21, 14}));  // le bout de la petite aiguille : (6 u ; 4 u)
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
