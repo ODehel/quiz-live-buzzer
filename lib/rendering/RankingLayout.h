@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "EllipsizedText.h"
 #include "Palette.h"
 #include "ScreenModel.h"
 #include "TextMeasurer.h"
@@ -40,6 +41,9 @@ public:
     static constexpr int RowPadding = 16;
     static constexpr int CircleDiameter = 34;
     static constexpr int ElementGap = 16;
+    static constexpr int ScoreColumnWidth = 112; // `min-width` de 14 u de `.sc`
+    // La colonne du nom : la ligne moins son remplissage de chaque côté, le cercle, les deux écarts et la colonne du score : 566 px (US-FW-017, géométrie).
+    static constexpr int NameColumnWidth = RowWidth - 2 * RowPadding - CircleDiameter - 2 * ElementGap - ScoreColumnWidth;
 
 private:
     static constexpr size_t PlaceCount = 3;
@@ -67,11 +71,9 @@ public:
 private:
     RankingRowBox BoxFor(const PodiumRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
     {
-        (void)measurer;
-        (void)fontSize;
         const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,
-                std::to_string(row.rank), row.name, std::to_string(row.score) + " pts", circleColor, rankColor};
+                std::to_string(row.rank), EllipsizedText::Fit(measurer, fontSize, row.name, NameColumnWidth), std::to_string(row.score) + " pts", circleColor, rankColor};
     }
 };
 
