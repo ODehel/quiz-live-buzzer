@@ -8,6 +8,7 @@
 #include <vector>
 #include "ColoredText.h"
 #include "SpeedVerdict.h"
+#include "WaitingSymbol.h"
 
 struct TextScreen
 {
@@ -177,6 +178,20 @@ struct MarkedZonesScreen
     }
 };
 
+// D4 (`auth_success`, US-FW-019 CA-1, CA-8) et D3 (`game_resumed`, US-FW-010 CA-4, CA-5), décision #128 : la pile de « Hors jeu » sans cause ni sortie, l'anneau or avec le `symbol` (horloge ou triangle de lecture)
+// dedans, le `title` en 48 px blanc, le `subtitle` en 38 px lavande, sous le bandeau du haut. Ni zones, ni tactile. Remplace le texte de deux lignes séparées par un retour à la ligne (`TextScreen`).
+struct WaitingScreen
+{
+    std::string title;
+    std::string subtitle;
+    WaitingSymbol::Kind symbol;
+
+    bool operator==(const WaitingScreen &other) const
+    {
+        return title == other.title && subtitle == other.subtitle && symbol == other.symbol;
+    }
+};
+
 // « Hors jeu » (CDC §8.2, US-FW-015 CA-8) : un anneau avec le symbole marche/arrêt, le titre, la cause et la seule sortie, sans zones.
 struct OutOfGameScreen
 {
@@ -269,6 +284,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen>;
 
 #endif

@@ -20,10 +20,6 @@ public:
         const std::string &type = message.Type();
         if (type == "question_result")
             return LcdTextForQuestionResult(message);
-        if (type == "game_resumed")
-            return LcdTextForGameResumed();
-        if (type == "auth_success")
-            return LcdTextForWaitingForGameMaster();
         if (type == "answer_received")
             return "Réponse enregistrée";
         if (type == "buzz_invalidated")
@@ -192,16 +188,26 @@ public:
         return "Buzz’\nO’Live\nConnexion…";
     }
 
-    // D4, l'écran de chaque `auth_success` qui suit l'ouverture d'une connexion : deux lignes de même taille (US-FW-019 CA-1, décision #33).
-    std::string LcdTextForWaitingForGameMaster() const
+    // D4, l'écran de chaque `auth_success` qui suit l'ouverture d'une connexion (US-FW-019 CA-1, décision #33) : le titre, puis le sous-titre (`WaitingScreen`).
+    std::string WaitingForGameMasterTitle() const
     {
-        return "En attente du maître du jeu\nLa partie va bientôt commencer";
+        return "En attente du maître du jeu";
     }
 
-    // L'écran de `game_resumed`, même mise en page que D4 : deux lignes de même taille (US-FW-010 CA-4, décision #82).
-    std::string LcdTextForGameResumed() const
+    std::string WaitingForGameMasterSubtitle() const
     {
-        return "Partie en cours\nEn attente d’une question";
+        return "La partie va bientôt commencer";
+    }
+
+    // D3, l'écran de `game_resumed`, même mise en page que D4 (US-FW-010 CA-4, décision #82).
+    std::string GameResumedTitle() const
+    {
+        return "Partie en cours";
+    }
+
+    std::string GameResumedSubtitle() const
+    {
+        return "En attente d’une question";
     }
 
     // L'écran « Connexion refusée » (US-FW-015 CA-9, CA-13) : le titre, la cause, puis qui prévenir, chacun sur sa ligne et à sa taille.

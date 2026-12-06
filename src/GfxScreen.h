@@ -133,7 +133,8 @@ public:
                        [this, &topBar](const StatusBannerScreen &statusBannerScreen) { ShowStatusBanner(topBar, statusBannerScreen); },
                        [this, &topBar](const BuzzSentScreen &buzzSentScreen) { ShowBuzzSent(topBar, buzzSentScreen); },
                        [this, &topBar](const SpeedResultScreen &speedResultScreen) { ShowSpeedResult(topBar, speedResultScreen); },
-                       [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); }},
+                       [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); },
+                       [this, &topBar](const WaitingScreen &waitingScreen) { Show(topBar, ColoredText{waitingScreen.title + "\n" + waitingScreen.subtitle}); }},
                    screenModel);
     }
 
