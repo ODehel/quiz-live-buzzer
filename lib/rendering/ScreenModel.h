@@ -262,7 +262,7 @@ struct DimmedScreen
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting;
     }
 };
 
