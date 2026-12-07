@@ -3040,11 +3040,11 @@ Alternatives écartées :
 - **B5** : batterie en option (logement réservé).
 - **B6** : USB-C à l'arrière, RST/BOOT par trous d'épingle, sélecteur S1/S0 réglé au montage, microSD sans accès.
 - **B7** : dossier `hardware/enclosure/` de ce dépôt. Écarté : un dépôt dédié.
-- **B8** (demande d'Olivier, 2026-12-07) : logo Buzz'O'Live une ligne gravé sur la face avant (paroi verticale côté joueur), en couleur : incrustation multicolore si l'imprimante est multi-matériaux, sinon gravure en creux de 0,8 mm remplie à la peinture (défaut). Le logo n'existe qu'en CSS : le modèle le construit en CadQuery depuis la police Barlow Semi Condensed 800, écho simplifié.
-- **B9** (demande d'Olivier, 2026-12-07) : trous d'aération en cheminée, bas sous le fond et au bas de l'arrière, hauts en haut de l'arrière ; aucun trou au-dessus de la carte ni sur le plan du bouton.
+- **B8** (demande d'Olivier, 2026-12-07) : logo Buzz'O'Live gravé au centre de la **face arrière**, visible des autres joueurs (précision d'Olivier), en couleur : incrustation multicolore si l'imprimante est multi-matériaux, sinon gravure en creux de 0,8 mm remplie à la peinture (défaut). Le logo n'existe qu'en CSS : le modèle le construit en CadQuery depuis la police Barlow Semi Condensed 800, écho simplifié.
+- **B9** (demande d'Olivier, 2026-12-07) : trous d'aération en cheminée, bas sous le fond et au bas de l'arrière, hauts en haut de l'arrière, le centre laissé au logo, l'USB-C en coin bas ; aucun trou au-dessus de la carte ni sur le plan du bouton.
 - **Constat** : l'Advance n'expose aucun GPIO libre comme l'IO38 du Basic. Recommandation : bouton sur **IO19** (UART1-OUT), à vérifier sur le schéma ; IO20 exclu (sortie du micro). La broche du bouton devient une constante par carte en F0.
 
-**À challenger** : (1) aucune cote de fixation ni position de connecteur n'est publiée : le modèle attend les mesures ; (2) l'encombrement 136,4 × 84,7 × 15,4 mm ne dit pas s'il inclut la coque ; (3) IO19 non vérifié sur le schéma ; (4) taille du plateau et imprimante inconnues, donc méthode de couleur du logo non tranchée ; (4 bis) la « face avant » est lue comme la paroi verticale côté joueur ; (5) le numéro #146 peut entrer en conflit avec une autre session en cours.
+**À challenger** : (1) aucune cote de fixation ni position de connecteur n'est publiée : le modèle attend les mesures ; (2) l'encombrement 136,4 × 84,7 × 15,4 mm ne dit pas s'il inclut la coque ; (3) IO19 non vérifié sur le schéma ; (4) taille du plateau et imprimante inconnues, donc méthode de couleur du logo non tranchée ; (5) le numéro #146 peut entrer en conflit avec une autre session en cours.
 
 **Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`.
 

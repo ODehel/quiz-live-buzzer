@@ -17,9 +17,9 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 | B3 | Forme | **Pupitre** : écran incliné vers le joueur (≈ 20°, paramètre), bouton sur le plan du dessus devant l'écran, base lestée | Boîtier plat, écran vertical, bouton déporté |
 | B4 | Bouton | Bouton d'arcade **60 mm** par défaut (diamètre en paramètre) | 100 mm champignon (à rouvrir si Olivier le préfère, voir Q2) |
 | B5 | Batterie | **Option** : logement et passage du câble prévus, batterie non achetée | Batterie obligatoire, aucune place prévue |
-| B6 | Accès | USB-C à l'arrière (alimentation, flashage) ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | Façade démontable pour flasher |
+| B6 | Accès | USB-C à l'arrière, **en bas dans un coin** pour laisser le centre au logo (alimentation, flashage) ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | Façade démontable pour flasher |
 | B7 | Dépôt | `quiz-live-buzzer`, dossier `hardware/enclosure/` | Dépôt dédié |
-| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live une ligne gravé sur la face avant**, en couleur si l'imprimante le permet (§4.1) | Logo imprimé et collé, logo absent |
+| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live gravé sur la face arrière**, visible des autres joueurs, en couleur si l'imprimante le permet (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo imprimé et collé, logo absent |
 | B9 | Ventilation (demande d'Olivier, 2026-12-07) | **Trous d'aération** dessinés dans le modèle, en cheminée (§5.1) | Boîtier fermé, aération percée après coup |
 
 ## 3. Pièces
@@ -90,15 +90,27 @@ Vue de côté (avant = joueur à gauche) :
 - **Plan du dessus avant** : porte le bouton, centré sur la largeur, assez loin de l'écran pour qu'une main qui frappe ne masque pas la dalle (distance en paramètre). Épaisseur ≥ 4 mm avec nervures : le bouton est frappé.
 - **Haut-parleur** : sur le fond ou un flanc, grille imprimée, **chambre arrière fermée** (meilleur grave, moins de vibrations du boîtier), loin du lest.
 - **Câbles** : le câble de 42 cm du haut-parleur est trop long : un serre-câble ou une gorge le range.
-- **Face avant** (paroi verticale sous le bouton, côté joueur) : porte le logo (§4.1).
+- **Face arrière** (la plus haute, tournée vers les autres joueurs) : porte le **logo au centre** (§4.1), les trous d'aération hauts au-dessus, les trous bas et l'USB-C dans une bande basse sous le logo.
 - **Encombrement estimé** : ≈ 160 (L) × 180 à 200 (P) × 90 à 110 (H) mm, à confirmer au modèle. **Plusieurs pièces** si le plateau de l'imprimante est petit (Q1).
 
-### 4.1 Logo gravé sur la face avant
+### 4.1 Logo gravé sur la face arrière
 
-Lecture retenue : la « face avant » est la **paroi verticale côté joueur, sous le plan du bouton** ; la façade inclinée est presque entièrement prise par l'écran (136,4 mm de carte pour ≈ 160 mm de large). À corriger si Olivier pensait au bandeau autour de l'écran.
+Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible des autres joueurs** autour de la table. C'est la paroi la plus haute du pupitre (≈ 90 à 110 mm × 160 mm), qu'elle partage avec l'USB-C et l'aération :
+
+```
+ ┌──────────────────────────────┐
+ │  ═══  ═══  ═══  ═══  ═══      │ ← aération haute (fentes)
+ │                               │
+ │        Buzz’ ● ’Live          │ ← logo, centré
+ │                               │
+ │  ═══  ═══  ═══  ═══     [USB] │ ← aération basse + USB-C en coin
+ └──────────────────────────────┘
+```
+
+- Aucun trou ne traverse le logo ; marge ≥ 8 mm entre le logo et les fentes.
 
 - **Logo** : la version **une ligne** des maquettes (`docs/mockups/mockup.css`, `.brand`) : « Buzz’ » en blanc, le **O = disque rouge cerclé de blanc** (le bouton), « ’Live » en or, police **Barlow Semi Condensed 800** (OFL, déjà dans `docs/mockups/fonts/`). L'écho et les lettres en désordre de « Buzz » sont **simplifiés** pour la gravure (traits trop fins à 0,4 mm de buse) : lettres pivotées gardées, écho supprimé ou réduit à un seul contour. À valider sur un rendu.
-- **Taille** : ≈ 110 à 130 mm de large, hauteur de lettre ≥ 10 mm, trait ≥ 0,8 mm (deux largeurs de buse). Paramètres.
+- **Taille** : ≈ 110 à 130 mm de large (une ligne) ou ≈ 70 mm (deux lignes), hauteur de lettre ≥ 10 mm, trait ≥ 0,8 mm (deux largeurs de buse). Paramètres.
 - **Pas de SVG en tracés dans les dépôts** : le logo n'existe qu'en HTML et CSS (la session `docs(branding): add the Buzz'O'Live logo` proposée le 2026-11-09 n'a pas été faite). Le modèle le construit directement en CadQuery (texte depuis la police convertie en TTF, disque et anneau en géométrie) ; un SVG de référence reste une session à part si on en veut un pour d'autres usages.
 - **Couleur** : la méthode dépend de l'imprimante (Q1, Q10) :
 
@@ -109,14 +121,14 @@ Lecture retenue : la « face avant » est la **paroi verticale côté joueur, so
 | Changement de filament à une couche (pause `M600`) | mono-buse | **une seule** couleur de logo (blanc) sur fond : le rouge et l'or sont impossibles dans les mêmes couches | repli monochrome |
 | Plaque logo séparée clipsée dans un logement | toute | permet de réimprimer le logo seul, ou de le faire imprimer en couleur par un service | option |
 
-- La face avant s'imprime **face logo sur le plateau** : la gravure ou l'incrustation tombe dans les premières couches, les plus nettes ; pas de support.
+- La face arrière s'imprime **face logo sur le plateau** : la gravure ou l'incrustation tombe dans les premières couches, les plus nettes ; pas de support.
 
 ## 5. Contraintes
 
 ### 5.1 Thermique
 
 - Carte et rétroéclairage : quelques watts au plus (2 A max à 5 V en pointe). Pas de ventilateur.
-- **Aération en cheminée** (B9) : trous **bas** sous le fond (surélevé par les patins, ≥ 5 mm de garde) et sur le bas de la face arrière, trous **hauts** en haut de la face arrière, derrière la carte. L'air frais entre en bas, l'air chaud sort en haut.
+- **Aération en cheminée** (B9) : trous **bas** sous le fond (surélevé par les patins, ≥ 5 mm de garde) et dans la bande basse de la face arrière, trous **hauts** dans la bande haute de la face arrière, derrière la carte ; le centre de la face arrière est laissé au logo (§4.1). L'air frais entre en bas, l'air chaud sort en haut.
 - **Forme des trous** : fentes de 2 mm de large ou trous ronds Ø 3 mm en nid d'abeille (paramètre), assez petits pour qu'un doigt d'enfant ou un objet n'atteigne pas la carte ; surface ouverte basse ≈ surface haute, ≥ 6 cm² chacune au départ (à ajuster si la carte chauffe à l'essai).
 - Fentes **horizontales** sur les parois verticales : elles s'impriment sans support (ponts courts) ; éviter les trous ronds de plus de 5 mm sur une paroi verticale.
 - **Aucun trou au-dessus de la carte ni sur le plan du bouton** : un verre renversé ne doit pas couler dessus. Le dessus et la façade restent pleins (sauf la grille du haut-parleur, qui n'est pas au-dessus de la carte).
@@ -176,8 +188,7 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 | Q8 | Capacité de la batterie si l'option est prise | Non tranché, logement 103450 réservé |
 | Q9 | Le même boîtier pour le CrowPanel Basic actuel ? | Non : Basic sans médias (#144), boîtier pour l'Advance seul |
 | Q10 | L'imprimante est-elle multi-matériaux (AMS, MMU) ? | Défaut : non, gravure en creux + peinture (§4.1) |
-| Q11 | « Face avant » = paroi verticale côté joueur, ou bandeau autour de l'écran ? | Paroi verticale côté joueur |
-| Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne : la paroi est basse et large |
+| Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne par défaut ; deux lignes possibles, la face arrière étant haute (paramètre) |
 
 ## 9. Hors périmètre
 
