@@ -3027,3 +3027,25 @@ Alternatives écartées :
 **Fichiers** : `scripts/generate-system-sounds.py`, `scripts/test_generate_system_sounds.py`, `.gitignore`, `docs/specs/US-FW-021-sons.md` (constat 3).
 
 **Condition de réouverture** : les sons sont écoutés (F3), ou le lot C change le format.
+
+
+## #146 — docs(specs): frame the buzzer enclosure
+
+**Date** : 2026-12-06. **Contexte** : Olivier veut modéliser le boîtier du buzzer avec ses éléments intérieurs, pour le CrowPanel Advance 5.0 (décision #144, D6) qu'il n'a pas encore. Aucune pièce en main : cahier des charges avant toute modélisation. Six questions courtes, recommandations acceptées (« go »).
+
+**Décision** (détail : `hardware/enclosure/CDC-boitier.md`) —
+- **B1-B2** : impression 3D **commandée à une entreprise** (choix d'Olivier, 2026-12-07), FDM multicolore PETG recommandé (repli : PA12 teinté + logo peint ; PolyJet écarté, fragile), livrables 3MF multicorps + STEP + STL ; modèle écrit en **CadQuery**, paramétré, cotes inconnues en paramètres « à mesurer ». Écartés : OpenSCAD, CAO à la souris.
+- **B3** : pupitre, écran incliné ≈ 20°, bouton sur le dessus devant l'écran, base lestée.
+- **B4** : bouton d'arcade 60 mm par défaut.
+- **B5** : batterie en option (logement réservé).
+- **B6** : USB-C à l'arrière, RST/BOOT par trous d'épingle, sélecteur S1/S0 réglé au montage, microSD sans accès.
+- **B7** : dossier `hardware/enclosure/` de ce dépôt. Écarté : un dépôt dédié.
+- **B8** (demande d'Olivier, 2026-12-07) : logo Buzz'O'Live gravé au centre de la **face arrière**, visible des autres joueurs (précision d'Olivier), en couleur : incrustation multicolore par le service (défaut), sinon gravure en creux de 0,8 mm remplie à la peinture. Le logo n'existe qu'en CSS : le modèle le construit en CadQuery depuis la police Barlow Semi Condensed 800, écho simplifié.
+- **B9** (demande d'Olivier, 2026-12-07) : trous d'aération en cheminée, bas sous le fond et au bas de l'arrière, hauts en haut de l'arrière, le centre laissé au logo, l'USB-C en coin bas ; aucun trou au-dessus de la carte ni sur le plan du bouton.
+- **Constat** : l'Advance n'expose aucun GPIO libre comme l'IO38 du Basic. Recommandation : bouton sur **IO19** (UART1-OUT), à vérifier sur le schéma ; IO20 exclu (sortie du micro). La broche du bouton devient une constante par carte en F0.
+
+**À challenger** : (1) aucune cote de fixation ni position de connecteur n'est publiée : le modèle attend les mesures ; (2) l'encombrement 136,4 × 84,7 × 15,4 mm ne dit pas s'il inclut la coque ; (3) IO19 non vérifié sur le schéma ; (4) prix et volume d'impression du service inconnus avant le devis ; (5) le numéro #146 peut entrer en conflit avec une autre session en cours.
+
+**Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`.
+
+**Condition de réouverture** : la carte, le haut-parleur ou le bouton arrivent et contredisent une cote ou le câblage, ou Olivier choisit un autre bouton.
