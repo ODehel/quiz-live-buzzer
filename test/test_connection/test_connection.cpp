@@ -26,6 +26,8 @@
 #include "../mocks/RetainedZonesEraserMocks.h"
 #include "ScreenLocalFeedback.h"
 #include "../mocks/ExpectedTexts.h"
+#include "../mocks/SoundMocks.h"
+#include "SoundQueue.h"
 
 class MockMessageRenderer : public MessageRenderer
 {
@@ -2625,6 +2627,102 @@ TEST_F(BuzzedStateWiringTest, ACorrectSpeedResultShowsValideAfterThePress)
     EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{SpeedResultScreen{"Validé", "Bonne réponse", "La Loire", SpeedVerdict::Validated}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":true}");
+}
+
+// Les sons système de bout en bout (US-FW-021 CA-1, CA-2, CA-5, CA-6) : le vrai `ConnectionEventHandler` lit le message, le vrai dispatcher l'aiguille vers la vraie file,
+// un lecteur factice les joue. Nés verts (contrat) sauf la lecture d'un message exploitable : leurs unités sont prouvées dans `test_sound` et `test_dispatch`.
+class SoundWiringTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockMessageRenderer> mockMessageRenderer;
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+    ReconnectionPolicy policy;
+    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
+    NetworkHalt networkHalt{mockConnectionCloser};
+    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
+    ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
+    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt};
+
+    static std::string PlayMessage(const std::string &soundId)
+    {
+        return "{\"type\":\"play_system_sound\",\"sound_id\":\"" + soundId + "\"}";
+    }
+};
+
+TEST_F(SoundWiringTest, AUsablePlayMessageIsPlayed)
+{
+    handler.OnMessageReceived(PlayMessage("GAME_START"));
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"GAME_START"}));
+}
+
+class UnusablePlayMessageTest : public SoundWiringTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(UnusablePlayMessageTest, IsIgnoredInItsEntirety)
+{
+    handler.OnMessageReceived("{\"type\":\"question_open\"}");
+    EXPECT_CALL(mockMessageRenderer, Apply(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"play_system_sound\"" + GetParam() + "}");
+
+    EXPECT_TRUE(player.attempts.empty());
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayASoundIdCanBeUnusable,
+    UnusablePlayMessageTest,
+    ::testing::Values(
+        std::string{""}, std::string{",\"sound_id\":null"}, std::string{",\"sound_id\":7"}, std::string{",\"sound_id\":\"\""},
+        std::string{",\"sound_id\":\"UNKNOWN\""}, std::string{",\"sound_id\":\"buzz_pressed\""}, std::string{",\"sound_id\":\"BUZZ_PRESSED \""}));
+
+TEST_F(SoundWiringTest, TheEliminationCutsTheCurrentSoundAndNoMessageIsPlayedAfterwards)
+{
+    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnMessageReceived("{\"type\":\"question_open\"}");
+    handler.OnMessageReceived(PlayMessage("WAITING"));
+    handler.OnMessageReceived(PlayMessage("BUZZ_LOCKED"));
+
+    handler.OnConnectionLost();
+    handler.OnConnectionLost();
+    handler.OnConnectionLost();
+    handler.OnConnectionLost();
+    handler.OnMessageReceived(PlayMessage("GAME_END"));
+    player.Finish();
+    queue.Advance();
+
+    ASSERT_TRUE(policy.IsEliminated());
+    EXPECT_EQ(player.stops, 2);
+    EXPECT_FALSE(player.IsPlaying());
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"WAITING", "BUZZ_LOCKED"}));
+}
+
+TEST_F(SoundWiringTest, TheLossOfTheLinkEmptiesTheQueueButLetsTheCurrentSoundFinishAndTheNextOnesPlayAfterTheReconnection)
+{
+    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnMessageReceived(PlayMessage("BUZZ_PRESSED"));
+    handler.OnMessageReceived(PlayMessage("BUZZ_LOCKED"));
+
+    handler.OnConnectionLost();
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_TRUE(player.IsPlaying());
+
+    player.Finish();
+    queue.Advance();
+    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnMessageReceived(PlayMessage("GAME_START"));
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED", "GAME_START"}));
 }
 
 // Les propositions retenues sous un résultat MCQ (US-FW-013 CA-5, CA-6) : le câblage réel du rendu (`LcdRenderer`, `RetainingScreen`, `TappableZonesScreen`) derrière le vrai `ConnectionEventHandler`,
