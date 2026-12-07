@@ -51,6 +51,8 @@ private:
     std::string quizName;
     bool hasQuestionCount = false;
     int questionCount = 0;
+    bool hasSoundId = false;
+    std::string soundId;
 
 public:
     explicit HubMessage(std::string type) : type(std::move(type))
@@ -294,6 +296,21 @@ public:
     int QuestionCount() const
     {
         return questionCount;
+    }
+
+    HubMessage WithSoundId(std::string id) const
+    {
+        return *this;
+    }
+
+    bool HasSoundId() const
+    {
+        return hasSoundId;
+    }
+
+    const std::string &SoundId() const
+    {
+        return soundId;
     }
 };
 
