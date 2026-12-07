@@ -4,12 +4,14 @@
 #include <deque>
 #include <string>
 #include "SoundPlayer.h"
+#include "SystemSounds.h"
 
 class SoundQueue
 {
 private:
     SoundPlayer &soundPlayer;
     std::deque<std::string> waiting;
+    std::string current;
 
     // US-FW-021 CA-3 : quatre sons en attente au plus, sans compter celui en cours.
     static constexpr size_t maxWaiting = 4;
@@ -24,6 +26,9 @@ public:
         if (waiting.size() == maxWaiting)
             waiting.pop_front();
         waiting.push_back(soundId);
+        // L'ambiance en cours est coupée aussitôt par tout son qui arrive, sans reprise (US-FW-021 CA-4).
+        if (soundPlayer.IsPlaying() && SystemSounds::IsAmbience(current))
+            soundPlayer.Stop();
         Advance();
     }
 
@@ -32,7 +37,8 @@ public:
     {
         if (soundPlayer.IsPlaying() || waiting.empty())
             return;
-        soundPlayer.Play(waiting.front());
+        current = waiting.front();
+        soundPlayer.Play(current);
         waiting.pop_front();
     }
 };

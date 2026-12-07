@@ -17,6 +17,12 @@ inline bool IsInCatalogue(const std::string &soundId)
             return true;
     return false;
 }
+
+// L'ambiance (US-FW-021 CA-4) : seuls `WAITING` et `SUSPENSE` sont coupés par un autre son.
+inline bool IsAmbience(const std::string &soundId)
+{
+    return soundId == "WAITING" || soundId == "SUSPENSE";
+}
 }
 
 #endif
