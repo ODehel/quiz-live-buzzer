@@ -82,6 +82,50 @@ TEST(SoundQueueTest, AdvancingAnEmptyQueuePlaysNothing)
     EXPECT_TRUE(player.attempts.empty());
 }
 
+// US-FW-021 CA-3, la borne côté permis : un son en cours et quatre en attente se jouent tous.
+TEST(SoundQueueTest, FourWaitingSoundsAreAllKept)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("BUZZ_INVALIDATED");
+    queue.Enqueue("CORRECT_ANSWER");
+    queue.Enqueue("WRONG_ANSWER");
+
+    for (int i = 0; i < 4; i++)
+    {
+        player.Finish();
+        queue.Advance();
+    }
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "BUZZ_LOCKED", "BUZZ_INVALIDATED", "CORRECT_ANSWER", "WRONG_ANSWER"}));
+}
+
+// US-FW-021 CA-3, la borne côté refusé : si quatre attendent déjà, le plus ancien en attente est jeté, jamais le son en cours.
+TEST(SoundQueueTest, AFifthWaitingSoundDropsTheOldestWaitingOneAndNeverTheCurrentOne)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("BUZZ_INVALIDATED");
+    queue.Enqueue("CORRECT_ANSWER");
+    queue.Enqueue("WRONG_ANSWER");
+    queue.Enqueue("TIMER_END");
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED"}));
+    EXPECT_EQ(player.stops, 0);
+
+    for (int i = 0; i < 5; i++)
+    {
+        player.Finish();
+        queue.Advance();
+    }
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "BUZZ_INVALIDATED", "CORRECT_ANSWER", "WRONG_ANSWER", "TIMER_END"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
