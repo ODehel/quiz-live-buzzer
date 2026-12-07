@@ -122,7 +122,7 @@ public:
             sessionMessageSender.SendAuthRefresh();
         }
         else
-            hubMessageDispatcher.Dispatch(type);
+            hubMessageDispatcher.Dispatch(hubMessage);
     }
 };
 

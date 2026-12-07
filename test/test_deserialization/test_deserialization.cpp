@@ -687,6 +687,67 @@ TEST(MessageDeserializerGameStartedTest, ParsedGameStartedOfASingleQuestionIsRea
     EXPECT_EQ(message.QuestionCount(), 1);
 }
 
+// `play_system_sound` (US-FW-021 CA-1, CA-2) : chacun des dix `sound_id` du catalogue, casse exacte, est lu tel quel.
+class SystemSoundIdTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(SystemSoundIdTest, IsRead)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"play_system_sound\",\"sound_id\":\"" + GetParam() + "\"}");
+
+    ASSERT_TRUE(message.has_value());
+    ASSERT_TRUE(message->HasSoundId());
+    EXPECT_EQ(message->SoundId(), GetParam());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachSoundOfTheCatalogue,
+    SystemSoundIdTest,
+    ::testing::Values(
+        std::string{"BUZZ_PRESSED"}, std::string{"BUZZ_LOCKED"}, std::string{"BUZZ_INVALIDATED"}, std::string{"CORRECT_ANSWER"}, std::string{"WRONG_ANSWER"},
+        std::string{"TIMER_END"}, std::string{"GAME_START"}, std::string{"GAME_END"}, std::string{"WAITING"}, std::string{"SUSPENSE"}));
+
+// Un `sound_id` inexploitable (US-FW-021 CA-2) : le message est ignoré en entier. Absent, `null`, non textuel, vide, hors catalogue, d'une autre casse ou avec une espace.
+class UnusableSoundIdTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableSoundIdTest, IgnoresTheWholeMessage)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"play_system_sound\"" + GetParam() + "}");
+
+    EXPECT_FALSE(message.has_value());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayASoundIdCanBeUnusable,
+    UnusableSoundIdTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"sound_id\":null"},
+        std::string{",\"sound_id\":12"},
+        std::string{",\"sound_id\":[\"BUZZ_PRESSED\"]"},
+        std::string{",\"sound_id\":\"\""},
+        std::string{",\"sound_id\":\"UNKNOWN_SOUND\""},
+        std::string{",\"sound_id\":\"buzz_pressed\""},
+        std::string{",\"sound_id\":\"BUZZ_PRESSED \""}));
+
+// Le `sound_id` n'est lu que pour `play_system_sound` : un autre type qui en porte un n'en garde pas.
+TEST(MessageDeserializerSoundTest, ASoundIdOfAnotherTypeIsNotRead)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"timer_end\",\"sound_id\":\"TIMER_END\"}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_FALSE(message->HasSoundId());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
