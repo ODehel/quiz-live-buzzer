@@ -2990,7 +2990,67 @@ Alternatives écartées :
 
 ---
 
-## #144 — feat(rendering): show the intermediate ranking like the mockup
+---
+
+## #144 — docs(specs): frame the images and sounds milestone on the buzzer
+
+**Date** : 2026-12-06. **Contexte** : le jalon « ambiance de partie » est presque terminé (rank-01 en cours dans une autre session) ; Olivier veut que les jalons suivants portent sur les images et les sons. Contraintes du Basic : table sans OTA de 2 Mo (#141), flash à 71,2 % (#195), `spiffs` de 1 920 Kio ; LVGL reporté à l'Advanced. Le hub n'émet aucun son et ne sert aucun fichier (US-FW-020 constat 2, US-FW-021 constat 1). Cadrage `grill-cadrage`, six questions, les six recommandations retenues. Olivier demande ensuite de partir **directement sur l'Advanced** (16 Mo, IPS, qu'il compte acheter). Fiches Elecrow : le Basic a un ampli intégré (I²S 17, 18, 42) ; l'Advance 5.0 a un ampli intégré sur PH2.0 2 broches (I²S LRCLK 6, BCLK 5, DIN 4) et sa fente microSD **partage** les broches 4 à 6 avec le haut-parleur.
+
+**Décision** (détail : `docs/specs/JALON-images-et-sons.md`) —
+- **D1, ordre** : lot A sons système, lot B photo de question, lot C jingles et son de question. Écartés : la photo d'abord (trois dépôts, décodeur non mesuré), tout dans un seul jalon.
+- **D2, lecteur** : lecteur WAV maison pour le lot A (+20 à 40 Ko estimés, pas de GPL, analyse testable en natif) ; ESP32-audioI2S rouvert au lot C. **Reconfirmé** après le passage à l'Advanced (la flash n'est plus l'argument). Écarté : ESP32-audioI2S tout de suite (+150 à 350 Ko, GPL-3.0), un spike de mesure des deux.
+- **D3, fichiers** : dix WAV 16 kHz mono générés par un script versionné, non commités, gravés en LittleFS par le smoke (`uploadfs`). Écartés : des WAV commités (469 Kio dans git), des tableaux dans l'application (469 Ko sur 585 libres), des sons CC0 ou enregistrés (dépendance à Olivier).
+- **D4, périmètre** : hub et buzzer seulement ; pas de bouton Angular d'ambiance dans le lot A.
+- **D5, volume** : constante de configuration ; broches I²S en constantes (l'Advanced diffère).
+- **D6, cible** : CrowPanel Advance 5.0 ; tranche 0 = environnement de build de la carte (écran IPS, table de 16 Mo, broches par carte) ; le Basic ne reçoit pas les médias. Écarté : spécifier pour les deux cartes, attendre l'achat pour cadrer.
+- **D7, formats** : le hub n'accepte que jpeg et wav (PR #332 du hub) ; lot B = décodeur JPEG seul, lot C = flux WAV avec le lecteur maison ; mp3, ogg, PNG et ESP32-audioI2S abandonnés tant qu'aucun besoin ne revient. Confirmé par Olivier le 2026-12-06.
+- **Conséquences sur les US** : US-FW-021 CA-7 et CA-12 passent au lot C, CA-11 est confirmé avec la partition de 1 920 Kio, la bibliothèque candidate de #64 n'est plus retenue pour le lot A ; US-FW-020 est tout entière le lot B.
+
+**Fichiers** : `docs/specs/JALON-images-et-sons.md`, `docs/specs/README.md`, `docs/specs/US-FW-021-sons.md`, `DEBTS.md`.
+
+**À challenger** : (1) tous les chiffres de flash et de PSRAM sont des estimations ; (2) taille de la PSRAM et pilote d'écran de l'Advanced non lus sur la fiche ; (3) Olivier n'a ni l'Advanced ni haut-parleur (2026-12-06) : F0 et F3 attendent l'achat, F1 et F2 non ; (3 bis) la décision #141 (sans OTA, 2 Mo) ne vaut que pour le Basic ; (4) le lot C, donc les jingles, attend l'Advanced ; (5) le contrat hub (`play_system_sound`) est repris de US-FW-021 lue à `ed6bd31`, non relu ; (6) le numéro #144 peut entrer en conflit avec celui de la tranche rank-01 en cours.
+
+**Condition de réouverture** : l'Advanced arrive (F0 : broches, pilote, version de la carte, PSRAM mesurée), le haut-parleur n'est pas audible sans claquement, ou le lot B ou C est cadré.
+
+
+## #145 — chore(scripts): generate the system sounds
+
+**Date** : 2026-12-06. **Contexte** : tranche F1 du jalon « images et sons » (décision #144, D3) : produire les dix WAV du catalogue de US-018 sans commiter de binaire. Aucun comportement du buzzer ne change ; aucun smoke test (pas de carte ni de haut-parleur).
+
+**Décision** —
+- `scripts/generate-system-sounds.py` écrit `data/<sound_id>.wav` (casse exacte, WAV PCM 16 bits mono 16 kHz), bibliothèque standard seulement, sortie déterministe. Dossier de sortie en argument, `data/` par défaut. `data/` est ignoré par git ; la gravure LittleFS (`uploadfs`) reste au script de smoke de F3.
+- Sons synthétisés (notes sinus, carré, dent de scie, fondu de 10 ms contre les claquements), de 0,12 s à 1,5 s, pic à 80 % de la pleine échelle : le volume final reste la constante du firmware (D5). Total mesuré : environ 265 Kio sur 469 Kio de budget. Leur tonalité est un premier jet, à juger à l'oreille avec le haut-parleur ; on les remplace en modifiant `SOUNDS`.
+- Test : `python3 scripts/test_generate_system_sounds.py` (huit cas : catalogue, format, durée, pic, absence de claquement, sons distincts, déterminisme, budget).
+
+**À challenger** : (1) le test Python n'est pas lancé par la CI (comme `test_generate_vlw_font.py`) ; (2) `math.sin` peut différer d'un bit selon la plateforme : le déterminisme vaut sur une même machine ; (3) le numéro #145 peut entrer en conflit avec une autre session en cours ; (4) aucun son n'a été écouté.
+
+**Fichiers** : `scripts/generate-system-sounds.py`, `scripts/test_generate_system_sounds.py`, `.gitignore`, `docs/specs/US-FW-021-sons.md` (constat 3).
+
+**Condition de réouverture** : les sons sont écoutés (F3), ou le lot C change le format.
+
+
+## #146 — docs(specs): frame the buzzer enclosure
+
+**Date** : 2026-12-06. **Contexte** : Olivier veut modéliser le boîtier du buzzer avec ses éléments intérieurs, pour le CrowPanel Advance 5.0 (décision #144, D6) qu'il n'a pas encore. Aucune pièce en main : cahier des charges avant toute modélisation. Six questions courtes, recommandations acceptées (« go »).
+
+**Décision** (détail : `hardware/enclosure/CDC-boitier.md`) —
+- **B1-B2** : impression 3D **commandée à une entreprise** (choix d'Olivier, 2026-12-07), FDM multicolore PETG recommandé (repli : PA12 teinté + logo peint ; PolyJet écarté, fragile), livrables 3MF multicorps + STEP + STL ; modèle écrit en **CadQuery**, paramétré, cotes inconnues en paramètres « à mesurer ». Écartés : OpenSCAD, CAO à la souris.
+- **B3** : pupitre, écran incliné ≈ 20°, bouton sur le dessus devant l'écran, base lestée.
+- **B4** : bouton d'arcade 60 mm par défaut.
+- **B5** : batterie en option (logement réservé).
+- **B6** : USB-C à l'arrière, RST/BOOT par trous d'épingle, sélecteur S1/S0 réglé au montage, microSD sans accès.
+- **B7** : dossier `hardware/enclosure/` de ce dépôt. Écarté : un dépôt dédié.
+- **B8** (demande d'Olivier, 2026-12-07) : logo Buzz'O'Live gravé au centre de la **face arrière**, visible des autres joueurs (précision d'Olivier), en couleur : incrustation multicolore par le service (défaut), sinon gravure en creux de 0,8 mm remplie à la peinture. Le logo n'existe qu'en CSS : le modèle le construit en CadQuery depuis la police Barlow Semi Condensed 800, écho simplifié.
+- **B9** (demande d'Olivier, 2026-12-07) : trous d'aération en cheminée, bas sous le fond et au bas de l'arrière, hauts en haut de l'arrière, le centre laissé au logo, l'USB-C en coin bas ; aucun trou au-dessus de la carte ni sur le plan du bouton.
+- **Constat** : l'Advance n'expose aucun GPIO libre comme l'IO38 du Basic. Recommandation : bouton sur **IO19** (UART1-OUT), à vérifier sur le schéma ; IO20 exclu (sortie du micro). La broche du bouton devient une constante par carte en F0.
+
+**À challenger** : (1) aucune cote de fixation ni position de connecteur n'est publiée : le modèle attend les mesures ; (2) l'encombrement 136,4 × 84,7 × 15,4 mm ne dit pas s'il inclut la coque ; (3) IO19 non vérifié sur le schéma ; (4) prix et volume d'impression du service inconnus avant le devis ; (5) le numéro #146 peut entrer en conflit avec une autre session en cours.
+
+**Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`.
+
+**Condition de réouverture** : la carte, le haut-parleur ou le bouton arrivent et contredisent une cote ou le câblage, ou Olivier choisit un autre bouton.
+
+## #147 — feat(rendering): show the intermediate ranking like the mockup
 
 **Date** : 2026-12-06. **Contexte** : tranche 3 du jalon « ambiance de partie » (décision #137, D1 à D3, D5) : le buzzer rend `rank-01` à `intermediate_ranking`. CA : US-FW-017 CA-1 à CA-10, US-FW-015 CA-2 (classement retenu et atténué sous le bandeau de coupure). Porte 1 accordée par Olivier : trois lignes style maquette (pas le podium de US-FW-018) plus la ligne du buzzer hors podium, identification par `buzzer_username`, en-tête étendant #123, cotes de `mockup.css` à mesurer.
 

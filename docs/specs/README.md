@@ -18,6 +18,10 @@ Après le jalon 2 : la **palette et les formes statiques** des maquettes (décis
 
 Après le jalon 3 (terminé) : les deux écrans que le hub n'émet pas encore, pour une vraie soirée avec un seul buzzer : [JALON-ambiance-de-partie.md](JALON-ambiance-de-partie.md) (décision #137, cadrage du 2026-12-06, jalon transverse hub, Angular et firmware ; ce dossier porte la part firmware). **`start-05`** (US-FW-019, D5, `game_started`) : nom du quiz en blanc 48 px et « N questions » en lavande 38 px sur le fond violet, sans anneau ni capsule, ni nombre de joueurs (`player_count` retiré), tenu par le maître du jeu jusqu'à la première question, sans minuteur. **`rank-01`** (US-FW-017, `intermediate_ranking`) : réécrite en trois lignes dans le style de la maquette (cercle or, argent, orange, rang du hub, nom, score) plus la ligne du buzzer s'il est hors podium, le buzzer étant reconnu par `buzzer_username` (nouveau champ du contrat hub) comparé à l'`username` d'`auth_success` ; distincte du podium final (US-FW-018) ; sans minuteur, sur action du maître. Trois tranches : cette documentation ; `feat(rendering): show the game start like the mockup` ; `feat(rendering): show the intermediate ranking like the mockup` (smoke oui). Hors jalon : `game_end` et `rank-03` (lot B), `question_media` et `pre-*` (lot C, après un CrowPanel Advanced), plusieurs vrais buzzers, classement automatique. Rien n'est implémenté ni constaté ; le hub n'émet ni l'un ni l'autre message.
 
+## Jalon « images et sons »
+
+Après l'ambiance de partie : le buzzer devient audible puis illustré, en trois lots (A sons système, B photo avant une question, C jingles et son d'une question) : [JALON-images-et-sons.md](JALON-images-et-sons.md) (décision #144, cadrage du 2026-12-06, jalon transverse ; ce dossier porte la part firmware). Budget flash et PSRAM estimé, lecteur WAV maison pour le lot A.
+
 Spike de rendu, hors jalon : [SPIKE-polices-et-formes-lissees.md](SPIKE-polices-et-formes-lissees.md) (décision #138, polices VLW et formes lissées sur le Basic, avant les tranches 2 et 3 du jalon ambiance ; décision de généralisation le 2026-12-06, décision #141, §10).
 
 ## Principes directeurs
@@ -41,6 +45,8 @@ Frontière d'architecture : la **logique pure** vit dans `lib/` (testable en nat
 | Module NFC | Paramétrage du buzzer via l'application mobile (non cadré : écran D6 seul, canal reporté, absent de la carte ; voir US-FW-022) |
 
 Le buzzer ne compte qu'un seul bouton physique, le bouton rouge (`DECISIONS.md` #1). Il n'y a ni boutons A–D ni LED.
+
+Boîtier imprimé en 3D pour le CrowPanel Advance 5.0 : cahier des charges dans [`hardware/enclosure/CDC-boitier.md`](../../hardware/enclosure/CDC-boitier.md) (décision #146).
 
 ## Statuts et couches
 
