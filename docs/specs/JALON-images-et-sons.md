@@ -57,10 +57,10 @@ Hub d'abord pour l'émission (session de cadrage hub, puis `feat(websocket)`), m
 |---|---|---|---|
 | F0 | `chore(rendering): add the CrowPanel Advanced build environment` | env PlatformIO de l'Advanced, table de 16 Mo (OTA à rouvrir : #141 ne vaut que pour le Basic), configuration LovyanGFX du pilote IPS, tactile, broches par carte ; le Basic ne bouge pas | **oui**, carte reçue requise |
 | F1 | `chore(scripts): generate the system sounds` | script Python déterministe → `data/<sound_id>.wav` (ignoré par git), test Python | non |
-| F2 | `chore(sound): queue the system sound messages` | `sound_id` lu, file de quatre, ambiance coupée, Éliminé et liaison perdue (CA-1 à CA-6, CA-8, CA-9), lecteur factice ; code dormant | non |
+| F2 | `chore(sound): queue the system sound messages` | `sound_id` lu, file de quatre, ambiance coupée, Éliminé et liaison perdue (CA-1 à CA-6, CA-8, CA-9), lecteur factice ; code dormant ; **fait : décision #148** | non |
 | F3 | `feat(sound): play the system sounds on the speaker` | analyse du WAV, I²S, montage LittleFS, câblage, volume, faux hub à une touche par son (CA-10, CA-11, CA-13) | **oui**, carte et haut-parleur requis |
 
-Le scope `sound` est à ajouter au glossaire des noms de discussion (« Son »). Les lots B et C sont à cadrer après F3 (mesures réelles).
+Le scope `sound` (« Son ») est ajouté au glossaire des noms de discussion (décision #148). Les lots B et C sont à cadrer après F3 (mesures réelles).
 
 ## 5. Points ouverts
 
