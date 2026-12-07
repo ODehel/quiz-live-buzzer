@@ -114,7 +114,7 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 - **Pas de SVG en tracés dans les dépôts** : le logo n'existe qu'en HTML et CSS (la session `docs(branding): add the Buzz'O'Live logo` proposée le 2026-11-09 n'a pas été faite). Le modèle le construit directement en CadQuery (texte depuis la police convertie en TTF, disque et anneau en géométrie) ; un SVG de référence reste une session à part si on en veut un pour d'autres usages.
 - **Couleur** : fabrication par un service (B1). Méthodes possibles :
 
-| Méthode | Imprimante | Rendu | Retenue par défaut |
+| Méthode | Procédé | Rendu | Retenue par défaut |
 |---|---|---|---|
 | **Incrustation multicolore affleurante** : FDM multicolore PETG (offre « multicolor FDM » de Craftcloud, par exemple) | service | net, durable, 4 couleurs (violet, blanc, rouge, or) | **oui**, défaut |
 | **Gravure en creux 0,8 mm + peinture** acrylique au pinceau ou au feutre | tout procédé monochrome (MJF ou SLS PA12 teinté, FDM une couleur) | couleurs fidèles, peinture faite par Olivier | repli si le multicolore est trop cher ou indisponible |
