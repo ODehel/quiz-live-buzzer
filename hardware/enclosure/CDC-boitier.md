@@ -1,6 +1,8 @@
 # Cahier des charges du boîtier du buzzer
 
 > **Datation** : cadrage du 2026-12-06, session `docs(specs): frame the buzzer enclosure` (décision #146). Firmware à `main` (`00527df`, PR #199). **Aucune pièce n'est entre les mains d'Olivier** : ni le CrowPanel Advance 5.0, ni le haut-parleur, ni le bouton. Toute cote marquée **« à mesurer »** est inconnue et deviendra un paramètre du modèle, à relever au pied à coulisse à la réception. Rien n'est modélisé ni imprimé.
+>
+> **Mise à jour du 2026-12-07** (décision #149, session `docs(specs): settle the ergonomic choices of the buzzer enclosure`) : choix d'Olivier faits sur une maquette 3D indicative (three.js, hors dépôt). La forme passe du pupitre à la **borne**, le bouton devient un **interrupteur Ø 22 mm sous une coupole imprimée de 60 mm**. Les cotes de la maquette restent indicatives tant que les pièces ne sont pas mesurées.
 
 ## 1. Objet
 
@@ -14,13 +16,15 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 |---|---|---|---|
 | B1 | Fabrication | Impression 3D **commandée à une entreprise** (service en ligne, choix d'Olivier du 2026-12-07) ; procédé recommandé : **FDM multicolore en PETG** (§5.4) | Imprimante personnelle, boîtier du commerce percé, découpe laser |
 | B2 | Outil | **CadQuery** (Python) : vrai langage, paramètres typés, export STL et STEP | OpenSCAD (langage limité, pas de STEP), CAO à la souris (non versionnable) |
-| B3 | Forme | **Pupitre** : écran incliné vers le joueur (≈ 20°, paramètre), bouton sur le plan du dessus devant l'écran, base lestée | Boîtier plat, écran vertical, bouton déporté |
-| B4 | Bouton | Bouton d'arcade **60 mm** par défaut (diamètre en paramètre) | 100 mm champignon (à rouvrir si Olivier le préfère, voir Q2) |
-| B5 | Batterie | **Option** : logement et passage du câble prévus, batterie non achetée | Batterie obligatoire, aucune place prévue |
+| B3 | Forme (révisée 2026-12-07, #149) | **Borne** : coupole de frappe **au sommet**, écran **couché à 45° de l'horizontale** sur la face avant, juste en dessous ; on frappe vers le bas, la main ne passe pas devant l'écran ; base lestée. Un **bourrelet arrondi** (Ø 8 mm, 4 mm de saillie) borde le haut de l'écran | Pupitre avec le bouton devant l'écran (la main part vers l'écran, boîtier de 225 mm de profondeur), écran à ≈ 20° de la verticale (jugé trop droit), visière vive en haut de l'écran (blessante), œillères latérales anti-triche (dangereuses et laides) |
+| B4 | Bouton (révisé 2026-12-07, #149) | **Interrupteur champignon Ø 22 mm métal IP65** (fiche §3.3) **sous une coupole de frappe imprimée Ø 60 mm**, démontable par baïonnette, butée amortie, dôme gravé « Buzz’ » (§3.3) | Bouton d'arcade 60 mm (moins robuste), bouton industriel 60 mm à bloc de contact (≈ 40 à 50 mm sous le plan, cotes introuvables), interrupteur 22 mm seul (cible de 30,5 mm trop petite) |
+| B5 | Batterie | **Option** : logement et passage du câble prévus, batterie non achetée ; candidate Li-Po protégée 5000 mAh ≈ 10 × 55 × 75 mm (§3.4) ; **interrupteur marche/arrêt** obligatoire si elle est montée (B10) | Batterie obligatoire, aucune place prévue |
 | B6 | Accès | USB-C à l'arrière, **en bas dans un coin** pour laisser le centre au logo (alimentation, flashage) ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | Façade démontable pour flasher |
 | B7 | Dépôt | `quiz-live-buzzer`, dossier `hardware/enclosure/` | Dépôt dédié |
-| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live gravé sur la face arrière**, visible des autres joueurs, en couleur (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo imprimé et collé, logo absent |
+| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live en relief sur la face arrière** : **gravé en creux** (rainures, ≈ 1 mm), fond de gravure en couleur, visible des autres joueurs (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo seulement peint à plat (refusé par Olivier), logo imprimé et collé, logo absent |
 | B9 | Ventilation (demande d'Olivier, 2026-12-07) | **Trous d'aération** dessinés dans le modèle, en cheminée (§5.1) | Boîtier fermé, aération percée après coup |
+| B10 | Marche/arrêt (2026-12-07, #149) | **Interrupteur à bascule encastré sous le fond**, à l'arrière, qui coupe la batterie de la carte : hors de portée pendant le jeu | Pas d'interrupteur (la batterie se vide dans la boîte) |
+| B11 | Son (2026-12-07, #149) | **Un seul haut-parleur, mono, sur une paroi latérale** (gauche), face vers l'extérieur, grille percée sur ce seul côté (asymétrie assumée) | Haut-parleur tourné vers la table (son étouffé), deux haut-parleurs ou stéréo (inaudible à 12 cm d'écart, carte mono, charge de 4 Ω sur l'ampli non garantie), grille miroir décorative |
 
 ## 3. Pièces
 
@@ -48,14 +52,37 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 
 8 Ω, 3 W, connecteur **JST-PH2.0 2 broches**, câble de 42 cm (lot Amazon). Il se branche tel quel sur `SPK`.
 
+- **Position** (B11) : sur la **paroi gauche**, face vers l'extérieur, derrière une grille percée dans la paroi (19 trous Ø 3,2 mm dans la maquette) ; **jamais tourné vers le bas** : la table étouffe le son et résonne. Dans la borne, il se loge à l'arrière, sous le dessus, sans toucher la carte.
+
 - Diamètre, profondeur, fixation (oreilles, trous ou collage) : **à mesurer**.
 - La puissance réelle de l'ampli n'est pas publiée : le volume est une constante du firmware (décision #144, D5).
 
-### 3.3 Gros bouton rouge
+### 3.3 Gros bouton rouge : interrupteur Ø 22 mm et coupole de 60 mm
 
-Bouton d'arcade 60 mm (B4), sans LED (`DECISIONS.md` #1), à acheter.
+Choix d'Olivier (2026-12-07, #149) : l'interrupteur reste un composant du commerce robuste, une **coupole imprimée** de 60 mm l'enfonce.
 
-- Diamètre de perçage, épaisseur de panneau admise, profondeur du microrupteur sous le panneau, type de cosses : **à relever sur la fiche du bouton choisi**, puis à mesurer.
+**Interrupteur** (fiche du produit acheté, lot de 2 sur Amazon) :
+
+| Donnée | Valeur | Statut |
+|---|---|---|
+| Type | poussoir champignon momentané, 1NO, métal chromé, tête rouge | fiche |
+| Tête | Ø 30,5 mm | fiche |
+| Hauteur totale | 35,5 mm, dont filetage 11 mm et bornes 6,5 mm | fiche |
+| Perçage | Ø 22 mm recommandé | fiche |
+| Électrique | 250 V 3 A, bornes à vis, fil Ø 2 mm max | fiche |
+| Étanchéité, durée de vie | IP65, 500 000 cycles mécaniques, 10 000 électriques | fiche |
+| Course de la tête, épaisseur de panneau admise | non données | **à mesurer** |
+
+**Coupole de frappe** (dessinée dans le modèle, imprimée par le service) :
+
+- **Ø 60 mm**, PETG, rouge ; **dôme gravé du mot « Buzz’ »** du logo (creux ≈ 0,8 mm, fond blanc, lisible depuis le joueur).
+- Coulisse sur une **jupe guide** solidaire du dessus (jeu ≈ 0,4 mm, recouvrement ≥ 15 mm pour ne pas se coincer en frappe décentrée), course ≈ 3 mm, rappelée par un **ressort de compression** (≈ Ø 40 mm ext., longueur libre ≈ 30 mm, force à choisir à l'essai).
+- Un **poussoir** interne appuie sur la tête de l'interrupteur ; la **butée** (anneau sur la jupe) encaisse les coups, jamais l'interrupteur.
+- **Butée amortie** : joint torique ≈ Ø 57 × 2 mm (EPDM ou silicone) sur l'anneau : coup plus doux, moins de bruit, moins d'usure.
+- **Démontable** : baïonnette à quart de tour, 3 ergots à 120° sur la jupe, rainures en L dans la coupole ; les ergots servent aussi de butée haute. Coupole remplaçable sans ouvrir le boîtier.
+- Douille ou tige métallique si le PETG s'use sur le PETG (à juger à l'essai).
+- Course, force, bruit, coincement et tenue de la baïonnette aux coups : **à valider sur prototype** (Q14, Q16).
+
 - **Câblage** : sur le Basic, le bouton est sur IO38. **L'Advance n'expose aucun GPIO libre de ce genre** : seulement des connecteurs HY2.0-4P. Recommandation : **UART1-OUT, broche IO19** (RX), en entrée avec tirage interne, contact vers GND. IO19 est l'horloge du micro I²S (une entrée du micro, pilotée par l'ESP32), donc lisible comme entrée tant que le micro n'est pas utilisé (micro hors jalon, #144). **IO20 est à éviter** : c'est la sortie de données du micro. **À vérifier sur le schéma Elecrow** (Q3). Repli : I2C-OUT (IO15/IO16) avec un petit extenseur d'E/S.
 - Conséquence firmware : la broche du bouton devient une **constante par carte** (IO38 Basic, IO19 Advance), à faire dans la tranche F0 (`chore(rendering): add the CrowPanel Advanced build environment`).
 - Câble : un câble HY2.0-4P vers cosses 4,8 mm (ou Dupont), à fabriquer ou acheter.
@@ -70,32 +97,36 @@ Bouton d'arcade 60 mm (B4), sans LED (`DECISIONS.md` #1), à acheter.
 | Patins silicone | antidérapant | Ø 10 à 12 mm, 4 pièces ; hauteur ≥ 5 mm pour l'aération du fond |
 | Filaments | coque violette (proche `#5228d4`), et blanc, rouge, or si incrustation | selon Q10 |
 | Peinture acrylique (option) | remplissage de la gravure | blanc, rouge, or |
-| Batterie Li-ion 1S (option) | jeu sans fil | logement réservé d'environ 55 × 36 × 11 mm (format 103450), **polarité du PH2.0 à vérifier** avant tout branchement |
+| Batterie Li-Po 1S (option) | jeu sans fil | candidate : 3,7 V 5000 mAh protégée, JST-PH 2 mm, ≈ 10 × 55 × 75 mm (Soldered 5000 mAh ; format 105080 ≈ 10 × 50 × 80 équivalent), à plat au fond ; la carte demande PH2.0-2P, 3,7-4,2 V (forum Elecrow) ; **polarité du PH2.0 à vérifier** avant tout branchement ; autonomie non estimée (Q8) |
+| Interrupteur marche/arrêt (B10) | couper la batterie | à bascule encastré, gabarit ≈ 19 × 13 mm, référence à choisir ; l'Advance en a-t-il déjà un ? (Q15) |
+| Ressort, joint torique (§3.3) | rappel et amorti de la coupole | à choisir à l'essai |
 
 ## 4. Plan d'implantation
 
-Vue de côté (avant = joueur à gauche) :
+Vue de côté de la **borne** (avant = joueur à gauche, révisée le 2026-12-07, #149) :
 
 ```
-                 ┌──────────────┐ ← écran (façade inclinée ≈ 20°)
-                ╱               │
-   ( bouton )  ╱    carte       │   ← USB-C à l'arrière
- ┌────────────╱                 │
- │  haut-parleur     [batterie] │   ← aération basse et haute
- └──────────────────────────────┘
-   ▓▓▓▓▓ lest ▓▓▓▓▓      patins
+                      ( coupole Ø 60 )
+              ○ bourrelet ┌──────────┐
+             ╱ écran 45°  │ interr.  │ ← dessus plein
+            ╱   carte     │ [HP]→flanc│
+   ┌───────╱              │          │ ← face arrière : logo, aération, USB-C
+   │ rebord   [lest] [batterie]      │
+   └─────────────────────────────────┘
+     ▓ patins ▓        [marche/arrêt] sous le fond
 ```
 
-- **Façade inclinée** : porte la carte par l'arrière, la lunette maintient le **cadre** de la dalle, jamais la zone tactile. Épaisseur de lunette au-dessus de la dalle **≤ 2 mm** pour que les zones A-D de QCM restent touchables jusqu'au bord.
-- **Plan du dessus avant** : porte le bouton, centré sur la largeur, assez loin de l'écran pour qu'une main qui frappe ne masque pas la dalle (distance en paramètre). Épaisseur ≥ 4 mm avec nervures : le bouton est frappé.
-- **Haut-parleur** : sur le fond ou un flanc, grille imprimée, **chambre arrière fermée** (meilleur grave, moins de vibrations du boîtier), loin du lest.
+- **Façade inclinée à 45°** : porte la carte par l'arrière, la lunette maintient le **cadre** de la dalle, jamais la zone tactile. Épaisseur de lunette au-dessus de la dalle **≤ 2 mm** pour que les zones A-D de QCM restent touchables jusqu'au bord. Un petit rebord avant (≈ 10 mm) laisse le bas de l'écran à portée de doigt.
+- **Dessus** : porte la coupole (§3.3), centrée sur la largeur, derrière le haut de l'écran ; épaisseur ≥ 4 mm avec nervures, il encaisse les coups. Un **bourrelet arrondi** sépare le haut de l'écran de la coupole : aucune arête vive sous la main.
+- **Haut-parleur** : sur la paroi gauche (B11), **chambre arrière fermée**, loin du lest et sans toucher la carte.
+- **Lest et batterie** : à plat au fond, sous l'écran ; centre de gravité bas, la coupole en hauteur rend le basculement possible si l'on frappe vers l'arrière (Q14).
 - **Câbles** : le câble de 42 cm du haut-parleur est trop long : un serre-câble ou une gorge le range.
-- **Face arrière** (la plus haute, tournée vers les autres joueurs) : porte le **logo au centre** (§4.1), les trous d'aération hauts au-dessus, les trous bas et l'USB-C dans une bande basse sous le logo.
-- **Encombrement estimé** : ≈ 160 (L) × 180 à 200 (P) × 90 à 110 (H) mm, à confirmer au modèle. Deux pièces au moins (corps, fond vissé), à confirmer au devis du service (§5.4).
+- **Face arrière** (tournée vers les autres joueurs) : porte le **logo au centre** (§4.1), les trous d'aération hauts au-dessus, les trous bas et l'USB-C dans une bande basse sous le logo. Plus basse que dans le pupitre (≈ 87 mm) : 3 rangées de fentes en haut et en bas.
+- **Encombrement de la maquette** : ≈ 160 (L) × 155 (P) × 87 (H) mm sans la coupole (+ ≈ 37 mm de coupole), indicatif. Le pupitre écarté mesurait 160 × 225 × 115 mm. Pièces : corps, fond vissé, coupole, jupe, à confirmer au devis du service (§5.4).
 
 ### 4.1 Logo gravé sur la face arrière
 
-Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible des autres joueurs** autour de la table. C'est la paroi la plus haute du pupitre (≈ 90 à 110 mm × 160 mm), qu'elle partage avec l'USB-C et l'aération :
+Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible des autres joueurs** autour de la table, **en relief** : gravé en creux (rainures de ≈ 1 mm), le fond de gravure en couleur, pas seulement peint à plat (#149). La face arrière (≈ 87 × 160 mm dans la borne) le partage avec l'USB-C et l'aération :
 
 ```
  ┌──────────────────────────────┐
@@ -116,7 +147,7 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 
 | Méthode | Procédé | Rendu | Retenue par défaut |
 |---|---|---|---|
-| **Incrustation multicolore affleurante** : FDM multicolore PETG (offre « multicolor FDM » de Craftcloud, par exemple) | service | net, durable, 4 couleurs (violet, blanc, rouge, or) | **oui**, défaut |
+| **Incrustation multicolore au fond de la gravure** (logo en creux, couleur au fond) : FDM multicolore PETG (offre « multicolor FDM » de Craftcloud, par exemple) | service | net, durable, 4 couleurs (violet, blanc, rouge, or) | **oui**, défaut |
 | **Gravure en creux 0,8 mm + peinture** acrylique au pinceau ou au feutre | tout procédé monochrome (MJF ou SLS PA12 teinté, FDM une couleur) | couleurs fidèles, peinture faite par Olivier | repli si le multicolore est trop cher ou indisponible |
 | Plaque logo séparée clipsée dans un logement | service | coque en procédé robuste monochrome, plaque seule en multicolore | option |
 | PolyJet couleur | service | toutes les couleurs | **écarté** : fragile, ramollit vers 45-50 °C |
@@ -131,7 +162,7 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 - **Aération en cheminée** (B9) : trous **bas** sous le fond (surélevé par les patins, ≥ 5 mm de garde) et dans la bande basse de la face arrière, trous **hauts** dans la bande haute de la face arrière, derrière la carte ; le centre de la face arrière est laissé au logo (§4.1). L'air frais entre en bas, l'air chaud sort en haut.
 - **Forme des trous** : fentes de 2 mm de large ou trous ronds Ø 3 mm en nid d'abeille (paramètre), assez petits pour qu'un doigt d'enfant ou un objet n'atteigne pas la carte ; surface ouverte basse ≈ surface haute, ≥ 6 cm² chacune au départ (à ajuster si la carte chauffe à l'essai).
 - Fentes **horizontales** sur les parois verticales : elles s'impriment sans support (ponts courts) ; éviter les trous ronds de plus de 5 mm sur une paroi verticale.
-- **Aucun trou au-dessus de la carte ni sur le plan du bouton** : un verre renversé ne doit pas couler dessus. Le dessus et la façade restent pleins (sauf la grille du haut-parleur, qui n'est pas au-dessus de la carte).
+- **Aucun trou au-dessus de la carte ni sur le dessus qui porte la coupole** : un verre renversé ne doit pas couler dessus. Le dessus et la façade restent pleins (sauf la grille du haut-parleur, qui n'est pas au-dessus de la carte).
 - Les trous bas restent à distance de la batterie (option) et ne laissent pas voir de câble depuis l'avant.
 - Matériau : **PETG recommandé** (tient ≈ 70-80 °C) plutôt que PLA (ramollit vers 55-60 °C, risqué au soleil ou en voiture). Q7.
 - Batterie éloignée de la carte et de l'ampli.
@@ -145,10 +176,12 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 | S1/S0 | réglé au montage, pas d'accès extérieur |
 | microSD | aucun |
 | Intérieur | fond vissé (inserts M3), sans démonter la façade |
+| Marche/arrêt | interrupteur à bascule sous le fond (B10) |
+| Coupole | quart de tour, sans outil (§3.3) |
 
 ### 5.3 Usage et robustesse
 
-- Stable quand on frappe le bouton : centre de gravité bas (lest), patins.
+- Stable quand on frappe la coupole : centre de gravité bas (lest), patins ; masse totale visée ≈ 600 g, à vérifier à l'essai.
 - Bords arrondis (rayon en paramètre), rien de coupant pour les enfants.
 - Pas de pièce collée qu'on ne peut pas remplacer : tout est vissé ou clipsé.
 
@@ -157,7 +190,8 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 - **Procédé recommandé** : FDM multicolore en **PETG** (tenue en température, robustesse, logo en couleur, §4.1). Repli : MJF ou SLS PA12 teinté (très robuste, une couleur) avec logo gravé et peint.
 - **Fichiers à livrer** : **3MF** avec **un corps par couleur** (coque violette, et blanc, rouge, or du logo), plus **STEP** et **STL** par pièce. Le service lit les couleurs dans le 3MF ; à vérifier sur le devis.
 - **Devis** : sur plusieurs services (Craftcloud compare des fabricants ; Sculpteo, Xometry, JLC3DP) ; le prix décidera entre multicolore et repli. Olivier commande en ligne à partir des fichiers ; le téléphone suffit peut-être, à vérifier selon le service.
-- Pièces **imprimables sans support** autant que possible (face logo sur le plateau, fond à plat) : moins cher et plus net en FDM.
+- Pièces **imprimables sans support** autant que possible (face logo sur le plateau, fond à plat, coupole dôme en haut) : moins cher et plus net en FDM.
+- **Un prototype grossier de la borne** (PLA, sans finitions, écran posé dedans) avant la commande d'essai, pour juger Q14 et Q16 à la main.
 - Jeu d'assemblage en paramètre (0,3 mm par défaut, à ajuster à la tolérance annoncée par le service), parois ≥ 2,4 mm.
 - **Une première commande d'essai** (un buzzer) avant les autres : les cotes « à mesurer » auront été vérifiées une fois.
 
@@ -172,8 +206,9 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 
 1. Carte : encombrement avec et sans coque, épaisseur max, position de la zone active, trous de fixation, positions de l'USB-C, des HY2.0, de SPK, BAT, RST, BOOT, S1/S0, version, masse.
 2. Haut-parleur : diamètre, profondeur, fixation.
-3. Bouton : perçage, épaisseur de panneau, profondeur sous panneau, cosses.
-4. Une photo de chaque face de la carte, pour placer les connecteurs.
+3. Interrupteur Ø 22 mm : course de la tête, épaisseur de panneau admise (filetage de 11 mm), cosses (§3.3).
+4. Interrupteur marche/arrêt de la carte, s'il existe (Q15).
+5. Une photo de chaque face de la carte, pour placer les connecteurs.
 
 Olivier peut les relever sans PC (pied à coulisse et photos depuis le téléphone).
 
@@ -182,24 +217,30 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 | # | Question | Recommandation / défaut |
 |---|---|---|
 | Q1 | ~~Imprimante ou service ?~~ | **Tranché** (2026-12-07) : fabrication par une entreprise (B1) ; volume d'impression à confirmer au devis |
-| Q2 | Bouton 60 mm d'arcade ou 100 mm champignon ? Référence ? | 60 mm (B4) |
+| Q2 | ~~Bouton 60 mm d'arcade ou 100 mm champignon ?~~ | **Tranché** (2026-12-07, #149) : interrupteur Ø 22 mm + coupole imprimée Ø 60 mm (B4, §3.3) |
 | Q3 | IO19 est-il libre et lisible avec le sélecteur sur MIC&SPK ? | À lire sur le schéma Elecrow ; repli I2C-OUT + extenseur |
 | Q4 | Version de la carte reçue (v1.0, v1.1, v1.2) | À relever ; change le sélecteur et le rétroéclairage |
 | Q5 | Masse de lest suffisante ? | 250 g, ajusté à l'essai |
 | Q6 | USB-C direct ou rallonge à traversée de cloison ? | Rallonge : tolère l'imprécision des mesures |
 | Q7 | PETG ou PLA, couleur ? | PETG |
-| Q8 | Capacité de la batterie si l'option est prise | Non tranché, logement 103450 réservé |
+| Q8 | Capacité de la batterie si l'option est prise | Candidate 5000 mAh (§3.4) ; autonomie à estimer quand la consommation de la carte sera mesurée |
 | Q9 | Le même boîtier pour le CrowPanel Basic actuel ? | Non : Basic sans médias (#144), boîtier pour l'Advance seul |
 | Q10 | Multicolore FDM PETG ou monochrome + peinture ? | Multicolore, sauf si le devis est trop cher |
 | Q13 | Quel service ? | Comparer sur Craftcloud au moment du devis (prix, délai, livraison en France) |
-| Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne par défaut ; deux lignes possibles, la face arrière étant haute (paramètre) |
+| Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne par défaut (la face arrière de la borne est plus basse) |
+| Q14 | La borne se joue-t-elle bien : le poignet masque-t-il le haut de l'écran, bascule-t-elle à la frappe, les zones A-D sont-elles faciles d'accès ? | Prototype grossier en PLA, écran posé dedans, cinq minutes de jeu |
+| Q15 | L'Advance a-t-il déjà un interrupteur d'alimentation ? | À vérifier à la réception ; sinon B10 |
+| Q16 | La baïonnette tient-elle aux coups sans se dévisser ? | À l'essai ; sinon cran de verrouillage |
 
 ## 9. Hors périmètre
 
-Le modèle lui-même (session suivante), la batterie active (gestion d'énergie, jauge), le micro, le module NFC (US-FW-022), une LED dans le bouton, plusieurs buzzers (attendent les deux Advance).
+Le modèle lui-même (session suivante), la batterie active (gestion d'énergie, jauge), le micro, le module NFC (US-FW-022), une LED dans le bouton, plusieurs buzzers (attendent les deux Advance). **Écartés par Olivier le 2026-12-07** : tout dispositif anti-triche (œillères, ordre des réponses mélangé : « c'est un jeu »), la stéréo et un second haut-parleur, une coupole à la couleur de chaque joueur, des creux de préhension, un bandeau souple en TPU (non retenus pour l'instant).
 
 ## Sources
 
+- Fiche de l'interrupteur Ø 22 mm : capture de la page Amazon fournie par Olivier le 2026-12-07 (cotes du §3.3)
+- Forum Elecrow, batterie des CrowPanel : https://forum.elecrow.com/discussion/26211/which-kind-of-battery-i-should-use-for-crowpanel-basic-and-advance-series-devices (PH2.0-2P, 3,7-4,2 V)
+- Soldered, Li-ion 5000 mAh : https://soldered.com/product/li-ion-battery-5000mah-3-7v/ (10 × 55 × 75 mm, JST-PH 2 mm, protection)
 - Fiche Elecrow : https://elecrow.com/wiki/CrowPanel_Advance_5.0-HMI_ESP32_AI_Display.html (connecteurs, broches, sélecteur S1/S0, alimentation)
 - Craftcloud, procédés multicolores : https://craftcloud3d.com/en/material-guide/material-group/multicolor (FDM multicolore PLA, PETG, ABS ; PolyJet fragile, 45-50 °C)
 - openelab : https://openelab.io/products/elecrow-crowpanel-advance-5-hmi-esp32-s3-ai-touch-screen (encombrement, zone active, températures)

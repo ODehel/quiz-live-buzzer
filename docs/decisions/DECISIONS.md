@@ -3094,3 +3094,22 @@ Alternatives écartées :
 **Condition de réouverture** : F3 câble un vrai lecteur (le port peut changer : arrêt, erreur en cours de lecture), le smoke de F3 montre un écart de coupure ou d'ordre, ou Olivier tranche S5 autrement.
 
 ---
+
+## #149 — docs(specs): settle the ergonomic choices of the buzzer enclosure
+
+**Date** : 2026-12-07. **Contexte** : Olivier a revu le boîtier de #146 sur une maquette 3D indicative (three.js, hors dépôt) et tranché pièce par pièce. Aucune pièce n'est encore mesurée ; l'interrupteur Ø 22 mm est la seule référence choisie (fiche Amazon fournie par Olivier).
+
+**Décision** (détail : `hardware/enclosure/CDC-boitier.md`) —
+- **B3 révisé** : forme **borne**, coupole de frappe au sommet, écran couché à **45° de l'horizontale** juste en dessous, bourrelet arrondi en haut de l'écran. Écartés : pupitre avec le bouton devant l'écran (la main part vers la dalle, 225 mm de profondeur), écran à ≈ 20° de la verticale (« trop fort »), visière vive (blessante), œillères anti-triche (dangereuses, laides).
+- **B4 révisé** : **interrupteur champignon Ø 22 mm métal IP65** (1NO, 500 000 cycles) sous une **coupole imprimée Ø 60 mm** : jupe guide, ressort, butée amortie par joint torique, baïonnette à quart de tour (coupole démontable), dôme gravé « Buzz’ ». Écartés : arcade 60 mm (moins robuste), bouton industriel 60 mm (bloc de contact profond, cotes introuvables), interrupteur seul (cible de 30,5 mm trop petite).
+- **B5 complété** : batterie candidate Li-Po protégée 5000 mAh ≈ 10 × 55 × 75 mm, polarité à vérifier.
+- **B8 précisé** : logo **en relief**, gravé en creux, fond en couleur ; pas seulement peint.
+- **B10** : interrupteur marche/arrêt à bascule sous le fond, coupe la batterie.
+- **B11** : un seul haut-parleur mono sur la paroi gauche, face vers l'extérieur, jamais vers la table ; asymétrie assumée. Écartés : stéréo, second haut-parleur, grille miroir.
+- **Hors périmètre** : tout anti-triche (« c'est un jeu »), coupole couleur par joueur, creux de préhension, bandeau TPU.
+
+**À challenger** : (1) ergonomie de la borne non prouvée (poignet devant le haut de l'écran, basculement, accès aux zones A-D) : prototype PLA avant la commande d'essai (Q14) ; (2) course de l'interrupteur et force du ressort inconnues ; (3) tenue de la baïonnette aux coups (Q16) ; (4) l'Advance a peut-être déjà un interrupteur (Q15) ; (5) cotes de la maquette indicatives, encombrement ≈ 160 × 155 × 87 mm hors coupole à confirmer au modèle CadQuery.
+
+**Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`.
+
+**Condition de réouverture** : le prototype contredit l'ergonomie de la borne, ou une mesure (carte, haut-parleur, interrupteur) rend la forme impossible.
