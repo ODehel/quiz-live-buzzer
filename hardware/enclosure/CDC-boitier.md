@@ -12,14 +12,14 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 
 | # | Sujet | Choix | Écarté |
 |---|---|---|---|
-| B1 | Fabrication | Impression 3D FDM | Boîtier du commerce percé, découpe laser |
+| B1 | Fabrication | Impression 3D **commandée à une entreprise** (service en ligne, choix d'Olivier du 2026-12-07) ; procédé recommandé : **FDM multicolore en PETG** (§5.4) | Imprimante personnelle, boîtier du commerce percé, découpe laser |
 | B2 | Outil | **CadQuery** (Python) : vrai langage, paramètres typés, export STL et STEP | OpenSCAD (langage limité, pas de STEP), CAO à la souris (non versionnable) |
 | B3 | Forme | **Pupitre** : écran incliné vers le joueur (≈ 20°, paramètre), bouton sur le plan du dessus devant l'écran, base lestée | Boîtier plat, écran vertical, bouton déporté |
 | B4 | Bouton | Bouton d'arcade **60 mm** par défaut (diamètre en paramètre) | 100 mm champignon (à rouvrir si Olivier le préfère, voir Q2) |
 | B5 | Batterie | **Option** : logement et passage du câble prévus, batterie non achetée | Batterie obligatoire, aucune place prévue |
 | B6 | Accès | USB-C à l'arrière, **en bas dans un coin** pour laisser le centre au logo (alimentation, flashage) ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | Façade démontable pour flasher |
 | B7 | Dépôt | `quiz-live-buzzer`, dossier `hardware/enclosure/` | Dépôt dédié |
-| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live gravé sur la face arrière**, visible des autres joueurs, en couleur si l'imprimante le permet (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo imprimé et collé, logo absent |
+| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live gravé sur la face arrière**, visible des autres joueurs, en couleur (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo imprimé et collé, logo absent |
 | B9 | Ventilation (demande d'Olivier, 2026-12-07) | **Trous d'aération** dessinés dans le modèle, en cheminée (§5.1) | Boîtier fermé, aération percée après coup |
 
 ## 3. Pièces
@@ -91,7 +91,7 @@ Vue de côté (avant = joueur à gauche) :
 - **Haut-parleur** : sur le fond ou un flanc, grille imprimée, **chambre arrière fermée** (meilleur grave, moins de vibrations du boîtier), loin du lest.
 - **Câbles** : le câble de 42 cm du haut-parleur est trop long : un serre-câble ou une gorge le range.
 - **Face arrière** (la plus haute, tournée vers les autres joueurs) : porte le **logo au centre** (§4.1), les trous d'aération hauts au-dessus, les trous bas et l'USB-C dans une bande basse sous le logo.
-- **Encombrement estimé** : ≈ 160 (L) × 180 à 200 (P) × 90 à 110 (H) mm, à confirmer au modèle. **Plusieurs pièces** si le plateau de l'imprimante est petit (Q1).
+- **Encombrement estimé** : ≈ 160 (L) × 180 à 200 (P) × 90 à 110 (H) mm, à confirmer au modèle. Deux pièces au moins (corps, fond vissé), à confirmer au devis du service (§5.4).
 
 ### 4.1 Logo gravé sur la face arrière
 
@@ -112,14 +112,14 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 - **Logo** : la version **une ligne** des maquettes (`docs/mockups/mockup.css`, `.brand`) : « Buzz’ » en blanc, le **O = disque rouge cerclé de blanc** (le bouton), « ’Live » en or, police **Barlow Semi Condensed 800** (OFL, déjà dans `docs/mockups/fonts/`). L'écho et les lettres en désordre de « Buzz » sont **simplifiés** pour la gravure (traits trop fins à 0,4 mm de buse) : lettres pivotées gardées, écho supprimé ou réduit à un seul contour. À valider sur un rendu.
 - **Taille** : ≈ 110 à 130 mm de large (une ligne) ou ≈ 70 mm (deux lignes), hauteur de lettre ≥ 10 mm, trait ≥ 0,8 mm (deux largeurs de buse). Paramètres.
 - **Pas de SVG en tracés dans les dépôts** : le logo n'existe qu'en HTML et CSS (la session `docs(branding): add the Buzz'O'Live logo` proposée le 2026-11-09 n'a pas été faite). Le modèle le construit directement en CadQuery (texte depuis la police convertie en TTF, disque et anneau en géométrie) ; un SVG de référence reste une session à part si on en veut un pour d'autres usages.
-- **Couleur** : la méthode dépend de l'imprimante (Q1, Q10) :
+- **Couleur** : fabrication par un service (B1). Méthodes possibles :
 
 | Méthode | Imprimante | Rendu | Retenue par défaut |
 |---|---|---|---|
-| **Incrustation multicolore affleurante** (AMS, MMU, multi-têtes) | multi-matériaux | net, durable, 3 couleurs (blanc, rouge, or) sur fond violet | si l'imprimante le permet |
-| **Gravure en creux 0,8 mm + peinture** acrylique au pinceau ou au feutre | toute imprimante, ou service | couleurs fidèles, demande de la patience | **oui**, défaut sans multi-matériaux |
-| Changement de filament à une couche (pause `M600`) | mono-buse | **une seule** couleur de logo (blanc) sur fond : le rouge et l'or sont impossibles dans les mêmes couches | repli monochrome |
-| Plaque logo séparée clipsée dans un logement | toute | permet de réimprimer le logo seul, ou de le faire imprimer en couleur par un service | option |
+| **Incrustation multicolore affleurante** : FDM multicolore PETG (offre « multicolor FDM » de Craftcloud, par exemple) | service | net, durable, 4 couleurs (violet, blanc, rouge, or) | **oui**, défaut |
+| **Gravure en creux 0,8 mm + peinture** acrylique au pinceau ou au feutre | tout procédé monochrome (MJF ou SLS PA12 teinté, FDM une couleur) | couleurs fidèles, peinture faite par Olivier | repli si le multicolore est trop cher ou indisponible |
+| Plaque logo séparée clipsée dans un logement | service | coque en procédé robuste monochrome, plaque seule en multicolore | option |
+| PolyJet couleur | service | toutes les couleurs | **écarté** : fragile, ramollit vers 45-50 °C |
 
 - La face arrière s'imprime **face logo sur le plateau** : la gravure ou l'incrustation tombe dans les premières couches, les plus nettes ; pas de support.
 
@@ -152,18 +152,21 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 - Bords arrondis (rayon en paramètre), rien de coupant pour les enfants.
 - Pas de pièce collée qu'on ne peut pas remplacer : tout est vissé ou clipsé.
 
-### 5.4 Impression
+### 5.4 Fabrication par un service
 
-- Pièces **imprimables sans support** autant que possible (façade posée sur sa face visible, fond à plat).
-- Jeu d'assemblage en paramètre (0,3 mm par défaut), parois ≥ 2,4 mm.
-- Taille du plateau : **inconnue** (Q1), le découpage en pièces en dépend.
+- **Procédé recommandé** : FDM multicolore en **PETG** (tenue en température, robustesse, logo en couleur, §4.1). Repli : MJF ou SLS PA12 teinté (très robuste, une couleur) avec logo gravé et peint.
+- **Fichiers à livrer** : **3MF** avec **un corps par couleur** (coque violette, et blanc, rouge, or du logo), plus **STEP** et **STL** par pièce. Le service lit les couleurs dans le 3MF ; à vérifier sur le devis.
+- **Devis** : sur plusieurs services (Craftcloud compare des fabricants ; Sculpteo, Xometry, JLC3DP) ; le prix décidera entre multicolore et repli. Olivier commande en ligne à partir des fichiers ; le téléphone suffit peut-être, à vérifier selon le service.
+- Pièces **imprimables sans support** autant que possible (face logo sur le plateau, fond à plat) : moins cher et plus net en FDM.
+- Jeu d'assemblage en paramètre (0,3 mm par défaut, à ajuster à la tolérance annoncée par le service), parois ≥ 2,4 mm.
+- **Une première commande d'essai** (un buzzer) avant les autres : les cotes « à mesurer » auront été vérifiées une fois.
 
 ## 6. Exigences sur le modèle (session de code suivante)
 
 - CadQuery, un module de **paramètres** unique (cotes de pièces, « à mesurer » marquées comme telles), un fichier par pièce, une fonction d'assemblage pour vérifier les interférences.
-- Exports **STL** (impression) et **STEP** (échange), générés par script, non commités (comme les WAV, décision #145).
+- Exports **3MF** multicorps (couleurs, §5.4), **STL** (impression) et **STEP** (échange), générés par script, non commités (comme les WAV, décision #145).
 - Un test Python minimal : le modèle se construit, les pièces tiennent dans le plateau, la zone active reste dégagée.
-- **Lancement sans le PC d'Olivier** : le script tourne en cloud ; Olivier n'a qu'à ouvrir les STL (visionneuse) et imprimer.
+- **Lancement sans le PC d'Olivier** : le script tourne en cloud ; Olivier n'a qu'à ouvrir les fichiers (visionneuse) et les envoyer au service.
 
 ## 7. Mesures à faire à la réception (pied à coulisse)
 
@@ -178,7 +181,7 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 
 | # | Question | Recommandation / défaut |
 |---|---|---|
-| Q1 | Imprimante personnelle ou service d'impression ? Taille du plateau ? | Défaut : plateau 220 × 220 mm, boîtier en 2 à 3 pièces |
+| Q1 | ~~Imprimante ou service ?~~ | **Tranché** (2026-12-07) : fabrication par une entreprise (B1) ; volume d'impression à confirmer au devis |
 | Q2 | Bouton 60 mm d'arcade ou 100 mm champignon ? Référence ? | 60 mm (B4) |
 | Q3 | IO19 est-il libre et lisible avec le sélecteur sur MIC&SPK ? | À lire sur le schéma Elecrow ; repli I2C-OUT + extenseur |
 | Q4 | Version de la carte reçue (v1.0, v1.1, v1.2) | À relever ; change le sélecteur et le rétroéclairage |
@@ -187,7 +190,8 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 | Q7 | PETG ou PLA, couleur ? | PETG |
 | Q8 | Capacité de la batterie si l'option est prise | Non tranché, logement 103450 réservé |
 | Q9 | Le même boîtier pour le CrowPanel Basic actuel ? | Non : Basic sans médias (#144), boîtier pour l'Advance seul |
-| Q10 | L'imprimante est-elle multi-matériaux (AMS, MMU) ? | Défaut : non, gravure en creux + peinture (§4.1) |
+| Q10 | Multicolore FDM PETG ou monochrome + peinture ? | Multicolore, sauf si le devis est trop cher |
+| Q13 | Quel service ? | Comparer sur Craftcloud au moment du devis (prix, délai, livraison en France) |
 | Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne par défaut ; deux lignes possibles, la face arrière étant haute (paramètre) |
 
 ## 9. Hors périmètre
@@ -197,6 +201,7 @@ Le modèle lui-même (session suivante), la batterie active (gestion d'énergie,
 ## Sources
 
 - Fiche Elecrow : https://elecrow.com/wiki/CrowPanel_Advance_5.0-HMI_ESP32_AI_Display.html (connecteurs, broches, sélecteur S1/S0, alimentation)
+- Craftcloud, procédés multicolores : https://craftcloud3d.com/en/material-guide/material-group/multicolor (FDM multicolore PLA, PETG, ABS ; PolyJet fragile, 45-50 °C)
 - openelab : https://openelab.io/products/elecrow-crowpanel-advance-5-hmi-esp32-s3-ai-touch-screen (encombrement, zone active, températures)
 - `docs/mockups/mockup.css` et `docs/mockups/start-01-init.html` (logo une ligne et deux lignes, couleurs, police)
 - `docs/specs/JALON-images-et-sons.md` (décision #144 : cible Advance, I²S LRCLK 6 / BCLK 5 / DIN 4, microSD exclusive)
