@@ -33,13 +33,18 @@ public:
     }
 
     // Un tour de `loop()` : lance le son suivant quand le lecteur est libre. Ne bloque pas.
+    // Un son qui ne démarre pas est abandonné, sans relance : la file passe au suivant (US-FW-021 CA-8).
     void Advance()
     {
-        if (soundPlayer.IsPlaying() || waiting.empty())
+        if (soundPlayer.IsPlaying())
             return;
-        current = waiting.front();
-        soundPlayer.Play(current);
-        waiting.pop_front();
+        while (!waiting.empty())
+        {
+            current = waiting.front();
+            waiting.pop_front();
+            if (soundPlayer.Play(current))
+                return;
+        }
     }
 };
 
