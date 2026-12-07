@@ -196,6 +196,55 @@ TEST(SoundQueueTest, AnAmbienceArrivingDuringAnotherSoundKeepsItsPlaceInTheQueue
     EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "WAITING", "BUZZ_LOCKED"}));
 }
 
+// US-FW-021 CA-8 : un son qui ne démarre pas est abandonné, la file passe au suivant dans le même tour, sans relance.
+TEST(SoundQueueTest, ASoundThatFailsToStartIsSkippedForTheNextOne)
+{
+    FakeSoundPlayer player;
+    player.failing = {"BUZZ_LOCKED"};
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("CORRECT_ANSWER");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "BUZZ_LOCKED", "CORRECT_ANSWER"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
+// US-FW-021 CA-8 : un son qui échoue sur un lecteur libre ne laisse rien derrière lui, et le son suivant se joue normalement.
+TEST(SoundQueueTest, AFailedSoundIsNotRetriedAndLeavesTheQueueUsable)
+{
+    FakeSoundPlayer player;
+    player.failing = {"WRONG_ANSWER"};
+    SoundQueue queue{player};
+
+    queue.Enqueue("WRONG_ANSWER");
+    queue.Advance();
+    queue.Enqueue("GAME_END");
+
+    EXPECT_EQ(player.attempts, (Sounds{"WRONG_ANSWER", "GAME_END"}));
+}
+
+// US-FW-021 CA-8 : tous les sons en attente échouent, la file se vide sans rien jouer ni boucler.
+TEST(SoundQueueTest, EveryWaitingSoundFailingEmptiesTheQueue)
+{
+    FakeSoundPlayer player;
+    player.failing = {"BUZZ_LOCKED", "TIMER_END"};
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("TIMER_END");
+
+    player.Finish();
+    queue.Advance();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "BUZZ_LOCKED", "TIMER_END"}));
+    EXPECT_FALSE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
