@@ -19,6 +19,8 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 | B5 | Batterie | **Option** : logement et passage du câble prévus, batterie non achetée | Batterie obligatoire, aucune place prévue |
 | B6 | Accès | USB-C à l'arrière (alimentation, flashage) ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | Façade démontable pour flasher |
 | B7 | Dépôt | `quiz-live-buzzer`, dossier `hardware/enclosure/` | Dépôt dédié |
+| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live une ligne gravé sur la face avant**, en couleur si l'imprimante le permet (§4.1) | Logo imprimé et collé, logo absent |
+| B9 | Ventilation (demande d'Olivier, 2026-12-07) | **Trous d'aération** dessinés dans le modèle, en cheminée (§5.1) | Boîtier fermé, aération percée après coup |
 
 ## 3. Pièces
 
@@ -65,7 +67,9 @@ Bouton d'arcade 60 mm (B4), sans LED (`DECISIONS.md` #1), à acheter.
 | Câble USB-C, ou **rallonge USB-C à traversée de cloison** | alimentation et flashage | Q6 : la rallonge évite d'aligner le port de la carte au dixième près |
 | Lest | stabilité quand on frappe le bouton | ≈ 200 à 300 g (paramètre), billes ou rondelles d'acier dans un logement du fond |
 | Inserts thermo-insérés M3 + vis M3 | fermeture, fixation de la carte | longueurs à fixer au modèle |
-| Patins silicone | antidérapant | Ø 10 à 12 mm, 4 pièces |
+| Patins silicone | antidérapant | Ø 10 à 12 mm, 4 pièces ; hauteur ≥ 5 mm pour l'aération du fond |
+| Filaments | coque violette (proche `#5228d4`), et blanc, rouge, or si incrustation | selon Q10 |
+| Peinture acrylique (option) | remplissage de la gravure | blanc, rouge, or |
 | Batterie Li-ion 1S (option) | jeu sans fil | logement réservé d'environ 55 × 36 × 11 mm (format 103450), **polarité du PH2.0 à vérifier** avant tout branchement |
 
 ## 4. Plan d'implantation
@@ -86,14 +90,37 @@ Vue de côté (avant = joueur à gauche) :
 - **Plan du dessus avant** : porte le bouton, centré sur la largeur, assez loin de l'écran pour qu'une main qui frappe ne masque pas la dalle (distance en paramètre). Épaisseur ≥ 4 mm avec nervures : le bouton est frappé.
 - **Haut-parleur** : sur le fond ou un flanc, grille imprimée, **chambre arrière fermée** (meilleur grave, moins de vibrations du boîtier), loin du lest.
 - **Câbles** : le câble de 42 cm du haut-parleur est trop long : un serre-câble ou une gorge le range.
+- **Face avant** (paroi verticale sous le bouton, côté joueur) : porte le logo (§4.1).
 - **Encombrement estimé** : ≈ 160 (L) × 180 à 200 (P) × 90 à 110 (H) mm, à confirmer au modèle. **Plusieurs pièces** si le plateau de l'imprimante est petit (Q1).
+
+### 4.1 Logo gravé sur la face avant
+
+Lecture retenue : la « face avant » est la **paroi verticale côté joueur, sous le plan du bouton** ; la façade inclinée est presque entièrement prise par l'écran (136,4 mm de carte pour ≈ 160 mm de large). À corriger si Olivier pensait au bandeau autour de l'écran.
+
+- **Logo** : la version **une ligne** des maquettes (`docs/mockups/mockup.css`, `.brand`) : « Buzz’ » en blanc, le **O = disque rouge cerclé de blanc** (le bouton), « ’Live » en or, police **Barlow Semi Condensed 800** (OFL, déjà dans `docs/mockups/fonts/`). L'écho et les lettres en désordre de « Buzz » sont **simplifiés** pour la gravure (traits trop fins à 0,4 mm de buse) : lettres pivotées gardées, écho supprimé ou réduit à un seul contour. À valider sur un rendu.
+- **Taille** : ≈ 110 à 130 mm de large, hauteur de lettre ≥ 10 mm, trait ≥ 0,8 mm (deux largeurs de buse). Paramètres.
+- **Pas de SVG en tracés dans les dépôts** : le logo n'existe qu'en HTML et CSS (la session `docs(branding): add the Buzz'O'Live logo` proposée le 2026-11-09 n'a pas été faite). Le modèle le construit directement en CadQuery (texte depuis la police convertie en TTF, disque et anneau en géométrie) ; un SVG de référence reste une session à part si on en veut un pour d'autres usages.
+- **Couleur** : la méthode dépend de l'imprimante (Q1, Q10) :
+
+| Méthode | Imprimante | Rendu | Retenue par défaut |
+|---|---|---|---|
+| **Incrustation multicolore affleurante** (AMS, MMU, multi-têtes) | multi-matériaux | net, durable, 3 couleurs (blanc, rouge, or) sur fond violet | si l'imprimante le permet |
+| **Gravure en creux 0,8 mm + peinture** acrylique au pinceau ou au feutre | toute imprimante, ou service | couleurs fidèles, demande de la patience | **oui**, défaut sans multi-matériaux |
+| Changement de filament à une couche (pause `M600`) | mono-buse | **une seule** couleur de logo (blanc) sur fond : le rouge et l'or sont impossibles dans les mêmes couches | repli monochrome |
+| Plaque logo séparée clipsée dans un logement | toute | permet de réimprimer le logo seul, ou de le faire imprimer en couleur par un service | option |
+
+- La face avant s'imprime **face logo sur le plateau** : la gravure ou l'incrustation tombe dans les premières couches, les plus nettes ; pas de support.
 
 ## 5. Contraintes
 
 ### 5.1 Thermique
 
 - Carte et rétroéclairage : quelques watts au plus (2 A max à 5 V en pointe). Pas de ventilateur.
-- **Aération en cheminée** : fentes basses à l'arrière ou sous le fond, fentes hautes derrière l'écran. **Aucune fente au-dessus de la carte** : un verre renversé ne doit pas couler dessus.
+- **Aération en cheminée** (B9) : trous **bas** sous le fond (surélevé par les patins, ≥ 5 mm de garde) et sur le bas de la face arrière, trous **hauts** en haut de la face arrière, derrière la carte. L'air frais entre en bas, l'air chaud sort en haut.
+- **Forme des trous** : fentes de 2 mm de large ou trous ronds Ø 3 mm en nid d'abeille (paramètre), assez petits pour qu'un doigt d'enfant ou un objet n'atteigne pas la carte ; surface ouverte basse ≈ surface haute, ≥ 6 cm² chacune au départ (à ajuster si la carte chauffe à l'essai).
+- Fentes **horizontales** sur les parois verticales : elles s'impriment sans support (ponts courts) ; éviter les trous ronds de plus de 5 mm sur une paroi verticale.
+- **Aucun trou au-dessus de la carte ni sur le plan du bouton** : un verre renversé ne doit pas couler dessus. Le dessus et la façade restent pleins (sauf la grille du haut-parleur, qui n'est pas au-dessus de la carte).
+- Les trous bas restent à distance de la batterie (option) et ne laissent pas voir de câble depuis l'avant.
 - Matériau : **PETG recommandé** (tient ≈ 70-80 °C) plutôt que PLA (ramollit vers 55-60 °C, risqué au soleil ou en voiture). Q7.
 - Batterie éloignée de la carte et de l'ampli.
 
@@ -148,6 +175,9 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 | Q7 | PETG ou PLA, couleur ? | PETG |
 | Q8 | Capacité de la batterie si l'option est prise | Non tranché, logement 103450 réservé |
 | Q9 | Le même boîtier pour le CrowPanel Basic actuel ? | Non : Basic sans médias (#144), boîtier pour l'Advance seul |
+| Q10 | L'imprimante est-elle multi-matériaux (AMS, MMU) ? | Défaut : non, gravure en creux + peinture (§4.1) |
+| Q11 | « Face avant » = paroi verticale côté joueur, ou bandeau autour de l'écran ? | Paroi verticale côté joueur |
+| Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne : la paroi est basse et large |
 
 ## 9. Hors périmètre
 
@@ -157,4 +187,5 @@ Le modèle lui-même (session suivante), la batterie active (gestion d'énergie,
 
 - Fiche Elecrow : https://elecrow.com/wiki/CrowPanel_Advance_5.0-HMI_ESP32_AI_Display.html (connecteurs, broches, sélecteur S1/S0, alimentation)
 - openelab : https://openelab.io/products/elecrow-crowpanel-advance-5-hmi-esp32-s3-ai-touch-screen (encombrement, zone active, températures)
+- `docs/mockups/mockup.css` et `docs/mockups/start-01-init.html` (logo une ligne et deux lignes, couleurs, police)
 - `docs/specs/JALON-images-et-sons.md` (décision #144 : cible Advance, I²S LRCLK 6 / BCLK 5 / DIN 4, microSD exclusive)
