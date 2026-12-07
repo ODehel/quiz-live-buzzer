@@ -1,0 +1,22 @@
+#ifndef SYSTEM_SOUNDS_H
+#define SYSTEM_SOUNDS_H
+
+#include <array>
+#include <string>
+
+// Le catalogue des dix `sound_id` du hub (US-018 du hub, US-FW-021 CA-1), casse exacte : un autre texte n'est pas un son système.
+namespace SystemSounds
+{
+constexpr std::array<const char *, 10> catalogue = {"BUZZ_PRESSED", "BUZZ_LOCKED", "BUZZ_INVALIDATED", "CORRECT_ANSWER", "WRONG_ANSWER",
+                                                    "TIMER_END", "GAME_START", "GAME_END", "WAITING", "SUSPENSE"};
+
+inline bool IsInCatalogue(const std::string &soundId)
+{
+    for (const char *known : catalogue)
+        if (soundId == known)
+            return true;
+    return false;
+}
+}
+
+#endif

@@ -1,5 +1,6 @@
 #include <ArduinoJson.h>
 #include "MessageDeserializer.h"
+#include "SystemSounds.h"
 
 namespace
 {
@@ -57,6 +58,13 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
     if (!doc["type"].is<const char *>())
         return std::nullopt;
     HubMessage message{doc["type"].as<std::string>()};
+    // Un son système sans `sound_id` du catalogue est ignoré en entier (US-FW-021 CA-2).
+    if (message.Type() == "play_system_sound")
+    {
+        if (!doc["sound_id"].is<const char *>() || !SystemSounds::IsInCatalogue(doc["sound_id"].as<std::string>()))
+            return std::nullopt;
+        message = message.WithSoundId(doc["sound_id"].as<std::string>());
+    }
     if (doc["remaining_seconds"].is<int>())
         message = message.WithRemainingSeconds(doc["remaining_seconds"].as<int>());
     if (doc["buzzer_username"].is<const char *>())

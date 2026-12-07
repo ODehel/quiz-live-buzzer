@@ -300,7 +300,10 @@ public:
 
     HubMessage WithSoundId(std::string id) const
     {
-        return *this;
+        HubMessage copy = *this;
+        copy.hasSoundId = true;
+        copy.soundId = std::move(id);
+        return copy;
     }
 
     bool HasSoundId() const
