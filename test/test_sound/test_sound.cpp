@@ -245,6 +245,96 @@ TEST(SoundQueueTest, EveryWaitingSoundFailingEmptiesTheQueue)
     EXPECT_FALSE(player.IsPlaying());
 }
 
+// US-FW-021 CA-5 : devenu Éliminé, le buzzer coupe le son en cours aussitôt.
+TEST(SoundQueueTest, BeingEliminatedCutsTheCurrentSound)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+
+    queue.OnEliminated();
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-5 : la file est vidée, aucun son en attente ne se joue ensuite.
+TEST(SoundQueueTest, BeingEliminatedEmptiesTheQueue)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("TIMER_END");
+
+    queue.OnEliminated();
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED"}));
+}
+
+// US-FW-021 CA-5 : plus aucun message de lecture n'est joué une fois Éliminé.
+TEST(SoundQueueTest, AnEliminatedBuzzerPlaysNoMoreSound)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.OnEliminated();
+
+    queue.Enqueue("GAME_END");
+    queue.Advance();
+
+    EXPECT_TRUE(player.attempts.empty());
+}
+
+// US-FW-021 CA-6 : la perte de liaison vide la file (un son d'événement passé est périmé).
+TEST(SoundQueueTest, ALostLinkEmptiesTheQueue)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("TIMER_END");
+
+    queue.OnLinkLost();
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED"}));
+}
+
+// US-FW-021 CA-6 : le son préchargé en cours se termine, sans coupure.
+TEST(SoundQueueTest, ALostLinkLetsThePreloadedCurrentSoundFinish)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+
+    queue.OnLinkLost();
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_TRUE(player.IsPlaying());
+}
+
+// US-FW-021 CA-6 : les sons reçus après la reconnexion sont joués normalement.
+TEST(SoundQueueTest, SoundsReceivedAfterALostLinkArePlayedNormally)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.OnLinkLost();
+    player.Finish();
+
+    queue.Enqueue("GAME_START");
+    queue.Enqueue("GAME_END");
+    queue.Advance();
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "GAME_START", "GAME_END"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

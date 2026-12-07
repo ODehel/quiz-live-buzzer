@@ -46,6 +46,14 @@ public:
                 return;
         }
     }
+
+    void OnEliminated()
+    {
+    }
+
+    void OnLinkLost()
+    {
+    }
 };
 
 #endif
