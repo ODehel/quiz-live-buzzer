@@ -126,6 +126,76 @@ TEST(SoundQueueTest, AFifthWaitingSoundDropsTheOldestWaitingOneAndNeverTheCurren
     EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "BUZZ_INVALIDATED", "CORRECT_ANSWER", "WRONG_ANSWER", "TIMER_END"}));
 }
 
+// US-FW-021 CA-4 : l'ambiance en cours est coupée aussitôt par tout autre son, qui se joue à sa place.
+class AmbienceTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(AmbienceTest, InProgressIsCutAtOnceByAnotherSound)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue(GetParam());
+
+    queue.Enqueue("BUZZ_LOCKED");
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_EQ(player.attempts, (Sounds{GetParam(), "BUZZ_LOCKED"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
+// US-FW-021 CA-4 : sans reprise de l'ambiance une fois le nouveau son fini.
+TEST_P(AmbienceTest, IsNotResumedAfterTheSoundThatCutIt)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue(GetParam());
+    queue.Enqueue("BUZZ_LOCKED");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{GetParam(), "BUZZ_LOCKED"}));
+}
+
+INSTANTIATE_TEST_SUITE_P(WaitingAndSuspense, AmbienceTest, ::testing::Values(std::string{"WAITING"}, std::string{"SUSPENSE"}));
+
+// US-FW-021 CA-4 : un son qui n'est pas l'ambiance n'est jamais coupé par un autre.
+TEST(SoundQueueTest, ASoundOtherThanTheAmbienceIsNeverCut)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+
+    queue.Enqueue("BUZZ_LOCKED");
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
+}
+
+// US-FW-021 CA-4 : l'ambiance qui arrive pendant un autre son rejoint la file à son rang, comme tout son ; arrivée avant le son suivant, elle se joue d'abord.
+TEST(SoundQueueTest, AnAmbienceArrivingDuringAnotherSoundKeepsItsPlaceInTheQueue)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.Enqueue("WAITING");
+    queue.Enqueue("BUZZ_LOCKED");
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "WAITING"}));
+    EXPECT_EQ(player.stops, 0);
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "WAITING", "BUZZ_LOCKED"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
