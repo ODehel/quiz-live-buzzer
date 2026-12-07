@@ -7,8 +7,11 @@
 // Le catalogue des dix `sound_id` du hub (US-018 du hub, US-FW-021 CA-1), casse exacte : un autre texte n'est pas un son système.
 namespace SystemSounds
 {
+constexpr const char *waiting = "WAITING";
+constexpr const char *suspense = "SUSPENSE";
+
 constexpr std::array<const char *, 10> catalogue = {"BUZZ_PRESSED", "BUZZ_LOCKED", "BUZZ_INVALIDATED", "CORRECT_ANSWER", "WRONG_ANSWER",
-                                                    "TIMER_END", "GAME_START", "GAME_END", "WAITING", "SUSPENSE"};
+                                                    "TIMER_END", "GAME_START", "GAME_END", waiting, suspense};
 
 inline bool IsInCatalogue(const std::string &soundId)
 {
@@ -21,7 +24,7 @@ inline bool IsInCatalogue(const std::string &soundId)
 // L'ambiance (US-FW-021 CA-4) : seuls `WAITING` et `SUSPENSE` sont coupés par un autre son.
 inline bool IsAmbience(const std::string &soundId)
 {
-    return soundId == "WAITING" || soundId == "SUSPENSE";
+    return soundId == waiting || soundId == suspense;
 }
 }
 
