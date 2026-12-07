@@ -232,6 +232,12 @@ public:
         return std::to_string(questionCount) + " questions";
     }
 
+    // L'en-tête du classement de `intermediate_ranking` (US-FW-017 CA-2) : « provisoire » à l'écran, « intermédiaire » dans le message (décision #31).
+    std::string RankingTitle() const
+    {
+        return "Classement provisoire";
+    }
+
     // L'en-tête du podium de `game_completed` (US-FW-018 CA-2).
     std::string PodiumTitle() const
     {

@@ -631,14 +631,167 @@ TEST(ScreenPresenterGameCompletedTest, LeavesTheScreenUnchangedWithoutUsableRank
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-// Seul `game_completed` produit un podium : un autre message qui porterait un tableau `ranking` (le classement intermédiaire, US-FW-017) n'en produit pas.
+// Seul `game_completed` produit un podium : un autre message qui porterait un tableau `ranking` n'en produit pas (le classement intermédiaire a son écran, US-FW-017).
 TEST(ScreenPresenterGameCompletedTest, AMessageOfAnotherTypeCarryingARankingDoesNotPresentThePodium)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"intermediate_ranking"}.WithRanking({{1, "Camille", 195, 42000}}), false);
+    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_tick"}.WithRanking({{1, "Camille", 195, 42000}}), false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// `intermediate_ranking` (US-FW-017 CA-2, CA-3, décision #137 D1) : l'écran du classement, l'en-tête « Classement provisoire » et les lignes dans l'ordre du hub, le rang du hub (ici une égalité, 1, 1, 3), sans temps.
+TEST(ScreenPresenterIntermediateRankingTest, PresentsTheRowsOfTheRankingAsTheHubGaveThem)
+{
+    ScreenPresenter presenter;
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking({{1, "Alice", 135, 83200}, {1, "Camille", 135, 83200}, {3, "Bob", 95, 124000}});
+
+    const ScreenModel screen = presenter.ScreenFor(message, false);
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {1, "Camille", 135}, {3, "Bob", 95}}};
+    EXPECT_EQ(expected, screen);
+}
+
+// Un classement de `count` lignes, rangs 1 à `count`, chaque participant à son siège : « Joueur N », « quiz_buzzer_0N », 100 - N points.
+static std::vector<RankingLine> SeatedRanking(int count)
+{
+    std::vector<RankingLine> ranking;
+    for (int rank = 1; rank <= count; ++rank)
+        ranking.push_back({rank, "Joueur " + std::to_string(rank), 100 - rank, 1000 * rank, "quiz_buzzer_" + std::to_string(rank)});
+    return ranking;
+}
+
+static ScreenModel RankingScreenFor(const HubMessage &message, const std::string &buzzerUsername, bool questionArmed = false)
+{
+    return ScreenPresenter{}.ScreenFor(message, questionArmed, false, std::nullopt, "", buzzerUsername);
+}
+
+// Le buzzer reconnu hors des trois premières lignes (US-FW-017 CA-4, CA-7 : 4e, 8e, 10e) : sa ligne, avec le rang du hub, son nom et son score, est ajoutée sous les trois premières.
+class RecognizedBelowThePodiumTest : public ::testing::TestWithParam<int>
+{
+};
+
+TEST_P(RecognizedBelowThePodiumTest, AddsTheRowOfTheBuzzerUnderTheFirstThree)
+{
+    const int place = GetParam();
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(10));
+
+    const ScreenModel screen = RankingScreenFor(message, "quiz_buzzer_" + std::to_string(place));
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}},
+                                               PodiumRow{place, "Joueur " + std::to_string(place), 100 - place}};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(FourthEighthAndTenth, RecognizedBelowThePodiumTest, ::testing::Values(4, 8, 10));
+
+// Le buzzer sur le podium (l'une des trois premières lignes porte son `buzzer_username`) : aucune ligne de plus (US-FW-017 CA-4). Né vert (contrat).
+class RecognizedOnThePodiumTest : public ::testing::TestWithParam<int>
+{
+};
+
+TEST_P(RecognizedOnThePodiumTest, AddsNoRow)
+{
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(10));
+
+    const ScreenModel screen = RankingScreenFor(message, "quiz_buzzer_" + std::to_string(GetParam()));
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}}};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(FirstSecondAndThird, RecognizedOnThePodiumTest, ::testing::Values(1, 2, 3));
+
+// Un ex æquo à la 3e place avec une 4e ligne du même rang ne change rien : seules les trois premières lignes reçues sont le podium, le rang du hub est repris tel quel (US-FW-017 CA-4, CA-7). Né vert (contrat).
+TEST(ScreenPresenterIntermediateRankingTest, ATieOnThirdPlaceKeepsTheRanksOfTheHubAndTheFourthLineIsBelowThePodium)
+{
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking({{1, "Alice", 50, 1, "a"}, {2, "Bob", 40, 1, "b"}, {3, "Chloé", 30, 1, "c"}, {3, "David", 30, 1, "d"}});
+
+    const ScreenModel screen = RankingScreenFor(message, "d");
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{3, "David", 30}};
+    EXPECT_EQ(expected, screen);
+}
+
+// Moins de trois lignes (US-FW-017 CA-7) : autant de lignes que de participants, sans ligne vide, et la ligne du buzzer qui y figure n'est pas ajoutée. Né vert (contrat).
+class ShortIntermediateRankingTest : public ::testing::TestWithParam<int>
+{
+};
+
+TEST_P(ShortIntermediateRankingTest, PresentsAsManyRowsAsTheRankingHasWithoutAnExtraRow)
+{
+    const int count = GetParam();
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(count));
+
+    const ScreenModel screen = RankingScreenFor(message, "quiz_buzzer_" + std::to_string(count));
+
+    std::vector<PodiumRow> expectedRows;
+    for (int rank = 1; rank <= count; ++rank)
+        expectedRows.push_back({rank, "Joueur " + std::to_string(rank), 100 - rank});
+    EXPECT_EQ((ScreenModel{RankingScreen{"Classement provisoire", expectedRows}}), screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(OneTwoAndThreeRows, ShortIntermediateRankingTest, ::testing::Values(1, 2, 3));
+
+// Un buzzer sans siège ou sans identité retenue (US-FW-017 CA-8) : trois lignes seules, aucune ligne de plus, aucune erreur. Né vert (contrat).
+// Aucune ligne ne porte son `username`, ou toutes sont à `null` (participants sans siège), ou aucun `username` n'est retenu : une ligne sans siège ne reconnaît jamais un `username` vide.
+class BuzzerWithoutSeatTest : public ::testing::TestWithParam<std::tuple<bool, std::string>>
+{
+};
+
+TEST_P(BuzzerWithoutSeatTest, PresentsTheFirstThreeRowsOnly)
+{
+    const bool everyoneSeated = std::get<0>(GetParam());
+    std::vector<RankingLine> ranking = SeatedRanking(6);
+    if (!everyoneSeated)
+        for (RankingLine &line : ranking)
+            line.buzzerUsername = std::nullopt;
+
+    const ScreenModel screen = RankingScreenFor(HubMessage{"intermediate_ranking"}.WithRanking(ranking), std::get<1>(GetParam()));
+
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}}};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    NobodyMatches,
+    BuzzerWithoutSeatTest,
+    ::testing::Values(
+        std::make_tuple(true, std::string{"quiz_buzzer_11"}),  // connecté après le démarrage : aucune ligne
+        std::make_tuple(true, std::string{""}),                // aucun `username` retenu, tous les participants assis
+        std::make_tuple(false, std::string{"quiz_buzzer_4"}),  // tous sans siège
+        std::make_tuple(false, std::string{""})));             // tous sans siège et aucun `username` retenu
+
+// La comparaison est exacte, sans normalisation : la casse, un espace en trop, un préfixe ne reconnaissent pas le buzzer (US-FW-017 CA-4). Né vert (contrat).
+class NotExactlyTheSameUsernameTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(NotExactlyTheSameUsernameTest, DoesNotRecognizeTheBuzzer)
+{
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(6));
+
+    const ScreenModel screen = RankingScreenFor(message, GetParam());
+
+    EXPECT_FALSE(std::get<RankingScreen>(screen).buzzerRow.has_value());
+}
+
+INSTANTIATE_TEST_SUITE_P(EachWayOfBeingAlmostTheSame, NotExactlyTheSameUsernameTest, ::testing::Values(std::string{"QUIZ_BUZZER_4"}, std::string{"quiz_buzzer_4 "}, std::string{" quiz_buzzer_4"}, std::string{"quiz_buzzer_"}));
+
+// Un `intermediate_ranking` inexploitable (US-FW-017 CA-1) laisse l'écran inchangé. Né vert (contrat).
+TEST(ScreenPresenterIntermediateRankingTest, LeavesTheScreenUnchangedWithoutUsableRanking)
+{
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, RankingScreenFor(HubMessage{"intermediate_ranking"}, "quiz_buzzer_1"));
+}
+
+// Le buzzer armé (MCQ non répondu, SPEED non buzzé) ignore `intermediate_ranking` en entier (US-FW-017 CA-5, décision #5) : l'état armé est lu avant le message, comme pour `question_choices`.
+TEST(ScreenPresenterIntermediateRankingTest, AnArmedBuzzerLeavesTheScreenUnchanged)
+{
+    const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking(SeatedRanking(6));
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, RankingScreenFor(message, "quiz_buzzer_5", true));
+    EXPECT_TRUE(std::holds_alternative<RankingScreen>(RankingScreenFor(message, "quiz_buzzer_5", false)));
 }
 
 // `game_started` (US-FW-019 CA-3) : D5 porte le nom du quiz tel que reçu et « N questions », N venant du hub ; rien d'autre (ni numéro de partie, ni nombre de joueurs).

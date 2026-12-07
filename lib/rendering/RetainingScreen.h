@@ -137,6 +137,13 @@ public:
                            dimmed.gameIntro = gameIntroScreen;
                            Forward(topBar, gameIntroScreen);
                        },
+                       [this, &topBar](const RankingScreen &rankingScreen)
+                       {
+                           // La coupure atténue les lignes du classement et celle du buzzer, à leur place de l'écran vivant ; l'en-tête est remplacé par le bandeau rouge (US-FW-015 CA-2, US-FW-017 CA-10).
+                           dimmed = DimmedScreen{};
+                           dimmed.ranking = rankingScreen;
+                           Forward(topBar, rankingScreen);
+                       },
                        [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;

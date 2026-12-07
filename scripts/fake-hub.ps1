@@ -11,6 +11,13 @@
     Every message received from the buzzer (answer, buzz, auth_refresh...) is logged.
     Keys [p] [r] [s] send game_started (D5, US-FW-019 CA-8) with the hub contract {type, quiz_name, question_count,
     player_count}: a 40-character name (one line), a name of 40 "W" (two lines), "Culture generale saison 1".
+    Keys [t] [u] [v] [w] [x] [y] [z] send intermediate_ranking (rank-01, US-FW-017 CA-9) with the hub contract {type,
+    ranking:[{rank, participant_name, participant_order, buzzer_username, cumulative_score, total_time_ms}]}.
+    The buzzer is recognized by the username of the auth_success this script sends ("buzzer-test"): [t] 1 player
+    (on the podium), [u] 2 players (on the podium), [v] 3 players tied 1, 1, 3 (on the podium), [w] 4 players (below
+    the podium), [x] 8 players with one participant without a seat (below the podium), [y] 4 players with names of
+    50 characters (below the podium), [z] 4 players at "0 pts" with no buzzer_username at all (no seat). Send them
+    to an idle buzzer: an armed buzzer ignores intermediate_ranking.
     Keys [k] [l] [n] [o] send frames the buzzer must ignore without any visible effect (US-FW-004 CA-12):
     a binary frame, a ping, an unsolicited pong and a text message split into three fragments. The binary
     frame and the fragments carry a valid {"type":"timer_end"}: if the buzzer ever read them as a text
@@ -53,6 +60,24 @@ function Write-Log([string]$Text) {
 
 # 243 uppercase characters, no accent: the longest realistic title of the 250-character guarantee.
 $longTitle = ('QUEL ANIMAL MARIN POSSEDE TROIS COEURS ET DU SANG BLEU ' * 5).Substring(0, 243)
+
+# One line of an intermediate_ranking: -Seat is the buzzer_username of the participant ($null: a participant without a seat,
+# serialised as null); -NoSeatField leaves the field out altogether (a hub that does not send it yet).
+# participant_order is sent as the hub does: the buzzer does not read it.
+function New-RankingLine([int]$Rank, [string]$Name, [int]$Score, [int]$TimeMs, [string]$Seat, [int]$Order, [switch]$NoSeatField) {
+    $line = [ordered]@{ rank = $Rank; participant_name = $Name; participant_order = $Order }
+    if (-not $NoSeatField) { $line.buzzer_username = $(if ($Seat) { $Seat } else { $null }) }
+    $line.cumulative_score = $Score
+    $line.total_time_ms = $TimeMs
+    return $line
+}
+
+function New-RankingJson($Lines) {
+    return ConvertTo-Json -Compress -Depth 5 -InputObject ([ordered]@{ type = 'intermediate_ranking'; ranking = @($Lines) })
+}
+
+$chloe = 'Chlo' + [char]0xE9 # keeps the file ASCII-only
+$longName = 'Marie-Charlotte de la Tour dAuvergne-Lauragais VI.' # 50 characters
 
 $menu = @(
     @{ Key = '1'; Label = 'question_title : Question 5, titre court'
@@ -99,6 +124,46 @@ $menu = @(
        Json = ('{{"type":"game_started","quiz_name":"{0}","question_count":12,"player_count":4}}' -f ('W' * 40)) },
     @{ Key = 's'; Label = 'game_started : Culture generale saison 1, 12 questions'
        Json = '{"type":"game_started","quiz_name":"Culture g\u00e9n\u00e9rale saison 1","question_count":12,"player_count":4}' },
+    @{ Key = 't'; Label = 'intermediate_ranking : 1 joueur, le buzzer est 1er (sur le podium)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 'Alice' 135 83200 'buzzer-test' 1))) },
+    @{ Key = 'u'; Label = 'intermediate_ranking : 2 joueurs, le buzzer est 2e (sur le podium)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 'Alice' 135 83200 'quiz_buzzer_01' 1),
+           (New-RankingLine 2 'Camille' 120 91400 'buzzer-test' 2))) },
+    @{ Key = 'v'; Label = 'intermediate_ranking : 3 joueurs, ex aequo 1, 1, 3, le buzzer est 3e (sur le podium)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 'Alice' 135 83200 'quiz_buzzer_01' 1),
+           (New-RankingLine 1 'Camille' 135 83200 'quiz_buzzer_02' 2),
+           (New-RankingLine 3 'Bob' 95 124000 'buzzer-test' 3))) },
+    @{ Key = 'w'; Label = 'intermediate_ranking : 4 joueurs, le buzzer est 4e (hors podium)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 'Alice' 135 83200 'quiz_buzzer_01' 1),
+           (New-RankingLine 2 'Camille' 120 91400 'quiz_buzzer_02' 2),
+           (New-RankingLine 3 'Bob' 95 124000 'quiz_buzzer_03' 3),
+           (New-RankingLine 4 $chloe 80 98700 'buzzer-test' 4))) },
+    @{ Key = 'x'; Label = 'intermediate_ranking : 8 joueurs dont un sans siege, le buzzer est 6e (hors podium)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 'Alice' 135 83200 'quiz_buzzer_01' 1),
+           (New-RankingLine 2 'Camille' 120 91400 'quiz_buzzer_02' 2),
+           (New-RankingLine 3 'Bob' 95 124000 'quiz_buzzer_03' 3),
+           (New-RankingLine 4 $chloe 80 98700 'quiz_buzzer_04' 4),
+           (New-RankingLine 5 'David' 60 141300 $null 5),
+           (New-RankingLine 6 'Emma' 45 150900 'buzzer-test' 6),
+           (New-RankingLine 7 'Fabien' 30 160000 'quiz_buzzer_07' 7),
+           (New-RankingLine 8 'Gaelle' 10 170000 'quiz_buzzer_08' 8))) },
+    @{ Key = 'y'; Label = 'intermediate_ranking : 4 joueurs, noms de 50 caracteres, le buzzer est 4e (hors podium)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 $longName 135 83200 'quiz_buzzer_01' 1),
+           (New-RankingLine 2 $longName 120 91400 'quiz_buzzer_02' 2),
+           (New-RankingLine 3 $longName 95 124000 'quiz_buzzer_03' 3),
+           (New-RankingLine 4 $longName 80 98700 'buzzer-test' 4))) },
+    @{ Key = 'z'; Label = 'intermediate_ranking : 4 joueurs a "0 pts", sans buzzer_username (buzzer sans siege)'
+       Json = (New-RankingJson @(
+           (New-RankingLine 1 'Alice' 0 0 $null 1 -NoSeatField),
+           (New-RankingLine 1 'Camille' 0 0 $null 2 -NoSeatField),
+           (New-RankingLine 1 'Bob' 0 0 $null 3 -NoSeatField),
+           (New-RankingLine 1 $chloe 0 0 $null 4 -NoSeatField))) },
     @{ Key = 'k'; Label = 'CA-12 : trame BINAIRE (octets de {"type":"timer_end"}), a ignorer'
        Action = { Send-WsBinary '{"type":"timer_end"}' } },
     @{ Key = 'l'; Label = 'CA-12 : PING (trame de controle 0x9), a ignorer'

@@ -43,7 +43,7 @@ Décisions gardées : #5 (état armé lu avant l'aiguillage), #31 (« provisoire
 | 017 classement intermédiaire | CA-1 à CA-10 (réécrits le 2026-12-06) : lecture avec `buzzer_username`, trois lignes, ligne du buzzer, armé ignoré, sortie, cas limites, dessin, coupure | temps total, capsules, `rank-01b`, `rank-01c`, points et rang du bandeau (constats 7 et 8) |
 | 018 classement final | aucun CA modifié : le constat 1 est mis à jour (le podium reste distinct de `rank-01`, aucune marque d'identité sur `game_completed`) | CA-8, CA-10 (`game_end`, lot B), « Tu es Ne sur N » |
 | 019 attente du maître | CA-2, CA-3, CA-4, CA-5, CA-6, CA-7, CA-8 pour D5 (CA-2, CA-3, CA-5, CA-8 réécrits le 2026-12-06 : sans `player_count`, D4 du texte de `start-05`) | capsules, « Quiz #08 », thème, nom du participant (constats 2 à 4) |
-| 015 coupure | CA-2, CA-11 : ce que la coupure atténue de D5 et du classement (`DimmedScreen` : un huitième contenu, dette « sept contenus ») | CA-5 (réaction) |
+| 015 coupure | CA-2, CA-11 : ce que la coupure atténue de D5 et du classement (`DimmedScreen` : deux contenus de plus, le huitième `gameIntro` et le neuvième `ranking`, dette « sept contenus ») | CA-5 (réaction) |
 
 ## 5. Points de rendu à confirmer (relevés à la rédaction, aucun n'est tranché au-delà de D1 à D6)
 
@@ -72,7 +72,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dé
 **Ce que porte chaque tranche** (précisions de rédaction ; chaque tranche re-confronte le code) :
 
 - **Tranche 2** (**faite le 2026-12-06**, décision #143 : `GameIntroScreen` au lieu d'un modèle à deux segments de couleur ; D5 testé en natif, dessin non compilé pour l'`esp32` ici ni constaté sur la dalle, smoke à faire) : `HubMessage` lit `quiz_name` et `question_count` ; `MessageDeserializer`, `ScreenPresenter` (un modèle d'écran de texte à deux segments de couleur sur le fond violet), `DisplayState` (le libellé « N questions »), `HubMessageDispatcher` et `BuzzerBehavior` (`game_started` remet le buzzer Inerte, dans tous les modes sauf Éliminé, même inexploitable : constat 5), `RetainingScreen` et `GfxScreen::DrawDimmed` (D5 estompé), `GfxScreen::Show` (dessin). Faux hub : une touche `game_started`. Mesures de « N questions » à 38 px et du nom de 40 « W » à 48 px.
-- **Tranche 3** : `RankingLine` gagne `buzzerUsername` ; `ScreenPresenter` produit un modèle de liste (trois lignes et la ligne du buzzer) qui dépend de l'`username` retenu de la dernière `auth_success` ; `LcdRenderer` lit l'état armé pour ce type (ignoré si armé) ; un `RankingLayout` testé en natif sur le modèle de `PodiumLayout` ; `RetainingScreen` et `GfxScreen::DrawDimmed` ; `GfxScreen` (dessin). Faux hub : une touche `intermediate_ranking` avec et sans `buzzer_username`.
+- **Tranche 3** (**faite le 2026-12-06**, décision #147 : `RankingScreen` et `RankingLayout` ; les cotes de `mockup.css` tiennent sur les avances d'Oswald 30 px, aucune corrigée ; dessin non compilé pour l'`esp32` ni constaté sur la dalle, smoke à faire) : `RankingLine` gagne `buzzerUsername` ; `ScreenPresenter` produit un modèle de liste (trois lignes et la ligne du buzzer) qui dépend de l'`username` retenu de la dernière `auth_success` ; `LcdRenderer` lit l'état armé pour ce type (ignoré si armé) ; un `RankingLayout` testé en natif sur le modèle de `PodiumLayout` ; `RetainingScreen` et `GfxScreen::DrawDimmed` ; `GfxScreen` (dessin). Faux hub : une touche `intermediate_ranking` avec et sans `buzzer_username`.
 - **Constats d'office**, tous consignés dans US-FW-017 et US-FW-019, listés en §8, à challenger en revue.
 
 ## 8. Constats reportés d'office (hors partie jouée, comportement écrit tel quel)
@@ -88,7 +88,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dé
 9. **Buzzer sans siège ou absent de la liste** : trois lignes seules.
 10. **Éliminé** : silence total, rien reçu (US-FW-006 CA-9).
 11. **Noms longs** tronqués par « … » selon les largeurs réelles (US-FW-018 CA-3, US-FW-008 CA-1).
-12. **Smoke futur** : touches `game_started` (`p`, `r`, `s`, faites le 2026-12-06) et `intermediate_ranking` (à ajouter avec la tranche 3) au faux hub (`scripts/fake-hub.ps1`).
+12. **Smoke futur** : touches `game_started` (`p`, `r`, `s`, faites le 2026-12-06) et `intermediate_ranking` (`t` à `z`, faites le 2026-12-06 avec la tranche 3) au faux hub (`scripts/fake-hub.ps1`).
 13. **Temps total** : non affiché.
 
 ## 9. Dettes nommées par le jalon

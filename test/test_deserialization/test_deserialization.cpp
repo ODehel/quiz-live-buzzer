@@ -538,6 +538,71 @@ TEST(MessageDeserializerRankingTest, ARankingOfASingleLineIsRead)
     EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Camille", 0, 0}}));
 }
 
+// `intermediate_ranking` (US-FW-017 CA-1) : chaque ligne porte le `buzzer_username` de son participant, lu tel que le hub l'envoie, dans l'ordre reçu.
+TEST(MessageDeserializerIntermediateRankingTest, EachLineHasTheBuzzerUsernameOfItsParticipant)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"intermediate_ranking\",\"ranking\":["
+        "{\"rank\":1,\"participant_name\":\"Alice\",\"participant_order\":2,\"buzzer_username\":\"quiz_buzzer_02\",\"cumulative_score\":10,\"total_time_ms\":1234},"
+        "{\"rank\":2,\"participant_name\":\"Bob\",\"participant_order\":1,\"buzzer_username\":\"quiz_buzzer_01\",\"cumulative_score\":5,\"total_time_ms\":900}]}").value();
+
+    ASSERT_TRUE(message.HasRanking());
+    ASSERT_EQ(message.Ranking().size(), 2u);
+    EXPECT_EQ(message.Ranking()[0].buzzerUsername, std::optional<std::string>{"quiz_buzzer_02"});
+    EXPECT_EQ(message.Ranking()[1].buzzerUsername, std::optional<std::string>{"quiz_buzzer_01"});
+}
+
+// Un `buzzer_username` qui n'est pas du texte (`null` d'un participant sans siège, absent, nombre, booléen, objet) est lu comme absent (US-FW-017 CA-1) : il ne rend pas la ligne ni le classement inexploitables.
+class NoSeatBuzzerUsernameTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(NoSeatBuzzerUsernameTest, IsReadAsAbsentWithoutSpoilingTheRanking)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"intermediate_ranking\",\"ranking\":[{\"rank\":1,\"participant_name\":\"Alice\"" + GetParam() + ",\"cumulative_score\":10,\"total_time_ms\":1234}]}").value();
+
+    ASSERT_TRUE(message.HasRanking());
+    EXPECT_EQ(message.Ranking(), (std::vector<RankingLine>{{1, "Alice", 10, 1234, std::nullopt}}));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAParticipantHasNoSeat,
+    NoSeatBuzzerUsernameTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"buzzer_username\":null"},
+        std::string{",\"buzzer_username\":7"},
+        std::string{",\"buzzer_username\":true"},
+        std::string{",\"buzzer_username\":{\"name\":\"quiz_buzzer_01\"}"},
+        std::string{",\"buzzer_username\":[\"quiz_buzzer_01\"]"}));
+
+// L'égalité de deux lignes compare aussi le `buzzer_username` (US-FW-017 CA-1).
+TEST(RankingLineTest, TwoLinesDifferingOnlyByTheBuzzerUsernameAreNotEqual)
+{
+    const RankingLine withSeat{1, "Alice", 10, 1234, std::optional<std::string>{"quiz_buzzer_01"}};
+    const RankingLine withoutSeat{1, "Alice", 10, 1234, std::nullopt};
+
+    EXPECT_FALSE(withSeat == withoutSeat);
+    EXPECT_TRUE(withSeat == (RankingLine{1, "Alice", 10, 1234, std::optional<std::string>{"quiz_buzzer_01"}}));
+}
+
+// Le même classement est exploitable ou non, que le type soit `game_completed` ou `intermediate_ranking` : les cinq cas inexploitables restent ceux de `UnusableRankingTest`.
+TEST(MessageDeserializerIntermediateRankingTest, AnUnusableLineSpoilsTheWholeRanking)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse(
+        "{\"type\":\"intermediate_ranking\",\"ranking\":[{\"rank\":1,\"participant_name\":\"Alice\",\"buzzer_username\":\"quiz_buzzer_01\",\"cumulative_score\":10,\"total_time_ms\":1234},"
+        "{\"rank\":\"2\",\"participant_name\":\"Bob\",\"buzzer_username\":null,\"cumulative_score\":5,\"total_time_ms\":900}]}").value();
+
+    EXPECT_FALSE(message.HasRanking());
+}
+
 // `game_started` (US-FW-019 CA-2) : `quiz_name` est lu tel que le hub l'envoie, sans être recalculé.
 TEST(MessageDeserializerGameStartedTest, ParsedGameStartedHasItsQuizName)
 {

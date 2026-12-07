@@ -231,7 +231,7 @@ struct LoginRefusedScreen
     }
 };
 
-// Une marche du podium (US-FW-018 CA-3) : le rang du hub, le nom et le score cumulé de la ligne du classement.
+// Une marche du podium (US-FW-018 CA-3) ou une ligne du classement intermédiaire (US-FW-017 CA-3, CA-4) : le rang du hub, le nom et le score cumulé de la ligne du classement.
 struct PodiumRow
 {
     int rank;
@@ -256,8 +256,22 @@ struct PodiumScreen
     }
 };
 
+// Le classement intermédiaire de `intermediate_ranking` (US-FW-017 CA-2 à CA-4, décision #137 D1 à D3) : l'en-tête `title`, les `rows` (les trois premières lignes reçues, au plus) puis, si le buzzer est reconnu hors de ces trois lignes,
+// sa propre ligne `buzzerRow` (même style, cercle neutre). Pas le podium : une liste de lignes, comme la maquette `rank-01`.
+struct RankingScreen
+{
+    std::string title;
+    std::vector<PodiumRow> rows;
+    std::optional<PodiumRow> buzzerRow = std::nullopt;
+
+    bool operator==(const RankingScreen &other) const
+    {
+        return title == other.title && rows == other.rows && buzzerRow == other.buzzerRow;
+    }
+};
+
 // Ce que l'écran de coupure atténue : le dernier écran affiché, sans son texte d'en-tête (le bandeau rouge en prend la place).
-// Un texte plein écran, des propositions dont l'une peut être en évidence, les lignes d'un podium (sans son en-tête), le titre d'un écran de rapidité, la réponse attendue d'un résultat de rapidité, la pile de D3 et D4 ou le nom et le nombre de questions de D5 ; tout vide : rien à atténuer.
+// Un texte plein écran, des propositions dont l'une peut être en évidence, les lignes d'un podium (sans son en-tête), le titre d'un écran de rapidité, la réponse attendue d'un résultat de rapidité, la pile de D3 et D4, le nom et le nombre de questions de D5 ou les lignes du classement intermédiaire ; tout vide : rien à atténuer.
 struct DimmedScreen
 {
     // La zone du titre d'un écran de rapidité (US-FW-015 CA-2, décision #115) : 800 x 280 px sous le bandeau rouge, la même que sur l'écran vivant (pas de saut, mêmes lignes).
@@ -273,10 +287,11 @@ struct DimmedScreen
     std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)
     std::optional<WaitingScreen> waiting = std::nullopt; // D3 et D4 : l'anneau or, son symbole, le titre et le sous-titre, à leur place de l'écran vivant (US-FW-015 CA-2, décision #135)
     std::optional<GameIntroScreen> gameIntro = std::nullopt; // D5 : le nom du quiz et « N questions », à leur place de l'écran vivant (US-FW-015 CA-2, US-FW-019 CA-5)
+    std::optional<RankingScreen> ranking = std::nullopt; // le classement intermédiaire : ses lignes et celle du buzzer, à leur place de l'écran vivant, sans son en-tête (US-FW-015 CA-2, US-FW-017 CA-10)
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting && gameIntro == other.gameIntro;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting && gameIntro == other.gameIntro && ranking == other.ranking;
     }
 };
 
@@ -299,6 +314,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen>;
 
 #endif

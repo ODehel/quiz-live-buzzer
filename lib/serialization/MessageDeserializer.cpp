@@ -36,6 +36,14 @@ public:
         return true;
     }
 };
+
+// Le `buzzer_username` d'une ligne : du texte, sinon sans valeur (participant sans siège : `null`, absent ou d'un autre type).
+std::optional<std::string> BuzzerUsernameOf(JsonVariantConst line)
+{
+    if (line["buzzer_username"].is<const char *>())
+        return line["buzzer_username"].as<std::string>();
+    return std::nullopt;
+}
 }
 
 std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) const
@@ -90,7 +98,8 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
             allUsable = allUsable && line["rank"].is<int>() && line["participant_name"].is<const char *>() &&
                         line["cumulative_score"].is<int>() && line["total_time_ms"].is<int>();
             if (allUsable)
-                ranking.push_back({line["rank"].as<int>(), line["participant_name"].as<std::string>(), line["cumulative_score"].as<int>(), line["total_time_ms"].as<int>()});
+                ranking.push_back({line["rank"].as<int>(), line["participant_name"].as<std::string>(), line["cumulative_score"].as<int>(), line["total_time_ms"].as<int>(),
+                                   BuzzerUsernameOf(line)});
         }
         if (allUsable)
             message = message.WithRanking(ranking);

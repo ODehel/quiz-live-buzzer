@@ -200,6 +200,21 @@ TEST_F(TappableZonesScreenTest, AGameIntroDeactivatesTheZonesAndForwardsItsTopBa
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
+// Le classement intermédiaire n'a aucune zone tactile (US-FW-017 CA-2) : les quatre zones d'une question qui le précède sont désactivées, partout sur la dalle. Né vert (le repli générique).
+TEST_F(TappableZonesScreenTest, AnIntermediateRankingDeactivatesTheZonesAndForwardsItsTopBar)
+{
+    ShowTheFourZones();
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), ranking));
+    screen.Display(TopBar::ForPlayer("Camille"), ranking);
+
+    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AnOutOfGameScreenDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();
