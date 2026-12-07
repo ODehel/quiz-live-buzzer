@@ -1,6 +1,7 @@
 #ifndef SOUND_QUEUE_H
 #define SOUND_QUEUE_H
 
+#include <cstddef>
 #include <deque>
 #include <string>
 #include "SoundPlayer.h"
@@ -17,6 +18,11 @@ private:
     // US-FW-021 CA-3 : quatre sons en attente au plus, sans compter celui en cours.
     static constexpr size_t maxWaiting = 4;
 
+    bool IsAmbiencePlaying() const
+    {
+        return soundPlayer.IsPlaying() && SystemSounds::IsAmbience(current);
+    }
+
 public:
     explicit SoundQueue(SoundPlayer &soundPlayer) : soundPlayer(soundPlayer)
     {
@@ -30,7 +36,7 @@ public:
             waiting.pop_front();
         waiting.push_back(soundId);
         // L'ambiance en cours est coupée aussitôt par tout son qui arrive, sans reprise (US-FW-021 CA-4).
-        if (soundPlayer.IsPlaying() && SystemSounds::IsAmbience(current))
+        if (IsAmbiencePlaying())
             soundPlayer.Stop();
         Advance();
     }
