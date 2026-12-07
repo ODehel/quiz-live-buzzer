@@ -11,6 +11,9 @@ private:
     SoundPlayer &soundPlayer;
     std::deque<std::string> waiting;
 
+    // US-FW-021 CA-3 : quatre sons en attente au plus, sans compter celui en cours.
+    static constexpr size_t maxWaiting = 4;
+
 public:
     explicit SoundQueue(SoundPlayer &soundPlayer) : soundPlayer(soundPlayer)
     {
@@ -18,6 +21,8 @@ public:
 
     void Enqueue(const std::string &soundId)
     {
+        if (waiting.size() == maxWaiting)
+            waiting.pop_front();
         waiting.push_back(soundId);
         Advance();
     }
