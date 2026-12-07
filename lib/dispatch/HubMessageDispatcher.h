@@ -3,6 +3,8 @@
 
 #include <string>
 #include "BuzzerBehavior.h"
+#include "HubMessage.h"
+#include "SoundQueue.h"
 
 class HubMessageDispatcher
 {
@@ -11,6 +13,10 @@ private:
 
 public:
     HubMessageDispatcher(BuzzerBehavior &buzzerBehavior) : buzzerBehavior(buzzerBehavior)
+    {
+    }
+
+    HubMessageDispatcher(BuzzerBehavior &buzzerBehavior, SoundQueue &soundQueue) : buzzerBehavior(buzzerBehavior)
     {
     }
 
@@ -27,6 +33,11 @@ public:
     void OnLinkEstablished()
     {
         buzzerBehavior.OnLinkEstablished();
+    }
+
+    void Dispatch(const HubMessage &message)
+    {
+        Dispatch(message.Type());
     }
 
     void Dispatch(const std::string &type)
