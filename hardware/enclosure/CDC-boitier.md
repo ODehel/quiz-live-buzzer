@@ -3,6 +3,8 @@
 > **Datation** : cadrage du 2026-12-06, session `docs(specs): frame the buzzer enclosure` (décision #146). Firmware à `main` (`00527df`, PR #199). **Aucune pièce n'est entre les mains d'Olivier** : ni le CrowPanel Advance 5.0, ni le haut-parleur, ni le bouton. Toute cote marquée **« à mesurer »** est inconnue et deviendra un paramètre du modèle, à relever au pied à coulisse à la réception. Rien n'est modélisé ni imprimé.
 >
 > **Mise à jour du 2026-12-07** (décision #149, session `docs(specs): settle the ergonomic choices of the buzzer enclosure`) : choix d'Olivier faits sur une maquette 3D indicative (three.js, hors dépôt). La forme passe du pupitre à la **borne**, le bouton devient un **interrupteur Ø 22 mm sous une coupole imprimée de 60 mm**. Les cotes de la maquette restent indicatives tant que les pièces ne sont pas mesurées.
+>
+> **Mise à jour du 2026-12-08** (décision #150, session `docs(specs): settle the enclosure layout and reinforcements`) : la **borne est la seule version retenue**, le pupitre est abandonné. USB-C sur la **paroi gauche**, interrupteur marche/arrêt sur la **paroi droite**, logo arrière avec « Buzz’ » **vibrant** (non simplifié), aération basse sur toute la largeur, renforts de la coque et protection de l'écran (§5.3). Choix faits sur la maquette 3D de la borne (three.js, hors dépôt).
 
 ## 1. Objet
 
@@ -16,15 +18,16 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 |---|---|---|---|
 | B1 | Fabrication | Impression 3D **commandée à une entreprise** (service en ligne, choix d'Olivier du 2026-12-07) ; procédé recommandé : **FDM multicolore en PETG** (§5.4) | Imprimante personnelle, boîtier du commerce percé, découpe laser |
 | B2 | Outil | **CadQuery** (Python) : vrai langage, paramètres typés, export STL et STEP | OpenSCAD (langage limité, pas de STEP), CAO à la souris (non versionnable) |
-| B3 | Forme (révisée 2026-12-07, #149) | **Borne** : coupole de frappe **au sommet**, écran **couché à 45° de l'horizontale** sur la face avant, juste en dessous ; on frappe vers le bas, la main ne passe pas devant l'écran ; base lestée. Un **bourrelet arrondi** (Ø 8 mm, 4 mm de saillie) borde le haut de l'écran | Pupitre avec le bouton devant l'écran (la main part vers l'écran, boîtier de 225 mm de profondeur), écran à ≈ 20° de la verticale (jugé trop droit), visière vive en haut de l'écran (blessante), œillères latérales anti-triche (dangereuses et laides) |
+| B3 | Forme (révisée 2026-12-07, #149 ; seule version le 2026-12-08, #150) | **Borne**, seule version dessinée et maintenue : coupole de frappe **au sommet**, écran **couché à 45° de l'horizontale** sur la face avant, juste en dessous ; on frappe vers le bas, la main ne passe pas devant l'écran ; base lestée. Un **bourrelet arrondi** (Ø 8 mm, 4 mm de saillie) borde le haut de l'écran | Pupitre avec le bouton devant l'écran (la main part vers l'écran, boîtier de 225 mm de profondeur ; **abandonné** le 2026-12-08, plus de maquette ni de variante), écran à ≈ 20° de la verticale (jugé trop droit), visière vive en haut de l'écran (blessante), œillères latérales anti-triche (dangereuses et laides) |
 | B4 | Bouton (révisé 2026-12-07, #149) | **Interrupteur champignon Ø 22 mm métal IP65** (fiche §3.3) **sous une coupole de frappe imprimée Ø 60 mm**, démontable par baïonnette, butée amortie, dôme gravé « Buzz’ » (§3.3) | Bouton d'arcade 60 mm (moins robuste), bouton industriel 60 mm à bloc de contact (≈ 40 à 50 mm sous le plan, cotes introuvables), interrupteur 22 mm seul (cible de 30,5 mm trop petite) |
 | B5 | Batterie | **Option** : logement et passage du câble prévus, batterie non achetée ; candidate Li-Po protégée 5000 mAh ≈ 10 × 55 × 75 mm (§3.4) ; **interrupteur marche/arrêt** obligatoire si elle est montée (B10) | Batterie obligatoire, aucune place prévue |
-| B6 | Accès | USB-C à l'arrière, **en bas dans un coin** pour laisser le centre au logo (alimentation, flashage) ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | Façade démontable pour flasher |
+| B6 | Accès (révisé 2026-12-08, #150) | **USB-C sur la paroi latérale gauche** (vue du joueur), en bas vers l'arrière (alimentation, flashage) : la face arrière reste au logo et à l'aération ; RST et BOOT par trous d'épingle ; S1/S0 réglé une fois au montage | USB-C sur la face arrière en coin bas (choix de #146, abandonné le 2026-12-08), façade démontable pour flasher |
 | B7 | Dépôt | `quiz-live-buzzer`, dossier `hardware/enclosure/` | Dépôt dédié |
-| B8 | Logo (demande d'Olivier, 2026-12-07) | **Logo Buzz'O'Live en relief sur la face arrière** : **gravé en creux** (rainures, ≈ 1 mm), fond de gravure en couleur, visible des autres joueurs (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo seulement peint à plat (refusé par Olivier), logo imprimé et collé, logo absent |
+| B8 | Logo (demande d'Olivier, 2026-12-07 ; précisé 2026-12-08, #150) | **Logo Buzz'O'Live en relief sur la face arrière**, **centré sur sa plaque** : **gravé en creux** (rainures, ≈ 1 mm), fond de gravure en couleur, visible des autres joueurs ; **le logo du projet tel quel**, « Buzz’ » vibrant compris (§4.1) | Face avant côté joueur (précision d'Olivier du 2026-12-07), logo seulement peint à plat (refusé par Olivier), logo imprimé et collé, logo absent, logo simplifié sans la vibration (refusé le 2026-12-08) |
 | B9 | Ventilation (demande d'Olivier, 2026-12-07) | **Trous d'aération** dessinés dans le modèle, en cheminée (§5.1) | Boîtier fermé, aération percée après coup |
-| B10 | Marche/arrêt (2026-12-07, #149) | **Interrupteur à bascule encastré sous le fond**, à l'arrière, qui coupe la batterie de la carte : hors de portée pendant le jeu | Pas d'interrupteur (la batterie se vide dans la boîte) |
+| B10 | Marche/arrêt (2026-12-07, #149 ; déplacé 2026-12-08, #150) | **Interrupteur à bascule encastré sur la paroi latérale droite** (vue du joueur), en bas vers l'arrière, qui coupe la batterie de la carte : accessible sans retourner le buzzer, loin de la main qui frappe | Pas d'interrupteur (la batterie se vide dans la boîte), interrupteur sous le fond (choix de #149, abandonné le 2026-12-08 : il faut retourner le buzzer) |
 | B11 | Son (2026-12-07, #149) | **Un seul haut-parleur, mono, sur une paroi latérale** (gauche), face vers l'extérieur, grille percée sur ce seul côté (asymétrie assumée) | Haut-parleur tourné vers la table (son étouffé), deux haut-parleurs ou stéréo (inaudible à 12 cm d'écart, carte mono, charge de 4 Ω sur l'ampli non garantie), grille miroir décorative |
+| B12 | Renforts (2026-12-08, #150) | **Coque** : parois 3 mm, 4 périmètres, remplissage ≥ 40 %, angles arrondis ; **baïonnette** : ergots Ø 5 mm ; **écran** : en retrait de 2 mm derrière un cadre de la lunette, verre trempé 0,3 mm, joint mousse, carte tenue par le circuit (§5.3) | Parois de 2,4 mm (minimum du §5.4, jugé trop juste pour un buzzer frappé et manipulé), ergots Ø 3 mm (trop fragiles), dalle à fleur de la lunette sans protection |
 
 ## 3. Pièces
 
@@ -79,7 +82,7 @@ Choix d'Olivier (2026-12-07, #149) : l'interrupteur reste un composant du commer
 - Coulisse sur une **jupe guide** solidaire du dessus (jeu ≈ 0,4 mm, recouvrement ≥ 15 mm pour ne pas se coincer en frappe décentrée), course ≈ 3 mm, rappelée par un **ressort de compression** (≈ Ø 40 mm ext., longueur libre ≈ 30 mm, force à choisir à l'essai).
 - Un **poussoir** interne appuie sur la tête de l'interrupteur ; la **butée** (anneau sur la jupe) encaisse les coups, jamais l'interrupteur.
 - **Butée amortie** : joint torique ≈ Ø 57 × 2 mm (EPDM ou silicone) sur l'anneau : coup plus doux, moins de bruit, moins d'usure.
-- **Démontable** : baïonnette à quart de tour, 3 ergots à 120° sur la jupe, rainures en L dans la coupole ; les ergots servent aussi de butée haute. Coupole remplaçable sans ouvrir le boîtier.
+- **Démontable** : baïonnette à quart de tour, 3 ergots **Ø 5 mm** à 120° sur la jupe (§5.3), rainures en L dans la coupole ; les ergots servent aussi de butée haute. Coupole remplaçable sans ouvrir le boîtier.
 - Douille ou tige métallique si le PETG s'use sur le PETG (à juger à l'essai).
 - Course, force, bruit, coincement et tenue de la baïonnette aux coups : **à valider sur prototype** (Q14, Q16).
 
@@ -113,35 +116,50 @@ Vue de côté de la **borne** (avant = joueur à gauche, révisée le 2026-12-07
    ┌───────╱              │          │ ← face arrière : logo, aération, USB-C
    │ rebord   [lest] [batterie]      │
    └─────────────────────────────────┘
-     ▓ patins ▓        [marche/arrêt] sous le fond
+     ▓ patins ▓
 ```
 
-- **Façade inclinée à 45°** : porte la carte par l'arrière, la lunette maintient le **cadre** de la dalle, jamais la zone tactile. Épaisseur de lunette au-dessus de la dalle **≤ 2 mm** pour que les zones A-D de QCM restent touchables jusqu'au bord. Un petit rebord avant (≈ 10 mm) laisse le bas de l'écran à portée de doigt.
+Vue de dessus (avant = joueur en bas) :
+
+```
+            arrière : logo, aération
+        ┌──────────────────────────┐
+ [USB-C]│ [HP]     ( coupole )     │[marche/arrêt]
+ paroi  │                          │ paroi droite
+ gauche │         écran 45°        │
+        └──────────────────────────┘
+                 joueur
+```
+
+- **Façade inclinée à 45°** : porte la carte par l'arrière, la lunette maintient le **cadre** de la dalle, jamais la zone tactile. Épaisseur de lunette au-dessus de la dalle **≤ 2 mm** pour que les zones A-D de QCM restent touchables jusqu'au bord. Un **cadre en saillie** de 2 mm entoure l'ouverture : l'écran est en retrait (§5.3). Un petit rebord avant (≈ 10 mm) laisse le bas de l'écran à portée de doigt.
 - **Dessus** : porte la coupole (§3.3), centrée sur la largeur, derrière le haut de l'écran ; épaisseur ≥ 4 mm avec nervures, il encaisse les coups. Un **bourrelet arrondi** sépare le haut de l'écran de la coupole : aucune arête vive sous la main.
 - **Haut-parleur** : sur la paroi gauche (B11), **chambre arrière fermée**, loin du lest et sans toucher la carte.
 - **Lest et batterie** : à plat au fond, sous l'écran ; centre de gravité bas, la coupole en hauteur rend le basculement possible si l'on frappe vers l'arrière (Q14).
 - **Câbles** : le câble de 42 cm du haut-parleur est trop long : un serre-câble ou une gorge le range.
-- **Face arrière** (tournée vers les autres joueurs) : porte le **logo au centre** (§4.1), les trous d'aération hauts au-dessus, les trous bas et l'USB-C dans une bande basse sous le logo. Plus basse que dans le pupitre (≈ 87 mm) : 3 rangées de fentes en haut et en bas.
-- **Encombrement de la maquette** : ≈ 160 (L) × 155 (P) × 87 (H) mm sans la coupole (+ ≈ 37 mm de coupole), indicatif. Le pupitre écarté mesurait 160 × 225 × 115 mm. Pièces : corps, fond vissé, coupole, jupe, à confirmer au devis du service (§5.4).
+- **Paroi gauche** : grille du haut-parleur (B11) et **USB-C** en bas vers l'arrière (B6) : découpe ≈ 12 × 7 mm, ≈ 25 mm de l'arrière et ≈ 14 mm du sol dans la maquette ; **position à mesurer** (elle dépend du port de la carte ou de la rallonge, Q6).
+- **Paroi droite** : **interrupteur marche/arrêt** (B10) en bas vers l'arrière : découpe ≈ 19 × 13 mm, ≈ 20 mm de l'arrière et ≈ 30 mm du sol dans la maquette ; **référence et position à mesurer** (Q15).
+- **Face arrière** (tournée vers les autres joueurs) : porte le **logo au centre** (§4.1), une grille d'aération haute au-dessus et une grille basse en dessous, **sur toute la largeur toutes les deux** ; plus aucun connecteur. Hauteur ≈ 87 mm : 3 rangées de fentes en haut et en bas.
+- **Encombrement de la maquette** : ≈ 160 (L) × 155 (P) × 87 (H) mm sans la coupole (+ ≈ 37 mm de coupole), indicatif. Pièces : corps, fond vissé, coupole, jupe, à confirmer au devis du service (§5.4).
 
 ### 4.1 Logo gravé sur la face arrière
 
-Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible des autres joueurs** autour de la table, **en relief** : gravé en creux (rainures de ≈ 1 mm), le fond de gravure en couleur, pas seulement peint à plat (#149). La face arrière (≈ 87 × 160 mm dans la borne) le partage avec l'USB-C et l'aération :
+Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible des autres joueurs** autour de la table, **en relief** : gravé en creux (rainures de ≈ 1 mm), le fond de gravure en couleur, pas seulement peint à plat (#149). La face arrière (≈ 87 × 160 mm dans la borne) ne le partage plus qu'avec l'aération (USB-C sur la paroi gauche depuis #150) :
 
 ```
  ┌──────────────────────────────┐
- │  ═══  ═══  ═══  ═══  ═══      │ ← aération haute (fentes)
- │                               │
- │        Buzz’ ● ’Live          │ ← logo, centré
- │                               │
- │  ═══  ═══  ═══  ═══     [USB] │ ← aération basse + USB-C en coin
+ │  ═══  ═══  ═══  ═══  ═══     │ ← aération haute (fentes), toute la largeur
+ │                              │
+ │        Buzz’ ● ’Live         │ ← logo, centré sur la plaque
+ │                              │
+ │  ═══  ═══  ═══  ═══  ═══     │ ← aération basse, toute la largeur
  └──────────────────────────────┘
 ```
 
 - Aucun trou ne traverse le logo ; marge ≥ 8 mm entre le logo et les fentes.
 
-- **Logo** : la version **une ligne** des maquettes (`docs/mockups/mockup.css`, `.brand`) : « Buzz’ » en blanc, le **O = disque rouge cerclé de blanc** (le bouton), « ’Live » en or, police **Barlow Semi Condensed 800** (OFL, déjà dans `docs/mockups/fonts/`). L'écho et les lettres en désordre de « Buzz » sont **simplifiés** pour la gravure (traits trop fins à 0,4 mm de buse) : lettres pivotées gardées, écho supprimé ou réduit à un seul contour. À valider sur un rendu.
-- **Taille** : ≈ 110 à 130 mm de large (une ligne) ou ≈ 70 mm (deux lignes), hauteur de lettre ≥ 10 mm, trait ≥ 0,8 mm (deux largeurs de buse). Paramètres.
+- **Logo** : la version **une ligne** des maquettes (`docs/mockups/mockup.css`, `.brand`) : « Buzz’ » en blanc, le **O = disque rouge cerclé de blanc** (le bouton), « ’Live » en or, police **Barlow Semi Condensed 800** (OFL, déjà dans `docs/mockups/fonts/`). **« Buzz’ » vibre comme dans `mockup.css`** (choix d'Olivier du 2026-12-08, #150) : lettres décalées et pivotées, écho gardé, gravé moins profond que les lettres (à mi-profondeur dans la maquette). Le logo n'est plus simplifié. **Risque** : les traits de l'écho peuvent descendre sous 0,8 mm (deux largeurs de buse de 0,4 mm) ; à vérifier sur le rendu du modèle et au devis (le service peut proposer une buse plus fine). Repli si le trait ne tient pas : écho épaissi, pas supprimé.
+- **Centrage** : le logo est centré sur la plaque arrière, horizontalement et verticalement ; le centrage vertical se fait sur l'encre des lettres (haut des capitales au bas des lettres), pas sur la ligne de base.
+- **Taille** : ≈ 120 mm de large dans une plaque de 130 × 30 mm (une ligne, maquette) ou ≈ 70 mm (deux lignes), hauteur de lettre ≥ 10 mm, trait ≥ 0,8 mm (deux largeurs de buse). Paramètres.
 - **Pas de SVG en tracés dans les dépôts** : le logo n'existe qu'en HTML et CSS (la session `docs(branding): add the Buzz'O'Live logo` proposée le 2026-11-09 n'a pas été faite). Le modèle le construit directement en CadQuery (texte depuis la police convertie en TTF, disque et anneau en géométrie) ; un SVG de référence reste une session à part si on en veut un pour d'autres usages.
 - **Couleur** : fabrication par un service (B1). Méthodes possibles :
 
@@ -160,6 +178,7 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 
 - Carte et rétroéclairage : quelques watts au plus (2 A max à 5 V en pointe). Pas de ventilateur.
 - **Aération en cheminée** (B9) : trous **bas** sous le fond (surélevé par les patins, ≥ 5 mm de garde) et dans la bande basse de la face arrière, trous **hauts** dans la bande haute de la face arrière, derrière la carte ; le centre de la face arrière est laissé au logo (§4.1). L'air frais entre en bas, l'air chaud sort en haut.
+- **Grilles de la face arrière** (#150) : la basse a **la même largeur que la haute**, toute la largeur utile de la face ; dans la maquette, chacune fait 3 rangées × 5 fentes de 2 × 24 mm, soit ≈ 7,2 cm².
 - **Forme des trous** : fentes de 2 mm de large ou trous ronds Ø 3 mm en nid d'abeille (paramètre), assez petits pour qu'un doigt d'enfant ou un objet n'atteigne pas la carte ; surface ouverte basse ≈ surface haute, ≥ 6 cm² chacune au départ (à ajuster si la carte chauffe à l'essai).
 - Fentes **horizontales** sur les parois verticales : elles s'impriment sans support (ponts courts) ; éviter les trous ronds de plus de 5 mm sur une paroi verticale.
 - **Aucun trou au-dessus de la carte ni sur le dessus qui porte la coupole** : un verre renversé ne doit pas couler dessus. Le dessus et la façade restent pleins (sauf la grille du haut-parleur, qui n'est pas au-dessus de la carte).
@@ -171,18 +190,36 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 
 | Élément | Accès |
 |---|---|
-| USB-C | arrière, sans ouvrir (B6) |
+| USB-C | paroi gauche, sans ouvrir (B6) |
 | RST, BOOT | trous d'épingle à l'arrière ou sous le fond, si leur position le permet ; sinon ouverture du fond |
 | S1/S0 | réglé au montage, pas d'accès extérieur |
 | microSD | aucun |
 | Intérieur | fond vissé (inserts M3), sans démonter la façade |
-| Marche/arrêt | interrupteur à bascule sous le fond (B10) |
+| Marche/arrêt | interrupteur à bascule sur la paroi droite (B10) |
 | Coupole | quart de tour, sans outil (§3.3) |
 
 ### 5.3 Usage et robustesse
 
 - Stable quand on frappe la coupole : centre de gravité bas (lest), patins ; masse totale visée ≈ 600 g, à vérifier à l'essai.
 - Bords arrondis (rayon en paramètre), rien de coupant pour les enfants.
+
+**Renforts de la coque** (B12, #150) : un buzzer se frappe, se passe de main en main et tombe de la table.
+
+| Élément | Exigence | Pourquoi |
+|---|---|---|
+| Parois | **3 mm** d'épaisseur (au lieu du minimum de 2,4 mm du §5.4) | une paroi frappée de côté ou tombée ne se fend pas |
+| Impression | **4 périmètres**, **remplissage ≥ 40 %**, à demander au service sur le devis | en FDM, une pièce casse entre deux couches ; des périmètres pleins tiennent la paroi |
+| Angles | extérieurs **arrondis** (R ≥ 5 mm dans la maquette, paramètre), congés à l'intérieur | une chute sur un coin ne casse pas d'arête, rien de coupant |
+| Baïonnette | ergots **Ø 5 mm** (§3.3) | Ø 3 mm jugé trop fragile pour encaisser les coups et le quart de tour |
+| Dessus | ≥ 4 mm, nervuré dessous (§4) | il porte la coupole et encaisse les frappes |
+
+**Protection de l'écran** (B12, #150) :
+
+- **Écran en retrait de 2 mm** : un cadre de la lunette dépasse de 2 mm autour de l'ouverture (≈ 3 mm de large dans la maquette) ; un objet posé à plat ou un coin de table ne touche pas la vitre.
+- **Verre trempé de 0,3 mm** collé sur la dalle : le tactile capacitif fonctionne à travers ; il encaisse rayures et coups, et se remplace. Dimensions ≈ 110 × 67 mm, **référence à trouver** (5 pouces exacte ou à découper).
+- **Joint mousse** (EPDM ou néoprène adhésif, ≈ 1 mm, cadre de ≈ 5 mm) entre la lunette et le bord de la dalle : les chocs de la coupole ne passent pas dans la vitre, et il arrête les éclaboussures. La carte recule de l'épaisseur du joint : à reporter au modèle.
+- **La carte est tenue par son circuit** (vis ou pattes sur les trous de fixation), **jamais en serrant la vitre** contre la lunette. Trous de fixation **à mesurer** (§3.1).
+- Le retrait ajoute une marche de 2 mm au bord de l'ouverture : l'accès du doigt aux zones A-D jusqu'au bord est à juger sur le prototype (Q14).
 - Pas de pièce collée qu'on ne peut pas remplacer : tout est vissé ou clipsé.
 
 ### 5.4 Fabrication par un service
@@ -192,7 +229,7 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 - **Devis** : sur plusieurs services (Craftcloud compare des fabricants ; Sculpteo, Xometry, JLC3DP) ; le prix décidera entre multicolore et repli. Olivier commande en ligne à partir des fichiers ; le téléphone suffit peut-être, à vérifier selon le service.
 - Pièces **imprimables sans support** autant que possible (face logo sur le plateau, fond à plat, coupole dôme en haut) : moins cher et plus net en FDM.
 - **Un prototype grossier de la borne** (PLA, sans finitions, écran posé dedans) avant la commande d'essai, pour juger Q14 et Q16 à la main.
-- Jeu d'assemblage en paramètre (0,3 mm par défaut, à ajuster à la tolérance annoncée par le service), parois ≥ 2,4 mm.
+- Jeu d'assemblage en paramètre (0,3 mm par défaut, à ajuster à la tolérance annoncée par le service), parois de 3 mm (§5.3 ; 2,4 mm est le minimum absolu), 4 périmètres et remplissage ≥ 40 % précisés à la commande.
 - **Une première commande d'essai** (un buzzer) avant les autres : les cotes « à mesurer » auront été vérifiées une fois.
 
 ## 6. Exigences sur le modèle (session de code suivante)
@@ -209,6 +246,8 @@ Choix d'Olivier (2026-12-07) : le logo est sur la **face arrière**, **visible d
 3. Interrupteur Ø 22 mm : course de la tête, épaisseur de panneau admise (filetage de 11 mm), cosses (§3.3).
 4. Interrupteur marche/arrêt de la carte, s'il existe (Q15).
 5. Une photo de chaque face de la carte, pour placer les connecteurs.
+6. Rallonge USB-C à traversée de cloison et interrupteur marche/arrêt une fois choisis : gabarit de découpe et profondeur derrière la paroi (positions sur les parois gauche et droite, §4).
+7. Verre trempé : épaisseur réelle et dimensions, pour la profondeur du retrait.
 
 Olivier peut les relever sans PC (pied à coulisse et photos depuis le téléphone).
 
@@ -228,13 +267,14 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 | Q10 | Multicolore FDM PETG ou monochrome + peinture ? | Multicolore, sauf si le devis est trop cher |
 | Q13 | Quel service ? | Comparer sur Craftcloud au moment du devis (prix, délai, livraison en France) |
 | Q12 | Logo une ligne ou deux lignes (comme l'écran de démarrage) ? | Une ligne par défaut (la face arrière de la borne est plus basse) |
-| Q14 | La borne se joue-t-elle bien : le poignet masque-t-il le haut de l'écran, bascule-t-elle à la frappe, les zones A-D sont-elles faciles d'accès ? | Prototype grossier en PLA, écran posé dedans, cinq minutes de jeu |
+| Q14 | La borne se joue-t-elle bien : le poignet masque-t-il le haut de l'écran, bascule-t-elle à la frappe, les zones A-D sont-elles faciles d'accès malgré le retrait de 2 mm (§5.3) ? | Prototype grossier en PLA, écran posé dedans, cinq minutes de jeu |
 | Q15 | L'Advance a-t-il déjà un interrupteur d'alimentation ? | À vérifier à la réception ; sinon B10 |
 | Q16 | La baïonnette tient-elle aux coups sans se dévisser ? | À l'essai ; sinon cran de verrouillage |
+| Q17 | Les traits fins de l'écho de « Buzz’ » tiennent-ils à l'impression ? | Vérifier l'épaisseur minimale sur le rendu du modèle et au devis ; sinon écho épaissi (§4.1) |
 
 ## 9. Hors périmètre
 
-Le modèle lui-même (session suivante), la batterie active (gestion d'énergie, jauge), le micro, le module NFC (US-FW-022), une LED dans le bouton, plusieurs buzzers (attendent les deux Advance). **Écartés par Olivier le 2026-12-07** : tout dispositif anti-triche (œillères, ordre des réponses mélangé : « c'est un jeu »), la stéréo et un second haut-parleur, une coupole à la couleur de chaque joueur, des creux de préhension, un bandeau souple en TPU (non retenus pour l'instant).
+Le modèle lui-même (session suivante), la batterie active (gestion d'énergie, jauge), le micro, le module NFC (US-FW-022), une LED dans le bouton, plusieurs buzzers (attendent les deux Advance). **Écartés par Olivier le 2026-12-07** : tout dispositif anti-triche (œillères, ordre des réponses mélangé : « c'est un jeu »), la stéréo et un second haut-parleur, une coupole à la couleur de chaque joueur, des creux de préhension, un bandeau souple en TPU (non retenus pour l'instant). **Abandonné le 2026-12-08** : la forme pupitre (#150).
 
 ## Sources
 

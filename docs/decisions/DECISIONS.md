@@ -3113,3 +3113,23 @@ Alternatives écartées :
 **Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`.
 
 **Condition de réouverture** : le prototype contredit l'ergonomie de la borne, ou une mesure (carte, haut-parleur, interrupteur) rend la forme impossible.
+
+---
+
+## #150 — docs(specs): settle the enclosure layout and reinforcements
+
+**Date** : 2026-12-08. **Contexte** : Olivier a revu la maquette 3D de la borne (three.js, hors dépôt) le 2026-12-08 et tranché la disposition des accès, le logo et les renforts. Aucune pièce n'est encore mesurée : toutes les positions restent indicatives et marquées « à mesurer ».
+
+**Décision** (détail : `hardware/enclosure/CDC-boitier.md`) —
+- **B3** : la **borne est la seule version** ; le pupitre est abandonné (plus de maquette ni de variante).
+- **B6 révisé** : **USB-C sur la paroi latérale gauche** (vue du joueur), en bas vers l'arrière. Écarté : face arrière en coin bas (#146).
+- **B10 révisé** : **interrupteur marche/arrêt sur la paroi latérale droite**, en bas vers l'arrière. Écarté : sous le fond (#149), qui oblige à retourner le buzzer.
+- **B8 et §4.1** : logo arrière **centré sur sa plaque** (centrage vertical sur l'encre), **le logo du projet tel quel** en Barlow Semi Condensed 800 avec « Buzz’ » **vibrant** comme `mockup.css` ; la simplification prévue en #146 est abandonnée. Repli si le trait de l'écho ne tient pas : l'épaissir, pas le supprimer (Q17).
+- **B9 et §5.1** : grille d'aération basse de la face arrière **sur toute la largeur**, comme la haute ; la face arrière ne porte plus de connecteur.
+- **B12 (nouveau), §5.3** : parois **3 mm**, **4 périmètres**, **remplissage ≥ 40 %**, angles arrondis ; ergots de baïonnette **Ø 5 mm** ; écran **en retrait de 2 mm** derrière un cadre de la lunette, **verre trempé 0,3 mm**, **joint mousse**, carte **tenue par le circuit et non par la vitre**. Écartés : parois de 2,4 mm, ergots Ø 3 mm, dalle à fleur sans protection.
+
+**À challenger** : (1) le retrait de 2 mm ajoute une marche au bord de l'écran : accès aux zones A-D à juger sur le prototype (Q14) ; (2) l'écho de « Buzz’ » peut descendre sous deux largeurs de buse (Q17) ; (3) positions de l'USB-C et de l'interrupteur reprises de la maquette (≈ 25 mm et 20 mm de l'arrière, 14 mm et 30 mm du sol), non mesurées ; (4) la maquette indique un verre de 0,3 à 0,4 mm, le CDC retient 0,3 mm comme demandé : épaisseur réelle à la réception (§7) ; (5) numéro #150 pris à la suite de #149 : à renuméroter si une autre PR l'a pris.
+
+**Fichiers** : `hardware/enclosure/CDC-boitier.md`, `docs/specs/README.md`, `docs/decisions/DECISIONS.md`.
+
+**Condition de réouverture** : le prototype contredit l'accès aux zones A-D ou la tenue de la coque, ou une mesure (carte, rallonge, interrupteur) impose une autre position.
