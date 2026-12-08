@@ -46,7 +46,7 @@ Frontière d'architecture : la **logique pure** vit dans `lib/` (testable en nat
 
 Le buzzer ne compte qu'un seul bouton physique, le bouton rouge (`DECISIONS.md` #1). Il n'y a ni boutons A–D ni LED.
 
-Boîtier imprimé en 3D pour le CrowPanel Advance 5.0 : cahier des charges dans [`hardware/enclosure/CDC-boitier.md`](../../hardware/enclosure/CDC-boitier.md) (décisions #146, forme et bouton révisés en #149).
+Boîtier imprimé en 3D pour le CrowPanel Advance 5.0 : cahier des charges dans [`hardware/enclosure/CDC-boitier.md`](../../hardware/enclosure/CDC-boitier.md) (décisions #146, forme et bouton révisés en #149, disposition et renforts arrêtés en #150).
 
 ## Statuts et couches
 
