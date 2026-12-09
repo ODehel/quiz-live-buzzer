@@ -346,6 +346,28 @@ TEST(QuestionSoundQueueTest, AnUrlArrivingOnAnIdlePlayerIsPlayedAtOnceFromTheUrl
     EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
 }
 
+// US-FW-021 CA-3 et CA-7 : le son d'une question suit la même file que les sons système : il attend la fin du son en cours, puis il est lu à son `url`,
+// et le son système arrivé après lui attend son tour.
+TEST(QuestionSoundQueueTest, AnUrlTakesItsTurnInTheQueueAndIsPlayedFromTheUrl)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+    queue.Enqueue("TIMER_END");
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
+
+    player.Finish();
+    queue.Advance();
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "http://hub/media/q1.wav", "TIMER_END"}));
+    EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
