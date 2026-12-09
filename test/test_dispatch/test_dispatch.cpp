@@ -683,3 +683,11 @@ TEST_F(QuestionMediaDispatchTest, TheSoundOfAQuestionIsPlayedFromItsUrlByAnInert
 
     EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/media/q3.wav"}));
 }
+
+// US-FW-021 CA-7 : un `question_media` de type `image` ne joue rien.
+TEST_F(QuestionMediaDispatchTest, AnImageOfAQuestionPlaysNothing)
+{
+    dispatcher.Dispatch(QuestionMedia("image"));
+
+    EXPECT_TRUE(player.attempts.empty());
+}
