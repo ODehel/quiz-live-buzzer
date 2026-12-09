@@ -412,6 +412,19 @@ TEST(QuestionSoundQueueTest, AnUrlThatFailsToStartIsSkippedForTheNextSound)
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-5 : une fois Éliminé, le son d'une question n'est pas joué non plus.
+TEST(QuestionSoundQueueTest, AnEliminatedBuzzerPlaysNoSoundOfAQuestion)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.OnEliminated();
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+    queue.Advance();
+
+    EXPECT_TRUE(player.attempts.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
