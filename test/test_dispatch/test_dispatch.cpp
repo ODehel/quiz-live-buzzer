@@ -659,3 +659,27 @@ TEST(HubMessageDispatcherSoundTest, WithoutAQueueThePlayMessageHasNoEffect)
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
+
+// Le son d'une question (US-FW-021 CA-7, US-FW-020 CA-4) : un `question_media` exploitable de type `sound` part dans la file par son `url`.
+class QuestionMediaDispatchTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+
+    static HubMessage QuestionMedia(const std::string &media)
+    {
+        return HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia(media).WithUrl("http://hub/media/q3.wav");
+    }
+};
+
+TEST_F(QuestionMediaDispatchTest, TheSoundOfAQuestionIsPlayedFromItsUrlByAnInertBuzzer)
+{
+    dispatcher.Dispatch(QuestionMedia("sound"));
+
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/media/q3.wav"}));
+}
