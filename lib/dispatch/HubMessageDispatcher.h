@@ -13,6 +13,12 @@ private:
     // Sans file, `play_system_sound` n'a aucun effet : le câblage de `main.cpp` n'en a pas encore (US-FW-021, tranche F2 dormante).
     SoundQueue *soundQueue = nullptr;
 
+    // Le son d'une question se joue comme un jingle, sauf sur un buzzer armé, qui ignore le message en entier (US-FW-021 CA-7, US-FW-020 CA-4) ; l'image ne joue rien.
+    bool IsSoundOfAQuestionToPlay(const HubMessage &message) const
+    {
+        return message.Type() == "question_media" && message.Media() == "sound" && !buzzerBehavior.IsArmed() && soundQueue != nullptr;
+    }
+
 public:
     HubMessageDispatcher(BuzzerBehavior &buzzerBehavior) : buzzerBehavior(buzzerBehavior)
     {
@@ -46,7 +52,7 @@ public:
     {
         if (message.Type() == "play_system_sound" && message.HasSoundId() && soundQueue)
             soundQueue->Enqueue(message.SoundId());
-        else if (message.Type() == "question_media" && message.Media() == "sound" && soundQueue)
+        else if (IsSoundOfAQuestionToPlay(message))
             soundQueue->EnqueueUrl(message.Url());
         else
             Dispatch(message.Type());
