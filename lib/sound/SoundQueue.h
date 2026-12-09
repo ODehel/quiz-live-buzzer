@@ -100,10 +100,12 @@ public:
         waiting.clear();
     }
 
-    // La file est vidée (un son d'événement passé est périmé) ; le son préchargé en cours se termine (US-FW-021 CA-6).
+    // La file est vidée (un son d'événement passé est périmé) ; le son préchargé en cours se termine, le son d'une question, lu en flux, est coupé (US-FW-021 CA-6).
     void OnLinkLost()
     {
         waiting.clear();
+        if (current.source == QueuedSound::Source::Url)
+            soundPlayer.Stop();
     }
 };
 
