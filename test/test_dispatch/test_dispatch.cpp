@@ -708,3 +708,16 @@ TEST_P(QuestionMediaToAnArmedBuzzerTest, IsMuteAndKeepsTheBuzzerArmed)
 }
 
 INSTANTIATE_TEST_SUITE_P(McqAndSpeed, QuestionMediaToAnArmedBuzzerTest, ::testing::Values(std::string{"question_choices"}, std::string{"question_open"}));
+
+// Sans file (le câblage dormant de `main.cpp`), le son d'une question est sans effet : ni son, ni plantage, ni mode changé.
+TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheSoundOfAQuestionHasNoEffect)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    dispatcher.Dispatch(HubMessage{"question_media"}.WithQuestionIndex(0).WithMedia("sound").WithUrl("http://hub/media/q1.wav"));
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
