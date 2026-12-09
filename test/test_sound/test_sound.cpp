@@ -395,6 +395,23 @@ TEST(QuestionSoundQueueTest, AnUrlIsNeverTakenForTheAmbience)
     EXPECT_EQ(player.attempts, (Sounds{"WAITING"}));
 }
 
+// US-FW-021 CA-8 : le son d'une question qui ne démarre pas (flux injoignable, format non décodable) est abandonné, sans relance : la file passe au suivant.
+TEST(QuestionSoundQueueTest, AnUrlThatFailsToStartIsSkippedForTheNextSound)
+{
+    FakeSoundPlayer player;
+    player.failing = {"http://hub/media/missing.wav"};
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.EnqueueUrl("http://hub/media/missing.wav");
+    queue.Enqueue("TIMER_END");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "http://hub/media/missing.wav", "TIMER_END"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
