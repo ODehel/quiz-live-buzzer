@@ -768,6 +768,40 @@ TEST_P(QuestionMediaTest, ReadsTheMediaAndTheUrlAsIs)
 
 INSTANTIATE_TEST_SUITE_P(ImageAndSound, QuestionMediaTest, ::testing::Values(std::string{"image"}, std::string{"sound"}));
 
+// Un `question_media` inexploitable (US-FW-020 CA-1) est ignoré en entier : un champ absent, d'un autre type, un `media` qui n'est ni `image` ni `sound`,
+// une `url` vide, un `question_index` négatif (la borne permise, 0, est lue par `QuestionMediaTest`).
+class UnusableQuestionMediaTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableQuestionMediaTest, IgnoresTheWholeMessage)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"question_media\"," + GetParam() + "}");
+
+    EXPECT_FALSE(message.has_value());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAQuestionMediaCanBeUnusable,
+    UnusableQuestionMediaTest,
+    ::testing::Values(
+        std::string{"\"media\":\"sound\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":null,\"media\":\"sound\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":\"2\",\"media\":\"sound\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":1.5,\"media\":\"sound\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":-1,\"media\":\"sound\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":2,\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":2,\"media\":7,\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":2,\"media\":\"video\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":2,\"media\":\"Sound\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":2,\"media\":\"\",\"url\":\"http://hub/q.wav\""},
+        std::string{"\"question_index\":2,\"media\":\"sound\""},
+        std::string{"\"question_index\":2,\"media\":\"sound\",\"url\":null"},
+        std::string{"\"question_index\":2,\"media\":\"sound\",\"url\":7"},
+        std::string{"\"question_index\":2,\"media\":\"sound\",\"url\":\"\""}));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
