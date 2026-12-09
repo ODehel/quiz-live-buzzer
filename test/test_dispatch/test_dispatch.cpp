@@ -691,3 +691,20 @@ TEST_F(QuestionMediaDispatchTest, AnImageOfAQuestionPlaysNothing)
 
     EXPECT_TRUE(player.attempts.empty());
 }
+
+// US-FW-021 CA-7, US-FW-020 CA-4 : un buzzer armé (MCQ non répondu, SPEED non buzzé) ignore le `question_media` en entier : muet, mode inchangé.
+class QuestionMediaToAnArmedBuzzerTest : public QuestionMediaDispatchTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(QuestionMediaToAnArmedBuzzerTest, IsMuteAndKeepsTheBuzzerArmed)
+{
+    dispatcher.Dispatch(GetParam());
+
+    dispatcher.Dispatch(QuestionMedia("sound"));
+
+    EXPECT_TRUE(player.attempts.empty());
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+INSTANTIATE_TEST_SUITE_P(McqAndSpeed, QuestionMediaToAnArmedBuzzerTest, ::testing::Values(std::string{"question_choices"}, std::string{"question_open"}));
