@@ -46,6 +46,8 @@ public:
     {
         if (message.Type() == "play_system_sound" && message.HasSoundId() && soundQueue)
             soundQueue->Enqueue(message.SoundId());
+        else if (message.Type() == "question_media" && soundQueue)
+            soundQueue->EnqueueUrl(message.Url());
         else
             Dispatch(message.Type());
     }
