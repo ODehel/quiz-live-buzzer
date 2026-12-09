@@ -368,6 +368,19 @@ TEST(QuestionSoundQueueTest, AnUrlTakesItsTurnInTheQueueAndIsPlayedFromTheUrl)
     EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
 }
 
+// US-FW-021 CA-4 : seule l'ambiance système (`WAITING`, `SUSPENSE`) est coupée ; un son de question ne l'est jamais, même si son `url` porte ce texte.
+TEST(QuestionSoundQueueTest, AnUrlIsNeverTakenForTheAmbience)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.EnqueueUrl("WAITING");
+
+    queue.Enqueue("BUZZ_LOCKED");
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_EQ(player.attempts, (Sounds{"WAITING"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
