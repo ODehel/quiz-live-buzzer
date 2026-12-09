@@ -425,6 +425,19 @@ TEST(QuestionSoundQueueTest, AnEliminatedBuzzerPlaysNoSoundOfAQuestion)
     EXPECT_TRUE(player.attempts.empty());
 }
 
+// US-FW-021 CA-6 : la perte de liaison coupe le son d'une question en cours, lu en flux (le son préchargé, lui, se termine : `ALostLinkLetsThePreloadedCurrentSoundFinish`).
+TEST(QuestionSoundQueueTest, ALostLinkCutsTheSoundOfAQuestionInProgress)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+
+    queue.OnLinkLost();
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_FALSE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
