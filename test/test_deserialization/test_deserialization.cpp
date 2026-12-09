@@ -748,6 +748,26 @@ TEST(MessageDeserializerSoundTest, ASoundIdOfAnotherTypeIsNotRead)
     EXPECT_FALSE(message->HasSoundId());
 }
 
+// `question_media` (US-FW-020 CA-1) : le `media` et l'`url` sont lus, l'`url` telle quelle ; les autres champs sont ignorés.
+class QuestionMediaTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(QuestionMediaTest, ReadsTheMediaAndTheUrlAsIs)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"question_media\",\"question_index\":0,\"media\":\"" + GetParam() +
+                                                           "\",\"url\":\"http://192.168.1.10:3000/media/q 1.wav?v=2\",\"theme\":\"Histoire\"}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_EQ(message->QuestionIndex(), 0);
+    EXPECT_EQ(message->Media(), GetParam());
+    EXPECT_EQ(message->Url(), "http://192.168.1.10:3000/media/q 1.wav?v=2");
+}
+
+INSTANTIATE_TEST_SUITE_P(ImageAndSound, QuestionMediaTest, ::testing::Values(std::string{"image"}, std::string{"sound"}));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
