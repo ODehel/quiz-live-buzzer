@@ -33,7 +33,7 @@ private:
 
     bool IsAmbiencePlaying() const
     {
-        return soundPlayer.IsPlaying() && SystemSounds::IsAmbience(current.value);
+        return soundPlayer.IsPlaying() && current.source == QueuedSound::Source::System && SystemSounds::IsAmbience(current.value);
     }
 
     bool Start(const QueuedSound &sound)
