@@ -335,6 +335,17 @@ TEST(SoundQueueTest, SoundsReceivedAfterALostLinkArePlayedNormally)
     EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "GAME_START", "GAME_END"}));
 }
 
+// US-FW-021 CA-7 : le son d'une question est lu à son `url`, comme un jingle ; sur un lecteur libre, il démarre aussitôt.
+TEST(QuestionSoundQueueTest, AnUrlArrivingOnAnIdlePlayerIsPlayedAtOnceFromTheUrl)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+
+    EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

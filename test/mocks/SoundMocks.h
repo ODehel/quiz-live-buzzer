@@ -6,7 +6,8 @@
 #include <vector>
 #include "SoundPlayer.h"
 
-// Lecteur factice : garde les sons lancés dans l'ordre, un son dure jusqu'à `Finish` ou `Stop`, un identifiant de `failing` ne démarre pas.
+// Lecteur factice : garde les sons lancés dans l'ordre (`attempts` : sons système et `url` mêlés ; `urlAttempts` : les `url` seules), un son dure jusqu'à `Finish` ou `Stop`,
+// un identifiant ou une `url` de `failing` ne démarre pas.
 class FakeSoundPlayer : public SoundPlayer
 {
 private:
@@ -14,6 +15,7 @@ private:
 
 public:
     std::vector<std::string> attempts;
+    std::vector<std::string> urlAttempts;
     std::vector<std::string> failing;
     int stops = 0;
 
@@ -22,6 +24,12 @@ public:
         attempts.push_back(soundId);
         playing = std::find(failing.begin(), failing.end(), soundId) == failing.end();
         return playing;
+    }
+
+    bool PlayUrl(const std::string &url) override
+    {
+        urlAttempts.push_back(url);
+        return Play(url);
     }
 
     void Stop() override
