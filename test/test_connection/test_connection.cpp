@@ -2725,6 +2725,16 @@ TEST_F(SoundWiringTest, TheLossOfTheLinkEmptiesTheQueueButLetsTheCurrentSoundFin
     EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED", "GAME_START"}));
 }
 
+// US-FW-021 CA-7 de bout en bout : le `question_media` de type `sound` reçu par un buzzer Inerte est lu à son `url`, telle que le hub l'a écrite.
+TEST_F(SoundWiringTest, TheSoundOfAQuestionIsPlayedFromTheUrlOfTheHub)
+{
+    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+
+    handler.OnMessageReceived("{\"type\":\"question_media\",\"question_index\":4,\"media\":\"sound\",\"url\":\"http://192.168.1.10:3000/media/q5.wav\"}");
+
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://192.168.1.10:3000/media/q5.wav"}));
+}
+
 // Les propositions retenues sous un résultat MCQ (US-FW-013 CA-5, CA-6) : le câblage réel du rendu (`LcdRenderer`, `RetainingScreen`, `TappableZonesScreen`) derrière le vrai `ConnectionEventHandler`,
 // avec un écran simulé. Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent que les déclencheurs de l'effacement sont les bons de bout en bout.
 class RetainedZonesWiringTest : public ::testing::Test
