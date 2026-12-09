@@ -41,6 +41,11 @@ public:
         Advance();
     }
 
+    void EnqueueUrl(const std::string &url)
+    {
+        soundPlayer.PlayUrl(url);
+    }
+
     // Un tour de `loop()` : lance le son suivant quand le lecteur est libre. Ne bloque pas.
     // Un son qui ne démarre pas est abandonné, sans relance : la file passe au suivant (US-FW-021 CA-8).
     void Advance()
