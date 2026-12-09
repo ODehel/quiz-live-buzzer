@@ -53,6 +53,8 @@ private:
     int questionCount = 0;
     bool hasSoundId = false;
     std::string soundId;
+    std::string media;
+    std::string url;
 
 public:
     explicit HubMessage(std::string type) : type(std::move(type))
@@ -314,6 +316,30 @@ public:
     const std::string &SoundId() const
     {
         return soundId;
+    }
+
+    HubMessage WithMedia(std::string questionMedia) const
+    {
+        HubMessage copy = *this;
+        copy.media = std::move(questionMedia);
+        return copy;
+    }
+
+    const std::string &Media() const
+    {
+        return media;
+    }
+
+    HubMessage WithUrl(std::string mediaUrl) const
+    {
+        HubMessage copy = *this;
+        copy.url = std::move(mediaUrl);
+        return copy;
+    }
+
+    const std::string &Url() const
+    {
+        return url;
     }
 };
 
