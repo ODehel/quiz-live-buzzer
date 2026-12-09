@@ -158,6 +158,20 @@ TEST_P(AmbienceTest, IsNotResumedAfterTheSoundThatCutIt)
     EXPECT_EQ(player.attempts, (Sounds{GetParam(), "BUZZ_LOCKED"}));
 }
 
+// US-FW-021 CA-4 : l'ambiance en cours est coupée aussitôt par le son d'une question, qui se joue à sa place.
+TEST_P(AmbienceTest, InProgressIsCutAtOnceByTheSoundOfAQuestion)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue(GetParam());
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 INSTANTIATE_TEST_SUITE_P(WaitingAndSuspense, AmbienceTest, ::testing::Values(std::string{"WAITING"}, std::string{"SUSPENSE"}));
 
 // US-FW-021 CA-4 : un son qui n'est pas l'ambiance n'est jamais coupé par un autre.
