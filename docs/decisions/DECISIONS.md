@@ -3212,3 +3212,21 @@ Alternatives écartées :
 **Points à challenger** — (1) `friend` plutôt qu'une API publique de mutation ; (2) seuil de 2 048 octets plutôt que 1 024 (refuserait `Parse` corrigé à 1 008 de justesse, sans marge) ou 4 096 (la moitié de la pile) ; (3) le garde-fou s'applique aussi à `test/` sous `esp32` (aucun test n'y est construit aujourd'hui) ; (4) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici ; la CI fait foi ; (5) numéro #154 pris à la suite de #153 : à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : un nouveau « Stack canary » sur loopTask, ou un build `esp32` rouge sur une trame de `src/`.
+
+---
+
+## #155 — fix(rendering): write the question count in the singular
+
+**Date** : 2026-12-10. **Contexte** : la décision #143 (G6) écrivait « N questions » pour tout N, « 1 questions » compris, la spec ne disant rien du singulier (US-FW-019 constat 10, point à challenger (1) de #143, dette « Attente du maître du jeu et présentation de la partie… »). Olivier rouvre le constat 10 le 2026-12-10. CA : US-FW-019 CA-3 (D5, l'écran de `game_started`).
+
+**Décision** —
+- **P1, singulier** : le libellé du nombre de questions de D5 est « 1 question » pour 1, « N questions » au pluriel à partir de 2 (« 2 questions », « 12 questions »). Remplace G6 de #143.
+- **P2, zéro ou négatif** : jamais envoyé par le hub (un quiz a au moins dix questions, hub US-008 CA-1) : constat reporté d'office, comportement actuel gardé tel quel, « 0 questions » (un négatif reste au pluriel, tel que reçu).
+- **Code** : `DisplayState::QuestionCountLabel` choisit « question » si le nombre vaut 1, « questions » sinon ; la règle ne vit qu'à cet endroit (`ScreenPresenter` le lit pour `GameIntroScreen`).
+- **Tests** : `DisplayStateTest.TheGameIntroWritesASingleQuestionInTheSingular` (`test_rendering`, rouge vu : « 1 questions ») ; nés verts et mutés : `DisplayStateTest.TheGameIntroWritesTheQuestionsInThePluralOnEitherSideOfOne` (« 2 questions », « 0 questions » : mutants `<= 1`, `< 3`, `>= 1`, `!= 0` tués) ; `GameIntroLayoutTest.TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestionCountFitsOnOneLineAt38Pixels` (`test_text_layout`) mesure « 1 question » à 141 px en 38 px, une ligne (mutant « toujours pluriel » tué).
+
+**Fichiers** : `lib/rendering/DisplayState.h`, `test/test_rendering/test_rendering.cpp`, `test/test_text_layout/test_text_layout.cpp`, `docs/specs/US-FW-019-attente-du-maitre-et-presentation-de-la-partie.md` (en-tête « Statut », CA-3, constat 10), `DEBTS.md` (« 1 questions » retiré de la dette « Attente du maître du jeu et présentation de la partie… »), `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) un négatif donne « -1 questions » : lecture littérale de « comportement actuel gardé », jamais envoyé ; (2) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici, la CI fait foi ; « 1 question » jamais constaté sur la dalle (le faux hub envoie 12) ; (3) numéro #154 renuméroté en #155 après la fusion de la PR #209, qui avait pris #154.
+
+**Condition de réouverture** : le hub accepte un quiz de 0 question ou envoie un nombre négatif, ou Olivier veut un autre libellé.
