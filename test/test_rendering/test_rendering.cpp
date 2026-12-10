@@ -18,14 +18,14 @@ TEST(DisplayStateTest, TheGameIntroCountsTheQuestionsOfTheHub)
     EXPECT_EQ(displayState.QuestionCountLabel(10), "10 questions");
 }
 
-// D5 (US-FW-019 CA-3, décision #154) : une seule question s'écrit au singulier.
+// D5 (US-FW-019 CA-3, décision #155) : une seule question s'écrit au singulier.
 TEST(DisplayStateTest, TheGameIntroWritesASingleQuestionInTheSingular)
 {
     DisplayState displayState;
     EXPECT_EQ(displayState.QuestionCountLabel(1), "1 question");
 }
 
-// Les deux côtés de la borne du singulier (décision #154) : le pluriel dès deux, et zéro, jamais envoyé par le hub, garde « 0 questions ».
+// Les deux côtés de la borne du singulier (décision #155) : le pluriel dès deux, et zéro, jamais envoyé par le hub, garde « 0 questions ».
 TEST(DisplayStateTest, TheGameIntroWritesTheQuestionsInThePluralOnEitherSideOfOne)
 {
     DisplayState displayState;

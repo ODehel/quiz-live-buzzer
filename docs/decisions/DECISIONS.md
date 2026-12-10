@@ -3195,9 +3195,27 @@ Alternatives écartées :
 
 **Condition de réouverture** : F3 câble un vrai lecteur et le smoke montre un écart de saut, ou Olivier tranche S3 ou S4 autrement.
 
+## #154 — fix(serialization): keep the buzzer running once the hub accepts it
+
+**Date** : 2026-12-10. **Contexte** : sur le buzzer réel (`main` à `14cb376`), juste après `auth_success`, « Guru Meditation Error … Stack canary watchpoint triggered (loopTask) » puis redémarrage en boucle ; le comportement attendu (D4, US-FW-019 ; US-FW-005) n'est jamais atteint. La pile de loopTask fait 8 192 octets ; le backtrace montre une trame de 6 416 octets. Mesuré avec le compilateur de la CI (xtensa-esp32s3-elf-g++ 8.4.0, esp-2021r2-patch5, `-std=gnu++17 -Os -mlongcalls -fexceptions -fstack-usage`, ArduinoJson 7.4.3) : `MessageDeserializer::Parse` a une trame de 6 320 octets. Chaque `message = message.WithX(...)` crée une copie temporaire de `HubMessage` (~350 octets sur 32 bits) ; GCC ne superpose pas la vingtaine de temporaires.
+
+**Décision** —
+- **D1, correction** : `Parse` remplit le message sur place. `HubMessage` gagne un `Set…` **privé** par `With…`, accessible au seul désérialiseur (`friend class MessageDeserializer`) ; chaque `With…` garde sa sémantique (copie, `const`) et délègue à son `Set…`, la règle « champ + drapeau » ne vit qu'à un endroit. `choices` et `ranking` sont déplacés. Trame de `Parse` : 6 320 → 1 008 octets. Comportement de `Parse` inchangé (`test_deserialization` vert, 155 tests).
+- **D2, garde-fou** : `scripts/compiler-warnings.py` ajoute `-Werror=frame-larger-than=2048` à nos fichiers (`src/`, `lib/`, `test/`) pour l'env `esp32` seulement (`STACK_FRAME_FLAGS`, clé `PIOENV`). Pas en natif : `-O0` et 64 bits y grossissent les trames, et ce n'est pas la pile du buzzer. `frame-larger-than` plutôt que `-Wstack-usage` : notre code n'a ni `alloca` ni tableau de taille variable, la trame statique suffit.
+- **D3, seuil de 2 048 octets** : le quart de la pile de loopTask, qui porte une chaîne d'au moins cinq de nos trames (gestionnaire de connexion, répartiteur, rendu, présentation, dessin) sous celles du framework et de `WebSockets`. Mesuré localement sur `lib/` (toutes les unités des tests compilées par xtensa) : `Parse` corrigé 1 008, puis `RetainingScreen::Display` (lambda de coupure) 752, `ConnectionEventHandler::OnMessageReceived` 736, `ScreenPresenter::ScreenFor` 528 ; tout le reste sous 500. Le seuil laisse le double de la plus grosse trame légitime et refuse l'ancienne (6 288 octets selon `-Wframe-larger-than`). `src/` n'est pas compilable ici (framework Arduino absent) : la CI fait foi.
+- **Rouge** : constaté hors PlatformIO avec le même compilateur et les flags du script : `MessageDeserializer.cpp:135:1: error: the frame size of 6288 bytes is larger than 2048 bytes [-Werror=frame-larger-than=]`.
+
+**Écarté** — surcharges `With…() &&` qui modifient `*this` : `message = std::move(message).WithX(...)` rendrait encore un `HubMessage` par valeur (un temporaire par appel, trame non mesurée), ou un `HubMessage&&` qui pend dans `const HubMessage &m = HubMessage{"t"}.WithX(...)` ; `Set…` publics : ouvrent la mutation à tout le code, alors qu'un seul consommateur en a besoin ; agrandir la pile de loopTask (`SET_LOOP_TASK_STACK_SIZE`) : masque la cause et coûte de la RAM interne à chaque tâche future qui copierait le motif.
+
+**Fichiers** : `scripts/compiler-warnings.py`, `lib/serialization/HubMessage.h`, `lib/serialization/MessageDeserializer.cpp`, `DEBTS.md` (deux dettes : total de la pile de loopTask non mesuré ; seuil appliqué à `test/` et aux en-têtes tiers), `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `friend` plutôt qu'une API publique de mutation ; (2) seuil de 2 048 octets plutôt que 1 024 (refuserait `Parse` corrigé à 1 008 de justesse, sans marge) ou 4 096 (la moitié de la pile) ; (3) le garde-fou s'applique aussi à `test/` sous `esp32` (aucun test n'y est construit aujourd'hui) ; (4) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici ; la CI fait foi ; (5) numéro #154 pris à la suite de #153 : à renuméroter si une autre PR l'a pris.
+
+**Condition de réouverture** : un nouveau « Stack canary » sur loopTask, ou un build `esp32` rouge sur une trame de `src/`.
+
 ---
 
-## #154 — fix(rendering): write the question count in the singular
+## #155 — fix(rendering): write the question count in the singular
 
 **Date** : 2026-12-10. **Contexte** : la décision #143 (G6) écrivait « N questions » pour tout N, « 1 questions » compris, la spec ne disant rien du singulier (US-FW-019 constat 10, point à challenger (1) de #143, dette « Attente du maître du jeu et présentation de la partie… »). Olivier rouvre le constat 10 le 2026-12-10. CA : US-FW-019 CA-3 (D5, l'écran de `game_started`).
 
@@ -3209,6 +3227,6 @@ Alternatives écartées :
 
 **Fichiers** : `lib/rendering/DisplayState.h`, `test/test_rendering/test_rendering.cpp`, `test/test_text_layout/test_text_layout.cpp`, `docs/specs/US-FW-019-attente-du-maitre-et-presentation-de-la-partie.md` (en-tête « Statut », CA-3, constat 10), `DEBTS.md` (« 1 questions » retiré de la dette « Attente du maître du jeu et présentation de la partie… »), `docs/decisions/DECISIONS.md`.
 
-**Points à challenger** — (1) un négatif donne « -1 questions » : lecture littérale de « comportement actuel gardé », jamais envoyé ; (2) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici, la CI fait foi ; « 1 question » jamais constaté sur la dalle (le faux hub envoie 12) ; (3) numéro #154 pris à la suite de #153 : à renuméroter si une autre PR l'a pris.
+**Points à challenger** — (1) un négatif donne « -1 questions » : lecture littérale de « comportement actuel gardé », jamais envoyé ; (2) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici, la CI fait foi ; « 1 question » jamais constaté sur la dalle (le faux hub envoie 12) ; (3) numéro #154 renuméroté en #155 après la fusion de la PR #209, qui avait pris #154.
 
 **Condition de réouverture** : le hub accepte un quiz de 0 question ou envoie un nombre négatif, ou Olivier veut un autre libellé.

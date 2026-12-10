@@ -226,7 +226,7 @@ public:
         return "Préviens le maître du jeu";
     }
 
-    // D5, l'écran de `game_started` (US-FW-019 CA-3, décision #154) : « 1 question », sinon « N questions », N venant du hub.
+    // D5, l'écran de `game_started` (US-FW-019 CA-3, décision #155) : « 1 question », sinon « N questions », N venant du hub.
     std::string QuestionCountLabel(int questionCount) const
     {
         return std::to_string(questionCount) + (questionCount == 1 ? " question" : " questions");
