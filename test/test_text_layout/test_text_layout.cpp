@@ -12,6 +12,7 @@
 #include "ColoredText.h"
 #include "Palette.h"
 #include "StatusBannerText.h"
+#include "TextArea.h"
 #include "TextLayout.h"
 #include "TopBar.h"
 #include "TopBarName.h"
@@ -709,14 +710,19 @@ TEST(TopBarNameTest, ACharacterThatDoesNotFitIsDroppedWholeNotLeftAsItsFirstByte
     EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre Du—Wolf"), "Jean-Baptiste Alexandre Du…");
 }
 
+// Ce que `GfxScreen::DrawTextIn` fait d'un texte dans une bande de toute la largeur de la dalle (800 px) : la mise en page de `TextLayout` dans la bande moins
+// la marge de `TextArea::Margin` de chaque côté, avec les largeurs réelles des trois polices.
+static TextLines PlaceInAFullWidthBand(const std::string &text, int bandHeight)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const TextLayout layout(measurer, PanelWidth - 2 * TextArea::Margin, bandHeight - 2 * TextArea::Margin);
+    return layout.Compute(text);
+}
+
 // La zone du titre de l'écran d'ouverture (US-FW-012 CA-5) : 800 px de large moins les marges de 10 px, la hauteur de `SpeedOpeningScreen::TitleZoneHeight` moins les marges.
-// Mesurée avec les largeurs réelles des trois polices.
 static TextLines PlaceInTheTitleZone(const std::string &title)
 {
-    const int margin = 10;
-    const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const TextLayout layout(measurer, 800 - 2 * margin, SpeedOpeningScreen::TitleZoneHeight - 2 * margin);
-    return layout.Compute(title);
+    return PlaceInAFullWidthBand(title, SpeedOpeningScreen::TitleZoneHeight);
 }
 
 // Nés verts (contrat de CA-5, mesures de la spec du 2026-11-22) : le titre le plus court tient sur une ligne à la plus grande taille ; un titre de 121 caractères y reste
@@ -835,10 +841,7 @@ TEST(StatusBannerTextTest, ATooWideNameIsTruncatedInGoldAndTheFixedTextStaysWhit
 // 38 px (le bandeau dépendrait alors de la hauteur, et le texte du pied d'ouverture).
 static TextLines PlaceInTheStatusBanner(const std::string &text)
 {
-    const int margin = 10;
-    const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const TextLayout layout(measurer, 800 - 2 * margin, StatusBannerScreen::BannerHeight - 2 * margin);
-    return layout.Compute(text);
+    return PlaceInAFullWidthBand(text, StatusBannerScreen::BannerHeight);
 }
 
 TEST(StatusBannerLayoutTest, YourTurnIsOnOneLineAt30Pixels)
@@ -860,17 +863,9 @@ TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
 // Le résultat d'une question de rapidité (US-FW-013 CA-7 à CA-9, CA-11, décision #118), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de CA-7 et CA-11) : `GfxScreen` place
 // le texte du bandeau d'état et le libellé « Bonne réponse » avec `DrawTextIn` dans 800 × 60 px, soit 780 × 40 px utiles : une ligne en 30 px (la même règle que le bandeau de US-FW-012 CA-8) ;
 // la réponse attendue est centrée dans le reste de la bande (800 × 300 px sous le bandeau du haut, soit 780 × 280 px utiles), la plus grande taille qui tient.
-static TextLines PlaceInTheSpeedResultBand(const std::string &text, int bandHeight)
-{
-    const int margin = 10;
-    const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const TextLayout layout(measurer, 800 - 2 * margin, bandHeight - 2 * margin);
-    return layout.Compute(text);
-}
-
 static TextLines PlaceTheSpeedResultAnswer(const std::string &answer)
 {
-    return PlaceInTheSpeedResultBand(answer, 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight);
+    return PlaceInAFullWidthBand(answer, 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight);
 }
 
 class SpeedResultBannerLayoutTest : public ::testing::TestWithParam<std::string>
@@ -879,7 +874,7 @@ class SpeedResultBannerLayoutTest : public ::testing::TestWithParam<std::string>
 
 TEST_P(SpeedResultBannerLayoutTest, TheBannerTextIsOnOneLineAt30Pixels)
 {
-    const TextLines placed = PlaceInTheSpeedResultBand(GetParam(), SpeedResultScreen::BannerHeight);
+    const TextLines placed = PlaceInAFullWidthBand(GetParam(), SpeedResultScreen::BannerHeight);
 
     EXPECT_EQ(StatusBannerFontSize, placed.size);
     EXPECT_EQ(1u, placed.lines.size());
@@ -892,7 +887,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(SpeedResultLayoutTest, TheAnswerLabelIsOnOneLineAt30Pixels)
 {
-    const TextLines placed = PlaceInTheSpeedResultBand(DisplayState{}.AnswerLabel(), SpeedResultScreen::LabelHeight);
+    const TextLines placed = PlaceInAFullWidthBand(DisplayState{}.AnswerLabel(), SpeedResultScreen::LabelHeight);
 
     EXPECT_EQ(StatusBannerFontSize, placed.size);
     EXPECT_EQ(1u, placed.lines.size());
@@ -916,16 +911,15 @@ TEST(SpeedResultLayoutTest, FortyWideLettersFitTheAnswerZoneOnTwoLines)
     const TextLines placed = PlaceTheSpeedResultAnswer(std::string(40, 'W'));
 
     EXPECT_EQ(2u, placed.lines.size());
-    EXPECT_LE(HeightOf(placed, measurer), 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * 10);
+    EXPECT_LE(HeightOf(placed, measurer), 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * TextArea::Margin);
 }
 
 // L'écran d'élimination (US-FW-012 CA-10, décision #118) : un texte plein écran sous le bandeau du haut, soit 780 x 400 px utiles (la dalle de 800 x 480 px moins le bandeau de 60 px et les
 // marges de 10 px), mesuré avec les largeurs réelles des trois polices. Né vert (contrat de CA-10, mesure de la spec : 474 px de large en 48 px) : les deux lignes sont de même taille, la plus grande.
 TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixels)
 {
-    const int margin = 10;
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const TextLayout layout(measurer, 800 - 2 * margin, 480 - TopBar::Height - 2 * margin);
+    const TextLayout layout(measurer, PanelWidth - 2 * TextArea::Margin, 480 - TopBar::Height - 2 * TextArea::Margin);
 
     const TextLines placed = layout.Compute(DisplayState{}.LcdTextFor(HubMessage{"buzz_invalidated"}).Plain());
 
@@ -944,8 +938,7 @@ TEST(BuzzSentLayoutTest, TheWaitingLabelFitsOnOneLineAt38Pixels)
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
     const std::string label = DisplayState{}.WaitingForConfirmationText();
 
-    const int margin = 10;
-    EXPECT_LE(measurer.Width(label, BuzzSentScreen::LabelFontSize), 800 - 2 * margin);
+    EXPECT_LE(measurer.Width(label, BuzzSentScreen::LabelFontSize), PanelWidth - 2 * TextArea::Margin);
 }
 
 TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
@@ -965,7 +958,7 @@ TEST(McqResultHeaderLayoutTest, TheHeaderWithAnyChoiceLettersFitsOnOneLineAt38Pi
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
     const int headerFontSize = 1; // Oswald 38 px, taille 1 de `ThreeRealFonts`
-    const int usableWidth = 800 - 2 * 10;
+    const int usableWidth = PanelWidth - 2 * TextArea::Margin;
     for (const char correct : {'A', 'B', 'C', 'D'})
     {
         for (const char player : {'A', 'B', 'C', 'D', 'E', 'W'})
@@ -983,7 +976,7 @@ TEST(McqResultHeaderLayoutTest, TheHeaderWithAnyChoiceLettersFitsOnOneLineAt38Pi
 // en 48 px) : le titre tient sur une ligne en 48 px et le sous-titre sur une ligne en 38 px, dans les 780 px de la dalle (800 px moins les marges de 10 px) ; `GfxScreen` les dessine sans les couper.
 TEST(WaitingScreenLayoutTest, TheTitlesFitOnOneLineAt48PixelsAndTheSubtitlesAt38Pixels)
 {
-    const int usableWidth = 800 - 2 * 10;
+    const int usableWidth = PanelWidth - 2 * TextArea::Margin;
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
     const DisplayState displayState;
 
@@ -997,7 +990,7 @@ TEST(WaitingScreenLayoutTest, TheTitlesFitOnOneLineAt48PixelsAndTheSubtitlesAt38
 // (25 et 40 caractères) ou, au pire (40 « W »), sur deux lignes, jamais rognées ; « 1 question » (141 px, décision #155) et « N questions » en 38 px tiennent sur une ligne ; la pile (nom, écart de 24 px, ligne de 50 px) tient sous le bandeau du haut.
 TEST(GameIntroLayoutTest, TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestionCountFitsOnOneLineAt38Pixels)
 {
-    const int usableWidth = 800 - 2 * 10;
+    const int usableWidth = PanelWidth - 2 * TextArea::Margin;
     const int bandHeight = 480 - TopBar::Height;
     const int stackGap = 24;      // `GfxScreen::stackGap`
     const int lineBoxHeight = 50; // `GfxScreen::lineBoxHeight`, une ligne en 38 px

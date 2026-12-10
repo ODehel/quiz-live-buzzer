@@ -17,6 +17,7 @@
 #include "ScreenModel.h"
 #include "StatusBannerStyle.h"
 #include "StatusBannerText.h"
+#include "TextArea.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "WaitingSymbol.h"
@@ -40,7 +41,6 @@
 class GfxScreen : public Screen
 {
 private:
-    static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
     static constexpr size_t zoneCount = ZoneGrid::ZoneCount; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
     static const int cardRadius = 20;        // coins des cartes de propositions (2,5 u de la maquette : `.card`)
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
@@ -259,12 +259,12 @@ private:
     // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire) ne touche pas le bandeau rouge, qui s'arrête à y 120.
     void DrawGameIntroStack(int areaTop, const GameIntroScreen &screen, bool dimmed)
     {
-        const TextLayout layout(measurer, lcd.width() - 2 * margin, lcd.height() - areaTop - 2 * margin);
+        const TextLayout layout(measurer, lcd.width() - 2 * TextArea::Margin, lcd.height() - areaTop - 2 * TextArea::Margin);
         const int nameLineCount = static_cast<int>(layout.Wrap(GlyphFilter::ReplaceCodesWithoutGlyph(screen.quizName), 0).size());
         const int nameHeight = nameLineCount * measurer.LineHeight(0);
         const int stackHeight = nameHeight + stackGap + lineBoxHeight;
         const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
-        DrawTextIn(screen.quizName, 0, stackTop - margin, lcd.width(), nameHeight + 2 * margin, Palette::DimmedIf(Palette::White, dimmed));
+        DrawTextIn(screen.quizName, 0, stackTop - TextArea::Margin, lcd.width(), nameHeight + 2 * TextArea::Margin, Palette::DimmedIf(Palette::White, dimmed));
 
         UseFont(1);
         lcd.setTextSize(1);
@@ -391,7 +391,7 @@ private:
         const int middle = (topBarHeight - 1) / 2;
         lcd.setTextDatum(middle_left);
         const std::string shownName = TopBarName::Fit(measurer, barFontSize, topBar.playerName, lcd.width());
-        lcd.drawString(shownName.c_str(), TopBarName::Margin, middle);
+        lcd.drawString(shownName.c_str(), TextArea::Margin, middle);
         lcd.setTextDatum(middle_center);
         lcd.drawString(TopBarName::Title, lcd.width() / 2, middle);
         DrawLinkIcon(topBar.linkCut);
@@ -443,7 +443,7 @@ private:
     void DrawLinkIcon(bool cut)
     {
         const float scale = 1.5f;
-        const float originX = static_cast<float>(lcd.width() - margin) - 24 * scale;
+        const float originX = static_cast<float>(lcd.width() - TextArea::Margin) - 24 * scale;
         const float originY = (static_cast<float>(topBarHeight - 1) - 18 * scale) / 2;
         const uint32_t strongColor = cut ? Palette::Pink : Palette::White;
         const uint32_t waveColor = cut ? colorWaves : Palette::White;
@@ -598,7 +598,7 @@ private:
 
         const int radius = attemptDotDiameter / 2;
         const int dotsWidth = screen.attemptCount * attemptDotDiameter + (screen.attemptCount - 1) * attemptDotGap;
-        const int dotsLeft = lcd.width() - margin - dotsWidth;
+        const int dotsLeft = lcd.width() - TextArea::Margin - dotsWidth;
         for (int i = 0; i < screen.attemptCount; ++i)
         {
             const int centerX = dotsLeft + i * (attemptDotDiameter + attemptDotGap) + radius;
@@ -660,8 +660,8 @@ private:
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawHeaderBand(headerTop);
         const int headerMiddle = headerTop + HeaderBand::Height / 2;
-        DrawCheck(margin, headerMiddle, Palette::Gold);
-        DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, margin + checkSize + checkGap);
+        DrawCheck(TextArea::Margin, headerMiddle, Palette::Gold);
+        DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, TextArea::Margin + checkSize + checkGap);
         DrawHeaderRule(headerTop);
         const int bandTop = headerTop + HeaderBand::Height;
         const int labelHeight = measurer.LineHeight(BuzzSentScreen::LabelFontSize);
@@ -793,7 +793,7 @@ private:
 
     // Le texte d'un bandeau de 60 px (en-tête des propositions, bandeau de coupure) : 38 px, aligné à gauche (marge de 10 px, ou `left`), centré sur `middleY`, chaque morceau de sa couleur
     // (les lettres d'un résultat MCQ ne sont pas de la couleur du reste, décision #129 S3). Laisse le datum à `middle_left` : l'appelant le change s'il dessine d'autres textes.
-    void DrawLeftAlignedBandText(const ColoredText &text, int middleY, int left = margin)
+    void DrawLeftAlignedBandText(const ColoredText &text, int middleY, int left = TextArea::Margin)
     {
         UseFont(1);
         lcd.setTextSize(1);
@@ -863,7 +863,7 @@ private:
     void DrawTextIn(const ColoredText &text, int x, int y, int width, int height)
     {
         const ColoredText drawn = text.WithoutMissingGlyphs(); // les lignes de `TextLayout` sont celles du texte filtré
-        const TextLayout layout(measurer, width - 2 * margin, height - 2 * margin);
+        const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
         const TextLines placed = layout.Compute(drawn.Plain()); // taille et lignes
         const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 

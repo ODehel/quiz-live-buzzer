@@ -7,6 +7,7 @@
 #include "EllipsizedText.h"
 #include "Palette.h"
 #include "ScreenModel.h"
+#include "TextArea.h"
 #include "TextMeasurer.h"
 
 // Une colonne du podium, prête à dessiner : la marche, et au-dessus d'elle le score, le nom et, pour la première, la couronne.
@@ -42,7 +43,6 @@ public:
     static constexpr int ScoreBoxHeight = 44;
     static constexpr int NameBoxHeight = 44;
     static constexpr int CrownHeight = 28;
-    static constexpr int TextMargin = 10; // la marge que `GfxScreen::DrawTextIn` retire de chaque côté d'une zone : 230 px utiles
 
 private:
     // Rang d'arrivée dans le classement reçu : la colonne où il se pose (0 à gauche, 1 au centre, 2 à droite) et la hauteur de sa marche.
@@ -82,7 +82,7 @@ private:
         const int nameTop = scoreTop - NameBoxHeight;
         return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, stepTop, Places[place].stepHeight, scoreTop, nameTop, nameTop - CrownHeight,
                 std::to_string(row.rank),
-                EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextMargin),
+                EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextArea::Margin), // la colonne moins la marge que `GfxScreen::DrawTextIn` retire de chaque côté : 230 px utiles
                 std::to_string(row.score) + " pts", place == 0, StepColors[place]};
     }
 };
