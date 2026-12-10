@@ -188,6 +188,21 @@ TEST_P(AmbienceTest, AtTheHeadOfTheQueueWithASoundBehindItIsSkippedForThatSound)
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-4 : arrivée à son tour sans son derrière elle, l'ambiance se joue (de l'autre côté de la règle du saut).
+TEST_P(AmbienceTest, AtTheHeadOfTheQueueWithNothingBehindItIsPlayed)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.Enqueue(GetParam());
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", GetParam()}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 INSTANTIATE_TEST_SUITE_P(WaitingAndSuspense, AmbienceTest, ::testing::Values(std::string{"WAITING"}, std::string{"SUSPENSE"}));
 
 // US-FW-021 CA-4 : un son qui n'est pas l'ambiance n'est jamais coupé par un autre.
