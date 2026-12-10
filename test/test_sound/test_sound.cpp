@@ -172,6 +172,22 @@ TEST_P(AmbienceTest, InProgressIsCutAtOnceByTheSoundOfAQuestion)
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-4 : arrivée à son tour en tête de file alors qu'un autre son attend derrière elle, l'ambiance est sautée, jamais jouée ; la file passe au son suivant.
+TEST_P(AmbienceTest, AtTheHeadOfTheQueueWithASoundBehindItIsSkippedForThatSound)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.Enqueue(GetParam());
+    queue.Enqueue("BUZZ_LOCKED");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "BUZZ_LOCKED"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 INSTANTIATE_TEST_SUITE_P(WaitingAndSuspense, AmbienceTest, ::testing::Values(std::string{"WAITING"}, std::string{"SUSPENSE"}));
 
 // US-FW-021 CA-4 : un son qui n'est pas l'ambiance n'est jamais coupé par un autre.
@@ -185,29 +201,6 @@ TEST(SoundQueueTest, ASoundOtherThanTheAmbienceIsNeverCut)
 
     EXPECT_EQ(player.stops, 0);
     EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
-}
-
-// US-FW-021 CA-4 : l'ambiance qui arrive pendant un autre son rejoint la file à son rang, comme tout son ; arrivée avant le son suivant, elle se joue d'abord.
-TEST(SoundQueueTest, AnAmbienceArrivingDuringAnotherSoundKeepsItsPlaceInTheQueue)
-{
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    queue.Enqueue("GAME_START");
-    queue.Enqueue("WAITING");
-    queue.Enqueue("BUZZ_LOCKED");
-
-    EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
-
-    player.Finish();
-    queue.Advance();
-
-    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "WAITING"}));
-    EXPECT_EQ(player.stops, 0);
-
-    player.Finish();
-    queue.Advance();
-
-    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "WAITING", "BUZZ_LOCKED"}));
 }
 
 // US-FW-021 CA-8 : un son qui ne démarre pas est abandonné, la file passe au suivant dans le même tour, sans relance.
