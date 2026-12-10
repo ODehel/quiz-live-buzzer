@@ -251,6 +251,41 @@ TEST(SoundQueueTest, ASoundThatFailsToStartIsSkippedForTheNextOne)
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-4 et CA-8 : l'ambiance est sautée dès qu'un son attend derrière elle à son tour, même si ce son ne démarre pas ensuite : rien n'est joué, sans relance de l'ambiance.
+TEST(SoundQueueTest, AnAmbienceSkippedForASoundThatFailsToStartIsNotPlayedEither)
+{
+    FakeSoundPlayer player;
+    player.failing = {"BUZZ_LOCKED"};
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.Enqueue("WAITING");
+    queue.Enqueue("BUZZ_LOCKED");
+
+    player.Finish();
+    queue.Advance();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "BUZZ_LOCKED"}));
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-4 et CA-8 : un son qui ne démarre pas laisse l'ambiance seule en tête dans le même tour : elle se joue.
+TEST(SoundQueueTest, AnAmbienceLeftAloneByASoundThatFailsToStartIsPlayed)
+{
+    FakeSoundPlayer player;
+    player.failing = {"BUZZ_LOCKED"};
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.Enqueue("BUZZ_LOCKED");
+    queue.Enqueue("WAITING");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "BUZZ_LOCKED", "WAITING"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 // US-FW-021 CA-8 : un son qui échoue sur un lecteur libre ne laisse rien derrière lui, et le son suivant se joue normalement.
 TEST(SoundQueueTest, AFailedSoundIsNotRetriedAndLeavesTheQueueUsable)
 {
