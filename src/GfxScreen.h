@@ -468,7 +468,7 @@ private:
 
     // Les colonnes posées par `PodiumLayout`, estompées à la coupure (`dimmed`) : la marche aux coins hauts arrondis de la couleur de sa place (or, argent, orange), le rang en encre
     // au centre de la marche, le score en or puis le nom en blanc au-dessus, centrés, et la couronne en or au-dessus du nom de la première.
-    void DrawPodiumColumns(const std::vector<PodiumRow> &rows, bool dimmed)
+    void DrawPodiumColumns(const std::vector<RankingRow> &rows, bool dimmed)
     {
         for (const PodiumColumn &column : podiumLayout.Compute(rows))
         {

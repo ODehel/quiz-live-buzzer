@@ -62,7 +62,7 @@ public:
     }
 
     // Les colonnes remplies, de gauche à droite : une par ligne reçue (trois au plus), les autres colonnes restent vides (CA-4).
-    std::vector<PodiumColumn> Compute(const std::vector<PodiumRow> &rows) const
+    std::vector<PodiumColumn> Compute(const std::vector<RankingRow> &rows) const
     {
         std::vector<PodiumColumn> columns;
         for (int column = 0; column < ColumnCount; ++column)
@@ -73,7 +73,7 @@ public:
     }
 
 private:
-    PodiumColumn ColumnFor(const PodiumRow &row, size_t place) const
+    PodiumColumn ColumnFor(const RankingRow &row, size_t place) const
     {
         const int column = Places[place].column;
         const int stepTop = BandBottom - Places[place].stepHeight;

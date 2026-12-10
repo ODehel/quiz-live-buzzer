@@ -142,15 +142,15 @@ private:
 
     static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2) ; les trois lignes du classement intermédiaire (US-FW-017 CA-3)
 
-    static PodiumRow RowOf(const RankingLine &line)
+    static RankingRow RowOf(const RankingLine &line)
     {
         return {line.rank, line.participantName, line.cumulativeScore};
     }
 
     // Les trois premières lignes reçues au plus, dans l'ordre du hub : le podium et le classement intermédiaire.
-    static std::vector<PodiumRow> FirstRows(const std::vector<RankingLine> &ranking)
+    static std::vector<RankingRow> FirstRows(const std::vector<RankingLine> &ranking)
     {
-        std::vector<PodiumRow> rows;
+        std::vector<RankingRow> rows;
         for (size_t i = 0; i < ranking.size() && i < PodiumStepCount; ++i)
             rows.push_back(RowOf(ranking[i]));
         return rows;

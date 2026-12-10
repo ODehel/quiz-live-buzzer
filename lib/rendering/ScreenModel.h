@@ -231,14 +231,14 @@ struct LoginRefusedScreen
     }
 };
 
-// Une marche du podium (US-FW-018 CA-3) ou une ligne du classement intermédiaire (US-FW-017 CA-3, CA-4) : le rang du hub, le nom et le score cumulé de la ligne du classement.
-struct PodiumRow
+// Une ligne du classement reçu : le rang du hub, le nom et le score cumulé. Le podium en fait une marche (US-FW-018 CA-3), le classement intermédiaire une ligne (US-FW-017 CA-3, CA-4).
+struct RankingRow
 {
     int rank;
     std::string name;
     int score;
 
-    bool operator==(const PodiumRow &other) const
+    bool operator==(const RankingRow &other) const
     {
         return rank == other.rank && name == other.name && score == other.score;
     }
@@ -248,7 +248,7 @@ struct PodiumRow
 struct PodiumScreen
 {
     std::string title;
-    std::vector<PodiumRow> rows;
+    std::vector<RankingRow> rows;
 
     bool operator==(const PodiumScreen &other) const
     {
@@ -261,8 +261,8 @@ struct PodiumScreen
 struct RankingScreen
 {
     std::string title;
-    std::vector<PodiumRow> rows;
-    std::optional<PodiumRow> buzzerRow = std::nullopt;
+    std::vector<RankingRow> rows;
+    std::optional<RankingRow> buzzerRow = std::nullopt;
 
     bool operator==(const RankingScreen &other) const
     {
@@ -281,7 +281,7 @@ struct DimmedScreen
     std::string text = "";
     std::vector<std::string> zoneTexts = {};
     std::optional<size_t> highlightedZone = std::nullopt;
-    std::vector<PodiumRow> podium = {};
+    std::vector<RankingRow> podium = {};
     std::string title = ""; // l'écran d'ouverture, « À toi ! » ou « X a buzzé » : le titre retenu seul, sans bandeau ni pied
     bool timeUp = false; // « Trop tard » : l'anneau vide au-dessus de `text`, le libellé (US-FW-015 CA-2, décision #128 Q3), à leur place de l'écran vivant
     std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)

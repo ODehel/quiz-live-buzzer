@@ -2266,7 +2266,7 @@ protected:
         "{\"rank\":3,\"participant_name\":\"Chloé\",\"participant_order\":2,\"buzzer_username\":\"quiz_buzzer_02\",\"cumulative_score\":30,\"total_time_ms\":1600},"
         "{\"rank\":4,\"participant_name\":\"David\",\"participant_order\":5,\"buzzer_username\":null,\"cumulative_score\":20,\"total_time_ms\":1700},"
         "{\"rank\":5,\"participant_name\":\"Emma\",\"participant_order\":4,\"buzzer_username\":\"quiz_buzzer_05\",\"cumulative_score\":10,\"total_time_ms\":1800}]}";
-    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{5, "Emma", 10}};
 
     void ArmAnMcqQuestion()
     {

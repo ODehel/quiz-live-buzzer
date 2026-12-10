@@ -698,7 +698,7 @@ TEST(LcdRendererIntermediateRankingTest, ShowsTheRankingWithTheRowOfTheBuzzerRec
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_05"), testing::_));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
 
-    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{5, "Emma", 10}};
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("quiz_buzzer_05"), ranking)).Times(1);
 
     lcdRenderer.Apply(HubMessage{"intermediate_ranking"}.WithRanking(

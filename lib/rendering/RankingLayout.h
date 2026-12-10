@@ -68,7 +68,7 @@ public:
     }
 
 private:
-    RankingRowBox BoxFor(const PodiumRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
+    RankingRowBox BoxFor(const RankingRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
     {
         const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,

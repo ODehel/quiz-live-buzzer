@@ -595,7 +595,7 @@ TEST_P(ShortRankingTest, PresentsAsManyRowsAsTheRankingHas)
 {
     ScreenPresenter presenter;
     std::vector<RankingLine> ranking;
-    std::vector<PodiumRow> expectedRows;
+    std::vector<RankingRow> expectedRows;
     for (size_t i = 0; i < GetParam(); ++i)
     {
         const int rank = static_cast<int>(i) + 1;
@@ -680,7 +680,7 @@ TEST_P(RecognizedBelowThePodiumTest, AddsTheRowOfTheBuzzerUnderTheFirstThree)
     const ScreenModel screen = RankingScreenFor(message, "quiz_buzzer_" + std::to_string(place));
 
     const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}},
-                                               PodiumRow{place, "Joueur " + std::to_string(place), 100 - place}};
+                                               RankingRow{place, "Joueur " + std::to_string(place), 100 - place}};
     EXPECT_EQ(expected, screen);
 }
 
@@ -710,7 +710,7 @@ TEST(ScreenPresenterIntermediateRankingTest, ATieOnThirdPlaceKeepsTheRanksOfTheH
 
     const ScreenModel screen = RankingScreenFor(message, "d");
 
-    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{3, "David", 30}};
+    const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{3, "David", 30}};
     EXPECT_EQ(expected, screen);
 }
 
@@ -726,7 +726,7 @@ TEST_P(ShortIntermediateRankingTest, PresentsAsManyRowsAsTheRankingHasWithoutAnE
 
     const ScreenModel screen = RankingScreenFor(message, "quiz_buzzer_" + std::to_string(count));
 
-    std::vector<PodiumRow> expectedRows;
+    std::vector<RankingRow> expectedRows;
     for (int rank = 1; rank <= count; ++rank)
         expectedRows.push_back({rank, "Joueur " + std::to_string(rank), 100 - rank});
     EXPECT_EQ((ScreenModel{RankingScreen{"Classement provisoire", expectedRows}}), screen);
