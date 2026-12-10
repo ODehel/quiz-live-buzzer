@@ -10,7 +10,7 @@ TEST(DisplayStateTest, TheWaitForTheGameMasterHasATitleAndASubtitle)
     EXPECT_EQ(displayState.WaitingForGameMasterSubtitle(), "La partie va bientôt commencer");
 }
 
-// D5 (US-FW-019 CA-3) : « N questions », le nombre du hub tel quel (au moins dix : US-008 CA-1, le singulier n'est pas dit par la spec).
+// D5 (US-FW-019 CA-3) : « N questions », le nombre du hub tel quel (au moins dix : US-008 CA-1).
 TEST(DisplayStateTest, TheGameIntroCountsTheQuestionsOfTheHub)
 {
     DisplayState displayState;
@@ -23,6 +23,14 @@ TEST(DisplayStateTest, TheGameIntroWritesASingleQuestionInTheSingular)
 {
     DisplayState displayState;
     EXPECT_EQ(displayState.QuestionCountLabel(1), "1 question");
+}
+
+// Les deux côtés de la borne du singulier (décision #154) : le pluriel dès deux, et zéro, jamais envoyé par le hub, garde « 0 questions ».
+TEST(DisplayStateTest, TheGameIntroWritesTheQuestionsInThePluralOnEitherSideOfOne)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.QuestionCountLabel(2), "2 questions");
+    EXPECT_EQ(displayState.QuestionCountLabel(0), "0 questions");
 }
 
 TEST(DisplayStateTest, TheGameResumedHasATitleAndASubtitle)
