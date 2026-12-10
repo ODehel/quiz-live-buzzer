@@ -71,27 +71,28 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
     {
         if (!doc["sound_id"].is<const char *>() || !SystemSounds::IsInCatalogue(doc["sound_id"].as<std::string>()))
             return std::nullopt;
-        message = message.WithSoundId(doc["sound_id"].as<std::string>());
+        message.SetSoundId(doc["sound_id"].as<std::string>());
     }
     // Un `question_media` inexploitable est ignoré en entier ; l'`url` est gardée telle quelle (US-FW-020 CA-1).
     if (message.Type() == "question_media")
     {
         if (!IsUsableQuestionMedia(doc.as<JsonVariantConst>()))
             return std::nullopt;
-        message = message.WithMedia(doc["media"].as<std::string>()).WithUrl(doc["url"].as<std::string>());
+        message.SetMedia(doc["media"].as<std::string>());
+        message.SetUrl(doc["url"].as<std::string>());
     }
     if (doc["remaining_seconds"].is<int>())
-        message = message.WithRemainingSeconds(doc["remaining_seconds"].as<int>());
+        message.SetRemainingSeconds(doc["remaining_seconds"].as<int>());
     if (doc["buzzer_username"].is<const char *>())
-        message = message.WithBuzzerUsername(doc["buzzer_username"].as<std::string>());
+        message.SetBuzzerUsername(doc["buzzer_username"].as<std::string>());
     if (doc["participant_name"].is<const char *>())
-        message = message.WithParticipantName(doc["participant_name"].as<std::string>());
+        message.SetParticipantName(doc["participant_name"].as<std::string>());
     if (doc["username"].is<const char *>())
-        message = message.WithUsername(doc["username"].as<std::string>());
+        message.SetUsername(doc["username"].as<std::string>());
     if (doc["title"].is<const char *>())
-        message = message.WithTitle(doc["title"].as<std::string>());
+        message.SetTitle(doc["title"].as<std::string>());
     if (doc["question_index"].is<int>())
-        message = message.WithQuestionIndex(doc["question_index"].as<int>());
+        message.SetQuestionIndex(doc["question_index"].as<int>());
     if (doc["choices"].is<JsonArray>())
     {
         std::vector<std::string> choices;
@@ -102,16 +103,16 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
             choices.push_back(choice.as<std::string>());
         }
         if (allText)
-            message = message.WithChoices(choices);
+            message.SetChoices(std::move(choices));
     }
     if (doc["correct_answer"].is<const char *>())
-        message = message.WithCorrectAnswer(doc["correct_answer"].as<std::string>());
+        message.SetCorrectAnswer(doc["correct_answer"].as<std::string>());
     if (doc["correct"].is<bool>())
-        message = message.WithCorrect(doc["correct"].as<bool>());
+        message.SetCorrect(doc["correct"].as<bool>());
     if (doc["player_answer"].is<const char *>())
-        message = message.WithPlayerAnswer(doc["player_answer"].as<std::string>());
+        message.SetPlayerAnswer(doc["player_answer"].as<std::string>());
     if (doc["points_earned"].is<int>())
-        message = message.WithPointsEarned(doc["points_earned"].as<int>());
+        message.SetPointsEarned(doc["points_earned"].as<int>());
     if (doc["ranking"].is<JsonArray>() && doc["ranking"].size() > 0)
     {
         std::vector<RankingLine> ranking;
@@ -125,11 +126,11 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
                                    BuzzerUsernameOf(line)});
         }
         if (allUsable)
-            message = message.WithRanking(ranking);
+            message.SetRanking(std::move(ranking));
     }
     if (doc["quiz_name"].is<const char *>() && doc["quiz_name"].as<std::string>().size() > 0)
-        message = message.WithQuizName(doc["quiz_name"].as<std::string>());
+        message.SetQuizName(doc["quiz_name"].as<std::string>());
     if (doc["question_count"].is<int>() && doc["question_count"].as<int>() >= 1)
-        message = message.WithQuestionCount(doc["question_count"].as<int>());
+        message.SetQuestionCount(doc["question_count"].as<int>());
     return message;
 }

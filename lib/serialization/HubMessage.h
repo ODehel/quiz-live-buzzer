@@ -56,6 +56,107 @@ private:
     std::string media;
     std::string url;
 
+    // En place, pour le désérialiseur seul : chaque `message = message.WithX(...)` laissait une copie temporaire de
+    // HubMessage dans la trame de `Parse` (6 320 octets sur la pile de loopTask, qui en a 8 192 ; décision #154).
+    friend class MessageDeserializer;
+
+    void SetRemainingSeconds(int seconds)
+    {
+        hasRemainingSeconds = true;
+        remainingSeconds = seconds;
+    }
+
+    void SetBuzzerUsername(std::string username)
+    {
+        hasBuzzerUsername = true;
+        buzzerUsername = std::move(username);
+    }
+
+    void SetParticipantName(std::string name)
+    {
+        hasParticipantName = true;
+        participantName = std::move(name);
+    }
+
+    void SetUsername(std::string name)
+    {
+        username = std::move(name);
+    }
+
+    void SetTitle(std::string questionTitle)
+    {
+        title = std::move(questionTitle);
+    }
+
+    void SetQuestionIndex(int index)
+    {
+        hasQuestionIndex = true;
+        questionIndex = index;
+    }
+
+    void SetChoices(std::vector<std::string> questionChoices)
+    {
+        hasChoices = true;
+        choices = std::move(questionChoices);
+    }
+
+    void SetCorrectAnswer(std::string answer)
+    {
+        hasCorrectAnswer = true;
+        correctAnswer = std::move(answer);
+    }
+
+    void SetCorrect(bool isCorrect)
+    {
+        hasCorrect = true;
+        correct = isCorrect;
+    }
+
+    void SetPlayerAnswer(std::string answer)
+    {
+        hasPlayerAnswer = true;
+        playerAnswer = std::move(answer);
+    }
+
+    void SetPointsEarned(int points)
+    {
+        pointsEarned = points;
+    }
+
+    void SetRanking(std::vector<RankingLine> rankingLines)
+    {
+        hasRanking = true;
+        ranking = std::move(rankingLines);
+    }
+
+    void SetQuizName(std::string name)
+    {
+        hasQuizName = true;
+        quizName = std::move(name);
+    }
+
+    void SetQuestionCount(int count)
+    {
+        hasQuestionCount = true;
+        questionCount = count;
+    }
+
+    void SetSoundId(std::string id)
+    {
+        hasSoundId = true;
+        soundId = std::move(id);
+    }
+
+    void SetMedia(std::string questionMedia)
+    {
+        media = std::move(questionMedia);
+    }
+
+    void SetUrl(std::string mediaUrl)
+    {
+        url = std::move(mediaUrl);
+    }
+
 public:
     explicit HubMessage(std::string type) : type(std::move(type))
     {
@@ -69,8 +170,7 @@ public:
     HubMessage WithRemainingSeconds(int seconds) const
     {
         HubMessage copy = *this;
-        copy.hasRemainingSeconds = true;
-        copy.remainingSeconds = seconds;
+        copy.SetRemainingSeconds(seconds);
         return copy;
     }
 
@@ -87,8 +187,7 @@ public:
     HubMessage WithBuzzerUsername(std::string username) const
     {
         HubMessage copy = *this;
-        copy.hasBuzzerUsername = true;
-        copy.buzzerUsername = std::move(username);
+        copy.SetBuzzerUsername(std::move(username));
         return copy;
     }
 
@@ -105,8 +204,7 @@ public:
     HubMessage WithParticipantName(std::string name) const
     {
         HubMessage copy = *this;
-        copy.hasParticipantName = true;
-        copy.participantName = std::move(name);
+        copy.SetParticipantName(std::move(name));
         return copy;
     }
 
@@ -123,7 +221,7 @@ public:
     HubMessage WithUsername(std::string name) const
     {
         HubMessage copy = *this;
-        copy.username = std::move(name);
+        copy.SetUsername(std::move(name));
         return copy;
     }
 
@@ -135,7 +233,7 @@ public:
     HubMessage WithTitle(std::string questionTitle) const
     {
         HubMessage copy = *this;
-        copy.title = std::move(questionTitle);
+        copy.SetTitle(std::move(questionTitle));
         return copy;
     }
 
@@ -147,8 +245,7 @@ public:
     HubMessage WithQuestionIndex(int index) const
     {
         HubMessage copy = *this;
-        copy.hasQuestionIndex = true;
-        copy.questionIndex = index;
+        copy.SetQuestionIndex(index);
         return copy;
     }
 
@@ -165,8 +262,7 @@ public:
     HubMessage WithChoices(std::vector<std::string> questionChoices) const
     {
         HubMessage copy = *this;
-        copy.hasChoices = true;
-        copy.choices = std::move(questionChoices);
+        copy.SetChoices(std::move(questionChoices));
         return copy;
     }
 
@@ -183,8 +279,7 @@ public:
     HubMessage WithCorrectAnswer(std::string answer) const
     {
         HubMessage copy = *this;
-        copy.hasCorrectAnswer = true;
-        copy.correctAnswer = std::move(answer);
+        copy.SetCorrectAnswer(std::move(answer));
         return copy;
     }
 
@@ -201,8 +296,7 @@ public:
     HubMessage WithCorrect(bool isCorrect) const
     {
         HubMessage copy = *this;
-        copy.hasCorrect = true;
-        copy.correct = isCorrect;
+        copy.SetCorrect(isCorrect);
         return copy;
     }
 
@@ -219,8 +313,7 @@ public:
     HubMessage WithPlayerAnswer(std::string answer) const
     {
         HubMessage copy = *this;
-        copy.hasPlayerAnswer = true;
-        copy.playerAnswer = std::move(answer);
+        copy.SetPlayerAnswer(std::move(answer));
         return copy;
     }
 
@@ -237,7 +330,7 @@ public:
     HubMessage WithPointsEarned(int points) const
     {
         HubMessage copy = *this;
-        copy.pointsEarned = points;
+        copy.SetPointsEarned(points);
         return copy;
     }
 
@@ -249,8 +342,7 @@ public:
     HubMessage WithRanking(std::vector<RankingLine> rankingLines) const
     {
         HubMessage copy = *this;
-        copy.hasRanking = true;
-        copy.ranking = std::move(rankingLines);
+        copy.SetRanking(std::move(rankingLines));
         return copy;
     }
 
@@ -267,8 +359,7 @@ public:
     HubMessage WithQuizName(std::string name) const
     {
         HubMessage copy = *this;
-        copy.hasQuizName = true;
-        copy.quizName = std::move(name);
+        copy.SetQuizName(std::move(name));
         return copy;
     }
 
@@ -285,8 +376,7 @@ public:
     HubMessage WithQuestionCount(int count) const
     {
         HubMessage copy = *this;
-        copy.hasQuestionCount = true;
-        copy.questionCount = count;
+        copy.SetQuestionCount(count);
         return copy;
     }
 
@@ -303,8 +393,7 @@ public:
     HubMessage WithSoundId(std::string id) const
     {
         HubMessage copy = *this;
-        copy.hasSoundId = true;
-        copy.soundId = std::move(id);
+        copy.SetSoundId(std::move(id));
         return copy;
     }
 
@@ -321,7 +410,7 @@ public:
     HubMessage WithMedia(std::string questionMedia) const
     {
         HubMessage copy = *this;
-        copy.media = std::move(questionMedia);
+        copy.SetMedia(std::move(questionMedia));
         return copy;
     }
 
@@ -333,7 +422,7 @@ public:
     HubMessage WithUrl(std::string mediaUrl) const
     {
         HubMessage copy = *this;
-        copy.url = std::move(mediaUrl);
+        copy.SetUrl(std::move(mediaUrl));
         return copy;
     }
 
