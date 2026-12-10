@@ -1,4 +1,5 @@
 """Active -Wall -Wextra -Werror sur notre code seulement (src/, lib/, test/), pas sur les tiers.
+Sur l'env esp32, refuse aussi toute trame de pile de plus de 2 048 octets dans ce même code.
 
 Script PlatformIO `extra_scripts` de type `pre:` (déclaré dans platformio.ini, section [env]) : il doit
 tourner avant que PlatformIO collecte les sources. Un `-Werror` dans `build_flags` atteindrait aussi les
@@ -32,6 +33,9 @@ CLASSES_EXEMPTED_BY_THE_FRAMEWORK = [
 # -Wunused-parameter n'est pas forcé : sur esp32, les en-têtes de LovyanGFX inclus par src/main.cpp (non -isystem)
 # en déclenchent 33 ; le -Wno-unused-parameter du framework reste donc, -Wextra ne le réactive pas. Natif : actif.
 WARNING_FLAGS = ["-Wall", "-Wextra", "-Werror"] + CLASSES_EXEMPTED_BY_THE_FRAMEWORK
+# esp32 seulement : la pile de loopTask fait 8 192 octets, une trame de plus de 2 Ko en prendrait le quart
+# (décision #154). En natif (-O0, 64 bits), les trames sont plus grosses et la pile n'est pas celle du buzzer.
+STACK_FRAME_FLAGS = {"esp32": ["-Werror=frame-larger-than=2048"]}
 
 
 def is_our_source(env, node):
@@ -46,7 +50,7 @@ def is_our_source(env, node):
 def with_warnings_as_errors(env, node):
     if not is_our_source(env, node):
         return node
-    return env.Object(node, CCFLAGS=env["CCFLAGS"] + WARNING_FLAGS)
+    return env.Object(node, CCFLAGS=env["CCFLAGS"] + WARNING_FLAGS + STACK_FRAME_FLAGS.get(env["PIOENV"], []))
 
 
 env.AddBuildMiddleware(with_warnings_as_errors)  # noqa: F821
