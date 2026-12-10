@@ -158,6 +158,20 @@ TEST_P(AmbienceTest, IsNotResumedAfterTheSoundThatCutIt)
     EXPECT_EQ(player.attempts, (Sounds{GetParam(), "BUZZ_LOCKED"}));
 }
 
+// US-FW-021 CA-4 : l'ambiance en cours est coupée aussitôt par le son d'une question, qui se joue à sa place.
+TEST_P(AmbienceTest, InProgressIsCutAtOnceByTheSoundOfAQuestion)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue(GetParam());
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 INSTANTIATE_TEST_SUITE_P(WaitingAndSuspense, AmbienceTest, ::testing::Values(std::string{"WAITING"}, std::string{"SUSPENSE"}));
 
 // US-FW-021 CA-4 : un son qui n'est pas l'ambiance n'est jamais coupé par un autre.
@@ -333,6 +347,95 @@ TEST(SoundQueueTest, SoundsReceivedAfterALostLinkArePlayedNormally)
     queue.Advance();
 
     EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED", "GAME_START", "GAME_END"}));
+}
+
+// US-FW-021 CA-7 : le son d'une question est lu à son `url`, comme un jingle ; sur un lecteur libre, il démarre aussitôt.
+TEST(QuestionSoundQueueTest, AnUrlArrivingOnAnIdlePlayerIsPlayedAtOnceFromTheUrl)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+
+    EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
+}
+
+// US-FW-021 CA-3 et CA-7 : le son d'une question suit la même file que les sons système : il attend la fin du son en cours, puis il est lu à son `url`,
+// et le son système arrivé après lui attend son tour.
+TEST(QuestionSoundQueueTest, AnUrlTakesItsTurnInTheQueueAndIsPlayedFromTheUrl)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+    queue.Enqueue("TIMER_END");
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
+
+    player.Finish();
+    queue.Advance();
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "http://hub/media/q1.wav", "TIMER_END"}));
+    EXPECT_EQ(player.urlAttempts, (Sounds{"http://hub/media/q1.wav"}));
+}
+
+// US-FW-021 CA-4 : seule l'ambiance système (`WAITING`, `SUSPENSE`) est coupée ; un son de question ne l'est jamais, même si son `url` porte ce texte.
+TEST(QuestionSoundQueueTest, AnUrlIsNeverTakenForTheAmbience)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.EnqueueUrl("WAITING");
+
+    queue.Enqueue("BUZZ_LOCKED");
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_EQ(player.attempts, (Sounds{"WAITING"}));
+}
+
+// US-FW-021 CA-8 : le son d'une question qui ne démarre pas (flux injoignable, format non décodable) est abandonné, sans relance : la file passe au suivant.
+TEST(QuestionSoundQueueTest, AnUrlThatFailsToStartIsSkippedForTheNextSound)
+{
+    FakeSoundPlayer player;
+    player.failing = {"http://hub/media/missing.wav"};
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.EnqueueUrl("http://hub/media/missing.wav");
+    queue.Enqueue("TIMER_END");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "http://hub/media/missing.wav", "TIMER_END"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
+// US-FW-021 CA-5 : une fois Éliminé, le son d'une question n'est pas joué non plus.
+TEST(QuestionSoundQueueTest, AnEliminatedBuzzerPlaysNoSoundOfAQuestion)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.OnEliminated();
+
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+    queue.Advance();
+
+    EXPECT_TRUE(player.attempts.empty());
+}
+
+// US-FW-021 CA-6 : la perte de liaison coupe le son d'une question en cours, lu en flux (le son préchargé, lui, se termine : `ALostLinkLetsThePreloadedCurrentSoundFinish`).
+TEST(QuestionSoundQueueTest, ALostLinkCutsTheSoundOfAQuestionInProgress)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.EnqueueUrl("http://hub/media/q1.wav");
+
+    queue.OnLinkLost();
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_FALSE(player.IsPlaying());
 }
 
 int main(int argc, char **argv)

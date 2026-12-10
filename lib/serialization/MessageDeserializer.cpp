@@ -45,6 +45,14 @@ std::optional<std::string> BuzzerUsernameOf(JsonVariantConst line)
         return line["buzzer_username"].as<std::string>();
     return std::nullopt;
 }
+
+// `question_media` exploitable (US-FW-020 CA-1) : `question_index` entier d'au moins 0, `media` à `image` ou `sound`, `url` textuelle non vide.
+bool IsUsableQuestionMedia(JsonVariantConst message)
+{
+    const std::string media = message["media"].is<const char *>() ? message["media"].as<std::string>() : "";
+    return message["question_index"].is<int>() && message["question_index"].as<int>() >= 0 && (media == "image" || media == "sound") &&
+           message["url"].is<const char *>() && !message["url"].as<std::string>().empty();
+}
 }
 
 std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) const
@@ -64,6 +72,13 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
         if (!doc["sound_id"].is<const char *>() || !SystemSounds::IsInCatalogue(doc["sound_id"].as<std::string>()))
             return std::nullopt;
         message = message.WithSoundId(doc["sound_id"].as<std::string>());
+    }
+    // Un `question_media` inexploitable est ignoré en entier ; l'`url` est gardée telle quelle (US-FW-020 CA-1).
+    if (message.Type() == "question_media")
+    {
+        if (!IsUsableQuestionMedia(doc.as<JsonVariantConst>()))
+            return std::nullopt;
+        message = message.WithMedia(doc["media"].as<std::string>()).WithUrl(doc["url"].as<std::string>());
     }
     if (doc["remaining_seconds"].is<int>())
         message = message.WithRemainingSeconds(doc["remaining_seconds"].as<int>());

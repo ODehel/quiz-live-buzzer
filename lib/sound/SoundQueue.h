@@ -10,9 +10,22 @@
 class SoundQueue
 {
 private:
+    // Un son de la file : un son système désigné par son `sound_id`, ou un son distant désigné par son `url` (son d'une question, US-FW-021 CA-7).
+    struct QueuedSound
+    {
+        enum class Source
+        {
+            System,
+            Url
+        };
+
+        Source source;
+        std::string value;
+    };
+
     SoundPlayer &soundPlayer;
-    std::deque<std::string> waiting;
-    std::string current;
+    std::deque<QueuedSound> waiting;
+    QueuedSound current{QueuedSound::Source::System, ""};
     bool isEliminated = false;
 
     // US-FW-021 CA-3 : quatre sons en attente au plus, sans compter celui en cours.
@@ -20,7 +33,32 @@ private:
 
     bool IsAmbiencePlaying() const
     {
-        return soundPlayer.IsPlaying() && SystemSounds::IsAmbience(current);
+        return soundPlayer.IsPlaying() && current.source == QueuedSound::Source::System && SystemSounds::IsAmbience(current.value);
+    }
+
+    bool Start(const QueuedSound &sound)
+    {
+        switch (sound.source)
+        {
+        case QueuedSound::Source::System:
+            return soundPlayer.Play(sound.value);
+        case QueuedSound::Source::Url:
+            return soundPlayer.PlayUrl(sound.value);
+        }
+        return false;
+    }
+
+    void Push(const QueuedSound &sound)
+    {
+        if (isEliminated)
+            return;
+        if (waiting.size() == maxWaiting)
+            waiting.pop_front();
+        waiting.push_back(sound);
+        // L'ambiance en cours est coupée aussitôt par tout son qui arrive, sans reprise (US-FW-021 CA-4).
+        if (IsAmbiencePlaying())
+            soundPlayer.Stop();
+        Advance();
     }
 
 public:
@@ -30,15 +68,13 @@ public:
 
     void Enqueue(const std::string &soundId)
     {
-        if (isEliminated)
-            return;
-        if (waiting.size() == maxWaiting)
-            waiting.pop_front();
-        waiting.push_back(soundId);
-        // L'ambiance en cours est coupée aussitôt par tout son qui arrive, sans reprise (US-FW-021 CA-4).
-        if (IsAmbiencePlaying())
-            soundPlayer.Stop();
-        Advance();
+        Push({QueuedSound::Source::System, soundId});
+    }
+
+    // Le son d'une question suit la même file que les sons système (US-FW-021 CA-3, CA-7).
+    void EnqueueUrl(const std::string &url)
+    {
+        Push({QueuedSound::Source::Url, url});
     }
 
     // Un tour de `loop()` : lance le son suivant quand le lecteur est libre. Ne bloque pas.
@@ -51,7 +87,7 @@ public:
         {
             current = waiting.front();
             waiting.pop_front();
-            if (soundPlayer.Play(current))
+            if (Start(current))
                 return;
         }
     }
@@ -64,10 +100,12 @@ public:
         waiting.clear();
     }
 
-    // La file est vidée (un son d'événement passé est périmé) ; le son préchargé en cours se termine (US-FW-021 CA-6).
+    // La file est vidée (un son d'événement passé est périmé) ; le son préchargé en cours se termine, le son d'une question, lu en flux, est coupé (US-FW-021 CA-6).
     void OnLinkLost()
     {
         waiting.clear();
+        if (current.source == QueuedSound::Source::Url)
+            soundPlayer.Stop();
     }
 };
 

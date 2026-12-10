@@ -659,3 +659,65 @@ TEST(HubMessageDispatcherSoundTest, WithoutAQueueThePlayMessageHasNoEffect)
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
+
+// Le son d'une question (US-FW-021 CA-7, US-FW-020 CA-4) : un `question_media` exploitable de type `sound` part dans la file par son `url`.
+class QuestionMediaDispatchTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+
+    static HubMessage QuestionMedia(const std::string &media)
+    {
+        return HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia(media).WithUrl("http://hub/media/q3.wav");
+    }
+};
+
+TEST_F(QuestionMediaDispatchTest, TheSoundOfAQuestionIsPlayedFromItsUrlByAnInertBuzzer)
+{
+    dispatcher.Dispatch(QuestionMedia("sound"));
+
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/media/q3.wav"}));
+}
+
+// US-FW-021 CA-7 : un `question_media` de type `image` ne joue rien.
+TEST_F(QuestionMediaDispatchTest, AnImageOfAQuestionPlaysNothing)
+{
+    dispatcher.Dispatch(QuestionMedia("image"));
+
+    EXPECT_TRUE(player.attempts.empty());
+}
+
+// US-FW-021 CA-7, US-FW-020 CA-4 : un buzzer armé (MCQ non répondu, SPEED non buzzé) ignore le `question_media` en entier : muet, mode inchangé.
+class QuestionMediaToAnArmedBuzzerTest : public QuestionMediaDispatchTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(QuestionMediaToAnArmedBuzzerTest, IsMuteAndKeepsTheBuzzerArmed)
+{
+    dispatcher.Dispatch(GetParam());
+
+    dispatcher.Dispatch(QuestionMedia("sound"));
+
+    EXPECT_TRUE(player.attempts.empty());
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+INSTANTIATE_TEST_SUITE_P(McqAndSpeed, QuestionMediaToAnArmedBuzzerTest, ::testing::Values(std::string{"question_choices"}, std::string{"question_open"}));
+
+// Sans file (le câblage dormant de `main.cpp`), le son d'une question est sans effet : ni son, ni plantage, ni mode changé.
+TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheSoundOfAQuestionHasNoEffect)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    dispatcher.Dispatch(HubMessage{"question_media"}.WithQuestionIndex(0).WithMedia("sound").WithUrl("http://hub/media/q1.wav"));
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
