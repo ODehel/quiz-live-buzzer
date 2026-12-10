@@ -52,7 +52,6 @@ private:
         int stepHeight;
     };
     static constexpr Place Places[ColumnCount] = {{1, 128}, {0, 88}, {2, 60}};
-    static constexpr uint32_t StepColors[ColumnCount] = {Palette::Gold, Palette::Silver, Palette::Orange};
 
     const TextMeasurer &measurer;
     int fontSize;
@@ -83,7 +82,7 @@ private:
         return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, stepTop, Places[place].stepHeight, scoreTop, nameTop, nameTop - CrownHeight,
                 std::to_string(row.rank),
                 EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextArea::Margin), // la colonne moins la marge que `GfxScreen::DrawTextIn` retire de chaque côté : 230 px utiles
-                std::to_string(row.score) + " pts", place == 0, StepColors[place]};
+                std::to_string(row.score) + " pts", place == 0, Palette::PlaceColors[place]};
     }
 };
 

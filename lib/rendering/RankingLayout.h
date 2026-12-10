@@ -47,7 +47,6 @@ public:
 
 private:
     static constexpr size_t PlaceCount = 3;
-    static constexpr uint32_t PlaceColors[PlaceCount] = {Palette::Gold, Palette::Silver, Palette::Orange}; // la place d'arrivée, comme `PodiumLayout`
 
     const TextMeasurer &measurer;
     int fontSize;
@@ -61,7 +60,7 @@ public:
     {
         std::vector<RankingRowBox> boxes;
         for (size_t place = 0; place < screen.rows.size() && place < PlaceCount; ++place)
-            boxes.push_back(BoxFor(screen.rows[place], place, PlaceColors[place], Palette::Ink));
+            boxes.push_back(BoxFor(screen.rows[place], place, Palette::PlaceColors[place], Palette::Ink));
         // La ligne du buzzer, reconnu hors des trois premières : sous elles, au même écart, le cercle neutre et le rang en blanc (le texte de la ligne, `.pos` sans `.g1` à `.g3`).
         if (screen.buzzerRow)
             boxes.push_back(BoxFor(*screen.buzzerRow, boxes.size(), Palette::NeutralCircle, Palette::White));
