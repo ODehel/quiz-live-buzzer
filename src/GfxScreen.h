@@ -67,13 +67,11 @@ private:
     static const int attemptDotOutline = 2;  // épaisseur du contour d'un point non plein
 
     // « Hors jeu » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
-    static const int ringDiameter = Ring::Diameter; // anneau : diamètre extérieur, trait de ringStroke (`Ring`, que lisent aussi les symboles posés dedans)
-    static const int ringStroke = Ring::Stroke;
     static const int stackGap = 24;          // écart entre l'anneau, le titre et les deux lignes
     static const int titleBoxHeight = 62;    // boîte d'encre du titre en 48 px
     static const int lineBoxHeight = 50;     // boîte d'encre d'une ligne en 38 px
     // « Trop tard » (décision #128 Q3) : le même anneau et le même titre en 48 px, sans les deux lignes.
-    static const int timeUpStackHeight = ringDiameter + stackGap + titleBoxHeight;
+    static const int timeUpStackHeight = Ring::Diameter + stackGap + titleBoxHeight;
 
     // Le cadenas de « Connexion refusée » (US-FW-015 CA-13), lu dans `fail-03-refused.html` (viewBox 36, échelle 128/36) : un corps plein de 46 × 34 px
     // aux coins arrondis (rayon 8 px) et, au-dessus, un arceau en arc (jambes de 27 px d'entraxe, demi-cercle de rayon 13,5 px, trait de 8 px, bouts ronds).
@@ -212,18 +210,18 @@ private:
         DrawRingAndTitle(areaTop + (areaHeight - timeUpStackHeight) / 2, text, Palette::Pink, dimmed);
     }
 
-    // L'anneau vide de `ringDiameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Hors jeu », de « Trop tard » et de D3 et D4.
+    // L'anneau vide de `Ring::Diameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Hors jeu », de « Trop tard » et de D3 et D4.
     // Rend l'ordonnée du centre de l'anneau. Laisse la police et la couleur du titre : l'appelant les change s'il dessine d'autres textes.
     int DrawRingAndTitle(int stackTop, const std::string &title, uint32_t ringColor, bool dimmed = false)
     {
         const int centerX = lcd.width() / 2;
-        const int ringCenterY = stackTop + ringDiameter / 2;
+        const int ringCenterY = stackTop + Ring::Diameter / 2;
         DrawRing(centerX, ringCenterY, ringColor, dimmed);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_center);
         UseFont(0);
         lcd.setTextColor(Palette::DimmedIf(Palette::White, dimmed));
-        lcd.drawString(title.c_str(), centerX, stackTop + ringDiameter + stackGap + titleBoxHeight / 2);
+        lcd.drawString(title.c_str(), centerX, stackTop + Ring::Diameter + stackGap + titleBoxHeight / 2);
         return ringCenterY;
     }
 
@@ -290,14 +288,14 @@ private:
     // La pile de l'anneau (anneau, titre, lignes) centrée dans la bande qui va de `areaTop` à la fin de la dalle ; rend l'ordonnée du centre de l'anneau. `dimmed` : la coupure, chaque teinte estompée.
     int DrawCenteredStack(int areaTop, const std::string &title, const std::vector<std::string> &lines, uint32_t ringColor, bool dimmed = false)
     {
-        const int stackHeight = ringDiameter + stackGap + titleBoxHeight + static_cast<int>(lines.size()) * (stackGap + lineBoxHeight);
+        const int stackHeight = Ring::Diameter + stackGap + titleBoxHeight + static_cast<int>(lines.size()) * (stackGap + lineBoxHeight);
         const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
         const int centerX = lcd.width() / 2;
         const int ringCenterY = DrawRingAndTitle(stackTop, title, ringColor, dimmed);
 
         UseFont(1);
         lcd.setTextColor(Palette::DimmedIf(Palette::Lavender, dimmed));
-        int lineTop = stackTop + ringDiameter + stackGap + titleBoxHeight + stackGap;
+        int lineTop = stackTop + Ring::Diameter + stackGap + titleBoxHeight + stackGap;
         for (const std::string &line : lines)
         {
             lcd.drawString(line.c_str(), centerX, lineTop + lineBoxHeight / 2);
@@ -327,7 +325,7 @@ private:
     // L'anneau de 128 px (trait de 9 px), de la couleur `ringColor` (rose `#ff8fa6` pour « Hors jeu », « Connexion refusée » et « Trop tard », or `#ffd23f` pour D3 et D4), dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
     void DrawRing(int centerX, int centerY, uint32_t ringColor, bool dimmed = false)
     {
-        lcd.fillCircle(centerX, centerY, ringDiameter / 2, Palette::DimmedIf(ringColor, dimmed));
+        lcd.fillCircle(centerX, centerY, Ring::Diameter / 2, Palette::DimmedIf(ringColor, dimmed));
         lcd.fillCircle(centerX, centerY, Ring::InnerRadius, Palette::Background);
     }
 
@@ -337,7 +335,7 @@ private:
     void DrawPowerSymbol(int centerX, int centerY)
     {
         const uint32_t ringColor = Palette::Pink;
-        const int brushRadius = ringStroke / 2;
+        const int brushRadius = Ring::Stroke / 2;
         const int arcRadius = 29;
         const int arcCenterY = centerY + 3;
         const float arcStartDegrees = 43.0f; // depuis la verticale, vers la droite, dans le sens des aiguilles d'une montre
@@ -351,7 +349,7 @@ private:
                            brushRadius, ringColor);
         }
         const int barTop = centerY - 30;
-        lcd.fillRect(centerX - brushRadius, barTop, ringStroke, centerY - barTop, ringColor);
+        lcd.fillRect(centerX - brushRadius, barTop, Ring::Stroke, centerY - barTop, ringColor);
         lcd.fillCircle(centerX, barTop, brushRadius, ringColor);
         lcd.fillCircle(centerX, centerY, brushRadius, ringColor);
     }
