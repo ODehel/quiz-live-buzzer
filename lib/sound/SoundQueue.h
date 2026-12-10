@@ -87,6 +87,8 @@ public:
         {
             current = waiting.front();
             waiting.pop_front();
+            if (current.source == QueuedSound::Source::System && SystemSounds::IsAmbience(current.value) && !waiting.empty())
+                continue;
             if (Start(current))
                 return;
         }
