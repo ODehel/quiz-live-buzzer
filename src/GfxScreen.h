@@ -12,6 +12,7 @@
 #include "QuestionTitleLayout.h"
 #include "RankingLayout.h"
 #include "ReliefButton.h"
+#include "Ring.h"
 #include "Screen.h"
 #include "ScreenModel.h"
 #include "StatusBannerStyle.h"
@@ -66,8 +67,8 @@ private:
     static const int attemptDotOutline = 2;  // épaisseur du contour d'un point non plein
 
     // « Hors jeu » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
-    static const int ringDiameter = 128;     // anneau : diamètre extérieur, trait de ringStroke
-    static const int ringStroke = 9;
+    static const int ringDiameter = Ring::Diameter; // anneau : diamètre extérieur, trait de ringStroke (`Ring`, que lisent aussi les symboles posés dedans)
+    static const int ringStroke = Ring::Stroke;
     static const int stackGap = 24;          // écart entre l'anneau, le titre et les deux lignes
     static const int titleBoxHeight = 62;    // boîte d'encre du titre en 48 px
     static const int lineBoxHeight = 50;     // boîte d'encre d'une ligne en 38 px
@@ -326,9 +327,8 @@ private:
     // L'anneau de 128 px (trait de 9 px), de la couleur `ringColor` (rose `#ff8fa6` pour « Hors jeu », « Connexion refusée » et « Trop tard », or `#ffd23f` pour D3 et D4), dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
     void DrawRing(int centerX, int centerY, uint32_t ringColor, bool dimmed = false)
     {
-        const int outerRadius = ringDiameter / 2;
-        lcd.fillCircle(centerX, centerY, outerRadius, Palette::DimmedIf(ringColor, dimmed));
-        lcd.fillCircle(centerX, centerY, outerRadius - ringStroke, Palette::Background);
+        lcd.fillCircle(centerX, centerY, ringDiameter / 2, Palette::DimmedIf(ringColor, dimmed));
+        lcd.fillCircle(centerX, centerY, Ring::InnerRadius, Palette::Background);
     }
 
     // Le symbole marche/arrêt de la maquette `fail-02-out.html` (viewBox 36, échelle 128/36) : un arc ouvert en haut (rayon 29 px, centre 3 px sous
