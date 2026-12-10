@@ -31,9 +31,15 @@ private:
     // US-FW-021 CA-3 : quatre sons en attente au plus, sans compter celui en cours.
     static constexpr size_t maxWaiting = 4;
 
+    // Seul un son système peut être l'ambiance : une `url` ne l'est jamais, quel que soit son texte (US-FW-021 CA-4).
+    static bool IsAmbience(const QueuedSound &sound)
+    {
+        return sound.source == QueuedSound::Source::System && SystemSounds::IsAmbience(sound.value);
+    }
+
     bool IsAmbiencePlaying() const
     {
-        return soundPlayer.IsPlaying() && current.source == QueuedSound::Source::System && SystemSounds::IsAmbience(current.value);
+        return soundPlayer.IsPlaying() && IsAmbience(current);
     }
 
     bool Start(const QueuedSound &sound)
@@ -79,6 +85,7 @@ public:
 
     // Un tour de `loop()` : lance le son suivant quand le lecteur est libre. Ne bloque pas.
     // Un son qui ne démarre pas est abandonné, sans relance : la file passe au suivant (US-FW-021 CA-8).
+    // Une ambiance arrivée à son tour avec un autre son derrière elle est sautée, jamais jouée (US-FW-021 CA-4).
     void Advance()
     {
         if (soundPlayer.IsPlaying())
@@ -87,6 +94,8 @@ public:
         {
             current = waiting.front();
             waiting.pop_front();
+            if (IsAmbience(current) && !waiting.empty())
+                continue;
             if (Start(current))
                 return;
         }
