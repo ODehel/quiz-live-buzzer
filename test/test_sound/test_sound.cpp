@@ -218,6 +218,22 @@ TEST(SoundQueueTest, ASoundOtherThanTheAmbienceIsNeverCut)
     EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
 }
 
+// US-FW-021 CA-4 : deux ambiances de suite : la seconde est un autre son qui attend derrière la première, la première est sautée et la seconde, seule en tête, se joue.
+TEST(SoundQueueTest, OfTwoAmbiencesInARowTheFirstIsSkippedAndTheSecondPlayed)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.Enqueue("WAITING");
+    queue.Enqueue("SUSPENSE");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "SUSPENSE"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 // US-FW-021 CA-8 : un son qui ne démarre pas est abandonné, la file passe au suivant dans le même tour, sans relance.
 TEST(SoundQueueTest, ASoundThatFailsToStartIsSkippedForTheNextOne)
 {
