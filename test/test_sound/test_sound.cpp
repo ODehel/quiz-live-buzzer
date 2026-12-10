@@ -172,7 +172,7 @@ TEST_P(AmbienceTest, InProgressIsCutAtOnceByTheSoundOfAQuestion)
     EXPECT_TRUE(player.IsPlaying());
 }
 
-// US-FW-021 CA-4 : arrivée à son tour en tête de file alors qu'un autre son attend derrière elle, l'ambiance est sautée, jamais jouée ; la file passe au son suivant.
+// US-FW-021 CA-4 : arrivée pendant un autre son, l'ambiance rejoint la file sans le couper ; arrivée à son tour en tête de file alors qu'un autre son attend derrière elle, elle est sautée, jamais jouée ; la file passe au son suivant.
 TEST_P(AmbienceTest, AtTheHeadOfTheQueueWithASoundBehindItIsSkippedForThatSound)
 {
     FakeSoundPlayer player;
@@ -180,6 +180,9 @@ TEST_P(AmbienceTest, AtTheHeadOfTheQueueWithASoundBehindItIsSkippedForThatSound)
     queue.Enqueue("GAME_START");
     queue.Enqueue(GetParam());
     queue.Enqueue("BUZZ_LOCKED");
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_EQ(player.attempts, (Sounds{"GAME_START"}));
 
     player.Finish();
     queue.Advance();
