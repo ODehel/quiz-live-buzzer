@@ -3230,3 +3230,24 @@ Alternatives écartées :
 **Points à challenger** — (1) un négatif donne « -1 questions » : lecture littérale de « comportement actuel gardé », jamais envoyé ; (2) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici, la CI fait foi ; « 1 question » jamais constaté sur la dalle (le faux hub envoie 12) ; (3) numéro #154 renuméroté en #155 après la fusion de la PR #209, qui avait pris #154.
 
 **Condition de réouverture** : le hub accepte un quiz de 0 question ou envoie un nombre négatif, ou Olivier veut un autre libellé.
+
+---
+
+## #156 — chore(ci): leave the generated font tables out of the duplication check
+
+**Date** : 2026-12-10. **Contexte** : la porte SonarQube Cloud de `main` est rouge : « 19.4% Duplication on New Code (required ≤ 3%) » (check-run « SonarCloud Code Analysis » de `b5b3b4e`). Chronologie lue dans les check-runs des commits de fusion : 0,0 % jusqu'à la PR #192, 8,6 % à la PR #193 (premières polices VLW), 21,3 % à la PR #195 (polices VLW sur tous les écrans, `src/fonts/OswaldRegular{30,38,48}Vlw.h`, environ 2 Mo), puis 19,4 % ; les PR #205 à #209 affichent 0 % (aucune n'ajoute de table). Cause : les tables d'octets générées de `src/fonts/` (`OswaldRegularNNVlw.h` par `scripts/generate-vlw-font.py`, `OswaldRegularNN.h` par `scripts/generate-gfx-font.py`), dont les lignes se répètent. L'analyse est celle du scanner de la CI (job `native-tests`, run 48546994892 : `sonar-project.properties` lu, « CPD Executor Calculating CPD for 94 files », « ANALYSIS SUCCESSFUL ») ; elle reste informative (décision #95). Aucun CA de CDC (outillage).
+
+**Décision** —
+- **C1, exclusion de la seule détection de duplication** : `sonar.cpd.exclusions=src/fonts/**` dans `sonar-project.properties`, avec un commentaire qui en donne la raison. Les tables restent dans `sonar.sources` : règles, problèmes et mesures autres que la duplication s'y appliquent toujours.
+- **C2, commentaire d'en-tête** : « Aucune exclusion des sources ni des tests » devient « Aucune exclusion des sources ni des tests de l'analyse : seules la couverture (`src/`) et la détection de duplication (`src/fonts/`) en ont », pour rester vrai.
+- **C3, garde** : aucune ajoutée ; la dette « Garde Sonar : exclusions non gardées » est réécrite (sa condition de réouverture, une première exclusion, est atteinte).
+
+**Écartés** — `sonar.exclusions=src/fonts/**` : sortirait les tables de toute l'analyse, plus large que le besoin ; refactorer seul le code de mise en page dupliqué (anneau, marge de 10 px, couleurs de place) : utile mais ne remet pas la porte au vert, les tables portent l'essentiel des lignes dupliquées (session suivante du lot) ; marquer les tables comme générées autrement (renommage, en-tête « generated », réglage côté interface de SonarQube Cloud) : SonarQube Cloud n'a pas de marqueur de code généré pour C++ connu ici, et un réglage hors dépôt ne se relit pas dans la PR.
+
+**Conséquences** — Aucun comportement ni binaire modifié (ni `src/`, ni `lib/`, ni `test/`, ni `ci.yml`) : pas de smoke test, pas de test natif possible pour un fichier de configuration Sonar. La PR montrera 0 % de duplication comme toutes les PR sans table ajoutée : la baisse sur `main` ne se constate qu'après fusion, dans le check-run Sonar du commit de fusion (attendu : nettement sous 19,4 %, sans garantie de passer sous 3 % tant que le code de mise en page dupliqué reste) et dans le log du scanner (le nombre de fichiers du « CPD Executor », 94 avant, doit baisser, jusqu'à six de moins). `DEBTS.md` : dette « Garde Sonar : exclusions non gardées » réécrite.
+
+**Fichiers** : `sonar-project.properties`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `src/fonts/**` exclut aussi les GFXfont 1 bit (`OswaldRegularNN.h`), générés eux aussi, pas seulement les VLW ; (2) le taux résiduel sur `main` après fusion n'est pas connu d'avance (sonarcloud.io injoignable depuis la session) ; (3) numéro #156 pris à la suite de #155 : à renuméroter si une autre PR l'a pris.
+
+**Condition de réouverture** : la duplication sur `main` reste au-dessus de 3 % après la fusion et la session de refactor du lot, ou un fichier écrit à la main est ajouté dans `src/fonts/`, ou SonarQube Cloud offre un marqueur de code généré pour C++.
