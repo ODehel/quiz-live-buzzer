@@ -3,6 +3,7 @@
 
 #include <string>
 #include "EllipsizedText.h"
+#include "TextArea.h"
 #include "TextMeasurer.h"
 
 // Le nom du joueur dans le bandeau du haut, ramené à sa place (US-FW-009 CA-5, décision #83).
@@ -10,14 +11,13 @@
 // Les largeurs sont celles du `TextMeasurer`, en pixels, à la taille de police du bandeau.
 namespace TopBarName
 {
-    // Le titre au centre du bandeau et la marge à gauche du nom : `GfxScreen` les dessine, `Fit` en mesure la place.
+    // Le titre au centre du bandeau : `GfxScreen` le dessine, `Fit` en mesure la place. La marge à gauche du nom est `TextArea::Margin`.
     inline constexpr const char *Title = "Buzz’O’Live";
-    inline constexpr int Margin = 10;
 
     // Largeur de la colonne de gauche : la dalle moins le titre, partagée en deux (division entière), moins la marge.
     inline int ColumnWidth(const TextMeasurer &measurer, int size, int panelWidth)
     {
-        return (panelWidth - measurer.Width(Title, size)) / 2 - Margin;
+        return (panelWidth - measurer.Width(Title, size)) / 2 - TextArea::Margin;
     }
 
     // Un nom qui tient dans la colonne est rendu entier, sinon tronqué par « … » (`EllipsizedText`, décision #83).

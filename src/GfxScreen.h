@@ -12,10 +12,12 @@
 #include "QuestionTitleLayout.h"
 #include "RankingLayout.h"
 #include "ReliefButton.h"
+#include "Ring.h"
 #include "Screen.h"
 #include "ScreenModel.h"
 #include "StatusBannerStyle.h"
 #include "StatusBannerText.h"
+#include "TextArea.h"
 #include "TextLayout.h"
 #include "TopBarName.h"
 #include "WaitingSymbol.h"
@@ -39,7 +41,6 @@
 class GfxScreen : public Screen
 {
 private:
-    static const int margin = 10;            // px laissés libres sur chaque bord de la dalle ou de la zone
     static constexpr size_t zoneCount = ZoneGrid::ZoneCount; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
     static const int cardRadius = 20;        // coins des cartes de propositions (2,5 u de la maquette : `.card`)
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
@@ -66,13 +67,11 @@ private:
     static const int attemptDotOutline = 2;  // épaisseur du contour d'un point non plein
 
     // « Hors jeu » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
-    static const int ringDiameter = 128;     // anneau : diamètre extérieur, trait de ringStroke
-    static const int ringStroke = 9;
     static const int stackGap = 24;          // écart entre l'anneau, le titre et les deux lignes
     static const int titleBoxHeight = 62;    // boîte d'encre du titre en 48 px
     static const int lineBoxHeight = 50;     // boîte d'encre d'une ligne en 38 px
     // « Trop tard » (décision #128 Q3) : le même anneau et le même titre en 48 px, sans les deux lignes.
-    static const int timeUpStackHeight = ringDiameter + stackGap + titleBoxHeight;
+    static const int timeUpStackHeight = Ring::Diameter + stackGap + titleBoxHeight;
 
     // Le cadenas de « Connexion refusée » (US-FW-015 CA-13), lu dans `fail-03-refused.html` (viewBox 36, échelle 128/36) : un corps plein de 46 × 34 px
     // aux coins arrondis (rayon 8 px) et, au-dessus, un arceau en arc (jambes de 27 px d'entraxe, demi-cercle de rayon 13,5 px, trait de 8 px, bouts ronds).
@@ -211,18 +210,18 @@ private:
         DrawRingAndTitle(areaTop + (areaHeight - timeUpStackHeight) / 2, text, Palette::Pink, dimmed);
     }
 
-    // L'anneau vide de `ringDiameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Hors jeu », de « Trop tard » et de D3 et D4.
+    // L'anneau vide de `Ring::Diameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Hors jeu », de « Trop tard » et de D3 et D4.
     // Rend l'ordonnée du centre de l'anneau. Laisse la police et la couleur du titre : l'appelant les change s'il dessine d'autres textes.
     int DrawRingAndTitle(int stackTop, const std::string &title, uint32_t ringColor, bool dimmed = false)
     {
         const int centerX = lcd.width() / 2;
-        const int ringCenterY = stackTop + ringDiameter / 2;
+        const int ringCenterY = stackTop + Ring::Diameter / 2;
         DrawRing(centerX, ringCenterY, ringColor, dimmed);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_center);
         UseFont(0);
         lcd.setTextColor(Palette::DimmedIf(Palette::White, dimmed));
-        lcd.drawString(title.c_str(), centerX, stackTop + ringDiameter + stackGap + titleBoxHeight / 2);
+        lcd.drawString(title.c_str(), centerX, stackTop + Ring::Diameter + stackGap + titleBoxHeight / 2);
         return ringCenterY;
     }
 
@@ -258,12 +257,12 @@ private:
     // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire) ne touche pas le bandeau rouge, qui s'arrête à y 120.
     void DrawGameIntroStack(int areaTop, const GameIntroScreen &screen, bool dimmed)
     {
-        const TextLayout layout(measurer, lcd.width() - 2 * margin, lcd.height() - areaTop - 2 * margin);
+        const TextLayout layout(measurer, lcd.width() - 2 * TextArea::Margin, lcd.height() - areaTop - 2 * TextArea::Margin);
         const int nameLineCount = static_cast<int>(layout.Wrap(GlyphFilter::ReplaceCodesWithoutGlyph(screen.quizName), 0).size());
         const int nameHeight = nameLineCount * measurer.LineHeight(0);
         const int stackHeight = nameHeight + stackGap + lineBoxHeight;
         const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
-        DrawTextIn(screen.quizName, 0, stackTop - margin, lcd.width(), nameHeight + 2 * margin, Palette::DimmedIf(Palette::White, dimmed));
+        DrawTextIn(screen.quizName, 0, stackTop - TextArea::Margin, lcd.width(), nameHeight + 2 * TextArea::Margin, Palette::DimmedIf(Palette::White, dimmed));
 
         UseFont(1);
         lcd.setTextSize(1);
@@ -289,14 +288,14 @@ private:
     // La pile de l'anneau (anneau, titre, lignes) centrée dans la bande qui va de `areaTop` à la fin de la dalle ; rend l'ordonnée du centre de l'anneau. `dimmed` : la coupure, chaque teinte estompée.
     int DrawCenteredStack(int areaTop, const std::string &title, const std::vector<std::string> &lines, uint32_t ringColor, bool dimmed = false)
     {
-        const int stackHeight = ringDiameter + stackGap + titleBoxHeight + static_cast<int>(lines.size()) * (stackGap + lineBoxHeight);
+        const int stackHeight = Ring::Diameter + stackGap + titleBoxHeight + static_cast<int>(lines.size()) * (stackGap + lineBoxHeight);
         const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
         const int centerX = lcd.width() / 2;
         const int ringCenterY = DrawRingAndTitle(stackTop, title, ringColor, dimmed);
 
         UseFont(1);
         lcd.setTextColor(Palette::DimmedIf(Palette::Lavender, dimmed));
-        int lineTop = stackTop + ringDiameter + stackGap + titleBoxHeight + stackGap;
+        int lineTop = stackTop + Ring::Diameter + stackGap + titleBoxHeight + stackGap;
         for (const std::string &line : lines)
         {
             lcd.drawString(line.c_str(), centerX, lineTop + lineBoxHeight / 2);
@@ -326,9 +325,8 @@ private:
     // L'anneau de 128 px (trait de 9 px), de la couleur `ringColor` (rose `#ff8fa6` pour « Hors jeu », « Connexion refusée » et « Trop tard », or `#ffd23f` pour D3 et D4), dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
     void DrawRing(int centerX, int centerY, uint32_t ringColor, bool dimmed = false)
     {
-        const int outerRadius = ringDiameter / 2;
-        lcd.fillCircle(centerX, centerY, outerRadius, Palette::DimmedIf(ringColor, dimmed));
-        lcd.fillCircle(centerX, centerY, outerRadius - ringStroke, Palette::Background);
+        lcd.fillCircle(centerX, centerY, Ring::Diameter / 2, Palette::DimmedIf(ringColor, dimmed));
+        lcd.fillCircle(centerX, centerY, Ring::InnerRadius, Palette::Background);
     }
 
     // Le symbole marche/arrêt de la maquette `fail-02-out.html` (viewBox 36, échelle 128/36) : un arc ouvert en haut (rayon 29 px, centre 3 px sous
@@ -337,7 +335,7 @@ private:
     void DrawPowerSymbol(int centerX, int centerY)
     {
         const uint32_t ringColor = Palette::Pink;
-        const int brushRadius = ringStroke / 2;
+        const int brushRadius = Ring::Stroke / 2;
         const int arcRadius = 29;
         const int arcCenterY = centerY + 3;
         const float arcStartDegrees = 43.0f; // depuis la verticale, vers la droite, dans le sens des aiguilles d'une montre
@@ -351,7 +349,7 @@ private:
                            brushRadius, ringColor);
         }
         const int barTop = centerY - 30;
-        lcd.fillRect(centerX - brushRadius, barTop, ringStroke, centerY - barTop, ringColor);
+        lcd.fillRect(centerX - brushRadius, barTop, Ring::Stroke, centerY - barTop, ringColor);
         lcd.fillCircle(centerX, barTop, brushRadius, ringColor);
         lcd.fillCircle(centerX, centerY, brushRadius, ringColor);
     }
@@ -391,7 +389,7 @@ private:
         const int middle = (topBarHeight - 1) / 2;
         lcd.setTextDatum(middle_left);
         const std::string shownName = TopBarName::Fit(measurer, barFontSize, topBar.playerName, lcd.width());
-        lcd.drawString(shownName.c_str(), TopBarName::Margin, middle);
+        lcd.drawString(shownName.c_str(), TextArea::Margin, middle);
         lcd.setTextDatum(middle_center);
         lcd.drawString(TopBarName::Title, lcd.width() / 2, middle);
         DrawLinkIcon(topBar.linkCut);
@@ -443,7 +441,7 @@ private:
     void DrawLinkIcon(bool cut)
     {
         const float scale = 1.5f;
-        const float originX = static_cast<float>(lcd.width() - margin) - 24 * scale;
+        const float originX = static_cast<float>(lcd.width() - TextArea::Margin) - 24 * scale;
         const float originY = (static_cast<float>(topBarHeight - 1) - 18 * scale) / 2;
         const uint32_t strongColor = cut ? Palette::Pink : Palette::White;
         const uint32_t waveColor = cut ? colorWaves : Palette::White;
@@ -468,7 +466,7 @@ private:
 
     // Les colonnes posées par `PodiumLayout`, estompées à la coupure (`dimmed`) : la marche aux coins hauts arrondis de la couleur de sa place (or, argent, orange), le rang en encre
     // au centre de la marche, le score en or puis le nom en blanc au-dessus, centrés, et la couronne en or au-dessus du nom de la première.
-    void DrawPodiumColumns(const std::vector<PodiumRow> &rows, bool dimmed)
+    void DrawPodiumColumns(const std::vector<RankingRow> &rows, bool dimmed)
     {
         for (const PodiumColumn &column : podiumLayout.Compute(rows))
         {
@@ -598,7 +596,7 @@ private:
 
         const int radius = attemptDotDiameter / 2;
         const int dotsWidth = screen.attemptCount * attemptDotDiameter + (screen.attemptCount - 1) * attemptDotGap;
-        const int dotsLeft = lcd.width() - margin - dotsWidth;
+        const int dotsLeft = lcd.width() - TextArea::Margin - dotsWidth;
         for (int i = 0; i < screen.attemptCount; ++i)
         {
             const int centerX = dotsLeft + i * (attemptDotDiameter + attemptDotGap) + radius;
@@ -660,8 +658,8 @@ private:
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawHeaderBand(headerTop);
         const int headerMiddle = headerTop + HeaderBand::Height / 2;
-        DrawCheck(margin, headerMiddle, Palette::Gold);
-        DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, margin + checkSize + checkGap);
+        DrawCheck(TextArea::Margin, headerMiddle, Palette::Gold);
+        DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, TextArea::Margin + checkSize + checkGap);
         DrawHeaderRule(headerTop);
         const int bandTop = headerTop + HeaderBand::Height;
         const int labelHeight = measurer.LineHeight(BuzzSentScreen::LabelFontSize);
@@ -793,7 +791,7 @@ private:
 
     // Le texte d'un bandeau de 60 px (en-tête des propositions, bandeau de coupure) : 38 px, aligné à gauche (marge de 10 px, ou `left`), centré sur `middleY`, chaque morceau de sa couleur
     // (les lettres d'un résultat MCQ ne sont pas de la couleur du reste, décision #129 S3). Laisse le datum à `middle_left` : l'appelant le change s'il dessine d'autres textes.
-    void DrawLeftAlignedBandText(const ColoredText &text, int middleY, int left = margin)
+    void DrawLeftAlignedBandText(const ColoredText &text, int middleY, int left = TextArea::Margin)
     {
         UseFont(1);
         lcd.setTextSize(1);
@@ -863,7 +861,7 @@ private:
     void DrawTextIn(const ColoredText &text, int x, int y, int width, int height)
     {
         const ColoredText drawn = text.WithoutMissingGlyphs(); // les lignes de `TextLayout` sont celles du texte filtré
-        const TextLayout layout(measurer, width - 2 * margin, height - 2 * margin);
+        const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
         const TextLines placed = layout.Compute(drawn.Plain()); // taille et lignes
         const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 

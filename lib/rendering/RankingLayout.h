@@ -47,7 +47,7 @@ public:
 
 private:
     static constexpr size_t PlaceCount = 3;
-    static constexpr uint32_t PlaceColors[PlaceCount] = {Palette::Gold, Palette::Silver, Palette::Orange}; // la place d'arrivée, comme `PodiumLayout`
+    static_assert(Palette::PlaceColors.size() == PlaceCount, "une couleur de cercle par place : `Compute` lit `Palette::PlaceColors[place]` pour `place < PlaceCount`");
 
     const TextMeasurer &measurer;
     int fontSize;
@@ -61,7 +61,7 @@ public:
     {
         std::vector<RankingRowBox> boxes;
         for (size_t place = 0; place < screen.rows.size() && place < PlaceCount; ++place)
-            boxes.push_back(BoxFor(screen.rows[place], place, PlaceColors[place], Palette::Ink));
+            boxes.push_back(BoxFor(screen.rows[place], place, Palette::PlaceColors[place], Palette::Ink));
         // La ligne du buzzer, reconnu hors des trois premières : sous elles, au même écart, le cercle neutre et le rang en blanc (le texte de la ligne, `.pos` sans `.g1` à `.g3`).
         if (screen.buzzerRow)
             boxes.push_back(BoxFor(*screen.buzzerRow, boxes.size(), Palette::NeutralCircle, Palette::White));
@@ -69,7 +69,7 @@ public:
     }
 
 private:
-    RankingRowBox BoxFor(const PodiumRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
+    RankingRowBox BoxFor(const RankingRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
     {
         const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,

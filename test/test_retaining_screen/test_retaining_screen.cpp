@@ -170,7 +170,7 @@ DimmedScreen DimmedRanking(const RankingScreen &ranking)
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRowsOfTheIntermediateRankingTheRowOfTheBuzzerIncluded)
 {
-    const RankingScreen ranking{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+    const RankingScreen ranking{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{5, "Emma", 10}};
     screen.Display(TopBar::ForPlayer("Emma"), ranking);
 
     EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedRanking(ranking))})).Times(1);
@@ -201,7 +201,7 @@ TEST_F(RetainingScreenTest, TheNextScreenReplacesTheIntermediateRankingToDim)
 
 TEST_F(RetainingScreenTest, ForwardsTheIntermediateRankingWithItsTopBarAsItIs)
 {
-    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}};
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, RankingRow{5, "Emma", 10}};
 
     EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), ranking)).Times(1);
 

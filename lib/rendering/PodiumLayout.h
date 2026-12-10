@@ -7,6 +7,7 @@
 #include "EllipsizedText.h"
 #include "Palette.h"
 #include "ScreenModel.h"
+#include "TextArea.h"
 #include "TextMeasurer.h"
 
 // Une colonne du podium, prête à dessiner : la marche, et au-dessus d'elle le score, le nom et, pour la première, la couronne.
@@ -36,13 +37,13 @@ public:
     static constexpr int BandWidth = 776;
     static constexpr int ColumnGap = 12;
     static constexpr int ColumnCount = 3;
+    static_assert(Palette::PlaceColors.size() == ColumnCount, "une couleur de marche par colonne : `ColumnFor` lit `Palette::PlaceColors[place]` pour `place < ColumnCount`");
     static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
     static constexpr int BandTop = 124;    // la bande du podium s'étend de y 124 à y 380 : sous le bandeau du haut et l'en-tête de 60 px
     static constexpr int BandBottom = 380; // la ligne où les marches posent leur pied
     static constexpr int ScoreBoxHeight = 44;
     static constexpr int NameBoxHeight = 44;
     static constexpr int CrownHeight = 28;
-    static constexpr int TextMargin = 10; // la marge que `GfxScreen::DrawTextIn` retire de chaque côté d'une zone : 230 px utiles
 
 private:
     // Rang d'arrivée dans le classement reçu : la colonne où il se pose (0 à gauche, 1 au centre, 2 à droite) et la hauteur de sa marche.
@@ -52,7 +53,6 @@ private:
         int stepHeight;
     };
     static constexpr Place Places[ColumnCount] = {{1, 128}, {0, 88}, {2, 60}};
-    static constexpr uint32_t StepColors[ColumnCount] = {Palette::Gold, Palette::Silver, Palette::Orange};
 
     const TextMeasurer &measurer;
     int fontSize;
@@ -63,7 +63,7 @@ public:
     }
 
     // Les colonnes remplies, de gauche à droite : une par ligne reçue (trois au plus), les autres colonnes restent vides (CA-4).
-    std::vector<PodiumColumn> Compute(const std::vector<PodiumRow> &rows) const
+    std::vector<PodiumColumn> Compute(const std::vector<RankingRow> &rows) const
     {
         std::vector<PodiumColumn> columns;
         for (int column = 0; column < ColumnCount; ++column)
@@ -74,7 +74,7 @@ public:
     }
 
 private:
-    PodiumColumn ColumnFor(const PodiumRow &row, size_t place) const
+    PodiumColumn ColumnFor(const RankingRow &row, size_t place) const
     {
         const int column = Places[place].column;
         const int stepTop = BandBottom - Places[place].stepHeight;
@@ -82,8 +82,8 @@ private:
         const int nameTop = scoreTop - NameBoxHeight;
         return {BandX + column * (ColumnWidth + ColumnGap), ColumnWidth, stepTop, Places[place].stepHeight, scoreTop, nameTop, nameTop - CrownHeight,
                 std::to_string(row.rank),
-                EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextMargin),
-                std::to_string(row.score) + " pts", place == 0, StepColors[place]};
+                EllipsizedText::Fit(measurer, fontSize, row.name, ColumnWidth - 2 * TextArea::Margin), // la colonne moins la marge que `GfxScreen::DrawTextIn` retire de chaque côté : 230 px utiles
+                std::to_string(row.score) + " pts", place == 0, Palette::PlaceColors[place]};
     }
 };
 

@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <cmath>
+#include "Ring.h"
 #include "WaitingSymbol.h"
 
 // US-FW-019 CA-8, décision #128 : l'horloge de D4 (`start-04-waiting-master.html`), dans l'anneau. Le tracé de la maquette (viewBox 36, centre 18 : `M18 9.5V18.5L24 22`, trait de 3 u, bouts ronds)
@@ -27,7 +28,7 @@ TEST(WaitingSymbolTest, ThePlayTriangleIsTheFilledPolygonOfTheMockupScaledToTheR
     EXPECT_EQ(play.points[2], (WaitingSymbol::Point{-12, 23}));  // (-3,5 u ; 6,5 u)
 }
 
-// Né vert (contrat) : aucun symbole ne mord l'anneau, dont le vide intérieur a un rayon de 55 px (anneau de 128 px, trait de 9 px : `GfxScreen::ringDiameter`, `ringStroke`) ; chaque point plus le demi-trait y tient.
+// Né vert (contrat) : aucun symbole ne mord l'anneau, dont le vide intérieur a un rayon de 55 px (`Ring::InnerRadius` : anneau de 128 px, trait de 9 px) ; chaque point plus le demi-trait y tient.
 class SymbolInsideTheRingTest : public ::testing::TestWithParam<WaitingSymbol::Kind>
 {
 };
@@ -37,7 +38,7 @@ TEST_P(SymbolInsideTheRingTest, EveryPointWithHalfTheStrokeStaysInsideTheRing)
     const WaitingSymbol::Shape shape = WaitingSymbol::ShapeOf(GetParam());
 
     for (const WaitingSymbol::Point &point : shape.points)
-        EXPECT_LE(std::hypot(point.x, point.y) + shape.strokeWidth / 2.0, 55.0);
+        EXPECT_LE(std::hypot(point.x, point.y) + shape.strokeWidth / 2.0, Ring::InnerRadius);
 }
 
 INSTANTIATE_TEST_SUITE_P(BothSymbols, SymbolInsideTheRingTest, ::testing::Values(WaitingSymbol::Kind::Clock, WaitingSymbol::Kind::Play));

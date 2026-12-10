@@ -4,7 +4,7 @@
 #include <array>
 
 // Le symbole dans l'anneau or de D3 et D4 (US-FW-010 CA-4, US-FW-019 CA-8, décision #128), lu dans `start-03-resumed.html` et `start-04-waiting-master.html` : la maquette les dessine dans un viewBox de 36 unités ;
-// ils sont ramenés à l'échelle 128/36 de l'anneau, comme le cadenas de « Connexion refusée ». `GfxScreen` les dessine ; ce modèle porte les points, relatifs au centre de l'anneau, et le trait.
+// ils sont ramenés à l'échelle 128/36 de l'anneau (`Ring::Diameter`), comme le cadenas de « Connexion refusée ». `GfxScreen` les dessine ; ce modèle porte les points, relatifs au centre de l'anneau, et le trait.
 namespace WaitingSymbol
 {
     enum class Kind

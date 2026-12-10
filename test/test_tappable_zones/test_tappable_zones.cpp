@@ -204,7 +204,7 @@ TEST_F(TappableZonesScreenTest, AGameIntroDeactivatesTheZonesAndForwardsItsTopBa
 TEST_F(TappableZonesScreenTest, AnIntermediateRankingDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();
-    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, PodiumRow{5, "Emma", 10}};
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{5, "Emma", 10}};
 
     EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), ranking));
     screen.Display(TopBar::ForPlayer("Camille"), ranking);

@@ -187,26 +187,26 @@ TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
     EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Redémarre le buzzer"}));
 }
 
-TEST(PodiumRowEqualityTest, ScreensThatDifferByTheRankAreNotEqual)
+TEST(RankingRowEqualityTest, ScreensThatDifferByTheRankAreNotEqual)
 {
-    EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{2, "Ana", 30}));
+    EXPECT_FALSE((RankingRow{1, "Ana", 30}) == (RankingRow{2, "Ana", 30}));
 }
 
-TEST(PodiumRowEqualityTest, ScreensThatDifferByTheNameAreNotEqual)
+TEST(RankingRowEqualityTest, ScreensThatDifferByTheNameAreNotEqual)
 {
-    EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{1, "Léa", 30}));
+    EXPECT_FALSE((RankingRow{1, "Ana", 30}) == (RankingRow{1, "Léa", 30}));
 }
 
-TEST(PodiumRowEqualityTest, ScreensThatDifferByTheScoreAreNotEqual)
+TEST(RankingRowEqualityTest, ScreensThatDifferByTheScoreAreNotEqual)
 {
-    EXPECT_FALSE((PodiumRow{1, "Ana", 30}) == (PodiumRow{1, "Ana", 25}));
+    EXPECT_FALSE((RankingRow{1, "Ana", 30}) == (RankingRow{1, "Ana", 25}));
 }
 
 namespace
 {
 PodiumScreen ReferencePodium()
 {
-    return PodiumScreen{"Classement final", {PodiumRow{1, "Ana", 30}, PodiumRow{2, "Léa", 20}}};
+    return PodiumScreen{"Classement final", {RankingRow{1, "Ana", 30}, RankingRow{2, "Léa", 20}}};
 }
 } // namespace
 
@@ -234,12 +234,12 @@ DimmedScreen ReferenceDimmed()
     dimmed.text = "Texte";
     dimmed.zoneTexts = {"Paris", "Lyon"};
     dimmed.highlightedZone = 1;
-    dimmed.podium = {PodiumRow{1, "Ana", 30}};
+    dimmed.podium = {RankingRow{1, "Ana", 30}};
     dimmed.title = "Capitale de la France ?";
     dimmed.answer = "Paris";
     dimmed.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     dimmed.gameIntro = GameIntroScreen{"Culture générale saison 1", "12 questions"};
-    dimmed.ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}}, PodiumRow{5, "Emma", 10}};
+    dimmed.ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}}, RankingRow{5, "Emma", 10}};
     return dimmed;
 }
 } // namespace
@@ -340,13 +340,13 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheRankingAreNotEqual)
 
 TEST(RankingScreenEqualityTest, ScreensThatDifferByTheTitleTheRowsOrTheRowOfTheBuzzerAreNotEqual)
 {
-    const RankingScreen reference{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}};
+    const RankingScreen reference{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, RankingRow{5, "Emma", 10}};
 
-    EXPECT_TRUE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}}));
-    EXPECT_FALSE(reference == (RankingScreen{"Autre", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{5, "Emma", 10}}));
-    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}}, PodiumRow{5, "Emma", 10}}));
+    EXPECT_TRUE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, RankingRow{5, "Emma", 10}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Autre", {{1, "Alice", 50}, {2, "Bob", 40}}, RankingRow{5, "Emma", 10}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}}, RankingRow{5, "Emma", 10}}));
     EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}}));
-    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, PodiumRow{6, "Emma", 10}}));
+    EXPECT_FALSE(reference == (RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}}, RankingRow{6, "Emma", 10}}));
 }
 
 TEST(TimeUpScreenEqualityTest, ScreensThatDifferByTheTextAreNotEqual)

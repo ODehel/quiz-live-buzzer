@@ -78,7 +78,7 @@ TEST_F(RankingLayoutTest, TheCirclesAreGoldSilverAndOrangeByPlaceNotByRankWithTh
 // US-FW-017 CA-4 : la ligne du buzzer, sous les trois premières, au même écart de 6 px (296), dans le même style mais au cercle neutre (blanc à 22 % sur le fond, `.pos`), le rang du hub en blanc ; ni or, ni argent, ni orange.
 TEST_F(RankingLayoutTest, TheRowOfTheBuzzerComesLastWithANeutralCircle)
 {
-    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {2, "Bob", 120}, {3, "Chloé", 95}}, PodiumRow{5, "Emma", 10}});
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {2, "Bob", 120}, {3, "Chloé", 95}}, RankingRow{5, "Emma", 10}});
 
     ASSERT_EQ(rows.size(), 4u);
     EXPECT_EQ(rows[3].top, 296);
@@ -121,7 +121,7 @@ INSTANTIATE_TEST_SUITE_P(
 // US-FW-017 CA-9 : trois lignes au plus, plus celle du buzzer. Une quatrième ligne d'un modèle n'est pas dessinée (les trois couleurs de place sont les seules) ; la ligne du buzzer, elle, reste.
 TEST_F(RankingLayoutTest, OnlyThreeRowsAreLaidOutPlusTheRowOfTheBuzzer)
 {
-    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 4}, {2, "Bob", 3}, {3, "Chloé", 2}, {4, "David", 1}}, PodiumRow{5, "Emma", 0}});
+    const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 4}, {2, "Bob", 3}, {3, "Chloé", 2}, {4, "David", 1}}, RankingRow{5, "Emma", 0}});
 
     ASSERT_EQ(rows.size(), 4u);
     EXPECT_EQ(rows[2].name, "Chloé");
