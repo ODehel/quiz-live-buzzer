@@ -419,6 +419,22 @@ TEST(QuestionSoundQueueTest, AnUrlIsNeverTakenForTheAmbience)
     EXPECT_EQ(player.attempts, (Sounds{"WAITING"}));
 }
 
+// US-FW-021 CA-4 : le son d'une question n'est jamais sauté comme une ambiance, même si son `url` porte ce texte et qu'un son attend derrière lui.
+TEST(QuestionSoundQueueTest, AnUrlWithASoundBehindItIsNeverSkippedAsAnAmbience)
+{
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    queue.Enqueue("GAME_START");
+    queue.EnqueueUrl("WAITING");
+    queue.Enqueue("BUZZ_LOCKED");
+
+    player.Finish();
+    queue.Advance();
+
+    EXPECT_EQ(player.urlAttempts, (Sounds{"WAITING"}));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 // US-FW-021 CA-8 : le son d'une question qui ne démarre pas (flux injoignable, format non décodable) est abandonné, sans relance : la file passe au suivant.
 TEST(QuestionSoundQueueTest, AnUrlThatFailsToStartIsSkippedForTheNextSound)
 {
