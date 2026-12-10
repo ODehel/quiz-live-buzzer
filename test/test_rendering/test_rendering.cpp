@@ -18,6 +18,13 @@ TEST(DisplayStateTest, TheGameIntroCountsTheQuestionsOfTheHub)
     EXPECT_EQ(displayState.QuestionCountLabel(10), "10 questions");
 }
 
+// D5 (US-FW-019 CA-3, décision #154) : une seule question s'écrit au singulier.
+TEST(DisplayStateTest, TheGameIntroWritesASingleQuestionInTheSingular)
+{
+    DisplayState displayState;
+    EXPECT_EQ(displayState.QuestionCountLabel(1), "1 question");
+}
+
 TEST(DisplayStateTest, TheGameResumedHasATitleAndASubtitle)
 {
     DisplayState displayState;
