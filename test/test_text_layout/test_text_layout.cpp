@@ -994,7 +994,7 @@ TEST(WaitingScreenLayoutTest, TheTitlesFitOnOneLineAt48PixelsAndTheSubtitlesAt38
 }
 
 // D5 (US-FW-019 CA-3, CA-8, décision #137 D4), mesuré avec les largeurs réelles des trois polices. Nés verts (contrat de la spec : 435 px, 716 px, 770 et 630 px à 48 px) : le nom du quiz en 48 px passe sur une ligne
-// (25 et 40 caractères) ou, au pire (40 « W »), sur deux lignes, jamais rognées ; « N questions » en 38 px tient sur une ligne ; la pile (nom, écart de 24 px, ligne de 50 px) tient sous le bandeau du haut.
+// (25 et 40 caractères) ou, au pire (40 « W »), sur deux lignes, jamais rognées ; « 1 question » (141 px, décision #154) et « N questions » en 38 px tiennent sur une ligne ; la pile (nom, écart de 24 px, ligne de 50 px) tient sous le bandeau du haut.
 TEST(GameIntroLayoutTest, TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestionCountFitsOnOneLineAt38Pixels)
 {
     const int usableWidth = 800 - 2 * 10;
@@ -1021,10 +1021,11 @@ TEST(GameIntroLayoutTest, TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestio
     EXPECT_EQ(630, measurer.Width(widestLines[1], 0));
     EXPECT_EQ(widest, widestLines[0] + widestLines[1]); // aucun caractère rogné
 
-    for (const int count : {10, 12, 99, 100})
+    for (const int count : {1, 10, 12, 99, 100})
         EXPECT_LE(measurer.Width(displayState.QuestionCountLabel(count), 1), usableWidth);
     EXPECT_EQ(173, measurer.Width(displayState.QuestionCountLabel(12), 1));
     EXPECT_EQ(175, measurer.Width(displayState.QuestionCountLabel(10), 1));
+    EXPECT_EQ(141, measurer.Width(displayState.QuestionCountLabel(1), 1)); // « 1 question » au singulier (décision #154)
 
     const int worstStack = static_cast<int>(widestLines.size()) * measurer.LineHeight(0) + stackGap + lineBoxHeight;
     EXPECT_EQ(202, worstStack);
