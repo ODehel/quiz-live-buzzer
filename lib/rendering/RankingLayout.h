@@ -47,6 +47,7 @@ public:
 
 private:
     static constexpr size_t PlaceCount = 3;
+    static_assert(Palette::PlaceColors.size() == PlaceCount, "une couleur de cercle par place : `Compute` lit `Palette::PlaceColors[place]` pour `place < PlaceCount`");
 
     const TextMeasurer &measurer;
     int fontSize;

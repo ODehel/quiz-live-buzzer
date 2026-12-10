@@ -4,6 +4,7 @@
 #include <optional>
 #include "DisplayState.h"
 #include "HubMessage.h"
+#include "Palette.h"
 #include "ScreenModel.h"
 #include "TopBar.h"
 
@@ -141,6 +142,7 @@ private:
     }
 
     static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2) ; les trois lignes du classement intermédiaire (US-FW-017 CA-3)
+    static_assert(Palette::PlaceColors.size() == PodiumStepCount, "les lignes rendues par `FirstRows` ont chacune leur couleur de place");
 
     static RankingRow RowOf(const RankingLine &line)
     {
