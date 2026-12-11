@@ -509,6 +509,19 @@ TEST_P(PlaySystemSoundTest, KeepsTheBuzzerInItsModeAndSendsNothing)
     buzzerBehavior.OnBuzzPressed();
 }
 
+// Au moment du son, sans appui : rien n'est envoyé et l'armement est celui d'avant (un son qui appuierait lui-même enverrait et verrouillerait).
+TEST_P(PlaySystemSoundTest, SendsNothingAndKeepsTheArmingAtTheSound)
+{
+    const SoundMode mode = std::get<1>(GetParam());
+    PutTheBuzzerInTheMode();
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId(std::get<0>(GetParam())));
+
+    EXPECT_EQ(buzzerBehavior.IsArmed(), mode != SoundMode::Inert);
+}
+
 INSTANTIATE_TEST_SUITE_P(
     EachSoundInEachMode,
     PlaySystemSoundTest,
