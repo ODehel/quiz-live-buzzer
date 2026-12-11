@@ -226,6 +226,7 @@ INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
                                            RefusedFile{"Below8000Hz", WithFormat(FormatBody(1, 1, 7999, 16))},
                                            RefusedFile{"Above48000Hz", WithFormat(FormatBody(1, 1, 48001, 16))},
                                            RefusedFile{"FormatChunkWithoutBitsPerSample", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 14))},
+                                           RefusedFile{"DataBeforeFormat", Wav({Chunk("data", someAudio), Chunk("fmt ", FormatBody(1, 1, 16000, 16))})},
                                            RefusedFile{"FormatChunkOneByteShortOfItsBits", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 15))}),
                          NameOf);
 
