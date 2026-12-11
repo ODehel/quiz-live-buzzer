@@ -107,3 +107,22 @@ TEST_P(AcceptedFormatTest, IsAcceptedWithTheChannelsAndTheSampleRateOfItsHeader)
 INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, AcceptedFormatTest,
                          ::testing::Values(AcceptedFormat{1, 8000}, AcceptedFormat{2, 8000}, AcceptedFormat{1, 48000},
                                            AcceptedFormat{2, 48000}, AcceptedFormat{2, 44100}, AcceptedFormat{1, 22050}));
+
+// US-FW-021 CA-12 : le flux arrive par morceaux ; tant que l'en-tête n'est pas complet, le lecteur demande d'autres octets.
+TEST(WavHeaderReaderTest, NeedsMoreBytesUntilTheLastByteOfTheHeaderWhenFedOneByteAtATime)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 2, 44100, 16)), Chunk("data", someAudio)});
+    const size_t headerSize = file.size() - someAudio.size();
+    WavHeaderReader reader;
+
+    for (size_t i = 0; i + 1 < headerSize; ++i)
+    {
+        reader.Feed(&file[i], 1);
+        ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::NeedsMoreBytes) << "after byte " << i;
+    }
+    reader.Feed(&file[headerSize - 1], 1);
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.Channels(), 2u);
+    EXPECT_EQ(reader.SampleRate(), 44100u);
+}
