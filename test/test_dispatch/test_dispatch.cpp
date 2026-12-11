@@ -573,6 +573,7 @@ TEST_F(HubMessageDispatcherSoundTest, AnotherTypeWithASoundIdPlaysNothing)
 }
 
 // US-FW-021 CA-8 : au moment d'un son qui ne se joue pas, rien n'est envoyé et le buzzer reste armé.
+// Le lecteur a bien échoué (tenté une fois, rien en cours) : sans cela, un son joué passerait aussi, puisqu'il n'envoie rien non plus.
 TEST_F(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsTheArming)
 {
     player.failing = {"BUZZ_LOCKED"};
@@ -582,6 +583,8 @@ TEST_F(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsT
 
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
 
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED"}));
+    EXPECT_FALSE(player.IsPlaying());
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
 
