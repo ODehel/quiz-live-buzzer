@@ -193,6 +193,12 @@ Bytes ExtensiblePcm16BitsMono()
     return body;
 }
 
+Bytes Truncated(Bytes bytes, size_t size)
+{
+    bytes.resize(size);
+    return bytes;
+}
+
 const Bytes aGoodFile = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
 }
 
@@ -218,7 +224,8 @@ INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
                                            RefusedFile{"NoChannel", WithFormat(FormatBody(1, 0, 16000, 16))},
                                            RefusedFile{"ThreeChannels", WithFormat(FormatBody(1, 3, 16000, 16))},
                                            RefusedFile{"Below8000Hz", WithFormat(FormatBody(1, 1, 7999, 16))},
-                                           RefusedFile{"Above48000Hz", WithFormat(FormatBody(1, 1, 48001, 16))}),
+                                           RefusedFile{"Above48000Hz", WithFormat(FormatBody(1, 1, 48001, 16))},
+                                           RefusedFile{"FormatChunkWithoutBitsPerSample", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 14))}),
                          NameOf);
 
 namespace
