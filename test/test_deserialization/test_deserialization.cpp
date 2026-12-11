@@ -802,6 +802,18 @@ INSTANTIATE_TEST_SUITE_P(
         std::string{"\"question_index\":2,\"media\":\"sound\",\"url\":7"},
         std::string{"\"question_index\":2,\"media\":\"sound\",\"url\":\"\""}));
 
+// `play_sound_url` (US-FW-021 CA-1) : l'`url` du jingle est lue telle quelle.
+TEST(MessageDeserializerJingleTest, ReadsTheUrlAsIs)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse(
+        "{\"type\":\"play_sound_url\",\"sound_id\":\"0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70\",\"url\":\"http://192.168.1.10:3000/uploads/sounds/0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70.wav\"}");
+
+    ASSERT_TRUE(message.has_value());
+    EXPECT_EQ(message->Url(), "http://192.168.1.10:3000/uploads/sounds/0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70.wav");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
