@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <ostream>
+#include <string>
 #include <vector>
 #include "WavHeaderReader.h"
 
@@ -85,6 +87,11 @@ struct AcceptedFormat
     uint32_t sampleRate;
 };
 
+void PrintTo(const AcceptedFormat &format, std::ostream *os)
+{
+    *os << format.channels << " channel(s) at " << format.sampleRate << " Hz";
+}
+
 class AcceptedFormatTest : public ::testing::TestWithParam<AcceptedFormat>
 {
 };
@@ -138,3 +145,51 @@ TEST(WavHeaderReaderTest, TellsHowManyBytesOfThePieceBelongToTheHeader)
 
     EXPECT_EQ(headerBytes, file.size() - 10 - someAudio.size());
 }
+
+namespace
+{
+struct RefusedFile
+{
+    const char *name;
+    Bytes file;
+};
+
+class RefusedFileTest : public ::testing::TestWithParam<RefusedFile>
+{
+};
+
+void PrintTo(const RefusedFile &refused, std::ostream *os)
+{
+    *os << refused.name;
+}
+
+std::string NameOf(const ::testing::TestParamInfo<RefusedFile> &info)
+{
+    return info.param.name;
+}
+
+Bytes Overwritten(Bytes file, size_t offset, const char *fourCharacters)
+{
+    for (int i = 0; i < 4; ++i)
+        file[offset + i] = static_cast<uint8_t>(fourCharacters[i]);
+    return file;
+}
+
+const Bytes aGoodFile = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
+}
+
+// US-FW-021 CA-12 : tout autre fichier est refusé (silence, CA-8) ; le `Content-Type` ne compte pas, seuls les octets jugent (constat 14).
+TEST_P(RefusedFileTest, IsRefused)
+{
+    const Bytes &file = GetParam().file;
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    EXPECT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Refused);
+}
+
+INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
+                         ::testing::Values(RefusedFile{"NotRiff", Overwritten(aGoodFile, 0, "RIFX")},
+                                           RefusedFile{"NotWave", Overwritten(aGoodFile, 8, "AVI ")}),
+                         NameOf);
