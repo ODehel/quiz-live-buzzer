@@ -326,6 +326,35 @@ TEST(WavHeaderReaderTest, SkipsALargeUnknownChunkAcrossPiecesWithoutKeepingIt)
     EXPECT_LT(sizeof(WavHeaderReader), aPieceSize / 10);
 }
 
+// US-FW-021 CA-12 : une fois l'en-tête accepté, le lecteur ne lit plus rien ; les morceaux suivants sont de l'audio.
+TEST(WavHeaderReaderTest, ReadsNothingMoreOnceAccepted)
+{
+    WavHeaderReader reader;
+    reader.Feed(aGoodFile.data(), aGoodFile.size());
+
+    const size_t firstHeaderBytes = reader.Feed(someAudio.data(), someAudio.size());
+    const size_t secondHeaderBytes = reader.Feed(someAudio.data(), someAudio.size());
+
+    EXPECT_EQ(firstHeaderBytes, 0u);
+    EXPECT_EQ(secondHeaderBytes, 0u);
+    EXPECT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+}
+
+// US-FW-021 CA-12 : une fois le fichier refusé, le lecteur ne lit plus rien, quoi qu'on lui donne ensuite.
+TEST(WavHeaderReaderTest, ReadsNothingMoreOnceRefused)
+{
+    const Bytes refused = Overwritten(aGoodFile, 0, "RIFX");
+    WavHeaderReader reader;
+    reader.Feed(refused.data(), refused.size());
+
+    const size_t firstHeaderBytes = reader.Feed(aGoodFile.data(), aGoodFile.size());
+    const size_t secondHeaderBytes = reader.Feed(aGoodFile.data(), aGoodFile.size());
+
+    EXPECT_EQ(firstHeaderBytes, 0u);
+    EXPECT_EQ(secondHeaderBytes, 0u);
+    EXPECT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Refused);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
