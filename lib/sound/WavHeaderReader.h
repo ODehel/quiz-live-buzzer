@@ -4,6 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 
+// Lit l'en-tête d'un WAV reçu en flux (US-FW-021 CA-12, partie format ; décision #159) : nourri par morceaux de taille
+// quelconque, un octet à la fois compris, il ne garde jamais le fichier : un champ de 16 octets au plus, et des compteurs
+// pour les blocs sautés. Accepté : `RIFF` … `WAVE`, un bloc `fmt ` PCM (code 1, `WAVE_FORMAT_EXTENSIBLE` refusé)
+// 16 bits, 1 ou 2 canaux, de 8 000 à 48 000 Hz inclus, puis `data`. Les autres blocs sont sautés, octet de
+// bourrage compris. Tout le reste est refusé, dont `data` avant `fmt `.
 class WavHeaderReader
 {
 public:
@@ -14,6 +19,8 @@ public:
         Refused
     };
 
+    // Lit le morceau suivant du flux et rend le nombre de ses octets qui appartiennent à l'en-tête. Une fois `Accepted`,
+    // l'audio commence à `bytes[rendu]` ; après un verdict, plus rien n'est lu (rend 0).
     size_t Feed(const uint8_t *bytes, size_t length)
     {
         size_t used = 0;
@@ -38,6 +45,7 @@ public:
         return verdict;
     }
 
+    // Valables une fois `Accepted`.
     uint32_t SampleRate() const
     {
         return sampleRate;
@@ -59,6 +67,11 @@ private:
     static constexpr size_t riffHeaderSize = 12;
     static constexpr size_t chunkHeaderSize = 8;
     static constexpr size_t formatBodySize = 16;
+    static constexpr uint16_t pcmFormatCode = 1;
+    static constexpr uint16_t supportedBitsPerSample = 16;
+    static constexpr uint16_t maxChannels = 2;
+    static constexpr uint32_t minSampleRate = 8000;
+    static constexpr uint32_t maxSampleRate = 48000;
 
     Verdict verdict = Verdict::NeedsMoreBytes;
     Step step = Step::RiffHeader;
@@ -74,7 +87,8 @@ private:
 
     bool IsSupported() const
     {
-        return formatCode == 1 && bitsPerSample == 16 && channels >= 1 && channels <= 2 && sampleRate >= 8000 && sampleRate <= 48000;
+        return formatCode == pcmFormatCode && bitsPerSample == supportedBitsPerSample && channels >= 1 && channels <= maxChannels &&
+               sampleRate >= minSampleRate && sampleRate <= maxSampleRate;
     }
 
     bool FieldHasTextAt(size_t offset, const char *fourCharacters) const
@@ -111,6 +125,7 @@ private:
         return static_cast<uint64_t>(ChunkSize()) + ChunkSize() % 2;
     }
 
+    // Un bloc `fmt ` trop court pour dire ses bits est refusé ; `data` clôt l'en-tête ; un bloc inconnu est sauté.
     void OnChunkHeaderRead()
     {
         if (FieldHasTextAt(0, "fmt ") && ChunkSize() < formatBodySize)
@@ -143,6 +158,7 @@ private:
             OnChunkHeaderRead();
             return;
         case Step::FormatBody:
+            // Code de format, canaux, fréquence, débit et alignement (ignorés, constat 14), bits par échantillon.
             formatCode = static_cast<uint16_t>(FieldLittleEndianAt(0, 2));
             channels = static_cast<uint16_t>(FieldLittleEndianAt(2, 2));
             sampleRate = FieldLittleEndianAt(4, 4);
