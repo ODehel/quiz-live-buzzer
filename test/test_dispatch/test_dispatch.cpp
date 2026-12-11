@@ -773,3 +773,95 @@ TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheJingleHasNoEffect)
 
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
+
+// Le jingle suit la file du son d'une question (US-FW-021 CA-3, CA-4, CA-5 ; décision #151) : nés verts, ils prouvent que le dispatcher l'y met.
+class JingleQueueTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+
+    static HubMessage Jingle(const std::string &url)
+    {
+        return HubMessage{"play_sound_url"}.WithUrl(url);
+    }
+
+    static HubMessage SystemSound(const std::string &soundId)
+    {
+        return HubMessage{"play_system_sound"}.WithSoundId(soundId);
+    }
+
+    void FinishTheCurrentSound()
+    {
+        player.Finish();
+        queue.Advance();
+    }
+};
+
+// US-FW-021 CA-3 : un jingle qui arrive pendant un son attend sa fin, sans le couper.
+TEST_F(JingleQueueTest, TakesItsTurnAfterTheSoundInProgress)
+{
+    dispatcher.Dispatch(SystemSound("BUZZ_LOCKED"));
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED"}));
+    EXPECT_EQ(player.stops, 0);
+
+    FinishTheCurrentSound();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED", "http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-4 : à son tour avec un son derrière lui, le jingle se joue : seule l'ambiance système est sautée.
+TEST_F(JingleQueueTest, WithASoundBehindItIsNeverSkippedAsAnAmbience)
+{
+    dispatcher.Dispatch(SystemSound("BUZZ_LOCKED"));
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+    dispatcher.Dispatch(SystemSound("GAME_END"));
+
+    FinishTheCurrentSound();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED", "http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-3, constat 7 : un jingle n'est pas interruptible, le son qui arrive attend sa fin.
+TEST_F(JingleQueueTest, IsNotCutByASoundThatArrives)
+{
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    dispatcher.Dispatch(SystemSound("BUZZ_LOCKED"));
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-4 : l'ambiance en cours est coupée aussitôt par le jingle, qui se joue à sa place.
+TEST_F(JingleQueueTest, CutsAnAmbienceInProgress)
+{
+    dispatcher.Dispatch(SystemSound("WAITING"));
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-5 : l'élimination coupe le jingle en cours, vide la file et rend muet le jingle suivant.
+TEST_F(JingleQueueTest, EliminationCutsTheJingleInProgressEmptiesTheQueueAndSilencesTheNextJingle)
+{
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j2.wav"));
+
+    dispatcher.OnEliminated();
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j3.wav"));
+    queue.Advance();
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_FALSE(player.IsPlaying());
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
