@@ -4,11 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 
-// Lit l'en-tête d'un WAV reçu en flux (US-FW-021 CA-12, partie format ; décision #159) : nourri par morceaux de taille
-// quelconque, un octet à la fois compris, il ne garde jamais le fichier : un champ de 16 octets au plus, et des compteurs
-// pour les blocs sautés. Accepté : `RIFF` … `WAVE`, un bloc `fmt ` PCM (code 1, `WAVE_FORMAT_EXTENSIBLE` refusé)
-// 16 bits, 1 ou 2 canaux, de 8 000 à 48 000 Hz inclus, puis `data`. Les autres blocs sont sautés, octet de
-// bourrage compris. Tout le reste est refusé, dont `data` avant `fmt `.
+// Lit l'en-tête d'un WAV reçu en flux (US-FW-021 CA-12, partie format ; décisions #159 et #160) : nourri par morceaux de
+// taille quelconque, un octet à la fois compris, il ne garde jamais le fichier : un champ de 16 octets au plus, et des
+// compteurs pour les blocs sautés. Accepté : `RIFF` … `WAVE`, un seul bloc `fmt ` PCM (code 1, `WAVE_FORMAT_EXTENSIBLE`
+// refusé) 16 bits, 1 ou 2 canaux, de 8 000 à 48 000 Hz inclus, puis un bloc `data` non vide, dont la taille est rendue.
+// Les autres blocs avant `data` sont sautés, octet de bourrage compris. Tout le reste est refusé, dont `data` avant `fmt `
+// et deux blocs `fmt `.
 class WavHeaderReader
 {
 public:
@@ -56,6 +57,13 @@ public:
         return channels;
     }
 
+    // Valable une fois `Accepted`, comme `SampleRate` et `Channels` : le nombre d'octets d'audio annoncés par `data`, sans
+    // son octet de bourrage ; ce qui suit n'est pas de l'audio.
+    uint32_t DataSize() const
+    {
+        return dataSize;
+    }
+
 private:
     enum class Step
     {
@@ -80,10 +88,12 @@ private:
     size_t fieldFilled = 0;
     uint64_t bytesToSkip = 0;
     uint64_t formatBodyRest = 0;
+    bool formatSeen = false;
     uint16_t formatCode = 0;
     uint16_t channels = 0;
     uint32_t sampleRate = 0;
     uint16_t bitsPerSample = 0;
+    uint32_t dataSize = 0;
 
     bool IsSupported() const
     {
@@ -125,21 +135,26 @@ private:
         return static_cast<uint64_t>(ChunkSize()) + ChunkSize() % 2;
     }
 
-    // Un bloc `fmt ` trop court pour dire ses bits est refusé ; `data` clôt l'en-tête ; un bloc inconnu est sauté.
+    // Un second bloc `fmt `, ou un bloc `fmt ` trop court pour dire ses bits, est refusé ; `data` clôt l'en-tête et est
+    // refusé vide ; un bloc inconnu est sauté.
     void OnChunkHeaderRead()
     {
         if (FieldHasTextAt(0, "fmt "))
         {
-            if (ChunkSize() < formatBodySize)
+            if (ChunkSize() < formatBodySize || formatSeen)
                 verdict = Verdict::Refused;
             else
             {
+                formatSeen = true;
                 formatBodyRest = PaddedChunkSize() - formatBodySize;
                 Expect(Step::FormatBody, formatBodySize);
             }
         }
         else if (FieldHasTextAt(0, "data"))
-            verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
+        {
+            dataSize = ChunkSize();
+            verdict = IsSupported() && dataSize > 0 ? Verdict::Accepted : Verdict::Refused;
+        }
         else
         {
             bytesToSkip = PaddedChunkSize();

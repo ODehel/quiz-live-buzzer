@@ -202,7 +202,7 @@ Bytes Truncated(Bytes bytes, size_t size)
 const Bytes aGoodFile = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
 }
 
-// US-FW-021 CA-12 : tout autre fichier est refusé (silence, CA-8) ; le `Content-Type` ne compte pas, seuls les octets jugent (constat 14).
+// US-FW-021 CA-12 : tout autre fichier est refusé (silence, CA-8), dont deux blocs `fmt `, même si seul le second est pris en charge, et un bloc `data` vide (décision #160) ; le `Content-Type` ne compte pas, seuls les octets jugent (constat 14).
 TEST_P(RefusedFileTest, IsRefused)
 {
     const Bytes &file = GetParam().file;
@@ -227,7 +227,13 @@ INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
                                            RefusedFile{"Above48000Hz", WithFormat(FormatBody(1, 1, 48001, 16))},
                                            RefusedFile{"FormatChunkWithoutBitsPerSample", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 14))},
                                            RefusedFile{"DataBeforeFormat", Wav({Chunk("data", someAudio), Chunk("fmt ", FormatBody(1, 1, 16000, 16))})},
-                                           RefusedFile{"FormatChunkOneByteShortOfItsBits", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 15))}),
+                                           RefusedFile{"FormatChunkOneByteShortOfItsBits", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 15))},
+                                           RefusedFile{"TwoFormatChunks", Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("fmt ", FormatBody(1, 2, 44100, 16)),
+                                                                                Chunk("data", someAudio)})},
+                                           RefusedFile{"UnsupportedFormatThenSupportedFormat",
+                                                       Wav({Chunk("fmt ", FormatBody(2, 1, 16000, 4)), Chunk("fmt ", FormatBody(1, 1, 16000, 16)),
+                                                            Chunk("data", someAudio)})},
+                                           RefusedFile{"EmptyData", Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", {})})}),
                          NameOf);
 
 namespace
@@ -324,6 +330,54 @@ TEST(WavHeaderReaderTest, SkipsALargeUnknownChunkAcrossPiecesWithoutKeepingIt)
     ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
     EXPECT_EQ(headerBytes, headerSize);
     EXPECT_LT(sizeof(WavHeaderReader), aPieceSize / 10);
+}
+
+namespace
+{
+constexpr uint32_t aDataSizeUsingItsFourBytes = 0x01020304;
+}
+
+// US-FW-021 CA-12 (décision #160) : la taille de `data` est lue dans l'en-tête de son bloc, avant que l'audio n'arrive.
+TEST(WavHeaderReaderTest, ReadsTheSizeOfTheDataInTheHeaderOfItsChunkBeforeTheAudio)
+{
+    Bytes header = Wav({Chunk("fmt ", FormatBody(1, 2, 44100, 16))});
+    AppendText(header, "data");
+    AppendLittleEndian(header, aDataSizeUsingItsFourBytes, 4);
+    WavHeaderReader reader;
+
+    reader.Feed(header.data(), header.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), aDataSizeUsingItsFourBytes);
+}
+
+// US-FW-021 CA-12 (décision #160) : la taille rendue est celle qu'annonce `data`, sans l'octet de bourrage d'une taille impaire.
+TEST(WavHeaderReaderTest, TellsTheSizeOfAnOddSizedDataWithoutItsPaddingByte)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", anOddSizedBody)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), anOddSizedBody.size());
+}
+
+namespace
+{
+const Bytes oneMonoSample = {0x34, 0x12};
+}
+
+// US-FW-021 CA-12 (décision #160) : de l'autre côté de la borne du bloc `data` vide, un seul échantillon mono est accepté.
+TEST(WavHeaderReaderTest, AcceptsADataChunkOfASingleMonoSample)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", oneMonoSample)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), oneMonoSample.size());
 }
 
 // US-FW-021 CA-12 : une fois l'en-tête accepté, le lecteur ne lit plus rien ; les morceaux suivants sont de l'audio.
