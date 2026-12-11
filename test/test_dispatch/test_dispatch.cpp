@@ -459,7 +459,7 @@ TEST(HubMessageDispatcherLinkTest, LinkEstablishedMakesTheBuzzerHearItsPressesAg
 }
 
 // Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test ;
-// base des fixtures du son système (`PlaySystemSoundTest`), du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`JingleQueueTest`).
+// base des fixtures du son système (`PlaySystemSoundTest`), du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`PlaySoundUrlTest`, `JingleQueueTest`).
 class HubMessageDispatcherSoundTest : public ::testing::Test
 {
 protected:
@@ -751,15 +751,8 @@ static HubMessage Jingle(const std::string &url)
 }
 
 // Le jingle du hub (US-FW-021 CA-1) : `play_sound_url` met son `url` dans la file, dans chacun des trois modes, sans changer le mode ni rien envoyer.
-class PlaySoundUrlTest : public ::testing::TestWithParam<SoundMode>
+class PlaySoundUrlTest : public HubMessageDispatcherSoundTest, public ::testing::WithParamInterface<SoundMode>
 {
-protected:
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
 };
 
 TEST_P(PlaySoundUrlTest, PlaysTheUrl)
