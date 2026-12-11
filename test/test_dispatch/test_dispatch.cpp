@@ -580,8 +580,8 @@ TEST(HubMessageDispatcherSoundTest, AnotherTypeWithASoundIdPlaysNothing)
     EXPECT_TRUE(player.attempts.empty());
 }
 
-// US-FW-021 CA-8 : un son qui ne se joue pas laisse le mode et l'envoi comme sans lui ; rien n'est demandé au retour.
-TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlayChangesNeitherTheModeNorTheSend)
+// US-FW-021 CA-8 : au moment d'un son qui ne se joue pas, rien n'est envoyé et le buzzer reste armé.
+TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsTheArming)
 {
     MockHubMessageSender mockHubMessageSender;
     MockLocalFeedback mockLocalFeedback;
@@ -590,13 +590,30 @@ TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlayChangesNeitherTheModeNo
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
-    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
-
     dispatcher.Dispatch("question_open");
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
 
     EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+// US-FW-021 CA-8 : après un son qui ne s'est pas joué, l'appui envoie ce que le mode d'avant enverrait ; rien n'est demandé au retour.
+TEST(HubMessageDispatcherSoundTest, APressAfterASoundThatFailedToPlaySendsAsInTheModeBefore)
+{
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    FakeSoundPlayer player;
+    player.failing = {"BUZZ_LOCKED"};
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+    dispatcher.Dispatch("question_open");
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
+
     buzzerBehavior.OnBuzzPressed();
 }
 
