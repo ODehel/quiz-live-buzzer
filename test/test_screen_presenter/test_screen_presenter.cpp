@@ -540,6 +540,22 @@ TEST(StatusBannerGeometryTest, TheBannerTheTitleZoneAndTheFooterFillThePanelUnde
     EXPECT_EQ(panelHeight, TopBar::Height + StatusBannerScreen::BannerHeight + StatusBannerScreen::TitleZoneHeight + StatusBannerScreen::FooterHeight);
 }
 
+// La coupure d'un écran de rapidité (US-FW-015 CA-2, US-FW-012 CA-5, décision #115) : le titre retenu est atténué dans la même zone de 800 × 280 px (y 120 à 400)
+// que l'écran vivant, sous le bandeau du haut et le bandeau rouge, qui prend la place de l'en-tête : pas de saut.
+TEST(DimmedScreenGeometryTest, TheDimmedTitleZoneRunsFromY120ToY400LikeTheLiveTitleZone)
+{
+    const int liveTitleTop = TopBar::Height + SpeedOpeningScreen::HeaderHeight;
+    const int liveTitleBottom = liveTitleTop + SpeedOpeningScreen::TitleZoneHeight;
+
+    const int dimmedTitleTop = ConnectionLostScreen::DimmedTop;
+    const int dimmedTitleBottom = dimmedTitleTop + DimmedScreen::TitleZoneHeight;
+
+    EXPECT_EQ(120, dimmedTitleTop);
+    EXPECT_EQ(400, dimmedTitleBottom);
+    EXPECT_EQ(liveTitleTop, dimmedTitleTop);
+    EXPECT_EQ(liveTitleBottom, dimmedTitleBottom);
+}
+
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();

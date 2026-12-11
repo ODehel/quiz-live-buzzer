@@ -59,8 +59,7 @@ private:
     static const int pressedRingStroke = 8;
     static const int pressedHaloStroke = 12;
 
-    // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60, à la place de l'en-tête ; le dernier écran atténué dessous.
-    static const int lostBannerHeight = HeaderBand::Height;
+    // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60 (`ConnectionLostScreen::BannerHeight`), à la place de l'en-tête ; le dernier écran atténué dessous (`ConnectionLostScreen::DimmedTop`).
     static const int attemptDotDiameter = 16;
     static const int attemptDotGap = 8;
     static const int attemptLabelGap = 12;   // entre « Tentative N/3 » et les points
@@ -555,7 +554,7 @@ private:
     // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115), ou la réponse attendue d'un résultat de rapidité, seule, dans la zone de 800 x 300 px de l'écran vivant (décision #118 Q2). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
-        const int top = topBarHeight + lostBannerHeight;
+        const int top = ConnectionLostScreen::DimmedTop; // sous le bandeau du haut et le bandeau rouge : y 120, le haut de la zone du titre de l'écran vivant
         const int height = lcd.height() - top;
         const uint32_t dimmedWhite = Palette::DimmedWhite;
         if (!dimmed.podium.empty())
@@ -590,8 +589,8 @@ private:
     // à droite (N pleins, les autres en contour), le tout en 38 px blanc.
     void DrawLostBanner(const ConnectionLostScreen &screen)
     {
-        lcd.fillRect(0, topBarHeight, lcd.width(), lostBannerHeight, Palette::Red);
-        const int middle = topBarHeight + lostBannerHeight / 2;
+        lcd.fillRect(0, topBarHeight, lcd.width(), ConnectionLostScreen::BannerHeight, Palette::Red);
+        const int middle = topBarHeight + ConnectionLostScreen::BannerHeight / 2;
         DrawLeftAlignedBandText(screen.title, middle);
 
         const int radius = attemptDotDiameter / 2;
