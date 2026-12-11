@@ -466,6 +466,15 @@ enum class SoundMode
     SpeedArmed
 };
 
+// Met le buzzer dans le mode du cas avant le son : le même chemin pour le son système et le jingle.
+static void PutTheBuzzerInTheMode(HubMessageDispatcher &dispatcher, SoundMode mode)
+{
+    if (mode == SoundMode::McqArmed)
+        dispatcher.Dispatch("question_choices");
+    else if (mode == SoundMode::SpeedArmed)
+        dispatcher.Dispatch("question_open");
+}
+
 class PlaySystemSoundTest : public ::testing::TestWithParam<std::tuple<std::string, SoundMode>>
 {
 protected:
@@ -475,20 +484,12 @@ protected:
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
-    void PutTheBuzzerInTheMode()
-    {
-        if (std::get<1>(GetParam()) == SoundMode::McqArmed)
-            dispatcher.Dispatch("question_choices");
-        else if (std::get<1>(GetParam()) == SoundMode::SpeedArmed)
-            dispatcher.Dispatch("question_open");
-    }
 };
 
 TEST_P(PlaySystemSoundTest, PlaysTheSound)
 {
     const std::string soundId = std::get<0>(GetParam());
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, std::get<1>(GetParam()));
 
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId(soundId));
 
@@ -499,7 +500,7 @@ TEST_P(PlaySystemSoundTest, PlaysTheSound)
 TEST_P(PlaySystemSoundTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 {
     const SoundMode mode = std::get<1>(GetParam());
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
     EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
@@ -513,7 +514,7 @@ TEST_P(PlaySystemSoundTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 TEST_P(PlaySystemSoundTest, SendsNothingAndKeepsTheArmingAtTheSound)
 {
     const SoundMode mode = std::get<1>(GetParam());
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
 
@@ -758,19 +759,11 @@ protected:
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
-    void PutTheBuzzerInTheMode()
-    {
-        if (GetParam() == SoundMode::McqArmed)
-            dispatcher.Dispatch("question_choices");
-        else if (GetParam() == SoundMode::SpeedArmed)
-            dispatcher.Dispatch("question_open");
-    }
 };
 
 TEST_P(PlaySoundUrlTest, PlaysTheUrl)
 {
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, GetParam());
 
     dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
 
@@ -781,7 +774,7 @@ TEST_P(PlaySoundUrlTest, PlaysTheUrl)
 TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 {
     const SoundMode mode = GetParam();
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
     EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
@@ -795,7 +788,7 @@ TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 TEST_P(PlaySoundUrlTest, SendsNothingAndKeepsTheArmingAtTheJingle)
 {
     const SoundMode mode = GetParam();
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
 
