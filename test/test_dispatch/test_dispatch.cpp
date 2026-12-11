@@ -759,3 +759,17 @@ TEST_P(PlaySoundUrlTest, PlaysTheUrlAndKeepsTheModeAndSendsNothing)
 }
 
 INSTANTIATE_TEST_SUITE_P(InEachMode, PlaySoundUrlTest, ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed));
+
+// Sans file (le câblage dormant de `main.cpp`), le jingle est sans effet : ni son, ni plantage, ni mode changé.
+TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheJingleHasNoEffect)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    dispatcher.Dispatch("question_open");
+    dispatcher.Dispatch(HubMessage{"play_sound_url"}.WithUrl("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
