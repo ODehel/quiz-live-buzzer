@@ -66,7 +66,7 @@ private:
     size_t fieldSize = riffHeaderSize;
     size_t fieldFilled = 0;
     uint64_t bytesToSkip = 0;
-    uint32_t formatBodyRest = 0;
+    uint64_t formatBodyRest = 0;
     uint16_t formatCode = 0;
     uint16_t channels = 0;
     uint32_t sampleRate = 0;
@@ -100,6 +100,29 @@ private:
         fieldFilled = 0;
     }
 
+    // Un bloc RIFF de taille impaire est suivi d'un octet de bourrage.
+    uint64_t PaddedChunkSize() const
+    {
+        const uint32_t size = FieldLittleEndianAt(4, 4);
+        return static_cast<uint64_t>(size) + size % 2;
+    }
+
+    void OnChunkHeaderRead()
+    {
+        if (FieldHasTextAt(0, "fmt "))
+        {
+            formatBodyRest = PaddedChunkSize() - formatBodySize;
+            Expect(Step::FormatBody, formatBodySize);
+        }
+        else if (FieldHasTextAt(0, "data"))
+            verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
+        else
+        {
+            bytesToSkip = PaddedChunkSize();
+            Expect(Step::ChunkHeader, chunkHeaderSize);
+        }
+    }
+
     void OnFieldRead()
     {
         switch (step)
@@ -111,20 +134,7 @@ private:
                 verdict = Verdict::Refused;
             return;
         case Step::ChunkHeader:
-            if (FieldHasTextAt(0, "fmt "))
-            {
-                const uint32_t size = FieldLittleEndianAt(4, 4);
-                formatBodyRest = size - formatBodySize + size % 2;
-                Expect(Step::FormatBody, formatBodySize);
-            }
-            else if (FieldHasTextAt(0, "data"))
-                verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
-            else
-            {
-                const uint32_t size = FieldLittleEndianAt(4, 4);
-                bytesToSkip = static_cast<uint64_t>(size) + size % 2;
-                Expect(Step::ChunkHeader, chunkHeaderSize);
-            }
+            OnChunkHeaderRead();
             return;
         case Step::FormatBody:
             formatCode = static_cast<uint16_t>(FieldLittleEndianAt(0, 2));
