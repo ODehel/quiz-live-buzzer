@@ -149,7 +149,7 @@ private:
         else if (FieldHasTextAt(0, "data"))
         {
             dataSize = ChunkSize();
-            verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
+            verdict = IsSupported() && dataSize > 0 ? Verdict::Accepted : Verdict::Refused;
         }
         else
         {
