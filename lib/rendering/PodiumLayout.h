@@ -39,6 +39,7 @@ public:
     static constexpr int ColumnCount = 3;
     static_assert(Palette::PlaceColors.size() == ColumnCount, "une couleur de marche par colonne : `ColumnFor` lit `Palette::PlaceColors[place]` pour `place < ColumnCount`");
     static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
+    static constexpr int HeaderGap = 4;    // l'écart entre le bas de l'en-tête (y 120) et le haut de la bande, donné par la géométrie de la spec
     static constexpr int BandTop = 124;    // la bande du podium s'étend de y 124 à y 380 : sous le bandeau du haut et l'en-tête de 60 px
     static constexpr int BandBottom = 380; // la ligne où les marches posent leur pied
     static constexpr int ScoreBoxHeight = 44;
