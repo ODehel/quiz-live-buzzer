@@ -3273,3 +3273,24 @@ Alternatives écartées :
 **Points à challenger** — (1) M1 : le nom `TextArea` couvre désormais aussi l'icône de liaison et les points des tentatives ; (2) `RankingRow` (la ligne) et `Palette::RankingRow` (son fond) portent le même nom dans deux portées ; (3) `AreaWidth = 780` en tête de `test_text_layout` (tests de `TextLayout` en police 6 × 8) n'est pas relié à la marge : il caractérise `TextLayout`, pas `GfxScreen` ; (4) numéro #157 pris à la suite de #156 : à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : une maquette ou une spec qui donne au bord de la dalle une autre marge que celle d'une zone de texte (M1 se scinde alors en deux constantes).
+
+---
+
+## #158 — chore(sound): queue the jingle of the hub
+
+**Date** : 2026-12-11. **Contexte** : le hub émet `play_sound_url` `{type, sound_id, url}` depuis sa PR #340 (relu à `345778c`, décision #152) ; le buzzer l'ignorait (US-FW-021 constat 13). Sur le modèle de #151, le buzzer lit ce message et met l'`url` du jingle dans la file existante, en **code dormant** (rien dans `src/main.cpp`, aucun lecteur réel, aucun flux HTTP). CA : US-FW-021 CA-1 et CA-2 pour `play_sound_url`, et CA-3, CA-4, CA-5 pour ce message. Hors périmètre : le lecteur réel et le `GET` (CA-12, lot C), le câblage, le faux hub. Aucun comportement observable ne change.
+
+**Décision** —
+- **J1, lecture** : `MessageDeserializer::Parse` lit l'`url` de `play_sound_url` dans le champ `url` existant de `HubMessage` (celui de `question_media`, aucun accesseur nouveau) et **renvoie `nullopt`** (message ignoré en entier) si elle n'est pas un texte non vide : absente, `null`, nombre, tableau ou vide (CA-2). L'`url` est gardée telle quelle.
+- **J2, `sound_id` non validé** (choix figé par Olivier, constat 12) : le `sound_id` d'un jingle (UUID en base) n'est ni lu ni vérifié ; seule l'`url` décide. `AnySoundIdOfAJingleTest` l'épingle (absent, `null`, nombre, vide, pas un UUID).
+- **J3, une règle d'`url`** : `IsUsableUrl` (espace de noms anonyme de `MessageDeserializer.cpp`) dit « texte non vide », lu par `question_media` et par `play_sound_url`.
+- **J4, aiguillage** : `HubMessageDispatcher::IsUrlToPlay` remplace `IsSoundOfAQuestionToPlay` : le jingle **dans tout mode** (CA-1) et le son d'une question sauf sur un buzzer armé (CA-7, inchangé) partagent le même appel `SoundQueue::EnqueueUrl` et la même garde « sans file, aucun effet ». Le jingle est donc un élément `Url` de la file : ordre d'arrivée, jamais pris pour l'ambiance ni sauté, coupe l'ambiance en cours, non interruptible (CA-3, CA-4, constat 7), coupé à la perte de liaison (CA-6, `SoundQueue::OnLinkLost`) et muet une fois Éliminé (CA-5). La file n'est pas modifiée.
+- **Tests** : rouges vus : `MessageDeserializerJingleTest.ReadsTheUrlAsIs`, `UnusableJingleUrlTest` (`test_deserialization`), `PlaySoundUrlTest` (trois modes), `HubMessageDispatcherSoundTest.WithoutAQueueTheJingleHasNoEffect` (plantage par pointeur nul) (`test_dispatch`) ; nés verts et mutés : `AnySoundIdOfAJingleTest`, `JingleQueueTest` (cinq tests, `test_dispatch`), `SoundWiringTest.TheJingleOfTheHubIsPlayedFromItsUrl` et `UnusableJingleMessageTest` (`test_connection`).
+
+**Écartés** — un champ `HubMessage` propre au jingle (`jingleUrl`) : deux noms pour la même donnée, lue par le même appel ; valider le `sound_id` comme un UUIDv7 : écarté par le constat 12 ; un nouvel `EnqueueJingle` dans la file : le jingle et le son d'une question ont les mêmes règles (CA-3, CA-4, CA-7), une seule source `Url` suffit.
+
+**Fichiers** : `lib/serialization/MessageDeserializer.cpp`, `lib/dispatch/HubMessageDispatcher.h`, tests de `test_deserialization`, `test_dispatch`, `test_connection`, `DEBTS.md`, `docs/specs/US-FW-021-sons.md` (en-tête « Statut », CA-1 à CA-5 Preuve et Statut, constat 13 soldé, sources), `docs/specs/JALON-images-et-sons.md` (renvoi au constat 13), `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) CA-6 et CA-8 pour le jingle ne sont pas reprouvés au niveau du dispatch : ils le sont dans `test_sound` pour tout élément `Url` (`QuestionSoundQueueTest.ALostLinkCutsTheSoundOfAQuestionInProgress`, `AnUrlThatFailsToStartIsSkippedForTheNextSound`) ; (2) un jingle reçu par un buzzer armé est joué (CA-1, « tout mode »), alors que le son d'une question y est muet (US-FW-020 CA-4) : les deux règles vivent dans `IsUrlToPlay` ; (3) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` (dont `-Werror=frame-larger-than=2048` sur `Parse`, décision #154) non exécuté ici ; la CI fait foi ; (4) numéro #158 pris à la suite de #157 : à renuméroter si une autre PR l'a pris.
+
+**Condition de réouverture** : le lot C câble un vrai lecteur de flux (le port peut changer), un besoin de journal ou de cache par jingle (constat 12), ou Olivier veut un jingle interruptible (constat 7).
