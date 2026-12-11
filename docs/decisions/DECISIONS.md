@@ -3392,7 +3392,7 @@ Alternatives écartées :
 
 ## #164 — refactor(sound): share the setup of the sound tests
 
-**Date** : 2026-12-11. **Contexte** : dette « Tests du son au dispatcher : préparation recopiée dans chaque test » (décision #163), périmètre figé par Olivier en sept points. Tests et docs seuls : aucun code de production modifié ; aucun CA, aucune règle, aucun statut de CA n'est modifié. Les décisions #162 et #163 restent telles que fusionnées.
+**Date** : 2026-12-11. **Contexte** : dette « Tests du son au dispatcher : préparation recopiée dans chaque test » (décision #163), périmètre figé par Olivier en cinq points et deux questions (A1 et B1, ses recommandations). Tests et docs seuls : aucun code de production modifié ; aucun CA, aucune règle, aucun statut de CA n'est modifié. Les décisions #162 et #163 restent telles que fusionnées.
 
 **Décision** —
 - **Fixture du son au dispatcher** : les onze `TEST(HubMessageDispatcherSoundTest, …)` avec une file (`test_dispatch`) passent en `TEST_F` sur une fixture du même nom, qui porte une fois les six membres (deux mocks en `NiceMock`, `FakeSoundPlayer`, `SoundQueue`, `BuzzerBehavior`, `HubMessageDispatcher`). Les noms des tests ne changent pas : la Preuve de US-FW-021, qui cite `HubMessageDispatcherSoundTest.<nom>`, reste juste sans modification. Les cinq tests qui avaient des mocks simples ne perdent que les avertissements d'appels non attendus ; leurs `EXPECT_CALL(...).Times(...)` restent. Les deux tests de CA-8 règlent `player.failing` dans leur corps, avant d'agir (`FakeSoundPlayer` le lit au moment de jouer).
