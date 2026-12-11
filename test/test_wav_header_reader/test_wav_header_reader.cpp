@@ -338,6 +338,25 @@ TEST(WavHeaderReaderTest, TellsTheSizeOfTheDataSoThatAChunkAfterItIsNotAudio)
     EXPECT_EQ(reader.DataSize(), someAudio.size());
 }
 
+namespace
+{
+constexpr uint32_t aDataSizeUsingItsFourBytes = 0x01020304;
+}
+
+// US-FW-021 CA-12 (décision #160) : la taille de `data` est lue dans l'en-tête de son bloc, avant que l'audio n'arrive.
+TEST(WavHeaderReaderTest, ReadsTheSizeOfTheDataInTheHeaderOfItsChunkBeforeTheAudio)
+{
+    Bytes header = Wav({Chunk("fmt ", FormatBody(1, 2, 44100, 16))});
+    AppendText(header, "data");
+    AppendLittleEndian(header, aDataSizeUsingItsFourBytes, 4);
+    WavHeaderReader reader;
+
+    reader.Feed(header.data(), header.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), aDataSizeUsingItsFourBytes);
+}
+
 // US-FW-021 CA-12 : une fois l'en-tête accepté, le lecteur ne lit plus rien ; les morceaux suivants sont de l'audio.
 TEST(WavHeaderReaderTest, ReadsNothingMoreOnceAccepted)
 {
