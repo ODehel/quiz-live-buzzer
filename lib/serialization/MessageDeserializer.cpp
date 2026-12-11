@@ -46,12 +46,17 @@ std::optional<std::string> BuzzerUsernameOf(JsonVariantConst line)
     return std::nullopt;
 }
 
+// L'`url` d'un son ou d'une image du hub : textuelle et non vide (US-FW-020 CA-1, US-FW-021 CA-2).
+bool IsUsableUrl(JsonVariantConst url)
+{
+    return url.is<const char *>() && !url.as<std::string>().empty();
+}
+
 // `question_media` exploitable (US-FW-020 CA-1) : `question_index` entier d'au moins 0, `media` à `image` ou `sound`, `url` textuelle non vide.
 bool IsUsableQuestionMedia(JsonVariantConst message)
 {
     const std::string media = message["media"].is<const char *>() ? message["media"].as<std::string>() : "";
-    return message["question_index"].is<int>() && message["question_index"].as<int>() >= 0 && (media == "image" || media == "sound") &&
-           message["url"].is<const char *>() && !message["url"].as<std::string>().empty();
+    return message["question_index"].is<int>() && message["question_index"].as<int>() >= 0 && (media == "image" || media == "sound") && IsUsableUrl(message["url"]);
 }
 }
 
@@ -81,9 +86,10 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
         message.SetMedia(doc["media"].as<std::string>());
         message.SetUrl(doc["url"].as<std::string>());
     }
+    // Un jingle sans `url` exploitable est ignoré en entier ; son `sound_id`, l'UUID du jingle, n'est pas lu (US-FW-021 CA-2, constat 12).
     if (message.Type() == "play_sound_url")
     {
-        if (!doc["url"].is<const char *>() || doc["url"].as<std::string>().empty())
+        if (!IsUsableUrl(doc["url"]))
             return std::nullopt;
         message.SetUrl(doc["url"].as<std::string>());
     }
