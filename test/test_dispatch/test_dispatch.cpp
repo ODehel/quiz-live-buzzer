@@ -531,7 +531,8 @@ INSTANTIATE_TEST_SUITE_P(
                           std::string{"TIMER_END"}, std::string{"GAME_START"}, std::string{"GAME_END"}, std::string{"WAITING"}, std::string{"SUSPENSE"}),
         ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed)));
 
-// Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test.
+// Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test ;
+// base des fixtures du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`JingleQueueTest`).
 class HubMessageDispatcherSoundTest : public ::testing::Test
 {
 protected:
@@ -693,16 +694,9 @@ TEST(HubMessageDispatcherWithoutSoundQueueTest, WithoutAQueueThePlayMessageHasNo
 }
 
 // Le son d'une question (US-FW-021 CA-7, US-FW-020 CA-4) : un `question_media` exploitable de type `sound` part dans la file par son `url`.
-class QuestionMediaDispatchTest : public ::testing::Test
+class QuestionMediaDispatchTest : public HubMessageDispatcherSoundTest
 {
 protected:
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
     static HubMessage QuestionMedia(const std::string &media)
     {
         return HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia(media).WithUrl("http://hub/media/q3.wav");
@@ -825,16 +819,9 @@ TEST(HubMessageDispatcherWithoutSoundQueueTest, WithoutAQueueTheJingleHasNoEffec
 }
 
 // Le jingle suit la file du son d'une question (US-FW-021 CA-3, CA-4, CA-5 ; décision #151) : nés verts, ils prouvent que le dispatcher l'y met.
-class JingleQueueTest : public ::testing::Test
+class JingleQueueTest : public HubMessageDispatcherSoundTest
 {
 protected:
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
     static HubMessage SystemSound(const std::string &soundId)
     {
         return HubMessage{"play_system_sound"}.WithSoundId(soundId);
