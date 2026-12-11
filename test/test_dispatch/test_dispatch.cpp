@@ -458,6 +458,19 @@ TEST(HubMessageDispatcherLinkTest, LinkEstablishedMakesTheBuzzerHearItsPressesAg
     buzzerBehavior.OnBuzzPressed();
 }
 
+// Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test ;
+// base des fixtures du son système (`PlaySystemSoundTest`), du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`PlaySoundUrlTest`, `JingleQueueTest`).
+class HubMessageDispatcherSoundTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+};
+
 // US-FW-021 CA-1 : `play_system_sound` aiguille chacun des dix sons vers le lecteur, dans chacun des trois modes, sans changer le mode ni rien envoyer.
 enum class SoundMode
 {
@@ -475,15 +488,8 @@ static void PutTheBuzzerInTheMode(HubMessageDispatcher &dispatcher, SoundMode mo
         dispatcher.Dispatch("question_open");
 }
 
-class PlaySystemSoundTest : public ::testing::TestWithParam<std::tuple<std::string, SoundMode>>
+class PlaySystemSoundTest : public HubMessageDispatcherSoundTest, public ::testing::WithParamInterface<std::tuple<std::string, SoundMode>>
 {
-protected:
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
 };
 
 TEST_P(PlaySystemSoundTest, PlaysTheSound)
@@ -530,19 +536,6 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(std::string{"BUZZ_PRESSED"}, std::string{"BUZZ_LOCKED"}, std::string{"BUZZ_INVALIDATED"}, std::string{"CORRECT_ANSWER"}, std::string{"WRONG_ANSWER"},
                           std::string{"TIMER_END"}, std::string{"GAME_START"}, std::string{"GAME_END"}, std::string{"WAITING"}, std::string{"SUSPENSE"}),
         ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed)));
-
-// Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test ;
-// base des fixtures du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`JingleQueueTest`).
-class HubMessageDispatcherSoundTest : public ::testing::Test
-{
-protected:
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-};
 
 // Deux messages de suite font deux sons dans la file (US-FW-021 CA-3 par le dispatcher).
 TEST_F(HubMessageDispatcherSoundTest, TwoMessagesInARowQueueTwoSounds)
@@ -758,15 +751,8 @@ static HubMessage Jingle(const std::string &url)
 }
 
 // Le jingle du hub (US-FW-021 CA-1) : `play_sound_url` met son `url` dans la file, dans chacun des trois modes, sans changer le mode ni rien envoyer.
-class PlaySoundUrlTest : public ::testing::TestWithParam<SoundMode>
+class PlaySoundUrlTest : public HubMessageDispatcherSoundTest, public ::testing::WithParamInterface<SoundMode>
 {
-protected:
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
 };
 
 TEST_P(PlaySoundUrlTest, PlaysTheUrl)
