@@ -220,3 +220,22 @@ INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
                                            RefusedFile{"Below8000Hz", WithFormat(FormatBody(1, 1, 7999, 16))},
                                            RefusedFile{"Above48000Hz", WithFormat(FormatBody(1, 1, 48001, 16))}),
                          NameOf);
+
+namespace
+{
+const Bytes someMetadata = {'I', 'N', 'F', 'O', 'I', 'S', 'F', 'T', 0x02, 0x00, 0x00, 0x00, 'x', 0x00};
+}
+
+// US-FW-021 CA-12 : un bloc inconnu avant `fmt ` (ici `LIST`) est sauté ; le format et le début de l'audio sont ceux qui suivent.
+TEST(WavHeaderReaderTest, SkipsAnUnknownChunkBeforeTheFormat)
+{
+    const Bytes file = Wav({Chunk("LIST", someMetadata), Chunk("fmt ", FormatBody(1, 2, 22050, 16)), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+
+    const size_t headerBytes = reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.Channels(), 2u);
+    EXPECT_EQ(reader.SampleRate(), 22050u);
+    EXPECT_EQ(headerBytes, file.size() - someAudio.size());
+}
