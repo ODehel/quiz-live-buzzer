@@ -57,7 +57,8 @@ public:
         return channels;
     }
 
-    // Le nombre d'octets d'audio annoncés par `data`, sans son octet de bourrage : ce qui suit n'est pas de l'audio.
+    // Valable une fois `Accepted`, comme `SampleRate` et `Channels` : le nombre d'octets d'audio annoncés par `data`, sans
+    // son octet de bourrage ; ce qui suit n'est pas de l'audio.
     uint32_t DataSize() const
     {
         return dataSize;
