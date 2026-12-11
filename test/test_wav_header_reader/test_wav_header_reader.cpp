@@ -239,3 +239,20 @@ TEST(WavHeaderReaderTest, SkipsAnUnknownChunkBeforeTheFormat)
     EXPECT_EQ(reader.SampleRate(), 22050u);
     EXPECT_EQ(headerBytes, file.size() - someAudio.size());
 }
+
+namespace
+{
+const Bytes anOddSizedBody = {'a', 'b', 'c'};
+}
+
+// US-FW-021 CA-12 : un bloc de taille impaire est suivi d'un octet de bourrage (format RIFF), sauté avec lui.
+TEST(WavHeaderReaderTest, SkipsThePaddingByteOfAnOddSizedChunk)
+{
+    const Bytes file = Wav({Chunk("LIST", anOddSizedBody), Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+
+    const size_t headerBytes = reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(headerBytes, file.size() - someAudio.size());
+}
