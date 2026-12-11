@@ -459,7 +459,7 @@ TEST(HubMessageDispatcherLinkTest, LinkEstablishedMakesTheBuzzerHearItsPressesAg
 }
 
 // Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test ;
-// base des fixtures du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`JingleQueueTest`).
+// base des fixtures du son système (`PlaySystemSoundTest`), du son d'une question (`QuestionMediaDispatchTest`) et du jingle (`JingleQueueTest`).
 class HubMessageDispatcherSoundTest : public ::testing::Test
 {
 protected:
@@ -488,15 +488,8 @@ static void PutTheBuzzerInTheMode(HubMessageDispatcher &dispatcher, SoundMode mo
         dispatcher.Dispatch("question_open");
 }
 
-class PlaySystemSoundTest : public ::testing::TestWithParam<std::tuple<std::string, SoundMode>>
+class PlaySystemSoundTest : public HubMessageDispatcherSoundTest, public ::testing::WithParamInterface<std::tuple<std::string, SoundMode>>
 {
-protected:
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
 };
 
 TEST_P(PlaySystemSoundTest, PlaysTheSound)
