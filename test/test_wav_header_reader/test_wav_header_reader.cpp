@@ -325,3 +325,9 @@ TEST(WavHeaderReaderTest, SkipsALargeUnknownChunkAcrossPiecesWithoutKeepingIt)
     EXPECT_EQ(headerBytes, headerSize);
     EXPECT_LT(sizeof(WavHeaderReader), aPieceSize / 10);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
