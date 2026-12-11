@@ -9,7 +9,6 @@
 #include "ScreenModel.h"
 #include "TextArea.h"
 #include "TextMeasurer.h"
-#include "TopBar.h"
 
 // Une colonne du podium, prête à dessiner : la marche, et au-dessus d'elle le score, le nom et, pour la première, la couronne.
 // Les ordonnées sont celles du haut de chaque élément ; le score et le nom occupent chacun une boîte de la hauteur de `PodiumLayout`.
@@ -41,7 +40,7 @@ public:
     static_assert(Palette::PlaceColors.size() == ColumnCount, "une couleur de marche par colonne : `ColumnFor` lit `Palette::PlaceColors[place]` pour `place < ColumnCount`");
     static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
     static constexpr int HeaderGap = 4;    // l'écart entre le bas de l'en-tête (y 120) et le haut de la bande, donné par la géométrie de la spec
-    static constexpr int BandTop = TopBar::Height + HeaderBand::Height + HeaderGap; // y 124 : la bande du podium s'étend de y 124 à y 380, sous le bandeau du haut et l'en-tête
+    static constexpr int BandTop = HeaderBand::Bottom + HeaderGap; // y 124 : la bande du podium s'étend de y 124 à y 380, sous le bandeau du haut et l'en-tête
     static constexpr int BandBottom = 380; // la ligne où les marches posent leur pied
     static constexpr int ScoreBoxHeight = 44;
     static constexpr int NameBoxHeight = 44;
