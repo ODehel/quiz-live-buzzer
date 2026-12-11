@@ -81,6 +81,8 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
         message.SetMedia(doc["media"].as<std::string>());
         message.SetUrl(doc["url"].as<std::string>());
     }
+    if (message.Type() == "play_sound_url")
+        message.SetUrl(doc["url"].as<std::string>());
     if (doc["remaining_seconds"].is<int>())
         message.SetRemainingSeconds(doc["remaining_seconds"].as<int>());
     if (doc["buzzer_username"].is<const char *>())
