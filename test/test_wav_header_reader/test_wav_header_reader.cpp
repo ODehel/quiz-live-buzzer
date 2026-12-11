@@ -76,3 +76,34 @@ TEST(WavHeaderReaderTest, AcceptsAMonoPcm16BitsFileAtTheSampleRateOfItsHeader)
     EXPECT_EQ(reader.SampleRate(), 16000u);
     EXPECT_EQ(reader.Channels(), 1u);
 }
+
+namespace
+{
+struct AcceptedFormat
+{
+    uint16_t channels;
+    uint32_t sampleRate;
+};
+
+class AcceptedFormatTest : public ::testing::TestWithParam<AcceptedFormat>
+{
+};
+}
+
+// US-FW-021 CA-12 : PCM 16 bits, mono ou stéréo, de 8 000 à 48 000 Hz inclus ; les canaux et la fréquence sont ceux de l'en-tête.
+TEST_P(AcceptedFormatTest, IsAcceptedWithTheChannelsAndTheSampleRateOfItsHeader)
+{
+    const AcceptedFormat format = GetParam();
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, format.channels, format.sampleRate, 16)), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.Channels(), format.channels);
+    EXPECT_EQ(reader.SampleRate(), format.sampleRate);
+}
+
+INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, AcceptedFormatTest,
+                         ::testing::Values(AcceptedFormat{1, 8000}, AcceptedFormat{2, 8000}, AcceptedFormat{1, 48000},
+                                           AcceptedFormat{2, 48000}, AcceptedFormat{2, 44100}, AcceptedFormat{1, 22050}));
