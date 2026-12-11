@@ -128,12 +128,15 @@ private:
     // Un bloc `fmt ` trop court pour dire ses bits est refusé ; `data` clôt l'en-tête ; un bloc inconnu est sauté.
     void OnChunkHeaderRead()
     {
-        if (FieldHasTextAt(0, "fmt ") && ChunkSize() < formatBodySize)
-            verdict = Verdict::Refused;
-        else if (FieldHasTextAt(0, "fmt "))
+        if (FieldHasTextAt(0, "fmt "))
         {
-            formatBodyRest = PaddedChunkSize() - formatBodySize;
-            Expect(Step::FormatBody, formatBodySize);
+            if (ChunkSize() < formatBodySize)
+                verdict = Verdict::Refused;
+            else
+            {
+                formatBodyRest = PaddedChunkSize() - formatBodySize;
+                Expect(Step::FormatBody, formatBodySize);
+            }
         }
         else if (FieldHasTextAt(0, "data"))
             verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
