@@ -113,7 +113,8 @@ private:
         case Step::ChunkHeader:
             if (FieldHasTextAt(0, "fmt "))
             {
-                formatBodyRest = FieldLittleEndianAt(4, 4) - formatBodySize;
+                const uint32_t size = FieldLittleEndianAt(4, 4);
+                formatBodyRest = size - formatBodySize + size % 2;
                 Expect(Step::FormatBody, formatBodySize);
             }
             else if (FieldHasTextAt(0, "data"))
