@@ -663,18 +663,15 @@ TEST_F(HubMessageDispatcherSoundTest, TheReconnectionReplaysNothing)
     EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED"}));
 }
 
-// US-FW-021 CA-6 : après la reconnexion, le son reçu se joue normalement.
+// US-FW-021 CA-6 : après la reconnexion, le son reçu se joue normalement. Aucun son avant la perte : ce qui serait rejoué relève de `TheReconnectionReplaysNothing`.
 TEST_F(HubMessageDispatcherSoundTest, AfterTheReconnectionTheNextSoundPlays)
 {
-    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
-    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     dispatcher.OnLinkLost();
-    player.Finish();
     dispatcher.OnLinkEstablished();
 
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("GAME_START"));
 
-    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED", "GAME_START"}));
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"GAME_START"}));
 }
 
 // Sans file (le câblage dormant de `main.cpp`), le message de lecture est sans effet : ni son, ni plantage, ni mode changé.
