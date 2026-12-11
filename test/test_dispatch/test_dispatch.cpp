@@ -721,3 +721,155 @@ TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheSoundOfAQuestionHasNoEffect)
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
+
+// Un jingle du hub : `play_sound_url` avec son `url`.
+static HubMessage Jingle(const std::string &url)
+{
+    return HubMessage{"play_sound_url"}.WithUrl(url);
+}
+
+// Le jingle du hub (US-FW-021 CA-1) : `play_sound_url` met son `url` dans la file, dans chacun des trois modes, sans changer le mode ni rien envoyer.
+class PlaySoundUrlTest : public ::testing::TestWithParam<SoundMode>
+{
+protected:
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+
+    void PutTheBuzzerInTheMode()
+    {
+        if (GetParam() == SoundMode::McqArmed)
+            dispatcher.Dispatch("question_choices");
+        else if (GetParam() == SoundMode::SpeedArmed)
+            dispatcher.Dispatch("question_open");
+    }
+};
+
+TEST_P(PlaySoundUrlTest, PlaysTheUrl)
+{
+    PutTheBuzzerInTheMode();
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
+
+// L'appui qui suit le jingle envoie ce que le mode d'avant enverrait, et rien d'autre : le mode reste armé (ou Inerte) et le jingle n'envoie rien.
+TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
+{
+    const SoundMode mode = GetParam();
+    PutTheBuzzerInTheMode();
+    EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
+    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+    buzzerBehavior.OnMcqPressed('A');
+    buzzerBehavior.OnBuzzPressed();
+}
+
+INSTANTIATE_TEST_SUITE_P(InEachMode, PlaySoundUrlTest, ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed));
+
+// Sans file (le câblage dormant de `main.cpp`), le jingle est sans effet : ni son, ni plantage, ni mode changé.
+TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheJingleHasNoEffect)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+
+    dispatcher.Dispatch("question_open");
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+// Le jingle suit la file du son d'une question (US-FW-021 CA-3, CA-4, CA-5 ; décision #151) : nés verts, ils prouvent que le dispatcher l'y met.
+class JingleQueueTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+
+    static HubMessage SystemSound(const std::string &soundId)
+    {
+        return HubMessage{"play_system_sound"}.WithSoundId(soundId);
+    }
+
+    void FinishTheCurrentSound()
+    {
+        player.Finish();
+        queue.Advance();
+    }
+};
+
+// US-FW-021 CA-3 : un jingle qui arrive pendant un son attend sa fin, sans le couper.
+TEST_F(JingleQueueTest, TakesItsTurnAfterTheSoundInProgress)
+{
+    dispatcher.Dispatch(SystemSound("BUZZ_LOCKED"));
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED"}));
+    EXPECT_EQ(player.stops, 0);
+
+    FinishTheCurrentSound();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED", "http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-4 : à son tour avec un son derrière lui, le jingle se joue : seule l'ambiance système est sautée.
+TEST_F(JingleQueueTest, WithASoundBehindItIsNeverSkippedAsAnAmbience)
+{
+    dispatcher.Dispatch(SystemSound("BUZZ_LOCKED"));
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+    dispatcher.Dispatch(SystemSound("GAME_END"));
+
+    FinishTheCurrentSound();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_LOCKED", "http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-3, constat 7 : un jingle n'est pas interruptible, le son qui arrive attend sa fin.
+TEST_F(JingleQueueTest, IsNotCutByASoundThatArrives)
+{
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    dispatcher.Dispatch(SystemSound("BUZZ_LOCKED"));
+
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-4 : l'ambiance en cours est coupée aussitôt par le jingle, qui se joue à sa place.
+TEST_F(JingleQueueTest, CutsAnAmbienceInProgress)
+{
+    dispatcher.Dispatch(SystemSound("WAITING"));
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
+
+// US-FW-021 CA-5 : l'élimination coupe le jingle en cours, vide la file et rend muet le jingle suivant.
+TEST_F(JingleQueueTest, EliminationCutsTheJingleInProgressEmptiesTheQueueAndSilencesTheNextJingle)
+{
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j2.wav"));
+
+    dispatcher.OnEliminated();
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j3.wav"));
+    queue.Advance();
+
+    EXPECT_EQ(player.stops, 1);
+    EXPECT_FALSE(player.IsPlaying());
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
+}
