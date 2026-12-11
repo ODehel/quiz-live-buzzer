@@ -16,16 +16,17 @@ public:
 
     size_t Feed(const uint8_t *bytes, size_t length)
     {
-        for (size_t i = 0; i < length; ++i, ++position)
+        size_t i = 0;
+        for (; i < length && verdict == Verdict::NeedsMoreBytes; ++i, ++position)
         {
             if (position >= 22 && position < 24)
                 channels |= static_cast<uint16_t>(bytes[i] << (8 * (position - 22)));
             if (position >= 24 && position < 28)
                 sampleRate |= static_cast<uint32_t>(bytes[i]) << (8 * (position - 24));
+            if (position == 43)
+                verdict = Verdict::Accepted;
         }
-        if (position >= 44)
-            verdict = Verdict::Accepted;
-        return length;
+        return i;
     }
 
     Verdict GetVerdict() const
