@@ -287,3 +287,16 @@ TEST(WavHeaderReaderTest, SkipsTheRestOfAnOddSizedFormatChunkWithItsPadding)
     EXPECT_EQ(reader.SampleRate(), 32000u);
     EXPECT_EQ(headerBytes, file.size() - someAudio.size());
 }
+
+// US-FW-021 CA-12 : un bloc inconnu entre `fmt ` et `data` (ici `fact`) est sauté aussi.
+TEST(WavHeaderReaderTest, SkipsAnUnknownChunkBetweenTheFormatAndTheData)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 11025, 16)), Chunk("fact", {0x10, 0x00, 0x00, 0x00}), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+
+    const size_t headerBytes = reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.SampleRate(), 11025u);
+    EXPECT_EQ(headerBytes, file.size() - someAudio.size());
+}
