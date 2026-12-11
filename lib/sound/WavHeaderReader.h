@@ -16,25 +16,21 @@ public:
 
     size_t Feed(const uint8_t *bytes, size_t length)
     {
-        size_t i = 0;
-        for (; i < length && verdict == Verdict::NeedsMoreBytes; ++i, ++position)
+        size_t used = 0;
+        while (used < length && verdict == Verdict::NeedsMoreBytes)
         {
-            if (position < 4 && bytes[i] != "RIFF"[position])
-                verdict = Verdict::Refused;
-            if (position >= 8 && position < 12 && bytes[i] != "WAVE"[position - 8])
-                verdict = Verdict::Refused;
-            if (position >= 20 && position < 22)
-                formatCode |= static_cast<uint16_t>(bytes[i] << (8 * (position - 20)));
-            if (position >= 22 && position < 24)
-                channels |= static_cast<uint16_t>(bytes[i] << (8 * (position - 22)));
-            if (position >= 24 && position < 28)
-                sampleRate |= static_cast<uint32_t>(bytes[i]) << (8 * (position - 24));
-            if (position >= 34 && position < 36)
-                bitsPerSample |= static_cast<uint16_t>(bytes[i] << (8 * (position - 34)));
-            if (position == 43)
-                verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
+            if (bytesToSkip > 0)
+            {
+                const size_t skipped = bytesToSkip < length - used ? static_cast<size_t>(bytesToSkip) : length - used;
+                bytesToSkip -= skipped;
+                used += skipped;
+                continue;
+            }
+            field[fieldFilled++] = bytes[used++];
+            if (fieldFilled == fieldSize)
+                OnFieldRead();
         }
-        return i;
+        return used;
     }
 
     Verdict GetVerdict() const
@@ -53,17 +49,91 @@ public:
     }
 
 private:
+    enum class Step
+    {
+        RiffHeader,
+        ChunkHeader,
+        FormatBody
+    };
+
+    static constexpr size_t riffHeaderSize = 12;
+    static constexpr size_t chunkHeaderSize = 8;
+    static constexpr size_t formatBodySize = 16;
+
+    Verdict verdict = Verdict::NeedsMoreBytes;
+    Step step = Step::RiffHeader;
+    uint8_t field[formatBodySize] = {};
+    size_t fieldSize = riffHeaderSize;
+    size_t fieldFilled = 0;
+    uint64_t bytesToSkip = 0;
+    uint32_t formatBodyRest = 0;
+    uint16_t formatCode = 0;
+    uint16_t channels = 0;
+    uint32_t sampleRate = 0;
+    uint16_t bitsPerSample = 0;
+
     bool IsSupported() const
     {
         return formatCode == 1 && bitsPerSample == 16 && channels >= 1 && channels <= 2 && sampleRate >= 8000 && sampleRate <= 48000;
     }
 
-    Verdict verdict = Verdict::NeedsMoreBytes;
-    size_t position = 0;
-    uint16_t formatCode = 0;
-    uint16_t channels = 0;
-    uint16_t bitsPerSample = 0;
-    uint32_t sampleRate = 0;
+    bool FieldHasTextAt(size_t offset, const char *fourCharacters) const
+    {
+        for (size_t i = 0; i < 4; ++i)
+            if (field[offset + i] != static_cast<uint8_t>(fourCharacters[i]))
+                return false;
+        return true;
+    }
+
+    uint32_t FieldLittleEndianAt(size_t offset, size_t size) const
+    {
+        uint32_t value = 0;
+        for (size_t i = 0; i < size; ++i)
+            value |= static_cast<uint32_t>(field[offset + i]) << (8 * i);
+        return value;
+    }
+
+    void Expect(Step next, size_t size)
+    {
+        step = next;
+        fieldSize = size;
+        fieldFilled = 0;
+    }
+
+    void OnFieldRead()
+    {
+        switch (step)
+        {
+        case Step::RiffHeader:
+            if (FieldHasTextAt(0, "RIFF") && FieldHasTextAt(8, "WAVE"))
+                Expect(Step::ChunkHeader, chunkHeaderSize);
+            else
+                verdict = Verdict::Refused;
+            return;
+        case Step::ChunkHeader:
+            if (FieldHasTextAt(0, "fmt "))
+            {
+                formatBodyRest = FieldLittleEndianAt(4, 4) - formatBodySize;
+                Expect(Step::FormatBody, formatBodySize);
+            }
+            else if (FieldHasTextAt(0, "data"))
+                verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
+            else
+            {
+                bytesToSkip = FieldLittleEndianAt(4, 4);
+                Expect(Step::ChunkHeader, chunkHeaderSize);
+            }
+            return;
+        case Step::FormatBody:
+            formatCode = static_cast<uint16_t>(FieldLittleEndianAt(0, 2));
+            channels = static_cast<uint16_t>(FieldLittleEndianAt(2, 2));
+            sampleRate = FieldLittleEndianAt(4, 4);
+            bitsPerSample = static_cast<uint16_t>(FieldLittleEndianAt(14, 2));
+            bytesToSkip = formatBodyRest;
+            Expect(Step::ChunkHeader, chunkHeaderSize);
+            return;
+        }
+    }
 };
 
 #endif
