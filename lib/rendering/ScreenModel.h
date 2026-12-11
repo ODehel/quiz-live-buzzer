@@ -8,6 +8,7 @@
 #include <vector>
 #include "ColoredText.h"
 #include "SpeedVerdict.h"
+#include "TopBar.h"
 #include "WaitingSymbol.h"
 
 struct TextScreen
@@ -300,6 +301,11 @@ struct DimmedScreen
 // `bannerOnly` : la coupure était déjà à l'écran, seul le bandeau est repeint.
 struct ConnectionLostScreen
 {
+    // Le bandeau rouge (US-FW-015 CA-11) : la bande de 60 px sous le bandeau du haut, à la place de l'en-tête. Le dernier écran est atténué dessous, à partir de `DimmedTop` (y 120) :
+    // la zone du titre d'un écran de rapidité y commence, comme sur l'écran vivant (US-FW-015 CA-2, US-FW-012 CA-5). `GfxScreen` les dessine.
+    static constexpr int BannerHeight = HeaderBand::Height;
+    static constexpr int DimmedTop = TopBar::Height + BannerHeight;
+
     std::string title;
     std::string attemptLabel;
     int attempt;      // les points pleins
