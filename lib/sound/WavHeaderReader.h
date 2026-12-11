@@ -56,6 +56,11 @@ public:
         return channels;
     }
 
+    uint32_t DataSize() const
+    {
+        return 4;
+    }
+
 private:
     enum class Step
     {
