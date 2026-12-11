@@ -791,6 +791,19 @@ TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
     buzzerBehavior.OnBuzzPressed();
 }
 
+// Au moment du jingle, sans appui : rien n'est envoyé et l'armement est celui d'avant (un jingle qui appuierait lui-même enverrait et verrouillerait).
+TEST_P(PlaySoundUrlTest, SendsNothingAndKeepsTheArmingAtTheJingle)
+{
+    const SoundMode mode = GetParam();
+    PutTheBuzzerInTheMode();
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(buzzerBehavior.IsArmed(), mode != SoundMode::Inert);
+}
+
 INSTANTIATE_TEST_SUITE_P(InEachMode, PlaySoundUrlTest, ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed));
 
 // Sans file (le câblage dormant de `main.cpp`), le jingle est sans effet : ni son, ni plantage, ni mode changé.
