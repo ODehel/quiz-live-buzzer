@@ -143,9 +143,11 @@ struct StatusBannerScreen
 // le libellé `answerLabel` (« Bonne réponse ») puis la réponse attendue `answer`, centrée en grand dans le reste de la bande. Ni chrono, ni bouton, ni titre, ni zone tactile.
 struct SpeedResultScreen
 {
-    // Les trois bandes sous le bandeau du haut : le bandeau d'état (60 px) et le libellé (60 px), puis la réponse dans le reste (800 x 300 px sous le bandeau du haut). `GfxScreen` les dessine.
+    // Les trois bandes sous le bandeau du haut : le bandeau d'état (60 px) et le libellé (60 px), puis la réponse dans le reste (800 x 300 px), à partir de `AnswerTop` (y 180).
+    // À la coupure, la réponse atténuée reste dans cette zone (US-FW-015 CA-2) : `GfxScreen` lit `AnswerTop` pour l'écran vivant comme pour l'écran atténué.
     static constexpr int BannerHeight = HeaderBand::Height;
     static constexpr int LabelHeight = HeaderBand::Height;
+    static constexpr int AnswerTop = TopBar::Height + BannerHeight + LabelHeight;
 
     std::string bannerText;
     std::string answerLabel;
