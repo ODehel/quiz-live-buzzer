@@ -10,13 +10,15 @@ class HubMessageDispatcher
 {
 private:
     BuzzerBehavior &buzzerBehavior;
-    // Sans file, ni `play_system_sound` ni le son d'un `question_media` n'ont d'effet : le câblage de `main.cpp` n'en a pas encore (US-FW-021, code dormant).
+    // Sans file, ni `play_system_sound`, ni `play_sound_url`, ni le son d'un `question_media` n'ont d'effet : le câblage de `main.cpp` n'en a pas encore (US-FW-021, code dormant).
     SoundQueue *soundQueue = nullptr;
 
-    // Le son d'une question se joue comme un jingle, sauf sur un buzzer armé, qui ignore le message en entier (US-FW-021 CA-7, US-FW-020 CA-4) ; l'image ne joue rien.
-    bool IsSoundOfAQuestionToPlay(const HubMessage &message) const
+    // Une `url` à jouer : le jingle du hub dans tout mode (US-FW-021 CA-1) ; le son d'une question comme un jingle, sauf sur un buzzer armé,
+    // qui ignore le message en entier (US-FW-021 CA-7, US-FW-020 CA-4) ; l'image ne joue rien.
+    bool IsUrlToPlay(const HubMessage &message) const
     {
-        return message.Type() == "question_media" && message.Media() == "sound" && !buzzerBehavior.IsArmed() && soundQueue != nullptr;
+        const bool isSoundOfAQuestionToPlay = message.Type() == "question_media" && message.Media() == "sound" && !buzzerBehavior.IsArmed();
+        return (message.Type() == "play_sound_url" || isSoundOfAQuestionToPlay) && soundQueue != nullptr;
     }
 
 public:
@@ -47,14 +49,12 @@ public:
         buzzerBehavior.OnLinkEstablished();
     }
 
-    // `play_system_sound` va à la file, dans tout mode, sans toucher au mode, à l'écran ni à l'envoi (US-FW-021 CA-1).
+    // `play_system_sound` et `play_sound_url` vont à la file, dans tout mode, sans toucher au mode, à l'écran ni à l'envoi (US-FW-021 CA-1).
     void Dispatch(const HubMessage &message)
     {
         if (message.Type() == "play_system_sound" && message.HasSoundId() && soundQueue)
             soundQueue->Enqueue(message.SoundId());
-        else if (IsSoundOfAQuestionToPlay(message))
-            soundQueue->EnqueueUrl(message.Url());
-        else if (message.Type() == "play_sound_url" && soundQueue)
+        else if (IsUrlToPlay(message))
             soundQueue->EnqueueUrl(message.Url());
         else
             Dispatch(message.Type());
