@@ -78,21 +78,25 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
             return std::nullopt;
         message.SetSoundId(doc["sound_id"].as<std::string>());
     }
-    // Un `question_media` inexploitable est ignoré en entier ; l'`url` est gardée telle quelle (US-FW-020 CA-1).
+    bool keepsTheUrl = false;
+    // Un `question_media` inexploitable est ignoré en entier (US-FW-020 CA-1).
     if (message.Type() == "question_media")
     {
         if (!IsUsableQuestionMedia(doc.as<JsonVariantConst>()))
             return std::nullopt;
         message.SetMedia(doc["media"].as<std::string>());
-        message.SetUrl(doc["url"].as<std::string>());
+        keepsTheUrl = true;
     }
     // Un jingle sans `url` exploitable est ignoré en entier ; son `sound_id`, l'UUID du jingle, n'est pas lu (US-FW-021 CA-2, constat 12).
     if (message.Type() == "play_sound_url")
     {
         if (!IsUsableUrl(doc["url"]))
             return std::nullopt;
-        message.SetUrl(doc["url"].as<std::string>());
+        keepsTheUrl = true;
     }
+    // L'`url` d'un `question_media` ou d'un jingle exploitable est gardée telle quelle.
+    if (keepsTheUrl)
+        message.SetUrl(doc["url"].as<std::string>());
     if (doc["remaining_seconds"].is<int>())
         message.SetRemainingSeconds(doc["remaining_seconds"].as<int>());
     if (doc["buzzer_username"].is<const char *>())

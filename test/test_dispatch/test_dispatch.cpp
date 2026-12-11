@@ -485,21 +485,41 @@ protected:
     }
 };
 
-TEST_P(PlaySystemSoundTest, PlaysTheSoundAndKeepsTheModeAndSendsNothing)
+TEST_P(PlaySystemSoundTest, PlaysTheSound)
 {
     const std::string soundId = std::get<0>(GetParam());
-    const SoundMode mode = std::get<1>(GetParam());
-    EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
-    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
     PutTheBuzzerInTheMode();
 
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId(soundId));
 
     EXPECT_EQ(player.attempts, (std::vector<std::string>{soundId}));
-    EXPECT_EQ(buzzerBehavior.IsArmed(), mode != SoundMode::Inert);
+}
+
+// L'appui qui suit le son envoie ce que le mode d'avant enverrait, et rien d'autre : le mode reste armé (ou Inerte) et le son n'envoie rien.
+TEST_P(PlaySystemSoundTest, KeepsTheBuzzerInItsModeAndSendsNothing)
+{
+    const SoundMode mode = std::get<1>(GetParam());
+    PutTheBuzzerInTheMode();
+    EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
+    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
+
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId(std::get<0>(GetParam())));
     buzzerBehavior.OnMcqPressed('A');
     buzzerBehavior.OnBuzzPressed();
+}
+
+// Au moment du son, sans appui : rien n'est envoyé et l'armement est celui d'avant (un son qui appuierait lui-même enverrait et verrouillerait).
+TEST_P(PlaySystemSoundTest, SendsNothingAndKeepsTheArmingAtTheSound)
+{
+    const SoundMode mode = std::get<1>(GetParam());
+    PutTheBuzzerInTheMode();
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId(std::get<0>(GetParam())));
+
+    EXPECT_EQ(buzzerBehavior.IsArmed(), mode != SoundMode::Inert);
 }
 
 INSTANTIATE_TEST_SUITE_P(
