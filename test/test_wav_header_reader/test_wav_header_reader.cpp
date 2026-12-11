@@ -202,7 +202,7 @@ Bytes Truncated(Bytes bytes, size_t size)
 const Bytes aGoodFile = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
 }
 
-// US-FW-021 CA-12 : tout autre fichier est refusé (silence, CA-8), dont deux blocs `fmt ` et un bloc `data` vide (décision #160) ; le `Content-Type` ne compte pas, seuls les octets jugent (constat 14).
+// US-FW-021 CA-12 : tout autre fichier est refusé (silence, CA-8), dont deux blocs `fmt `, même si seul le second est pris en charge, et un bloc `data` vide (décision #160) ; le `Content-Type` ne compte pas, seuls les octets jugent (constat 14).
 TEST_P(RefusedFileTest, IsRefused)
 {
     const Bytes &file = GetParam().file;
@@ -230,6 +230,9 @@ INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
                                            RefusedFile{"FormatChunkOneByteShortOfItsBits", WithFormat(Truncated(FormatBody(1, 1, 16000, 16), 15))},
                                            RefusedFile{"TwoFormatChunks", Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("fmt ", FormatBody(1, 2, 44100, 16)),
                                                                                 Chunk("data", someAudio)})},
+                                           RefusedFile{"UnsupportedFormatThenSupportedFormat",
+                                                       Wav({Chunk("fmt ", FormatBody(2, 1, 16000, 4)), Chunk("fmt ", FormatBody(1, 1, 16000, 16)),
+                                                            Chunk("data", someAudio)})},
                                            RefusedFile{"EmptyData", Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", {})})}),
                          NameOf);
 
