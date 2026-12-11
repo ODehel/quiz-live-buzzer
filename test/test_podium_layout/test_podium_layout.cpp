@@ -219,7 +219,6 @@ TEST(PodiumBandGeometryTest, TheBandStartsAtY124FourPixelsBelowTheHeaderThatEnds
     EXPECT_EQ(120, headerBottom);
     EXPECT_EQ(124, PodiumLayout::BandTop);
     EXPECT_EQ(4, PodiumLayout::HeaderGap);
-    EXPECT_EQ(4, PodiumLayout::BandTop - headerBottom);
 }
 
 int main(int argc, char **argv)
