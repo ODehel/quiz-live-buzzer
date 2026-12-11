@@ -35,6 +35,7 @@ public:
     static constexpr int PanelWidth = 800;
     static constexpr int RowX = 12;
     static constexpr int RowWidth = PanelWidth - 2 * RowX;
+    static constexpr int HeaderGap = 8;
     static constexpr int BandTop = 128; // sous le bandeau du haut (60 px) et l'en-tête (60 px), 16 u
     static constexpr int RowHeight = 50;
     static constexpr int RowGap = 6; // 0,8 u

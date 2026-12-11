@@ -35,6 +35,7 @@ struct ScreenUnchanged
 struct HeaderBand
 {
     static constexpr int Height = 60;
+    static constexpr int Bottom = 120;
 };
 
 // L'écran du titre d'une question (US-FW-011 CA-1, US-FW-008 CA-6, décision #129 S6) : la pastille `label` (« Question N »), séparée du titre `title`, qui est dessiné dessous.
