@@ -256,3 +256,25 @@ TEST(WavHeaderReaderTest, SkipsThePaddingByteOfAnOddSizedChunk)
     ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
     EXPECT_EQ(headerBytes, file.size() - someAudio.size());
 }
+
+namespace
+{
+Bytes Extended(Bytes formatBody, const Bytes &extension)
+{
+    formatBody.insert(formatBody.end(), extension.begin(), extension.end());
+    return formatBody;
+}
+}
+
+// US-FW-021 CA-12 : un bloc `fmt ` PCM plus long que 16 octets est lu sur ses 16 premiers ; le reste, bourrage compris, est sauté.
+TEST(WavHeaderReaderTest, SkipsTheRestOfAnOddSizedFormatChunkWithItsPadding)
+{
+    const Bytes file = Wav({Chunk("fmt ", Extended(FormatBody(1, 2, 32000, 16), {0x00})), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+
+    const size_t headerBytes = reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.SampleRate(), 32000u);
+    EXPECT_EQ(headerBytes, file.size() - someAudio.size());
+}
