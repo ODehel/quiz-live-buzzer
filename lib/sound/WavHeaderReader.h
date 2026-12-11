@@ -58,7 +58,7 @@ public:
 
     uint32_t DataSize() const
     {
-        return 4;
+        return dataSize;
     }
 
 private:
@@ -89,6 +89,7 @@ private:
     uint16_t channels = 0;
     uint32_t sampleRate = 0;
     uint16_t bitsPerSample = 0;
+    uint32_t dataSize = 0;
 
     bool IsSupported() const
     {
@@ -144,7 +145,10 @@ private:
             }
         }
         else if (FieldHasTextAt(0, "data"))
+        {
+            dataSize = ChunkSize();
             verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
+        }
         else
         {
             bytesToSkip = PaddedChunkSize();
