@@ -183,7 +183,7 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(std::make_pair(0, 56), std::make_pair(135, 79), std::make_pair(1200, 97), std::make_pair(10000, 115)));
 
 // La bande des lignes (US-FW-017, géométrie, et CA-9) commence à y 128 : sous le bandeau du haut (y 0 à 60) et l'en-tête de 60 px (y 60 à 120),
-// avec 8 px d'écart, la marge que la spec donne entre le bas de l'en-tête et la première ligne (le podium en prend 4 : US-FW-018).
+// avec 8 px d'écart entre le bas de l'en-tête et la première ligne : la spec ne l'écrit pas, il est déduit (128 − 120) (le podium en prend 4 : US-FW-018).
 TEST(RankingBandGeometryTest, TheBandStartsAtY128EightPixelsBelowTheHeaderThatEndsAtY120)
 {
     EXPECT_EQ(120, HeaderBand::Bottom);

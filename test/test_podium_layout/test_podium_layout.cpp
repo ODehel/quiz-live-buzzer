@@ -210,7 +210,7 @@ TEST_F(PodiumLayoutTest, TheTallestColumnStaysInsideTheBandOfThePodium)
 }
 
 // La bande du podium (US-FW-018, géométrie, et CA-9) commence à y 124 : sous le bandeau du haut (y 0 à 60) et l'en-tête de 60 px (y 60 à 120),
-// avec 4 px d'écart, la marge que la spec donne entre le bas de l'en-tête et le haut de la bande.
+// avec 4 px d'écart entre le bas de l'en-tête et le haut de la bande : déduit (124 − 120) des ordonnées que la spec écrit, pas écrit lui-même.
 TEST(PodiumBandGeometryTest, TheBandStartsAtY124FourPixelsBelowTheHeaderThatEndsAtY120)
 {
     EXPECT_EQ(120, HeaderBand::Bottom);
