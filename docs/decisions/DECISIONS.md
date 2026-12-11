@@ -3372,3 +3372,20 @@ Alternatives écartées :
 **Points à challenger** — (1) les mutants du jingle sont gardés par le type `play_sound_url` : la ligne `EnqueueUrl` porte aussi le son d'une question, dont l'appui sur un buzzer Inerte serait sans effet ; (2) un son qui échoue ne peut pas, au dispatcher, désarmer seulement quand il échoue (le dispatcher ne voit pas l'échec) : le mutant « désarme » de la ligne du son système en tient lieu ; « arme MCQ » et « arme SPEED » sont équivalents pour les tests de CA-8 (buzzer déjà armé en SPEED) ; (3) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici ; la CI fait foi ; (4) numéro #162 pris à la suite de #161 : à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : un troisième message de lecture ou une règle de CA-1 qui change (dette « deux fixtures pour une même règle »).
+
+## #163 — refactor(sound): check each reconnection sound in its own test
+
+**Date** : 2026-12-11. **Contexte** : itération de la revue de la PR #216 (décision #162), poussée après la fusion de celle-ci et reprise dans une session dédiée sur choix d'Olivier, périmètre figé en trois points. Tests et docs seuls : aucun code de production modifié ; aucun CA, aucune règle, aucun statut de CA n'est modifié. La décision #162 reste telle que fusionnée.
+
+**Décision** —
+- **Un comportement par test (CA-6)** : `AfterTheReconnectionNothingIsReplayedAndTheNextSoundPlays` (décision #162) portait deux affirmations et mettait « rien n'est rejoué » dans sa préparation. Il devient `TheReconnectionReplaysNothing` (action : la reconnexion et le tour de `loop()` suivant) et `AfterTheReconnectionTheNextSoundPlays` (action : le message de lecture suivant), chacun en préparer / agir / vérifier. La Preuve de CA-6 de US-FW-021 cite les deux nouveaux noms.
+- **Pouvoir de détection** mesuré par 5 mutants de la liaison (code de production restauré après chacun, appliqué sur des copies hors dépôt), cas tués dans `test_dispatch`, `7902c1b` → tête : la file n'est pas vidée (dispatcher) 2 → 3, la reconnexion rejoue les sons vidés 1 → 2, la reconnexion rejoue le son en cours 1 → 2, la reconnexion rend la file muette 1 → 1, la perte coupe le son préchargé en cours (`SoundQueue::OnLinkLost`) 1 → 1. Aucun mutant ne tue moins de cas qu'avant. `test_dispatch` : 211 tests verts.
+- **DRY** : la préparation de six lignes recopiée dans chaque test de `HubMessageDispatcherSoundTest` avec une file est nommée en dette (« Tests du son au dispatcher : préparation recopiée dans chaque test »), pas factorisée.
+
+**Écartés** — une fixture `TEST_F` pour `HubMessageDispatcherSoundTest` : gtest refuse de mêler `TEST` et `TEST_F` sous un même nom de suite, donc la fixture réécrirait les onze tests avec file, hors périmètre, ou renommerait ceux que cite la Preuve de US-FW-021 ; modifier la décision #162 déjà fusionnée : une décision fusionnée ne se réécrit pas, l'itération prend son propre numéro.
+
+**Fichiers** : `test/test_dispatch/test_dispatch.cpp`, `docs/specs/US-FW-021-sons.md` (Preuve de CA-6), `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) les mutants de la reconnexion sont écrits pour la mesure (le dispatcher n'appelle aujourd'hui rien de la file à la reconnexion) : ils représentent les régressions plausibles, pas un code existant ; (2) « la reconnexion rend la file muette » n'est tué que par `AfterTheReconnectionTheNextSoundPlays`, comme avant ; (3) tests natifs lancés par un banc g++ hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (proxy) ; build `esp32` non exécuté ici ; la CI fait foi.
+
+**Condition de réouverture** : un nouveau test de son au dispatcher, ou un changement du constructeur de `SoundQueue`, `BuzzerBehavior` ou `HubMessageDispatcher` (dette « préparation recopiée dans chaque test »).

@@ -694,8 +694,28 @@ TEST(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueue)
     EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED"}));
 }
 
-// US-FW-021 CA-6 : la reconnexion ne rejoue rien, le son reçu ensuite se joue.
-TEST(HubMessageDispatcherSoundTest, AfterTheReconnectionNothingIsReplayedAndTheNextSoundPlays)
+// US-FW-021 CA-6 : la reconnexion ne rejoue rien : le son vidé à la perte de liaison n'est pas joué au tour suivant.
+TEST(HubMessageDispatcherSoundTest, TheReconnectionReplaysNothing)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
+    dispatcher.OnLinkLost();
+    player.Finish();
+
+    dispatcher.OnLinkEstablished();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED"}));
+}
+
+// US-FW-021 CA-6 : après la reconnexion, le son reçu se joue normalement.
+TEST(HubMessageDispatcherSoundTest, AfterTheReconnectionTheNextSoundPlays)
 {
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
     ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
@@ -708,7 +728,6 @@ TEST(HubMessageDispatcherSoundTest, AfterTheReconnectionNothingIsReplayedAndTheN
     dispatcher.OnLinkLost();
     player.Finish();
     dispatcher.OnLinkEstablished();
-    queue.Advance();
 
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("GAME_START"));
 
