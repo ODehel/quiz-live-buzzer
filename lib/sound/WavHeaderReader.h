@@ -23,7 +23,8 @@ public:
             if (position >= 24 && position < 28)
                 sampleRate |= static_cast<uint32_t>(bytes[i]) << (8 * (position - 24));
         }
-        verdict = Verdict::Accepted;
+        if (position >= 44)
+            verdict = Verdict::Accepted;
         return length;
     }
 
