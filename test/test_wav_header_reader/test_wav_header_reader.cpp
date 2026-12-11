@@ -1,0 +1,78 @@
+#include <gtest/gtest.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <vector>
+#include "WavHeaderReader.h"
+
+namespace
+{
+using Bytes = std::vector<uint8_t>;
+
+void AppendText(Bytes &bytes, const char *fourCharacters)
+{
+    for (int i = 0; i < 4; ++i)
+        bytes.push_back(static_cast<uint8_t>(fourCharacters[i]));
+}
+
+void AppendLittleEndian(Bytes &bytes, uint32_t value, int size)
+{
+    for (int i = 0; i < size; ++i)
+        bytes.push_back(static_cast<uint8_t>(value >> (8 * i)));
+}
+
+// Un bloc RIFF : identifiant, taille du corps, corps, puis l'octet de bourrage si la taille est impaire.
+Bytes Chunk(const char *id, const Bytes &body)
+{
+    Bytes chunk;
+    AppendText(chunk, id);
+    AppendLittleEndian(chunk, static_cast<uint32_t>(body.size()), 4);
+    chunk.insert(chunk.end(), body.begin(), body.end());
+    if (body.size() % 2 == 1)
+        chunk.push_back(0);
+    return chunk;
+}
+
+// Le corps d'un bloc `fmt ` de 16 octets : code de format, canaux, fréquence, débit, alignement, bits.
+Bytes FormatBody(uint16_t formatCode, uint16_t channels, uint32_t sampleRate, uint16_t bitsPerSample)
+{
+    Bytes body;
+    AppendLittleEndian(body, formatCode, 2);
+    AppendLittleEndian(body, channels, 2);
+    AppendLittleEndian(body, sampleRate, 4);
+    AppendLittleEndian(body, sampleRate * channels * bitsPerSample / 8, 4);
+    AppendLittleEndian(body, channels * bitsPerSample / 8, 2);
+    AppendLittleEndian(body, bitsPerSample, 2);
+    return body;
+}
+
+// Un fichier `RIFF` … `WAVE` fait des blocs donnés, dans l'ordre.
+Bytes Wav(std::initializer_list<Bytes> chunks)
+{
+    Bytes content;
+    AppendText(content, "WAVE");
+    for (const Bytes &chunk : chunks)
+        content.insert(content.end(), chunk.begin(), chunk.end());
+    Bytes file;
+    AppendText(file, "RIFF");
+    AppendLittleEndian(file, static_cast<uint32_t>(content.size()), 4);
+    file.insert(file.end(), content.begin(), content.end());
+    return file;
+}
+
+const Bytes someAudio = {0x01, 0x02, 0x03, 0x04};
+}
+
+// US-FW-021 CA-12 : un WAV PCM 16 bits mono est accepté, à la fréquence lue dans l'en-tête.
+TEST(WavHeaderReaderTest, AcceptsAMonoPcm16BitsFileAtTheSampleRateOfItsHeader)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.SampleRate(), 16000u);
+    EXPECT_EQ(reader.Channels(), 1u);
+}
