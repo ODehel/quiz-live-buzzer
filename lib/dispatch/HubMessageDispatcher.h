@@ -54,6 +54,8 @@ public:
             soundQueue->Enqueue(message.SoundId());
         else if (IsSoundOfAQuestionToPlay(message))
             soundQueue->EnqueueUrl(message.Url());
+        else if (message.Type() == "play_sound_url")
+            soundQueue->EnqueueUrl(message.Url());
         else
             Dispatch(message.Type());
     }
