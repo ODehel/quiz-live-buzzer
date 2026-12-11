@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -299,4 +300,29 @@ TEST(WavHeaderReaderTest, SkipsAnUnknownChunkBetweenTheFormatAndTheData)
     ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
     EXPECT_EQ(reader.SampleRate(), 11025u);
     EXPECT_EQ(headerBytes, file.size() - someAudio.size());
+}
+
+namespace
+{
+constexpr size_t aLargeChunkSize = 100000;
+constexpr size_t aPieceSize = 1000;
+}
+
+// US-FW-021 CA-12 : un gros bloc inconnu arrive en plusieurs morceaux ; il est sauté au fil des morceaux, jamais gardé en mémoire.
+TEST(WavHeaderReaderTest, SkipsALargeUnknownChunkAcrossPiecesWithoutKeepingIt)
+{
+    const Bytes file = Wav({Chunk("LIST", Bytes(aLargeChunkSize, 0x55)), Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
+    const size_t headerSize = file.size() - someAudio.size();
+    WavHeaderReader reader;
+
+    size_t headerBytes = 0;
+    for (size_t offset = 0; offset < file.size() && reader.GetVerdict() == WavHeaderReader::Verdict::NeedsMoreBytes; offset += aPieceSize)
+    {
+        const size_t pieceSize = std::min(aPieceSize, file.size() - offset);
+        headerBytes += reader.Feed(&file[offset], pieceSize);
+    }
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(headerBytes, headerSize);
+    EXPECT_LT(sizeof(WavHeaderReader), aPieceSize / 10);
 }
