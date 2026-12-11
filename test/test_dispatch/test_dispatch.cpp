@@ -531,16 +531,21 @@ INSTANTIATE_TEST_SUITE_P(
                           std::string{"TIMER_END"}, std::string{"GAME_START"}, std::string{"GAME_END"}, std::string{"WAITING"}, std::string{"SUSPENSE"}),
         ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed)));
 
-// Deux messages de suite font deux sons dans la file (US-FW-021 CA-3 par le dispatcher).
-TEST(HubMessageDispatcherSoundTest, TwoMessagesInARowQueueTwoSounds)
+// Les tests du son au dispatcher avec une file : buzzer, lecteur factice, file et dispatcher neufs pour chaque test.
+class HubMessageDispatcherSoundTest : public ::testing::Test
 {
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
+protected:
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
     FakeSoundPlayer player;
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+};
 
+// Deux messages de suite font deux sons dans la file (US-FW-021 CA-3 par le dispatcher).
+TEST_F(HubMessageDispatcherSoundTest, TwoMessagesInARowQueueTwoSounds)
+{
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     player.Finish();
@@ -550,15 +555,8 @@ TEST(HubMessageDispatcherSoundTest, TwoMessagesInARowQueueTwoSounds)
 }
 
 // Un message de lecture sans `sound_id` (le désérialiseur n'en laisse pas passer) ne joue rien.
-TEST(HubMessageDispatcherSoundTest, APlayMessageWithoutSoundIdPlaysNothing)
+TEST_F(HubMessageDispatcherSoundTest, APlayMessageWithoutSoundIdPlaysNothing)
 {
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
     dispatcher.Dispatch(HubMessage{"play_system_sound"});
     dispatcher.Dispatch("play_system_sound");
 
@@ -566,30 +564,17 @@ TEST(HubMessageDispatcherSoundTest, APlayMessageWithoutSoundIdPlaysNothing)
 }
 
 // Un autre type qui porterait un `sound_id` ne joue rien.
-TEST(HubMessageDispatcherSoundTest, AnotherTypeWithASoundIdPlaysNothing)
+TEST_F(HubMessageDispatcherSoundTest, AnotherTypeWithASoundIdPlaysNothing)
 {
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
     dispatcher.Dispatch(HubMessage{"timer_end"}.WithSoundId("TIMER_END"));
 
     EXPECT_TRUE(player.attempts.empty());
 }
 
 // US-FW-021 CA-8 : au moment d'un son qui ne se joue pas, rien n'est envoyé et le buzzer reste armé.
-TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsTheArming)
+TEST_F(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsTheArming)
 {
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
     player.failing = {"BUZZ_LOCKED"};
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch("question_open");
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
@@ -600,15 +585,9 @@ TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsThe
 }
 
 // US-FW-021 CA-8 : après un son qui ne s'est pas joué, l'appui envoie ce que le mode d'avant enverrait ; rien n'est demandé au retour.
-TEST(HubMessageDispatcherSoundTest, APressAfterASoundThatFailedToPlaySendsAsInTheModeBefore)
+TEST_F(HubMessageDispatcherSoundTest, APressAfterASoundThatFailedToPlaySendsAsInTheModeBefore)
 {
-    MockHubMessageSender mockHubMessageSender;
-    MockLocalFeedback mockLocalFeedback;
-    FakeSoundPlayer player;
     player.failing = {"BUZZ_LOCKED"};
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch("question_open");
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
@@ -618,15 +597,8 @@ TEST(HubMessageDispatcherSoundTest, APressAfterASoundThatFailedToPlaySendsAsInTh
 }
 
 // US-FW-021 CA-9 : un appui armé, MCQ puis SPEED, ne lance aucun son : seul un message du hub en joue un.
-TEST(HubMessageDispatcherSoundTest, AnArmedPressPlaysNoLocalSound)
+TEST_F(HubMessageDispatcherSoundTest, AnArmedPressPlaysNoLocalSound)
 {
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
     dispatcher.Dispatch("question_choices");
     buzzerBehavior.OnMcqPressed('A');
     dispatcher.Dispatch("question_open");
@@ -637,14 +609,8 @@ TEST(HubMessageDispatcherSoundTest, AnArmedPressPlaysNoLocalSound)
 }
 
 // US-FW-021 CA-5 : l'élimination coupe le son en cours, vide la file et rend muet le message de lecture suivant.
-TEST(HubMessageDispatcherSoundTest, EliminationCutsTheCurrentSoundEmptiesTheQueueAndSilencesTheNextMessage)
+TEST_F(HubMessageDispatcherSoundTest, EliminationCutsTheCurrentSoundEmptiesTheQueueAndSilencesTheNextMessage)
 {
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
 
@@ -658,14 +624,8 @@ TEST(HubMessageDispatcherSoundTest, EliminationCutsTheCurrentSoundEmptiesTheQueu
 }
 
 // US-FW-021 CA-6 : la perte de liaison laisse finir le son préchargé en cours.
-TEST(HubMessageDispatcherSoundTest, LinkLostLetsTheCurrentSoundFinish)
+TEST_F(HubMessageDispatcherSoundTest, LinkLostLetsTheCurrentSoundFinish)
 {
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
 
@@ -676,14 +636,8 @@ TEST(HubMessageDispatcherSoundTest, LinkLostLetsTheCurrentSoundFinish)
 }
 
 // US-FW-021 CA-6 : la perte de liaison vide la file : le son qui attendait n'est pas joué au tour suivant.
-TEST(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueue)
+TEST_F(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueue)
 {
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     player.Finish();
@@ -695,14 +649,8 @@ TEST(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueue)
 }
 
 // US-FW-021 CA-6 : la reconnexion ne rejoue rien : le son vidé à la perte de liaison n'est pas joué au tour suivant.
-TEST(HubMessageDispatcherSoundTest, TheReconnectionReplaysNothing)
+TEST_F(HubMessageDispatcherSoundTest, TheReconnectionReplaysNothing)
 {
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     dispatcher.OnLinkLost();
@@ -715,14 +663,8 @@ TEST(HubMessageDispatcherSoundTest, TheReconnectionReplaysNothing)
 }
 
 // US-FW-021 CA-6 : après la reconnexion, le son reçu se joue normalement.
-TEST(HubMessageDispatcherSoundTest, AfterTheReconnectionTheNextSoundPlays)
+TEST_F(HubMessageDispatcherSoundTest, AfterTheReconnectionTheNextSoundPlays)
 {
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
     dispatcher.OnLinkLost();
@@ -735,7 +677,7 @@ TEST(HubMessageDispatcherSoundTest, AfterTheReconnectionTheNextSoundPlays)
 }
 
 // Sans file (le câblage dormant de `main.cpp`), le message de lecture est sans effet : ni son, ni plantage, ni mode changé.
-TEST(HubMessageDispatcherSoundTest, WithoutAQueueThePlayMessageHasNoEffect)
+TEST(HubMessageDispatcherWithoutSoundQueueTest, WithoutAQueueThePlayMessageHasNoEffect)
 {
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
     ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
@@ -800,7 +742,7 @@ TEST_P(QuestionMediaToAnArmedBuzzerTest, IsMuteAndKeepsTheBuzzerArmed)
 INSTANTIATE_TEST_SUITE_P(McqAndSpeed, QuestionMediaToAnArmedBuzzerTest, ::testing::Values(std::string{"question_choices"}, std::string{"question_open"}));
 
 // Sans file (le câblage dormant de `main.cpp`), le son d'une question est sans effet : ni son, ni plantage, ni mode changé.
-TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheSoundOfAQuestionHasNoEffect)
+TEST(HubMessageDispatcherWithoutSoundQueueTest, WithoutAQueueTheSoundOfAQuestionHasNoEffect)
 {
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
     ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
@@ -869,7 +811,7 @@ TEST_P(PlaySoundUrlTest, SendsNothingAndKeepsTheArmingAtTheJingle)
 INSTANTIATE_TEST_SUITE_P(InEachMode, PlaySoundUrlTest, ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed));
 
 // Sans file (le câblage dormant de `main.cpp`), le jingle est sans effet : ni son, ni plantage, ni mode changé.
-TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheJingleHasNoEffect)
+TEST(HubMessageDispatcherWithoutSoundQueueTest, WithoutAQueueTheJingleHasNoEffect)
 {
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
     ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
