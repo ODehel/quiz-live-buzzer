@@ -360,6 +360,23 @@ TEST(WavHeaderReaderTest, ReadsTheSizeOfTheDataInTheHeaderOfItsChunkBeforeTheAud
     EXPECT_EQ(reader.DataSize(), aDataSizeUsingItsFourBytes);
 }
 
+namespace
+{
+const Bytes oneMonoSample = {0x34, 0x12};
+}
+
+// US-FW-021 CA-12 (décision #160) : de l'autre côté de la borne du bloc `data` vide, un seul échantillon mono est accepté.
+TEST(WavHeaderReaderTest, AcceptsADataChunkOfASingleMonoSample)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", oneMonoSample)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), oneMonoSample.size());
+}
+
 // US-FW-021 CA-12 : une fois l'en-tête accepté, le lecteur ne lit plus rien ; les morceaux suivants sont de l'audio.
 TEST(WavHeaderReaderTest, ReadsNothingMoreOnceAccepted)
 {
