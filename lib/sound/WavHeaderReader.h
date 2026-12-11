@@ -120,7 +120,8 @@ private:
                 verdict = IsSupported() ? Verdict::Accepted : Verdict::Refused;
             else
             {
-                bytesToSkip = FieldLittleEndianAt(4, 4);
+                const uint32_t size = FieldLittleEndianAt(4, 4);
+                bytesToSkip = static_cast<uint64_t>(size) + size % 2;
                 Expect(Step::ChunkHeader, chunkHeaderSize);
             }
             return;
