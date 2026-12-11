@@ -19,6 +19,10 @@ public:
         size_t i = 0;
         for (; i < length && verdict == Verdict::NeedsMoreBytes; ++i, ++position)
         {
+            if (position < 4 && bytes[i] != "RIFF"[position])
+                verdict = Verdict::Refused;
+            if (position >= 8 && position < 12 && bytes[i] != "WAVE"[position - 8])
+                verdict = Verdict::Refused;
             if (position >= 22 && position < 24)
                 channels |= static_cast<uint16_t>(bytes[i] << (8 * (position - 22)));
             if (position >= 24 && position < 28)
