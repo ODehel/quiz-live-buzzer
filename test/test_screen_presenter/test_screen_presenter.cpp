@@ -556,6 +556,19 @@ TEST(DimmedScreenGeometryTest, TheDimmedTitleZoneRunsFromY120ToY400LikeTheLiveTi
     EXPECT_EQ(liveTitleBottom, dimmedTitleBottom);
 }
 
+// La coupure d'un résultat de rapidité (US-FW-015 CA-2, US-FW-013 CA-11, décision #118 Q2) : la réponse attendue est atténuée seule, dans la zone de la réponse de l'écran vivant,
+// qui commence à y 180 sous le bandeau du haut, le bandeau d'état et le libellé « Bonne réponse » ; elle reste sous le bandeau rouge, qui prend la place du bandeau d'état.
+TEST(DimmedScreenGeometryTest, TheDimmedAnswerZoneStartsAtY180LikeTheLiveAnswerZoneUnderTheRedBanner)
+{
+    const int liveAnswerTop = TopBar::Height + SpeedResultScreen::BannerHeight + SpeedResultScreen::LabelHeight;
+
+    const int dimmedAnswerTop = SpeedResultScreen::AnswerTop;
+
+    EXPECT_EQ(180, dimmedAnswerTop);
+    EXPECT_EQ(liveAnswerTop, dimmedAnswerTop);
+    EXPECT_GE(dimmedAnswerTop, ConnectionLostScreen::DimmedTop);
+}
+
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();

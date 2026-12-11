@@ -551,7 +551,7 @@ private:
 
     // Le dernier écran, redessiné estompé (chaque teinte à 40 % sur le fond : le blanc devient `#977ee5`, US-FW-015 CA-11) sous le bandeau du haut et celui de coupure (de y 120 à la fin de la dalle) : le texte plein écran,
     // ou les propositions à leur place (zone en évidence : or et encre estompés, sans cadre rouge), ou les colonnes du podium sans leur en-tête, ou les lignes du classement intermédiaire, ou le titre d'un écran de rapidité,
-    // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115), ou la réponse attendue d'un résultat de rapidité, seule, dans la zone de 800 x 300 px de l'écran vivant (décision #118 Q2). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
+    // seul, dans la zone de 800 x 280 px de l'écran vivant (US-FW-015 CA-2, décision #115), ou la réponse attendue d'un résultat de rapidité, seule, dans la zone de 800 x 300 px de l'écran vivant (`SpeedResultScreen::AnswerTop`, y 180 : décision #118 Q2). Le texte d'en-tête d'un résultat n'est pas redessiné : le bandeau rouge prend la place de l'en-tête.
     void DrawDimmed(const DimmedScreen &dimmed)
     {
         const int top = ConnectionLostScreen::DimmedTop; // sous le bandeau du haut et le bandeau rouge : y 120, le haut de la zone du titre de l'écran vivant
@@ -574,7 +574,7 @@ private:
         else if (!dimmed.title.empty())
             DrawTextIn(dimmed.title, 0, top, lcd.width(), DimmedScreen::TitleZoneHeight, dimmedWhite); // la zone du titre de l'écran vivant, sans recentrage dans la bande
         else if (!dimmed.answer.empty())
-            DrawTextIn(dimmed.answer, 0, top + SpeedResultScreen::LabelHeight, lcd.width(), height - SpeedResultScreen::LabelHeight, dimmedWhite); // la zone de la réponse de l'écran vivant (800 x 300 px), le libellé n'est pas redessiné
+            DrawTextIn(dimmed.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), lcd.height() - SpeedResultScreen::AnswerTop, dimmedWhite); // la zone de la réponse de l'écran vivant (y 180, 800 x 300 px), sous le bandeau rouge ; le libellé n'est pas redessiné
     }
 
     // D3 et D4 à la coupure (US-FW-015 CA-2, décision #135) : la pile de `ShowWaiting` (anneau or, symbole, titre, sous-titre), chaque teinte estompée. La pile est centrée dans la bande sous le bandeau du haut seul (`topBarHeight`),
@@ -725,8 +725,7 @@ private:
         DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, bannerTop, bannerStyle);
         const int labelTop = bannerTop + SpeedResultScreen::BannerHeight;
         DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
-        const int answerTop = labelTop + SpeedResultScreen::LabelHeight;
-        DrawTextIn(screen.answer, 0, answerTop, lcd.width(), lcd.height() - answerTop);
+        DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), lcd.height() - SpeedResultScreen::AnswerTop); // y 180, la zone que garde la réponse atténuée à la coupure
     }
 
     // Le pied de « À toi ! » : le libellé seul, en lavande (décision #128 Q5), sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
