@@ -326,6 +326,18 @@ TEST(WavHeaderReaderTest, SkipsALargeUnknownChunkAcrossPiecesWithoutKeepingIt)
     EXPECT_LT(sizeof(WavHeaderReader), aPieceSize / 10);
 }
 
+// US-FW-021 CA-12 (décision #160) : la taille de `data` est rendue ; un bloc placé après `data` (ici `LIST`) n'est pas de l'audio.
+TEST(WavHeaderReaderTest, TellsTheSizeOfTheDataSoThatAChunkAfterItIsNotAudio)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio), Chunk("LIST", someMetadata)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), someAudio.size());
+}
+
 // US-FW-021 CA-12 : une fois l'en-tête accepté, le lecteur ne lit plus rien ; les morceaux suivants sont de l'audio.
 TEST(WavHeaderReaderTest, ReadsNothingMoreOnceAccepted)
 {
