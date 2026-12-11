@@ -722,6 +722,12 @@ TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheSoundOfAQuestionHasNoEffect)
     EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
 
+// Un jingle du hub : `play_sound_url` avec son `url`.
+static HubMessage Jingle(const std::string &url)
+{
+    return HubMessage{"play_sound_url"}.WithUrl(url);
+}
+
 // Le jingle du hub (US-FW-021 CA-1) : `play_sound_url` met son `url` dans la file, dans chacun des trois modes, sans changer le mode ni rien envoyer.
 class PlaySoundUrlTest : public ::testing::TestWithParam<SoundMode>
 {
@@ -733,27 +739,34 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
 
-    static HubMessage Jingle(const std::string &url)
+    void PutTheBuzzerInTheMode()
     {
-        return HubMessage{"play_sound_url"}.WithUrl(url);
+        if (GetParam() == SoundMode::McqArmed)
+            dispatcher.Dispatch("question_choices");
+        else if (GetParam() == SoundMode::SpeedArmed)
+            dispatcher.Dispatch("question_open");
     }
 };
 
-TEST_P(PlaySoundUrlTest, PlaysTheUrlAndKeepsTheModeAndSendsNothing)
+TEST_P(PlaySoundUrlTest, PlaysTheUrl)
 {
-    const SoundMode mode = GetParam();
-    EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
-    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
-    if (mode == SoundMode::McqArmed)
-        dispatcher.Dispatch("question_choices");
-    else if (mode == SoundMode::SpeedArmed)
-        dispatcher.Dispatch("question_open");
+    PutTheBuzzerInTheMode();
 
     dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
 
     EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
-    EXPECT_EQ(buzzerBehavior.IsArmed(), mode != SoundMode::Inert);
+}
+
+// L'appui qui suit le jingle envoie ce que le mode d'avant enverrait, et rien d'autre : le mode reste armé (ou Inerte) et le jingle n'envoie rien.
+TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
+{
+    const SoundMode mode = GetParam();
+    PutTheBuzzerInTheMode();
+    EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
+    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
     buzzerBehavior.OnMcqPressed('A');
     buzzerBehavior.OnBuzzPressed();
 }
@@ -769,7 +782,7 @@ TEST(HubMessageDispatcherSoundTest, WithoutAQueueTheJingleHasNoEffect)
     HubMessageDispatcher dispatcher{buzzerBehavior};
 
     dispatcher.Dispatch("question_open");
-    dispatcher.Dispatch(HubMessage{"play_sound_url"}.WithUrl("http://hub/uploads/sounds/j1.wav"));
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
 
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
@@ -784,11 +797,6 @@ protected:
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
-    static HubMessage Jingle(const std::string &url)
-    {
-        return HubMessage{"play_sound_url"}.WithUrl(url);
-    }
 
     static HubMessage SystemSound(const std::string &soundId)
     {
