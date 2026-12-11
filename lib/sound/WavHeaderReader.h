@@ -85,6 +85,7 @@ private:
     size_t fieldFilled = 0;
     uint64_t bytesToSkip = 0;
     uint64_t formatBodyRest = 0;
+    bool formatSeen = false;
     uint16_t formatCode = 0;
     uint16_t channels = 0;
     uint32_t sampleRate = 0;
@@ -136,10 +137,11 @@ private:
     {
         if (FieldHasTextAt(0, "fmt "))
         {
-            if (ChunkSize() < formatBodySize)
+            if (ChunkSize() < formatBodySize || formatSeen)
                 verdict = Verdict::Refused;
             else
             {
+                formatSeen = true;
                 formatBodyRest = PaddedChunkSize() - formatBodySize;
                 Expect(Step::FormatBody, formatBodySize);
             }
