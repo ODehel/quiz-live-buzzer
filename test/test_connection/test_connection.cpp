@@ -2735,6 +2735,45 @@ TEST_F(SoundWiringTest, TheSoundOfAQuestionIsPlayedFromTheUrlOfTheHub)
     EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://192.168.1.10:3000/media/q5.wav"}));
 }
 
+// US-FW-021 CA-1 de bout en bout : le jingle du hub (`play_sound_url`, au format `{type, sound_id, url}`) reçu par un buzzer armé est lu à son `url`,
+// telle que le hub l'a écrite ; le mode reste armé.
+TEST_F(SoundWiringTest, TheJingleOfTheHubIsPlayedFromItsUrl)
+{
+    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnMessageReceived("{\"type\":\"question_open\"}");
+
+    handler.OnMessageReceived("{\"type\":\"play_sound_url\",\"sound_id\":\"0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70\","
+                              "\"url\":\"http://192.168.1.10:3000/uploads/sounds/0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70.wav\"}");
+
+    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://192.168.1.10:3000/uploads/sounds/0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70.wav"}));
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+// US-FW-021 CA-2 de bout en bout : un jingle sans `url` exploitable est ignoré en entier : ni rendu, ni son, l'ambiance en cours n'est pas coupée, le mode reste armé.
+class UnusableJingleMessageTest : public SoundWiringTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(UnusableJingleMessageTest, IsIgnoredInItsEntirety)
+{
+    handler.OnMessageReceived("{\"type\":\"question_open\"}");
+    handler.OnMessageReceived(PlayMessage("WAITING"));
+    EXPECT_CALL(mockMessageRenderer, Apply(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"play_sound_url\",\"sound_id\":\"0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70\"" + GetParam() + "}");
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"WAITING"}));
+    EXPECT_EQ(player.stops, 0);
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAJingleUrlCanBeUnusable,
+    UnusableJingleMessageTest,
+    ::testing::Values(std::string{""}, std::string{",\"url\":null"}, std::string{",\"url\":7"}, std::string{",\"url\":\"\""}));
+
 // Les propositions retenues sous un résultat MCQ (US-FW-013 CA-5, CA-6) : le câblage réel du rendu (`LcdRenderer`, `RetainingScreen`, `TappableZonesScreen`) derrière le vrai `ConnectionEventHandler`,
 // avec un écran simulé. Nés verts (contrat) : leurs unités sont prouvées ailleurs ; ils prouvent que les déclencheurs de l'effacement sont les bons de bout en bout.
 class RetainedZonesWiringTest : public ::testing::Test
