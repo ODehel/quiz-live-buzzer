@@ -814,6 +814,30 @@ TEST(MessageDeserializerJingleTest, ReadsTheUrlAsIs)
     EXPECT_EQ(message->Url(), "http://192.168.1.10:3000/uploads/sounds/0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70.wav");
 }
 
+// Une `url` de jingle inexploitable (US-FW-021 CA-2) : le message est ignoré en entier. Absente, `null`, non textuelle ou vide.
+class UnusableJingleUrlTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableJingleUrlTest, IgnoresTheWholeMessage)
+{
+    MessageDeserializer deserializer;
+
+    std::optional<HubMessage> message = deserializer.Parse("{\"type\":\"play_sound_url\",\"sound_id\":\"0193b5e2-7c4a-7d1e-9f3a-2b8c4d6e1f70\"" + GetParam() + "}");
+
+    EXPECT_FALSE(message.has_value());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    EachWayAJingleUrlCanBeUnusable,
+    UnusableJingleUrlTest,
+    ::testing::Values(
+        std::string{""},
+        std::string{",\"url\":null"},
+        std::string{",\"url\":7"},
+        std::string{",\"url\":[\"http://hub/j.wav\"]"},
+        std::string{",\"url\":\"\""}));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
