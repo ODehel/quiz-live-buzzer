@@ -80,8 +80,7 @@ TEST(WavHeaderReaderTest, AcceptsAMonoPcm16BitsFileAtTheSampleRateOfItsHeader)
     EXPECT_EQ(reader.Channels(), 1u);
 }
 
-namespace
-{
+// Hors de l'espace de noms anonyme : googletest en fait un membre de ses fabriques de tests (-Werror=subobject-linkage en CI).
 struct AcceptedFormat
 {
     uint16_t channels;
@@ -96,7 +95,6 @@ void PrintTo(const AcceptedFormat &format, std::ostream *os)
 class AcceptedFormatTest : public ::testing::TestWithParam<AcceptedFormat>
 {
 };
-}
 
 // US-FW-021 CA-12 : PCM 16 bits, mono ou stéréo, de 8 000 à 48 000 Hz inclus ; les canaux et la fréquence sont ceux de l'en-tête.
 TEST_P(AcceptedFormatTest, IsAcceptedWithTheChannelsAndTheSampleRateOfItsHeader)
@@ -147,12 +145,11 @@ TEST(WavHeaderReaderTest, TellsHowManyBytesOfThePieceBelongToTheHeader)
     EXPECT_EQ(headerBytes, file.size() - 10 - someAudio.size());
 }
 
-namespace
-{
+// Hors de l'espace de noms anonyme, comme `AcceptedFormat`.
 struct RefusedFile
 {
     const char *name;
-    Bytes file;
+    std::vector<uint8_t> file;
 };
 
 class RefusedFileTest : public ::testing::TestWithParam<RefusedFile>
@@ -164,6 +161,8 @@ void PrintTo(const RefusedFile &refused, std::ostream *os)
     *os << refused.name;
 }
 
+namespace
+{
 std::string NameOf(const ::testing::TestParamInfo<RefusedFile> &info)
 {
     return info.param.name;
