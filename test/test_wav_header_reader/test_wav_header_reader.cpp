@@ -360,6 +360,18 @@ TEST(WavHeaderReaderTest, ReadsTheSizeOfTheDataInTheHeaderOfItsChunkBeforeTheAud
     EXPECT_EQ(reader.DataSize(), aDataSizeUsingItsFourBytes);
 }
 
+// US-FW-021 CA-12 (décision #160) : la taille rendue est celle qu'annonce `data`, sans l'octet de bourrage d'une taille impaire.
+TEST(WavHeaderReaderTest, TellsTheSizeOfAnOddSizedDataWithoutItsPaddingByte)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", anOddSizedBody)});
+    WavHeaderReader reader;
+
+    reader.Feed(file.data(), file.size());
+
+    ASSERT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(reader.DataSize(), anOddSizedBody.size());
+}
+
 namespace
 {
 const Bytes oneMonoSample = {0x34, 0x12};
