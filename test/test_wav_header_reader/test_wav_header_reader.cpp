@@ -126,3 +126,15 @@ TEST(WavHeaderReaderTest, NeedsMoreBytesUntilTheLastByteOfTheHeaderWhenFedOneByt
     EXPECT_EQ(reader.Channels(), 2u);
     EXPECT_EQ(reader.SampleRate(), 44100u);
 }
+
+// US-FW-021 CA-12 : le morceau qui complète l'en-tête porte déjà de l'audio ; le lecteur dit combien de ses octets sont de l'en-tête.
+TEST(WavHeaderReaderTest, TellsHowManyBytesOfThePieceBelongToTheHeader)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
+    WavHeaderReader reader;
+    reader.Feed(file.data(), 10);
+
+    const size_t headerBytes = reader.Feed(&file[10], file.size() - 10);
+
+    EXPECT_EQ(headerBytes, file.size() - 10 - someAudio.size());
+}
