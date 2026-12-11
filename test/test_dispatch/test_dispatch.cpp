@@ -466,6 +466,15 @@ enum class SoundMode
     SpeedArmed
 };
 
+// Met le buzzer dans le mode du cas avant le son : le même chemin pour le son système et le jingle.
+static void PutTheBuzzerInTheMode(HubMessageDispatcher &dispatcher, SoundMode mode)
+{
+    if (mode == SoundMode::McqArmed)
+        dispatcher.Dispatch("question_choices");
+    else if (mode == SoundMode::SpeedArmed)
+        dispatcher.Dispatch("question_open");
+}
+
 class PlaySystemSoundTest : public ::testing::TestWithParam<std::tuple<std::string, SoundMode>>
 {
 protected:
@@ -475,20 +484,12 @@ protected:
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
-    void PutTheBuzzerInTheMode()
-    {
-        if (std::get<1>(GetParam()) == SoundMode::McqArmed)
-            dispatcher.Dispatch("question_choices");
-        else if (std::get<1>(GetParam()) == SoundMode::SpeedArmed)
-            dispatcher.Dispatch("question_open");
-    }
 };
 
 TEST_P(PlaySystemSoundTest, PlaysTheSound)
 {
     const std::string soundId = std::get<0>(GetParam());
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, std::get<1>(GetParam()));
 
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId(soundId));
 
@@ -499,7 +500,7 @@ TEST_P(PlaySystemSoundTest, PlaysTheSound)
 TEST_P(PlaySystemSoundTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 {
     const SoundMode mode = std::get<1>(GetParam());
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
     EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
@@ -513,7 +514,7 @@ TEST_P(PlaySystemSoundTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 TEST_P(PlaySystemSoundTest, SendsNothingAndKeepsTheArmingAtTheSound)
 {
     const SoundMode mode = std::get<1>(GetParam());
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
 
@@ -579,8 +580,8 @@ TEST(HubMessageDispatcherSoundTest, AnotherTypeWithASoundIdPlaysNothing)
     EXPECT_TRUE(player.attempts.empty());
 }
 
-// US-FW-021 CA-8 : un son qui ne se joue pas laisse le mode et l'envoi comme sans lui ; rien n'est demandé au retour.
-TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlayChangesNeitherTheModeNorTheSend)
+// US-FW-021 CA-8 : au moment d'un son qui ne se joue pas, rien n'est envoyé et le buzzer reste armé.
+TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlaySendsNothingAndKeepsTheArming)
 {
     MockHubMessageSender mockHubMessageSender;
     MockLocalFeedback mockLocalFeedback;
@@ -589,13 +590,30 @@ TEST(HubMessageDispatcherSoundTest, ASoundThatFailsToPlayChangesNeitherTheModeNo
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
-    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
-
     dispatcher.Dispatch("question_open");
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
 
     EXPECT_TRUE(buzzerBehavior.IsArmed());
+}
+
+// US-FW-021 CA-8 : après un son qui ne s'est pas joué, l'appui envoie ce que le mode d'avant enverrait ; rien n'est demandé au retour.
+TEST(HubMessageDispatcherSoundTest, APressAfterASoundThatFailedToPlaySendsAsInTheModeBefore)
+{
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    FakeSoundPlayer player;
+    player.failing = {"BUZZ_LOCKED"};
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+    dispatcher.Dispatch("question_open");
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
+
     buzzerBehavior.OnBuzzPressed();
 }
 
@@ -639,8 +657,8 @@ TEST(HubMessageDispatcherSoundTest, EliminationCutsTheCurrentSoundEmptiesTheQueu
     EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED"}));
 }
 
-// US-FW-021 CA-6 : la perte de liaison vide la file et laisse finir le son en cours ; la reconnexion n'ajoute rien, les sons suivants se jouent.
-TEST(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueueAndLetsTheCurrentSoundFinish)
+// US-FW-021 CA-6 : la perte de liaison laisse finir le son préchargé en cours.
+TEST(HubMessageDispatcherSoundTest, LinkLostLetsTheCurrentSoundFinish)
 {
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
     ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
@@ -655,10 +673,43 @@ TEST(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueueAndLetsTheCurrentSoun
 
     EXPECT_EQ(player.stops, 0);
     EXPECT_TRUE(player.IsPlaying());
+}
 
+// US-FW-021 CA-6 : la perte de liaison vide la file : le son qui attendait n'est pas joué au tour suivant.
+TEST(HubMessageDispatcherSoundTest, LinkLostEmptiesTheQueue)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
+    player.Finish();
+
+    dispatcher.OnLinkLost();
+    queue.Advance();
+
+    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED"}));
+}
+
+// US-FW-021 CA-6 : la reconnexion ne rejoue rien, le son reçu ensuite se joue.
+TEST(HubMessageDispatcherSoundTest, AfterTheReconnectionNothingIsReplayedAndTheNextSoundPlays)
+{
+    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
+    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
+    FakeSoundPlayer player;
+    SoundQueue queue{player};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior, queue};
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
+    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
+    dispatcher.OnLinkLost();
     player.Finish();
     dispatcher.OnLinkEstablished();
     queue.Advance();
+
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("GAME_START"));
 
     EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED", "GAME_START"}));
@@ -758,19 +809,11 @@ protected:
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-
-    void PutTheBuzzerInTheMode()
-    {
-        if (GetParam() == SoundMode::McqArmed)
-            dispatcher.Dispatch("question_choices");
-        else if (GetParam() == SoundMode::SpeedArmed)
-            dispatcher.Dispatch("question_open");
-    }
 };
 
 TEST_P(PlaySoundUrlTest, PlaysTheUrl)
 {
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, GetParam());
 
     dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
 
@@ -781,7 +824,7 @@ TEST_P(PlaySoundUrlTest, PlaysTheUrl)
 TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
 {
     const SoundMode mode = GetParam();
-    PutTheBuzzerInTheMode();
+    PutTheBuzzerInTheMode(dispatcher, mode);
     EXPECT_CALL(mockHubMessageSender, SendAnswer('A')).Times(mode == SoundMode::McqArmed ? 1 : 0);
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(mode == SoundMode::SpeedArmed ? 1 : 0);
     EXPECT_CALL(mockLocalFeedback, RestoreScreenBeforePress()).Times(0);
@@ -789,6 +832,19 @@ TEST_P(PlaySoundUrlTest, KeepsTheBuzzerInItsModeAndSendsNothing)
     dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
     buzzerBehavior.OnMcqPressed('A');
     buzzerBehavior.OnBuzzPressed();
+}
+
+// Au moment du jingle, sans appui : rien n'est envoyé et l'armement est celui d'avant (un jingle qui appuierait lui-même enverrait et verrouillerait).
+TEST_P(PlaySoundUrlTest, SendsNothingAndKeepsTheArmingAtTheJingle)
+{
+    const SoundMode mode = GetParam();
+    PutTheBuzzerInTheMode(dispatcher, mode);
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+
+    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
+
+    EXPECT_EQ(buzzerBehavior.IsArmed(), mode != SoundMode::Inert);
 }
 
 INSTANTIATE_TEST_SUITE_P(InEachMode, PlaySoundUrlTest, ::testing::Values(SoundMode::Inert, SoundMode::McqArmed, SoundMode::SpeedArmed));
