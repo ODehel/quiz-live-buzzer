@@ -175,6 +175,24 @@ Bytes Overwritten(Bytes file, size_t offset, const char *fourCharacters)
     return file;
 }
 
+Bytes WithFormat(const Bytes &formatBody)
+{
+    return Wav({Chunk("fmt ", formatBody), Chunk("data", someAudio)});
+}
+
+// `WAVE_FORMAT_EXTENSIBLE` (0xFFFE) portant du PCM 16 bits mono : bloc `fmt ` de 40 octets, sous-format PCM.
+Bytes ExtensiblePcm16BitsMono()
+{
+    Bytes body = FormatBody(0xFFFE, 1, 16000, 16);
+    AppendLittleEndian(body, 22, 2);     // taille de l'extension
+    AppendLittleEndian(body, 16, 2);     // bits utiles
+    AppendLittleEndian(body, 0x4, 4);    // canal central
+    AppendLittleEndian(body, 0x0001, 4); // sous-format : KSDATAFORMAT_SUBTYPE_PCM
+    for (uint8_t byte : {0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71})
+        body.push_back(byte);
+    return body;
+}
+
 const Bytes aGoodFile = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", someAudio)});
 }
 
@@ -191,5 +209,14 @@ TEST_P(RefusedFileTest, IsRefused)
 
 INSTANTIATE_TEST_SUITE_P(WavHeaderReaderTest, RefusedFileTest,
                          ::testing::Values(RefusedFile{"NotRiff", Overwritten(aGoodFile, 0, "RIFX")},
-                                           RefusedFile{"NotWave", Overwritten(aGoodFile, 8, "AVI ")}),
+                                           RefusedFile{"NotWave", Overwritten(aGoodFile, 8, "AVI ")},
+                                           RefusedFile{"Adpcm", WithFormat(FormatBody(2, 1, 16000, 4))},
+                                           RefusedFile{"Float", WithFormat(FormatBody(3, 1, 16000, 32))},
+                                           RefusedFile{"ExtensibleEvenWithPcm16Bits", WithFormat(ExtensiblePcm16BitsMono())},
+                                           RefusedFile{"Pcm8Bits", WithFormat(FormatBody(1, 1, 16000, 8))},
+                                           RefusedFile{"Pcm24Bits", WithFormat(FormatBody(1, 1, 16000, 24))},
+                                           RefusedFile{"NoChannel", WithFormat(FormatBody(1, 0, 16000, 16))},
+                                           RefusedFile{"ThreeChannels", WithFormat(FormatBody(1, 3, 16000, 16))},
+                                           RefusedFile{"Below8000Hz", WithFormat(FormatBody(1, 1, 7999, 16))},
+                                           RefusedFile{"Above48000Hz", WithFormat(FormatBody(1, 1, 48001, 16))}),
                          NameOf);
