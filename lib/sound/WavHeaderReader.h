@@ -100,16 +100,22 @@ private:
         fieldFilled = 0;
     }
 
+    uint32_t ChunkSize() const
+    {
+        return FieldLittleEndianAt(4, 4);
+    }
+
     // Un bloc RIFF de taille impaire est suivi d'un octet de bourrage.
     uint64_t PaddedChunkSize() const
     {
-        const uint32_t size = FieldLittleEndianAt(4, 4);
-        return static_cast<uint64_t>(size) + size % 2;
+        return static_cast<uint64_t>(ChunkSize()) + ChunkSize() % 2;
     }
 
     void OnChunkHeaderRead()
     {
-        if (FieldHasTextAt(0, "fmt "))
+        if (FieldHasTextAt(0, "fmt ") && ChunkSize() < formatBodySize)
+            verdict = Verdict::Refused;
+        else if (FieldHasTextAt(0, "fmt "))
         {
             formatBodyRest = PaddedChunkSize() - formatBodySize;
             Expect(Step::FormatBody, formatBodySize);
