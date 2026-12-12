@@ -55,6 +55,10 @@ class PieceSizeTest : public HttpResponseReaderTest, public ::testing::WithParam
 {
 };
 
+class UnreadableResponseTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
 };
@@ -159,6 +163,22 @@ TEST_P(PieceSizeTest, GivesTheSameStatusAndBodyWhateverTheSizeOfThePieces)
 }
 
 INSTANTIATE_TEST_SUITE_P(FromOneByteToTheWholeResponse, PieceSizeTest, ::testing::Values(1u, 2u, 3u, 7u, 64u, 1000u));
+
+// US-FW-021 CA-8 et CA-12 : une connexion fermée avant la fin de l'en-tête (aucun octet, ligne de statut coupée, en-têtes sans
+// ligne vide) n'a pas de réponse : statut négatif, comme un serveur injoignable, donc le silence sans relance.
+TEST_P(UnreadableResponseTest, HasANegativeStatusWhenTheConnectionClosesBeforeTheEndOfTheHead)
+{
+    ReceiveAtOnce(reader, GetParam());
+
+    reader.OnConnectionClosed();
+
+    ASSERT_TRUE(reader.Status().has_value());
+    EXPECT_LT(*reader.Status(), 0);
+    EXPECT_FALSE(reader.IsEnded());
+}
+
+INSTANTIATE_TEST_SUITE_P(ClosedInTheHead, UnreadableResponseTest,
+                         ::testing::Values("", "HTTP/1.1 2", "HTTP/1.1 200 OK\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n"));
 
 int main(int argc, char **argv)
 {
