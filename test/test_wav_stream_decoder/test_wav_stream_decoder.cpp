@@ -123,6 +123,34 @@ TEST(WavStreamDecoderTest, StopsAtTheSizeOfTheDataAndIgnoresTheBytesAfterIt)
     EXPECT_EQ(samples, (Samples{10, -20, 30}));
 }
 
+// US-FW-021 CA-12 (décision #160) : un bloc `LIST` placé après `data` n'est jamais joué, quelle que soit la découpe du flux en morceaux.
+TEST_P(PieceSizeTest, NeverPlaysAListChunkAfterTheData)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 2, 16000, 16)), Chunk("data", LittleEndianSamples({4, 6, -8, -12})),
+                            Chunk("LIST", Bytes(100, 0x7F))});
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, GetParam());
+
+    EXPECT_EQ(samples, (Samples{5, -10}));
+}
+
+// US-FW-021 CA-12 (décision #160, constat de #160) : un `data` dont la taille n'est pas un nombre de trames entières
+// (3 octets en mono, 6 en stéréo, que leur octet de bourrage suit) ne rend que les trames entières : la trame incomplète est abandonnée.
+TEST(WavStreamDecoderTest, AbandonsTheIncompleteFrameAtTheEndOfTheData)
+{
+    const Bytes oddMono = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", Bytes{0x01, 0x00, 0x02})});
+    const Bytes oddStereo = Wav({Chunk("fmt ", FormatBody(1, 2, 16000, 16)), Chunk("data", Bytes{0x0A, 0x00, 0x14, 0x00, 0x03, 0x00})});
+    WavStreamDecoder monoDecoder;
+    WavStreamDecoder stereoDecoder;
+
+    const Samples mono = DecodedIn(monoDecoder, oddMono, oddMono.size());
+    const Samples stereo = DecodedIn(stereoDecoder, oddStereo, oddStereo.size());
+
+    EXPECT_EQ(mono, (Samples{1}));
+    EXPECT_EQ(stereo, (Samples{15}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
