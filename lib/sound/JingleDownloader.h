@@ -73,6 +73,7 @@ public:
     {
         httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
         requestedAt = clock.NowMilliseconds();
+        decoder = WavStreamDecoder{};
         status = Status::Playing;
     }
 
