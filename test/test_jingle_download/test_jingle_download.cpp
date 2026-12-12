@@ -6,34 +6,18 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-#include "../mocks/JingleDownloadFakes.h"
-#include "../mocks/LoginFakes.h"
+#include "../mocks/JingleDownloaderFixture.h"
 #include "../mocks/WavFiles.h"
 #include "AcceptedTokenTracker.h"
 #include "JingleDownloader.h"
 
 namespace
 {
+using namespace jingledownload;
 using namespace wavfiles;
 
-// US-FW-021 CA-8 et CA-12 : le délai de 10 s, tel que la racine de composition le donnera.
-constexpr unsigned long TimeoutMilliseconds = 10000;
-const std::string JingleUrl = "http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav";
-
-// Par défaut, le hub a déjà accepté un jeton : un jingle peut être demandé (US-FW-021 CA-12, constat 20).
-class JingleDownloaderTest : public ::testing::Test
+class JingleDownloaderTest : public JingleDownloaderFixture
 {
-protected:
-    FakeHttpStream http;
-    FakeClock clock;
-    FakeCurrentTokenReader tokenReader;
-    FakeSampleOutput output;
-    JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
-
-    JingleDownloaderTest()
-    {
-        tokenReader.token = "eyJ.accepted.token";
-    }
 };
 }
 

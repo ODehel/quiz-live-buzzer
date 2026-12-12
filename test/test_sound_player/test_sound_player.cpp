@@ -3,43 +3,29 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-#include "../mocks/JingleDownloadFakes.h"
-#include "../mocks/LoginFakes.h"
+#include "../mocks/JingleDownloaderFixture.h"
 #include "../mocks/WavFiles.h"
-#include "JingleDownloader.h"
 #include "SoundQueue.h"
 #include "StreamingSoundPlayer.h"
 
 namespace
 {
+using namespace jingledownload;
 using namespace wavfiles;
 
-// US-FW-021 CA-8 et CA-12 : le délai de 10 s, tel que la racine de composition le donnera.
-constexpr unsigned long TimeoutMilliseconds = 10000;
-const std::string JingleUrl = "http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav";
+// Le son d'`url` qui suit le jingle, dans la file ou en remplacement.
+const std::string NextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
 
-// Par défaut, le hub a déjà accepté un jeton : un jingle peut être demandé (US-FW-021 CA-12, constat 20).
-class StreamingSoundPlayerTest : public ::testing::Test
+class StreamingSoundPlayerTest : public JingleDownloaderFixture
 {
 protected:
-    FakeHttpStream http;
-    FakeClock clock;
-    FakeCurrentTokenReader tokenReader;
-    FakeSampleOutput output;
-    JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
     StreamingSoundPlayer player{downloader};
-
-    StreamingSoundPlayerTest()
-    {
-        tokenReader.token = "eyJ.accepted.token";
-    }
 };
 
 // La vraie file sur le vrai lecteur, tels que `loop()` les fera tourner : un tour avance le son, puis la file.
 class SoundQueueWithTheStreamingPlayerTest : public StreamingSoundPlayerTest
 {
 protected:
-    const std::string nextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
     SoundQueue queue{player};
 
     void Turn()
@@ -167,14 +153,13 @@ TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatWasStopped)
 // d'abord ; le nouveau est demandé et en cours.
 TEST_F(StreamingSoundPlayerTest, PlayUrlClosesTheStreamOfTheSoundInProgressAndPlaysTheNewOne)
 {
-    const std::string nextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
     player.PlayUrl(JingleUrl);
 
-    player.PlayUrl(nextUrl);
+    player.PlayUrl(NextUrl);
 
     EXPECT_EQ(http.closes, 1);
     ASSERT_EQ(http.requests.size(), 2u);
-    EXPECT_EQ(http.requests[1].url, nextUrl);
+    EXPECT_EQ(http.requests[1].url, NextUrl);
     EXPECT_TRUE(player.IsPlaying());
 }
 
@@ -201,21 +186,21 @@ TEST_F(StreamingSoundPlayerTest, PlayCutsTheSoundOfTheUrlInProgress)
 TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundIsPlayedOnceAJingleHasEnded)
 {
     queue.EnqueueUrl(JingleUrl);
-    queue.EnqueueUrl(nextUrl);
+    queue.EnqueueUrl(NextUrl);
     http.Answer(200);
     http.Receive(MonoFileOf({1, -2, 300}));
 
     Turn();
 
     ASSERT_EQ(http.requests.size(), 2u);
-    EXPECT_EQ(http.requests[1].url, nextUrl);
+    EXPECT_EQ(http.requests[1].url, NextUrl);
 }
 
 // US-FW-021 CA-3 et CA-10, de bout en bout : tant qu'un jingle se joue, le son suivant attend.
 TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundWaitsWhileAJingleIsPlaying)
 {
     queue.EnqueueUrl(JingleUrl);
-    queue.EnqueueUrl(nextUrl);
+    queue.EnqueueUrl(NextUrl);
     Bytes jingleWithoutItsLastSample = MonoFileOf({1, -2, 300});
     jingleWithoutItsLastSample.resize(jingleWithoutItsLastSample.size() - 2);
     http.Answer(200);
@@ -230,14 +215,14 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundWaitsWhileAJingleIsPlay
 TEST_F(SoundQueueWithTheStreamingPlayerTest, AJingleThatFailsOnTheWayIsNotRetriedAndTheNextSoundIsPlayed)
 {
     queue.EnqueueUrl(JingleUrl);
-    queue.EnqueueUrl(nextUrl);
+    queue.EnqueueUrl(NextUrl);
     http.Answer(404);
 
     Turn();
 
     ASSERT_EQ(http.requests.size(), 2u);
     EXPECT_EQ(http.requests[0].url, JingleUrl);
-    EXPECT_EQ(http.requests[1].url, nextUrl);
+    EXPECT_EQ(http.requests[1].url, NextUrl);
 }
 
 // US-FW-021 CA-8 et CA-12, constat 20, de bout en bout : un jingle reçu sans jeton accepté est abandonné sans relance ; une
@@ -247,13 +232,13 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, AJingleWithoutAnAcceptedTokenIsDrop
     tokenReader.token = "";
     queue.EnqueueUrl(JingleUrl);
     Turn();
-    tokenReader.token = "eyJ.accepted.token";
+    tokenReader.token = AcceptedToken;
 
-    queue.EnqueueUrl(nextUrl);
+    queue.EnqueueUrl(NextUrl);
     Turn();
 
     ASSERT_EQ(http.requests.size(), 1u);
-    EXPECT_EQ(http.requests[0].url, nextUrl);
+    EXPECT_EQ(http.requests[0].url, NextUrl);
 }
 
 // US-FW-021 CA-8 et CA-11, de bout en bout : un son système, que le lecteur ne lit pas encore, est sauté pour le jingle derrière lui.
@@ -273,7 +258,7 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, ASystemSoundIsSkippedForTheJingleBe
 TEST_F(SoundQueueWithTheStreamingPlayerTest, ALostLinkClosesTheStreamOfTheJingleInProgressAndPlaysNothingMore)
 {
     queue.EnqueueUrl(JingleUrl);
-    queue.EnqueueUrl(nextUrl);
+    queue.EnqueueUrl(NextUrl);
 
     queue.OnLinkLost();
     Turn();
