@@ -13,6 +13,14 @@
 // Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie (US-FW-021 CA-12).
 class JingleDownloader
 {
+public:
+    enum class Status
+    {
+        Playing,
+        Ended,
+        Failed
+    };
+
 private:
     HttpStream &httpStream;
     Clock &clock;
@@ -39,6 +47,11 @@ public:
     {
         const size_t received = httpStream.Read(buffer, bufferSize);
         decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
+    }
+
+    Status GetStatus() const
+    {
+        return Status::Playing;
     }
 };
 

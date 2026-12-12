@@ -79,6 +79,29 @@ TEST_F(JingleDownloaderTest, PlaysTheSamplesOfAnOkResponse)
     EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
 }
 
+class RefusedResponseTest : public JingleDownloaderTest, public ::testing::WithParamInterface<int>
+{
+};
+
+// US-FW-021 CA-8 et CA-12 : une réponse autre que `200` (`401`, `404`, `500`, serveur injoignable) est un échec : rien n'est
+// joué, même un corps lisible, et le flux est fermé ; aucune relance.
+TEST_P(RefusedResponseTest, FailsClosesTheStreamAndPlaysNothing)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(GetParam());
+    http.Receive(MonoFileOf({1, -2, 300}));
+
+    downloader.Advance();
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_TRUE(output.samples.empty());
+    EXPECT_EQ(http.requests.size(), 1u);
+}
+
+INSTANTIATE_TEST_SUITE_P(NotOk, RefusedResponseTest, ::testing::Values(401, 404, 500, 204, -1));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
