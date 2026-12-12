@@ -101,7 +101,8 @@ public:
 // Sortie factice : garde les échantillons écrits, dans l'ordre ; chaque écriture prend une place de `room` (sans limite par
 // défaut), une écriture sans place est comptée dans `overflows` (elle bloquerait la vraie sortie). Garde aussi les fréquences
 // reçues, dans l'ordre, et compte les échantillons écrits avant toute fréquence (`writesWithoutSampleRate`). Côté haut-parleur,
-// chaque écriture attend dans `pending` jusqu'à ce que le test la dise jouée (`PlayEverything`) ou qu'elle soit jetée (`Discard`).
+// chaque écriture attend dans `pending` jusqu'à ce que le test la dise jouée (`PlayEverything`) ou qu'elle soit jetée (`Discard`) ;
+// chaque tour de la sortie (`Advance`) est compté dans `turns`.
 class FakeSampleOutput : public SampleOutput, public SampleBacklog
 {
 public:
@@ -111,6 +112,7 @@ public:
     std::vector<uint32_t> sampleRates;
     int writesWithoutSampleRate = 0;
     size_t pending = 0;
+    int turns = 0;
 
     void SetSampleRate(uint32_t sampleRate) override
     {
@@ -142,6 +144,11 @@ public:
     void Discard() override
     {
         pending = 0;
+    }
+
+    void Advance()
+    {
+        turns++;
     }
 
     // Le haut-parleur a joué tout ce qui attendait.

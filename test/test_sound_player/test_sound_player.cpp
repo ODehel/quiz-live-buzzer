@@ -146,6 +146,21 @@ TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatFailedOnTheWay)
     EXPECT_FALSE(player.IsPlaying());
 }
 
+// US-FW-021 CA-10 et CA-12 : chaque tour de `loop()` pousse la sortie vers le haut-parleur, y compris une fois le téléchargement
+// fini : ce qui attend encore se joue.
+TEST_F(StreamingSoundPlayerTest, EachTurnFeedsTheSpeakerEvenOnceTheDownloadHasEnded)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+    player.Advance();
+
+    player.Advance();
+
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+    EXPECT_EQ(output.turns, 2);
+}
+
 // US-FW-021 CA-10 : un tour ne lit qu'un morceau du son, jamais tout ce qui attend.
 TEST_F(StreamingSoundPlayerTest, EachTurnReadsOnePieceOfTheSoundOnly)
 {
