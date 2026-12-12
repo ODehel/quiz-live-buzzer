@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Vérifie que scripts/check-sonar-guard.py ne laisse passer que les exclusions Sonar admises (DEBTS.md « Garde Sonar »).
+
+Usage : python3 scripts/test_check_sonar_guard.py   (aucune dépendance)
+Les tests écrivent des fichiers temporaires : le script prend ses chemins en paramètre.
+"""
+import importlib.util
+import os
+import tempfile
+import unittest
+
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
+
+
+def load_script(file_name):
+    spec = importlib.util.spec_from_file_location(file_name.replace("-", "_")[:-3], os.path.join(SCRIPTS, file_name))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+GUARD = load_script("check-sonar-guard.py")
+
+ALLOWED = "sonar.coverage.exclusions=src/**\nsonar.cpd.exclusions=src/fonts/**\n"
+
+
+class TempDirTestCase(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def write(self, name, content):
+        path = os.path.join(self.dir.name, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return path
+
+
+class PropertiesTest(TempDirTestCase):
+    def test_the_two_admitted_exclusions_raise_no_problem(self):
+        path = self.write("sonar-project.properties", ALLOWED)
+        self.assertEqual([], GUARD.check_properties(path))
+
+
+if __name__ == "__main__":
+    unittest.main()
