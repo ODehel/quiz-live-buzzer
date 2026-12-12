@@ -81,6 +81,35 @@ TEST(WavStreamDecoderTest, ReportsAFileRefusedByTheHeaderAndPlaysNothing)
     EXPECT_TRUE(samples.empty());
 }
 
+// Un nombre d'octets par morceau : de l'octet isolé à plus que le fichier (le type est hors de l'espace de noms anonyme, -Werror=subobject-linkage).
+class PieceSizeTest : public ::testing::TestWithParam<size_t>
+{
+};
+
+// US-FW-021 CA-12 : une trame coupée entre deux morceaux est recollée, à toute position de coupe, en mono comme en stéréo.
+TEST_P(PieceSizeTest, GivesTheSameSamplesWhateverTheSizeOfThePieces)
+{
+    const Samples left = {1000, -2000, 3000, -4000, 5000, -32768, 32767, 0, 7};
+    Samples interleaved;
+    for (int16_t sample : left)
+    {
+        interleaved.push_back(sample);
+        interleaved.push_back(sample);
+    }
+    const Bytes monoFile = FileOf(1, LittleEndianSamples(left));
+    const Bytes stereoFile = FileOf(2, LittleEndianSamples(interleaved));
+    WavStreamDecoder monoDecoder;
+    WavStreamDecoder stereoDecoder;
+
+    const Samples mono = DecodedIn(monoDecoder, monoFile, GetParam());
+    const Samples stereo = DecodedIn(stereoDecoder, stereoFile, GetParam());
+
+    EXPECT_EQ(mono, left);
+    EXPECT_EQ(stereo, left);
+}
+
+INSTANTIATE_TEST_SUITE_P(WavStreamDecoderTest, PieceSizeTest, ::testing::Values(1, 2, 3, 4, 5, 7, 11, 13, 1000));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
