@@ -35,10 +35,10 @@ private:
     uint8_t buffer[bufferSize] = {};
     Status status = Status::Playing;
 
-    void Fail()
+    void Close(Status outcome)
     {
         httpStream.Close();
-        status = Status::Failed;
+        status = outcome;
     }
 
 public:
@@ -61,13 +61,15 @@ public:
             return;
         if (*response != okStatus)
         {
-            Fail();
+            Close(Status::Failed);
             return;
         }
         const size_t received = httpStream.Read(buffer, bufferSize);
         decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
         if (decoder.GetVerdict() == WavStreamDecoder::Verdict::Refused)
-            Fail();
+            Close(Status::Failed);
+        else if (decoder.IsFinished())
+            Close(Status::Ended);
     }
 
     Status GetStatus() const
