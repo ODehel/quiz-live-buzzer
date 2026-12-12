@@ -34,6 +34,12 @@ std::string ReceiveAtOnce(HttpResponseReader &reader, const std::string &respons
     return ReceiveInPieces(reader, response, response.size());
 }
 
+class HttpResponseReaderTest : public ::testing::Test
+{
+protected:
+    HttpResponseReader reader;
+};
+
 class StatusCodeTest : public ::testing::TestWithParam<int>
 {
 protected:
@@ -50,6 +56,14 @@ TEST_P(StatusCodeTest, IsReadFromTheStatusLine)
 }
 
 INSTANTIATE_TEST_SUITE_P(OkAndRefused, StatusCodeTest, ::testing::Values(200, 401, 404, 500));
+
+// US-FW-021 CA-12 : le corps ne se lit qu'une fois les en-têtes connus ; le statut attend donc la ligne vide qui les termine.
+TEST_F(HttpResponseReaderTest, GivesNoStatusBeforeTheBlankLineThatEndsTheHead)
+{
+    ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n");
+
+    EXPECT_EQ(reader.Status(), std::nullopt);
+}
 
 int main(int argc, char **argv)
 {
