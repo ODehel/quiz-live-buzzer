@@ -3633,3 +3633,24 @@ Alternatives écartées :
 **Fichiers** : `.github/workflows/ci.yml`, `DEBTS.md`, `docs/decisions/DECISIONS.md`, `src/fonts/README.md`, `scripts/test_generate_vlw_font.py`.
 
 **Condition de réouverture** : une police versionnée ou mise en cache, ou un test ignoré légitime à admettre.
+
+## #177 — chore(sound): mix a wav stream to mono
+
+**Date** : 2026-12-12. **Contexte** : `WavHeaderReader` (#159, #160) lit l'en-tête d'un WAV reçu en flux ; il manquait la suite de US-FW-021 CA-12 : mixer la stéréo en mono et ne lire que les octets annoncés par `data`, sans garder le fichier. Code dormant : rien dans `src/`, ni `GET`, ni jeton, ni haut-parleur. Aucun comportement observable du buzzer ne change.
+
+**Décision** (périmètre validé par Olivier) —
+- **M1, décodeur** : `WavStreamDecoder` (`lib/sound/WavStreamDecoder.h`, en-tête seul) est nourri par morceaux de taille quelconque (`Feed`), s'appuie sur `WavHeaderReader`, puis rend des échantillons mono 16 bits. Mono : tel quel ; stéréo : moyenne des deux canaux, calculée sur 32 bits (aucun dépassement, -32 768 et 32 767 compris).
+- **M2, sortie** (choix non observable) : un rappel `sink(int16_t)` reçu par `Feed`, modèle de fonction : pas de tampon fourni, rien d'alloué par morceau, aucun port ni interface (un seul consommateur, YAGNI). Le décodeur pèse moins de 128 octets : l'en-tête, une trame de 4 octets au plus et des compteurs.
+- **M3, trames** : une trame (2 octets en mono, 4 en stéréo) coupée entre deux morceaux, ou un octet isolé, est recollée. Les `DataSize()` octets de `data` sont les seuls lus ; tout ce qui suit (octets en trop, bloc `LIST`) est ignoré (CA-12, #160).
+- **M4, verdict** : `GetVerdict()` rend celui de l'en-tête ; un fichier refusé ne donne aucun échantillon (CA-8, silence). `IsFinished()` : vrai quand les octets annoncés sont lus ou après `Finish()`.
+- **M5, fin de flux** : `Finish()` signale que le flux s'est arrêté ; ensuite plus rien n'est lu. **Constats reportés d'office, sans arbitrage** (US-FW-021 constat 18) : un flux arrêté avant la taille annoncée **garde ce qui est arrivé** ; une trame incomplète en fin de `data` ou de flux est **abandonnée** ; un flux arrêté avant la fin de l'en-tête est dit refusé.
+- **M6, arrondi** (choix non observable, constat 19) : la moyenne est tronquée vers zéro ; les tests n'utilisent que des sommes paires.
+- **Tests** (`test/test_wav_stream_decoder`, 30 tests dont les cas paramétrés ; `test/mocks/WavFiles.h` : les fabriques de fichiers du lecteur d'en-tête y sont déplacées, `refactor:`) : rouges vus pour le mono (ne compile pas), la stéréo, le refus (ne compile pas), la trame coupée entre morceaux, les octets après `data`, `IsFinished` (ne compile pas), `Finish` (ne compile pas), le flux coupé dans l'en-tête ; nés verts et mutés : extrêmes de la stéréo (somme sur 16 bits, échantillon non signé, division retirée), bloc `LIST` et trame incomplète (compteur remis à zéro par morceau, octet de bourrage lu, limite d'un octet trop courte ou retirée), `IsFinished` hors flux lu ou refusé, coupure en deux à chaque position, gros fichier et taille du décodeur (octets d'en-tête lus comme de l'audio, tampon de 1 000 octets, trame perdue à la jonction, flux arrêté toujours refusé).
+
+**Écartés** — un tampon de sortie fourni par l'appelant (il faut dimensionner la sortie sur le morceau, deux codes de retour à lire) ; un port `SampleSink` virtuel (aucun second consommateur) ; un rééchantillonnage ou un gain à la stéréo (hors CA) ; arrondir au plus proche (aucun test ne le distinguerait, plus de code) ; garder un fichier entier en mémoire pour le décoder (interdit par CA-12).
+
+**Fichiers** : `lib/sound/WavStreamDecoder.h`, `test/test_wav_stream_decoder/test_wav_stream_decoder.cpp`, `test/mocks/WavFiles.h`, `test/test_wav_header_reader/test_wav_header_reader.cpp`, `DEBTS.md` (la dette « taille de `data` impaire non arbitrée » devient « Décodeur de flux WAV : constats non arbitrés »), `docs/specs/US-FW-021-sons.md` (Statut, CA-12, constats 18 et 19, sources), `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) la trame incomplète abandonnée et le flux coupé gardé sont des constats par défaut, pas un choix d'Olivier ; (2) le rappel en modèle de fonction ne se range pas derrière une interface sans enveloppe (`std::function` ou adaptateur au lot C) ; (3) l'arrondi vers zéro n'est figé par aucun test ; (4) `Finish()` ne distingue pas fin normale et coupure : le lot C décide ce que `IsFinished()` signifie quand `data` n'est pas complète ; (5) `test_wav_header_reader` est touché (déplacement des fabriques) ; (6) `pio test -e native` et l'env `esp32` ne sont pas lancés dans l'espace de la session (g++ et googletest 1.14) ; (7) le numéro #177 est à renuméroter si une autre PR l'a pris.
+
+**Condition de réouverture** : Olivier tranche les constats 18 et 19, le `feat` du lot C câble le décodeur au flux HTTP et au haut-parleur, ou une écoute trouve un défaut du mixage.
