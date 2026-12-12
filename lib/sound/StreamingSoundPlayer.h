@@ -28,6 +28,7 @@ public:
 
     void Stop() override
     {
+        downloader.Stop();
     }
 
     void Advance()
