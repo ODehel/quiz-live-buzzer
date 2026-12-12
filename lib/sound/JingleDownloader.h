@@ -44,10 +44,17 @@ private:
         status = outcome;
     }
 
+    // Pas plus d'octets que la sortie ne prend d'échantillons sans bloquer (CA-10), ni plus que le tampon.
+    size_t ReadableBytes() const
+    {
+        const size_t freeSamples = sampleOutput.FreeSamples();
+        return freeSamples < bufferSize / WavStreamDecoder::bytesPerSample ? freeSamples * WavStreamDecoder::bytesPerSample : bufferSize;
+    }
+
     // Lit le morceau disponible et le décode ; termine sur un fichier refusé, à la fin de `data` ou de la réponse.
     void Receive(unsigned long now)
     {
-        const size_t received = httpStream.Read(buffer, bufferSize);
+        const size_t received = httpStream.Read(buffer, ReadableBytes());
         if (received > 0)
             lastByteAt = now;
         decoder.Feed(buffer, received, [this](int16_t sample)
