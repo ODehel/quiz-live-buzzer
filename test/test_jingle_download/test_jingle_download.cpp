@@ -183,6 +183,18 @@ TEST_P(ResponseEndingInTheHeaderTest, FailsAndClosesTheStream)
 
 INSTANTIATE_TEST_SUITE_P(EmptyOrCutInTheHeader, ResponseEndingInTheHeaderTest, ::testing::Values(0u, 20u));
 
+// US-FW-021 CA-8 et CA-12, décision #178 : aucun son 10 s après l'envoi du GET (ici, aucune réponse) : échec, flux fermé.
+TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamWhenNoSoundComesWithinTheTimeoutOfTheRequest)
+{
+    downloader.Start(JingleUrl);
+    clock.Advance(TimeoutMilliseconds);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
