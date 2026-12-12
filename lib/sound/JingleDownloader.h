@@ -97,7 +97,8 @@ public:
 
     void Stop()
     {
-        Close(Status::Ended);
+        if (status == Status::Playing)
+            Close(Status::Ended);
     }
 
     Status GetStatus() const
