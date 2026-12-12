@@ -13,6 +13,11 @@ private:
     std::string acceptedToken;
 
 public:
+    void OnConnectionOpened()
+    {
+        tokensWaitingForTheirReply.clear();
+    }
+
     void OnTokenSent(const std::string &token)
     {
         tokensWaitingForTheirReply.push_back(token);
