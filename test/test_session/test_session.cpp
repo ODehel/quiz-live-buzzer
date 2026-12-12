@@ -710,9 +710,9 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuthRefres
 TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhileTheLoginIsInFlight)
 {
     sender.UpdateToken("any-token");
-    sender.SendAuth();
     EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
 
+    sender.SendAuth();
     sender.PollLogin();
 }
 
