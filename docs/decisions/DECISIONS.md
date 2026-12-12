@@ -3615,3 +3615,21 @@ Alternatives écartées :
 **Points à challenger** — (1) le motif « nom de clé contenant `exclusion` » est large exprès : un futur réglage légitime dont le nom contient ce mot sera refusé tant qu'on ne l'ajoute pas à la liste admise ; (2) les tests du script ne tournent pas en CI ; (3) l'étape CI a tourné sur GitHub, CI verte sur c6fbee6 (l'analyse Sonar elle-même reste informative, décision #95) ; (4) le numéro #175 est à renuméroter si une autre PR l'a pris ; (5) le refus par fragment « exclusion » et non par liste blanche laisse passer `sonar.inclusions`, `sonar.test.inclusions`, une modification de `sonar.sources` / `sonar.tests` et `sonar.skip` ; une clé coupée par `\` est citée tronquée, et aucun test ne prouve les séparateurs `:`/espace ni la continuation `\`.
 
 **Condition de réouverture** : une exclusion admise de plus, un `-Dsonar.*` ou un réglage d'interface qui exclut du code, un des contournements ci-dessus (`sonar.inclusions`, `sonar.test.inclusions`, `sonar.sources` / `sonar.tests`, `sonar.skip`) qui sert en pratique ou le passage à une liste blanche de clés, ou la CI qui lance les tests Python des scripts.
+
+## #176 — chore(ci): run the font generator tests
+
+**Date** : 2026-12-12. **Contexte** : depuis la décision #145 et `chore(ci): run the Python script tests`, la CI lance `unittest discover` sur `scripts/`, mais les 6 tests de `scripts/test_generate_vlw_font.py` restaient ignorés (`skipUnless(OSWALD_TTF)`) : la police n'est pas versionnée. Un `unittest` qui ignore reste vert.
+
+**Décision** (périmètre validé par Olivier) —
+- **C1, police** : l'étape « Download the Oswald font » télécharge `Oswald-Regular.ttf` depuis `raw.githubusercontent.com/googlefonts/OswaldFont` au commit `89795261ac9eeb9aa8cd99f43982c4e4b0e53261` (celui de `src/fonts/README.md`), vérifie le SHA-256 `0d9980da...b826` (`sha256sum --check`, l'étape échoue s'il diverge), dans `$RUNNER_TEMP` (hors du dépôt), et exporte `OSWALD_TTF` par `$GITHUB_ENV`.
+- **C2, freetype-py** : `pip install --only-binary :all: freetype-py==2.5.1` (version courante de PyPI, roue binaire, Python 3.12). Pas de fichier de requirements pour une seule dépendance (YAGNI) ; le cache pip garde sa clé `platformio.ini` : il ne sert que de cache de téléchargement, un changement de version épinglée ne le casse pas.
+- **C3, garde « 0 ignoré »** : l'étape « Test the Python scripts » garde la sortie d'`unittest` (`tee`, `pipefail`) et échoue si elle contient `skipped=` (le résumé d'unittest, `OK (skipped=N)`). Une ligne de shell, aucun script. Elle vaut pour tout test ignoré futur, pas seulement ceux de la police. Si `OSWALD_TTF` est défini mais le fichier absent, les tests échouent d'eux-mêmes (pas d'ignoré) : aucune garde de plus.
+- **C4, licence** : Oswald est sous SIL OFL 1.1 ; rien n'est redistribué, le TTF reste dans le runner.
+
+**Écartés** — versionner le TTF (hors périmètre) ; un script Python pour la garde (une ligne suffit) ; un fichier `requirements` ; `unittest -v` et recherche de `skipped '...'` (le résumé suffit).
+
+**Conséquences** — La CI exécute 24 tests, 0 ignoré. Elle dépend de `raw.githubusercontent.com` ; un hash divergent ou un hôte indisponible rend le job rouge (dette « CI : la police Oswald vient de raw.githubusercontent.com »). Dette « Tests de generate-vlw-font ignorés en CI » soldée (supprimée). Aucun code de production : pas de smoke test.
+
+**Fichiers** : `.github/workflows/ci.yml`, `DEBTS.md`, `docs/decisions/DECISIONS.md`, `src/fonts/README.md`, `scripts/test_generate_vlw_font.py`.
+
+**Condition de réouverture** : une police versionnée ou mise en cache, ou un test ignoré légitime à admettre.

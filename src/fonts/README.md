@@ -33,6 +33,8 @@ done
 OSWALD_TTF=OswaldFont/fonts/ttf/Oswald-Regular.ttf python3 scripts/test_generate_vlw_font.py   # avances, ligne de base, jeu de glyphes
 ```
 
+La CI fait de même : elle télécharge la police au commit épinglé de la section « Source », vérifie son SHA-256 et lance ces tests sans en ignorer aucun (décision #176).
+
 ## Licence
 
 Oswald est publiée sous SIL Open Font License 1.1 (`OFL.txt`, copie de la licence du dépôt source). Les en-têtes générés sont des œuvres dérivées : la licence et la mention de copyright restent avec eux.
