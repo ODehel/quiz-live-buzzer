@@ -2,7 +2,8 @@
 """Vérifie que scripts/generate-vlw-font.py produit un VLW que LovyanGFX 1.3.0 lit comme le GFXfont actuel.
 
 Usage : OSWALD_TTF=<Oswald-Regular.ttf> python3 scripts/test_generate_vlw_font.py
-Sans OSWALD_TTF (la police n'est pas versionnée : voir src/fonts/README.md), les tests sont ignorés.
+Sans OSWALD_TTF (la police n'est pas versionnée : voir src/fonts/README.md), les tests sont ignorés ; la CI la télécharge
+au commit épinglé (décision #176) et refuse tout test ignoré.
 
 `read_vlw` refait la lecture de `lgfx::VLWfont::loadFont` (lib LovyanGFX 1.3.0, `lgfx_fonts.cpp`) : en-tête de six
 entiers de 32 bits gros-boutiens, puis 28 octets par glyphe, puis les bitmaps de 8 bits d'alpha.

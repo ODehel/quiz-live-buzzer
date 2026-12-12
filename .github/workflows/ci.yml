@@ -35,9 +35,30 @@ jobs:
       - name: Guard the Sonar exclusions
         run: python3 scripts/check-sonar-guard.py
 
-      # Tests des scripts Python (unittest, aucune dépendance) ; ceux de generate-vlw-font sont ignorés sans OSWALD_TTF.
+      # La police n'est pas versionnée (src/fonts/README.md) : Oswald Regular est téléchargée au commit épinglé du dépôt
+      # googlefonts/OswaldFont, SHA-256 vérifié (l'étape échoue s'il diverge), hors du dépôt (décision #176).
+      - name: Download the Oswald font
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/Oswald-Regular.ttf" \
+            https://raw.githubusercontent.com/googlefonts/OswaldFont/89795261ac9eeb9aa8cd99f43982c4e4b0e53261/fonts/ttf/Oswald-Regular.ttf
+          echo "0d9980da817ee71ad9c34bb46950fcf15dd53e928031f39d2e11ae19178ab826  $RUNNER_TEMP/Oswald-Regular.ttf" | sha256sum --check
+          echo "OSWALD_TTF=$RUNNER_TEMP/Oswald-Regular.ttf" >> "$GITHUB_ENV"
+
+      # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée).
+      - name: Install freetype-py
+        run: |
+          pip install --only-binary :all: freetype-py==2.5.1
+
+      # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
+      # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
       - name: Test the Python scripts
-        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+        run: |
+          set -o pipefail
+          python3 -m unittest discover -s scripts -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/unittest.log"
+          if grep -q 'skipped=' "$RUNNER_TEMP/unittest.log"; then
+            echo "::error::Des tests Python sont ignorés : la CI doit tous les exécuter."
+            exit 1
+          fi
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
