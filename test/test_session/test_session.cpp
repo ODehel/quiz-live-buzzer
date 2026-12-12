@@ -726,6 +726,19 @@ TEST_F(AcceptedTokenTrackerTest, TwoAuthRefreshInFlightBecomeCurrentInTheOrderTh
     EXPECT_EQ(tracker.CurrentToken(), "second-renewed-token");
 }
 
+TEST_F(AcceptedTokenTrackerTest, TheReplyToATokenSentOnAClosedConnectionNeverComes)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("renewed-token-of-the-closed-connection");
+    tracker.OnConnectionOpened();
+    tracker.OnTokenSent("reopening-token");
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "reopening-token");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
