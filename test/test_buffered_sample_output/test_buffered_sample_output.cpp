@@ -53,6 +53,20 @@ TEST_F(BufferedSampleOutputTest, EachWrittenSampleTakesARoomAndWaitsForTheSpeake
     EXPECT_EQ(output.PendingSamples(), 3u);
 }
 
+// US-FW-021 CA-10 et CA-12 : un tour donne au haut-parleur les échantillons écrits, dans l'ordre ; ils n'attendent plus.
+TEST_F(BufferedSampleOutputTest, ATurnGivesTheSpeakerTheWrittenSamplesInOrder)
+{
+    output.Write(1);
+    output.Write(-2);
+    output.Write(300);
+
+    output.Advance();
+
+    EXPECT_EQ(speaker.played, (Samples{1, -2, 300}));
+    EXPECT_EQ(output.PendingSamples(), 0u);
+    EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
