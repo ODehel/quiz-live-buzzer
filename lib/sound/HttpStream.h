@@ -20,6 +20,7 @@ public:
     virtual std::optional<int> Status() = 0;
 
     // Copie dans `bytes` au plus `capacity` octets du corps déjà reçus, et rend leur nombre ; 0 si rien n'est disponible.
+    // Une capacité nulle est permise (sortie pleine) : rien n'est lu, 0 est rendu.
     virtual size_t Read(uint8_t *bytes, size_t capacity) = 0;
 
     // Vrai quand la réponse est finie et que tous ses octets ont été lus.
