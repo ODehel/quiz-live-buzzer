@@ -1,0 +1,17 @@
+#ifndef SPEAKER_H
+#define SPEAKER_H
+
+#include <cstddef>
+#include <cstdint>
+
+// Le port du haut-parleur (futur I²S, US-FW-021 CA-13), tel que la sortie tamponnée le nourrit : échantillons mono 16 bits.
+class Speaker
+{
+public:
+    virtual ~Speaker() = default;
+
+    // Prend les premiers des `count` échantillons, autant qu'il peut sans bloquer (CA-10), et rend leur nombre.
+    virtual size_t TakeWithoutWaiting(const int16_t *samples, size_t count) = 0;
+};
+
+#endif

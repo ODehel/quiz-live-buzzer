@@ -1,0 +1,51 @@
+#ifndef BUFFERED_SAMPLE_OUTPUT_H
+#define BUFFERED_SAMPLE_OUTPUT_H
+
+#include <cstddef>
+#include <cstdint>
+#include "SampleBacklog.h"
+#include "SampleOutput.h"
+#include "Speaker.h"
+
+// La sortie des échantillons vers le haut-parleur (US-FW-021 CA-10, CA-12, CA-13 ; décision #184).
+class BufferedSampleOutput : public SampleOutput, public SampleBacklog
+{
+public:
+    static constexpr size_t capacity = 2048;
+
+private:
+    Speaker &speaker;
+
+public:
+    explicit BufferedSampleOutput(Speaker &speaker) : speaker(speaker)
+    {
+    }
+
+    size_t FreeSamples() const override
+    {
+        return capacity;
+    }
+
+    void Write(int16_t) override
+    {
+    }
+
+    void SetSampleRate(uint32_t) override
+    {
+    }
+
+    size_t PendingSamples() const override
+    {
+        return 0;
+    }
+
+    void Discard() override
+    {
+    }
+
+    void Advance() override
+    {
+    }
+};
+
+#endif
