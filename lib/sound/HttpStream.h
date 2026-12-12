@@ -16,7 +16,9 @@ public:
     // Envoie `GET url` avec l'en-tête `Authorization: <authorization>`.
     virtual void Get(const std::string &url, const std::string &authorization) = 0;
 
-    // Rien tant que la réponse n'est pas arrivée ; puis son statut, ou un code négatif si le serveur est injoignable.
+    // Rien tant que la réponse n'est pas arrivée ; puis son statut, ou un code négatif si le serveur est injoignable ou si la
+    // réponse ne peut pas être lue (`url` autre que `http://`, connexion fermée avant la fin de l'en-tête, en-tête illisible,
+    // corps en `Transfer-Encoding`).
     virtual std::optional<int> Status() = 0;
 
     // Copie dans `bytes` au plus `capacity` octets du corps déjà reçus, et rend leur nombre ; 0 si rien n'est disponible.

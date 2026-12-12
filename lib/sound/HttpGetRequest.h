@@ -13,7 +13,7 @@ namespace HttpGetRequest
     struct Request
     {
         std::string host;
-        uint16_t port;
+        uint16_t port = 0;
         std::string text;
     };
 
