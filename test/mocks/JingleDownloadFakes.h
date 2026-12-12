@@ -92,14 +92,26 @@ public:
     }
 };
 
-// Sortie factice : garde les échantillons écrits, dans l'ordre.
+// Sortie factice : garde les échantillons écrits, dans l'ordre ; chaque écriture prend une place de `room` (sans limite par
+// défaut), une écriture sans place est comptée dans `overflows` (elle bloquerait la vraie sortie).
 class FakeSampleOutput : public SampleOutput
 {
 public:
     std::vector<int16_t> samples;
+    size_t room = SIZE_MAX;
+    int overflows = 0;
+
+    size_t FreeSamples() const override
+    {
+        return room;
+    }
 
     void Write(int16_t sample) override
     {
+        if (room == 0)
+            overflows++;
+        else
+            room--;
         samples.push_back(sample);
     }
 };

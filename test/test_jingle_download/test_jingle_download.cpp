@@ -372,6 +372,25 @@ TEST_F(JingleDownloaderTest, WaitsForTheFirstSoundOfTheNextJingleFromItsOwnReque
     EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
 }
 
+// US-FW-021 CA-10 : le flux n'est lu que pour ce que la sortie prend sans bloquer ; le reste attend le tour suivant, rien n'est
+// perdu ni écrit en trop.
+TEST_F(JingleDownloaderTest, ReadsNoMoreThanTheOutputTakesWithoutBlocking)
+{
+    const Samples jingle{1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf(jingle));
+
+    for (int turn = 0; turn < 30; ++turn)
+    {
+        output.room = 3;
+        downloader.Advance();
+    }
+
+    EXPECT_EQ(output.overflows, 0);
+    EXPECT_EQ(output.samples, jingle);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
