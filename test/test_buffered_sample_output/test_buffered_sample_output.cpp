@@ -30,7 +30,7 @@ public:
         return taken;
     }
 
-    void SetSampleRate(uint32_t sampleRate)
+    void SetSampleRate(uint32_t sampleRate) override
     {
         sampleRates.push_back(sampleRate);
     }

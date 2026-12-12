@@ -34,8 +34,9 @@ public:
         samples[(oldest + count++) % capacity] = sample;
     }
 
-    void SetSampleRate(uint32_t) override
+    void SetSampleRate(uint32_t sampleRate) override
     {
+        speaker.SetSampleRate(sampleRate);
     }
 
     size_t PendingSamples() const override
