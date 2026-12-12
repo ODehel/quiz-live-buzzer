@@ -1,11 +1,14 @@
 #ifndef JINGLE_DOWNLOADER_H
 #define JINGLE_DOWNLOADER_H
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include "Clock.h"
 #include "CurrentTokenReader.h"
 #include "HttpStream.h"
 #include "SampleOutput.h"
+#include "WavStreamDecoder.h"
 
 // Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie (US-FW-021 CA-12).
 class JingleDownloader
@@ -16,6 +19,10 @@ private:
     CurrentTokenReader &tokenReader;
     SampleOutput &sampleOutput;
     const unsigned long timeoutMilliseconds;
+    WavStreamDecoder decoder;
+    // Le morceau lu à chaque tour : de taille fixe, jamais le fichier (CA-10, CA-12).
+    static constexpr size_t bufferSize = 512;
+    uint8_t buffer[bufferSize] = {};
 
 public:
     JingleDownloader(HttpStream &httpStream, Clock &clock, CurrentTokenReader &tokenReader, SampleOutput &sampleOutput, unsigned long timeoutMilliseconds)
@@ -30,6 +37,8 @@ public:
 
     void Advance()
     {
+        const size_t received = httpStream.Read(buffer, bufferSize);
+        decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
     }
 };
 
