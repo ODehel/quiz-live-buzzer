@@ -93,6 +93,41 @@ TEST_F(StreamingSoundPlayerTest, EachTurnPlaysWhatArrivedOfTheSoundOfTheUrl)
     EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
 }
 
+// US-FW-021 CA-3 et CA-12 : un son d'`url` lu jusqu'au bout n'est plus en cours, la file peut passer au suivant.
+TEST_F(StreamingSoundPlayerTest, IsNotPlayingOnceTheSoundOfTheUrlHasEnded)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+
+    player.Advance();
+
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-8 : un son d'`url` qui échoue en route (ici un `404`) n'est plus en cours, la file passe au suivant sans relance.
+TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatFailedOnTheWay)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(404);
+
+    player.Advance();
+
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-10 : un tour ne lit qu'un morceau du son, jamais tout ce qui attend.
+TEST_F(StreamingSoundPlayerTest, EachTurnReadsOnePieceOfTheSoundOnly)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf(Samples(2000, 7)));
+
+    player.Advance();
+
+    EXPECT_EQ(http.readCapacities.size(), 1u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
