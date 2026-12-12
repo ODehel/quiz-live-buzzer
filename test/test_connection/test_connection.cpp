@@ -28,6 +28,7 @@
 #include "../mocks/ExpectedTexts.h"
 #include "../mocks/SoundMocks.h"
 #include "SoundQueue.h"
+#include "AcceptedTokenTracker.h"
 
 class MockMessageRenderer : public MessageRenderer
 {
@@ -3009,4 +3010,132 @@ int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
+}
+// ---- Le jeton accepté de bout en bout : le vrai sender, le vrai gestionnaire et le vrai suivi (US-FW-021 CA-12, constat 11) ----
+
+class AcceptedTokenFlowTest : public ::testing::Test
+{
+protected:
+    ::testing::NiceMock<MockMessageRenderer> mockMessageRenderer;
+    MockHubMessageSender mockHubMessageSender;
+    MockLocalFeedback mockLocalFeedback;
+    ::testing::NiceMock<MockPayloadSocketWriter> mockPayloadSocketWriter;
+    FakeAsyncLogin login;
+    FakeClock clock;
+    ::testing::NiceMock<MockLoginRefusalListener> mockLoginRefusalListener;
+    AcceptedTokenTracker tracker;
+    TokenSessionMessageSender sender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, mockLoginRefusalListener, tracker};
+    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
+    HubMessageDispatcher dispatcher{buzzerBehavior};
+    ReconnectionPolicy policy;
+    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
+    NetworkHalt networkHalt{mockConnectionCloser};
+    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
+    ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
+    ConnectionEventHandler handler{policy, dispatcher, sender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, tracker};
+
+    // La connexion s'ouvre et l'`auth` part avec ce jeton frais, sans réponse du hub encore.
+    void OpenAndSendAuth(const std::string &freshToken)
+    {
+        handler.OnConnectionEstablished();
+        login.Finish(LoginResult{LoginStatus::Success, freshToken});
+        handler.PollSession();
+    }
+
+    void HubAnswersAuthSuccess()
+    {
+        handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    }
+
+    // Le hub annonce l'échéance et l'`auth_refresh` part avec ce jeton frais.
+    void RenewWith(const std::string &freshToken)
+    {
+        handler.OnMessageReceived("{\"type\":\"token_expiring_soon\"}");
+        login.Finish(LoginResult{LoginStatus::Success, freshToken});
+        handler.PollSession();
+    }
+};
+
+TEST_F(AcceptedTokenFlowTest, HasNoCurrentTokenBeforeTheFirstAuthSuccess)
+{
+    OpenAndSendAuth("opening-token");
+
+    EXPECT_EQ(tracker.CurrentToken(), "");
+}
+
+TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthIsCurrentOnceTheHubAnsweredAuthSuccess)
+{
+    OpenAndSendAuth("opening-token");
+
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthIsTheLastKnownOneWhenTheLoginFailed)
+{
+    sender.UpdateToken("startup-token");
+    handler.OnConnectionEstablished();
+    login.Finish(LoginResult{LoginStatus::Failed, ""});
+    handler.PollSession();
+
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "startup-token");
+}
+
+TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthRefreshIsCurrentOnceTheHubAnsweredAuthSuccess)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("renewed-token");
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "renewed-token");
+}
+
+TEST_F(AcceptedTokenFlowTest, KeepsTheCurrentTokenWhenTheRenewalLoginFailsAndNothingIsSent)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    handler.OnMessageReceived("{\"type\":\"token_expiring_soon\"}");
+    login.Finish(LoginResult{LoginStatus::Failed, ""});
+    handler.PollSession();
+
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+TEST_F(AcceptedTokenFlowTest, AReconnectionEmptiesTheWaitingTokensAndKeepsTheAcceptedOne)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("renewed-token");
+    handler.OnConnectionLost();
+
+    handler.OnConnectionEstablished();
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+// Risque « auth_refresh refusé » (décision #180) : le hub ferme la connexion en 4001 ou 4002 sur un `auth_refresh` refusé (docs/specs/error-codes.md du hub) ;
+// le jeton refusé ne devient jamais courant : la reconnexion vide la file, le nouvel `auth` et son `auth_success` donnent le jeton courant.
+TEST_F(AcceptedTokenFlowTest, TheTokenOfARefusedAuthRefreshNeverBecomesCurrent)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("refused-refresh-token");
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    login.Finish(LoginResult{LoginStatus::Success, "new-auth-token"});
+    handler.PollSession();
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "new-auth-token");
 }
