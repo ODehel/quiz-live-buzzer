@@ -77,6 +77,16 @@ TEST_F(JingleDownloaderTest, ReadsTheTokenAtTheTimeOfEachRequest)
     EXPECT_EQ(http.requests[1].authorization, "Bearer eyJ.renewed.token");
 }
 
+// US-FW-021 CA-12 et constat 20, décision #181 : sans jeton accepté par le hub (jeton courant vide), aucun GET ne part.
+TEST_F(JingleDownloaderTest, SendsNoRequestWithoutAnAcceptedToken)
+{
+    tokenReader.token = "";
+
+    downloader.Start(JingleUrl);
+
+    EXPECT_TRUE(http.requests.empty());
+}
+
 // US-FW-021 CA-12 : les octets d'une réponse `200` sont décodés et leurs échantillons rendus à la sortie.
 TEST_F(JingleDownloaderTest, PlaysTheSamplesOfAnOkResponse)
 {
