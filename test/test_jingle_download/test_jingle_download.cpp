@@ -171,6 +171,51 @@ TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamOnAFileTheDecoderRefuses)
     EXPECT_TRUE(output.samples.empty());
 }
 
+// US-FW-021 CA-8 et CA-12, décision #184 : un fichier que le décodeur refuse ne donne aucune fréquence à la sortie, le
+// haut-parleur garde la sienne.
+TEST_F(JingleDownloaderTest, GivesNoSampleRateForAFileTheDecoderRefuses)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, 7999, 16)), Chunk("data", LittleEndianSamples({1, 2, 3}))}));
+
+    downloader.Advance();
+
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_TRUE(output.sampleRates.empty());
+}
+
+class SampleRateTest : public JingleDownloaderTest, public ::testing::WithParamInterface<uint32_t>
+{
+};
+
+// US-FW-021 CA-12 : le son est joué à la fréquence lue dans l'en-tête du WAV, de 8 à 48 kHz : la sortie la reçoit, une fois.
+TEST_P(SampleRateTest, GivesTheOutputTheSampleRateReadInTheHeader)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, GetParam(), 16)), Chunk("data", LittleEndianSamples({1, 2, 3}))}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(output.sampleRates, (std::vector<uint32_t>{GetParam()}));
+}
+
+INSTANTIATE_TEST_SUITE_P(FromEightToFortyEightKilohertz, SampleRateTest, ::testing::Values(8000u, 22050u, 48000u));
+
+// US-FW-021 CA-12 : la fréquence est donnée à la sortie avant son premier échantillon, jamais après (il serait joué à une autre).
+TEST_F(JingleDownloaderTest, GivesTheSampleRateBeforeTheFirstSample)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, 2, 3}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(output.writesWithoutSampleRate, 0);
+    EXPECT_EQ(output.samples, (Samples{1, 2, 3}));
+}
+
 // US-FW-021 CA-12 : le son se termine à la fin de `data`, sans attendre la fin de la réponse (un bloc `LIST` peut suivre) :
 // le flux est fermé.
 TEST_F(JingleDownloaderTest, EndsAndClosesTheStreamAtTheEndOfTheData)
@@ -445,6 +490,22 @@ TEST_F(JingleDownloaderTest, DecodesTheNextJingleFromItsOwnHeader)
 
     EXPECT_EQ(output.samples, (Samples{1, 2, 200}));
     EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+}
+
+// US-FW-021 CA-3 et CA-12 : le jingle suivant est joué à sa propre fréquence, lue dans son propre en-tête.
+TEST_F(JingleDownloaderTest, GivesTheOutputTheSampleRateOfTheNextJingle)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, 2}));
+    downloader.Advance();
+
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 2, 22050, 16)), Chunk("data", LittleEndianSamples({100, 300}))}));
+    downloader.Advance();
+
+    EXPECT_EQ(output.sampleRates, (std::vector<uint32_t>{16000, 22050}));
 }
 
 // US-FW-021 CA-8, décision #178 : pour le jingle suivant, le délai repart « sans premier son », depuis son propre GET.

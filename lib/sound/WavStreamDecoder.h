@@ -50,6 +50,12 @@ public:
         ended = true;
     }
 
+    // Valable une fois l'en-tête accepté : la fréquence lue dans l'en-tête.
+    uint32_t SampleRate() const
+    {
+        return header.SampleRate();
+    }
+
     // Vrai quand tous les octets annoncés par `data` sont lus, ou que le flux s'est arrêté avant : il n'a plus rien à rendre.
     bool IsFinished() const
     {

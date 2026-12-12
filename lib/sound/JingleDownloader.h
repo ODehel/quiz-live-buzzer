@@ -11,7 +11,8 @@
 #include "SampleOutput.h"
 #include "WavStreamDecoder.h"
 
-// Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie (US-FW-021 CA-12 ; décision #178).
+// Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie, précédés de la fréquence lue
+// dans l'en-tête (US-FW-021 CA-12 ; décisions #178 et #184).
 // `Start` envoie le GET de l'`url` telle que reçue avec `Authorization: Bearer <jeton courant>`, lu à cet instant ; sans jeton
 // accepté (jeton vide), aucun GET : `Failed` aussitôt, aucun flux ouvert donc aucun à fermer (constat 20, décision #181). `Advance`, à
 // chaque tour de `loop()`, avance d'un pas sans bloquer (CA-10) : un morceau de 512 octets au plus, jamais plus que la sortie
@@ -66,6 +67,8 @@ private:
             lastByteAt = now;
         decoder.Feed(buffer, received, [this](int16_t sample)
                      {
+                         if (!soundStarted)
+                             sampleOutput.SetSampleRate(decoder.SampleRate());
                          sampleOutput.Write(sample);
                          soundStarted = true;
                      });

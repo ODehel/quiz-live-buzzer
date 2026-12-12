@@ -10,6 +10,7 @@
 #include <vector>
 #include "CurrentTokenReader.h"
 #include "HttpStream.h"
+#include "SampleBacklog.h"
 #include "SampleOutput.h"
 
 // Client HTTP factice : garde les requêtes envoyées ; chaque `Get` attend une nouvelle réponse, dont le test pose le statut
@@ -98,13 +99,26 @@ public:
 };
 
 // Sortie factice : garde les échantillons écrits, dans l'ordre ; chaque écriture prend une place de `room` (sans limite par
-// défaut), une écriture sans place est comptée dans `overflows` (elle bloquerait la vraie sortie).
-class FakeSampleOutput : public SampleOutput
+// défaut), une écriture sans place est comptée dans `overflows` (elle bloquerait la vraie sortie). Garde aussi les fréquences
+// reçues, dans l'ordre, et compte les échantillons écrits avant toute fréquence (`writesWithoutSampleRate`). Côté haut-parleur,
+// chaque écriture attend dans `pending` jusqu'à ce que le test la dise jouée (`PlayEverything`) ou qu'elle soit jetée (`Discard`, compté dans `discards`) ;
+// chaque tour de la sortie (`Advance`) est compté dans `turns`.
+class FakeSampleOutput : public SampleOutput, public SampleBacklog
 {
 public:
     std::vector<int16_t> samples;
     size_t room = SIZE_MAX;
     int overflows = 0;
+    std::vector<uint32_t> sampleRates;
+    int writesWithoutSampleRate = 0;
+    size_t pending = 0;
+    int turns = 0;
+    int discards = 0;
+
+    void SetSampleRate(uint32_t sampleRate) override
+    {
+        sampleRates.push_back(sampleRate);
+    }
 
     size_t FreeSamples() const override
     {
@@ -113,11 +127,36 @@ public:
 
     void Write(int16_t sample) override
     {
+        if (sampleRates.empty())
+            writesWithoutSampleRate++;
         if (room == 0)
             overflows++;
         else
             room--;
         samples.push_back(sample);
+        pending++;
+    }
+
+    size_t PendingSamples() const override
+    {
+        return pending;
+    }
+
+    void Discard() override
+    {
+        pending = 0;
+        discards++;
+    }
+
+    void Advance() override
+    {
+        turns++;
+    }
+
+    // Le haut-parleur a joué tout ce qui attendait.
+    void PlayEverything()
+    {
+        pending = 0;
     }
 };
 

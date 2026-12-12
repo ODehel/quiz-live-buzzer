@@ -1,0 +1,79 @@
+#ifndef BUFFERED_SAMPLE_OUTPUT_H
+#define BUFFERED_SAMPLE_OUTPUT_H
+
+#include <cstddef>
+#include <cstdint>
+#include "SampleBacklog.h"
+#include "SampleOutput.h"
+#include "Speaker.h"
+#include "SpeakerVolume.h"
+
+// La sortie des échantillons vers le haut-parleur (US-FW-021 CA-10, CA-12, CA-13 ; décision #184) : un tampon circulaire de
+// taille fixe, que `Write` remplit sans bloquer et que chaque tour (`Advance`) vide dans le haut-parleur, autant qu'il prend sans
+// bloquer. `PendingSamples` compte ce qui attend dans le tampon, pas ce que le haut-parleur a déjà pris (dette « Sortie I²S :
+// adaptateur jamais exécuté, tampons non mesurés »). Chaque échantillon écrit est ramené au volume, en pourcentage de la pleine
+// échelle (`SpeakerVolumePercent` par défaut, constat 5).
+class BufferedSampleOutput : public SampleOutput, public SampleBacklog
+{
+public:
+    // 2 048 échantillons (4 Kio) : 43 ms à 48 kHz, 128 ms à 16 kHz, en plus de ce que garde le haut-parleur ; non mesuré.
+    static constexpr size_t capacity = 2048;
+
+private:
+    Speaker &speaker;
+    const uint8_t volumePercent;
+    int16_t samples[capacity] = {};
+    size_t oldest = 0;
+    size_t count = 0;
+
+public:
+    explicit BufferedSampleOutput(Speaker &speaker, uint8_t volumePercent = SpeakerVolumePercent)
+        : speaker(speaker), volumePercent(volumePercent)
+    {
+    }
+
+    size_t FreeSamples() const override
+    {
+        return capacity - count;
+    }
+
+    // Sans place, l'échantillon est perdu (hors contrat : `FreeSamples` ne la promettait pas).
+    void Write(int16_t sample) override
+    {
+        if (count == capacity)
+            return;
+        samples[(oldest + count++) % capacity] = static_cast<int16_t>(sample * volumePercent / 100);
+    }
+
+    void SetSampleRate(uint32_t sampleRate) override
+    {
+        speaker.SetSampleRate(sampleRate);
+    }
+
+    size_t PendingSamples() const override
+    {
+        return count;
+    }
+
+    void Discard() override
+    {
+        count = 0;
+        speaker.Silence();
+    }
+
+    void Advance() override
+    {
+        // Ce qui attend tient en deux morceaux au plus : jusqu'à la fin du tampon, puis depuis son début.
+        while (count > 0)
+        {
+            const size_t contiguous = count < capacity - oldest ? count : capacity - oldest;
+            const size_t taken = speaker.TakeWithoutWaiting(samples + oldest, contiguous);
+            oldest = (oldest + taken) % capacity;
+            count -= taken;
+            if (taken < contiguous)
+                return;
+        }
+    }
+};
+
+#endif
