@@ -93,6 +93,20 @@ TEST_F(JingleDownloaderTest, WaitsForTheResponseWithoutFailing)
     EXPECT_EQ(http.closes, 0);
 }
 
+// US-FW-021 CA-8 et CA-12 : tant que le statut de la réponse n'est pas connu, rien n'est lu ni rendu, même si des octets
+// attendent déjà dans la connexion (ils pourraient être le corps d'un `401` ou d'un `404`).
+TEST_F(JingleDownloaderTest, ReadsAndPlaysNothingWhileTheStatusIsUnknownEvenIfBytesAreThere)
+{
+    downloader.Start(JingleUrl);
+    http.Receive(MonoFileOf({1, -2, 300}));
+
+    downloader.Advance();
+
+    EXPECT_TRUE(http.readCapacities.empty());
+    EXPECT_TRUE(output.samples.empty());
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+}
+
 class RefusedResponseTest : public JingleDownloaderTest, public ::testing::WithParamInterface<int>
 {
 };
