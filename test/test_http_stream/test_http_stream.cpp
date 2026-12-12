@@ -72,6 +72,10 @@ class ReadableHeadTest : public HttpResponseReaderTest, public ::testing::WithPa
 {
 };
 
+class RefusedUrlTest : public ::testing::TestWithParam<std::string>
+{
+};
+
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
 };
@@ -277,6 +281,20 @@ TEST(HttpGetRequestTest, AsksForTheRootWhenTheUrlHasNoPath)
     EXPECT_EQ(request->port, 3000);
     EXPECT_EQ(request->text, "GET / HTTP/1.1\r\nHost: hub.local:3000\r\nAuthorization: Bearer t\r\nConnection: close\r\n\r\n");
 }
+
+// US-FW-021 CA-8 et CA-12 (constat reporté d'office) : une `url` autre que `http://hôte[:port][/chemin]` (https, autre schéma,
+// schéma en majuscules, hôte vide, port vide, non numérique ou hors de 1 à 65535) n'a pas de GET : le téléchargement échoue,
+// donc le silence. Le hub sert ses fichiers en http.
+TEST_P(RefusedUrlTest, HasNoRequest)
+{
+    EXPECT_EQ(HttpGetRequest::For(GetParam(), "Bearer t"), std::nullopt);
+}
+
+INSTANTIATE_TEST_SUITE_P(SchemeHostOrPort, RefusedUrlTest,
+                         ::testing::Values("https://hub.local/a.wav", "ftp://hub.local/a.wav", "HTTP://hub.local/a.wav", "hub.local/a.wav", "",
+                                           "http://", "http:///a.wav", "http://:3000/a.wav", "http://hub.local:/a.wav",
+                                           "http://hub.local:30x0/a.wav", "http://hub.local:0/a.wav", "http://hub.local:65536/a.wav",
+                                           "http://hub.local:-80/a.wav"));
 
 int main(int argc, char **argv)
 {
