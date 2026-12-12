@@ -14,6 +14,8 @@ def check_properties(path):
     problems = []
     with open(path, encoding="utf-8") as f:
         for number, line in enumerate(f, start=1):
+            if not line.strip() or line.lstrip().startswith(("#", "!")):
+                continue
             key, _, value = line.partition("=")
             key, value = key.strip(), value.strip()
             if key in ADMITTED_EXCLUSIONS:
