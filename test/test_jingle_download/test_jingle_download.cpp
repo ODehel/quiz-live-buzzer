@@ -421,6 +421,24 @@ TEST_F(JingleDownloaderTest, ReadsNoMoreThanTheOutputTakesWithoutBlocking)
     EXPECT_EQ(output.samples, jingle);
 }
 
+// US-FW-021 CA-10 : quand assez d'octets attendent, un tour remplit la sortie à hauteur de sa place libre, ni moins (le débit
+// suit la sortie) ni plus (elle bloquerait).
+TEST_F(JingleDownloaderTest, FillsTheFreeRoomOfTheOutputInOneTurnWhenEnoughBytesWait)
+{
+    constexpr size_t freeRoom = 100;
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf(Samples(1000, 7)));
+    downloader.Advance();
+    const size_t samplesBefore = output.samples.size();
+    output.room = freeRoom;
+
+    downloader.Advance();
+
+    EXPECT_EQ(output.samples.size() - samplesBefore, freeRoom);
+    EXPECT_EQ(output.overflows, 0);
+}
+
 // US-FW-021 CA-10 et CA-12 : un gros jingle arrivé d'un coup est lu en morceaux bornés, un seul par tour de `loop()`, sans que
 // le téléchargeur garde le fichier : il pèse moins d'un Kio, tampon compris.
 TEST_F(JingleDownloaderTest, ReadsALargeJingleInSmallPiecesOnePerTurnWithoutKeepingIt)
