@@ -96,6 +96,19 @@ TEST_F(HttpResponseReaderTest, IsNotEndedWhileAnnouncedBytesAreMissing)
     EXPECT_FALSE(reader.IsEnded());
 }
 
+// US-FW-021 CA-12 et constat 18 : une réponse coupée avant la taille annoncée finit à la fermeture de la connexion ; ce qui est
+// arrivé est gardé.
+TEST_F(HttpResponseReaderTest, EndsAtTheClosingWhenCutBeforeTheAnnouncedLengthAndKeepsWhatArrived)
+{
+    const std::string body = ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIF");
+
+    reader.OnConnectionClosed();
+
+    EXPECT_EQ(body, "RIF");
+    EXPECT_EQ(reader.Status(), std::optional<int>(200));
+    EXPECT_TRUE(reader.IsEnded());
+}
+
 // US-FW-021 CA-12 : le corps s'arrête à la taille annoncée ; un octet de plus, dans le même morceau ou dans le suivant, n'est
 // jamais rendu.
 TEST_F(HttpResponseReaderTest, GivesNoByteBeyondTheAnnouncedLength)
