@@ -84,6 +84,21 @@ class NoSonarTest(TempDirTestCase):
         self.assertEqual(1, len(problems))
         self.assertTrue(problems[0].startswith(dirty + ":2:"), problems[0])
 
+    def test_the_case_is_ignored(self):
+        for text in ["nosonar", "NoSonar", "//NOSONAR(cpp:S1234)", "/* nosonar */"]:
+            with self.subTest(text=text):
+                path = self.write("lib/a/b/Case.h", "ok\n" + text + "\n")
+                problems = GUARD.check_nosonar([os.path.join(self.dir.name, "lib")])
+                self.assertEqual([path + ":2: NOSONAR interdit"], problems)
+
+    def test_every_given_directory_is_scanned_and_the_others_are_not(self):
+        in_lib = self.write("lib/L.h", "// NOSONAR\n")
+        in_test = self.write("test/T.cpp", "x\n// NOSONAR\n")
+        self.write("other/O.h", "// NOSONAR\n")
+        roots = [os.path.join(self.dir.name, d) for d in ("lib", "test")]
+        problems = GUARD.check_nosonar(roots)
+        self.assertEqual([in_lib + ":1: NOSONAR interdit", in_test + ":2: NOSONAR interdit"], problems)
+
 
 if __name__ == "__main__":
     unittest.main()
