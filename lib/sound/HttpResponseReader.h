@@ -13,12 +13,17 @@
 // octets lus sur la connexion.
 class HttpResponseReader
 {
+public:
+    // Le statut d'une réponse illisible, comme celui d'un serveur injoignable (contrat de `HttpStream::Status`).
+    static constexpr int failedStatus = -1;
+
 private:
     enum class Part
     {
         StatusLine,
         Headers,
-        Body
+        Body,
+        Failed
     };
 
     Part part = Part::StatusLine;
@@ -74,9 +79,11 @@ public:
         return bodyBytes;
     }
 
-    // Rien tant que l'en-tête n'est pas fini ; puis le code de la ligne de statut.
+    // Rien tant que l'en-tête n'est pas fini ; puis le code de la ligne de statut, ou `failedStatus` si la réponse est illisible.
     std::optional<int> Status() const
     {
+        if (part == Part::Failed)
+            return failedStatus;
         if (part != Part::Body)
             return std::nullopt;
         return statusCode;
@@ -86,6 +93,8 @@ public:
     void OnConnectionClosed()
     {
         closed = true;
+        if (part != Part::Body)
+            part = Part::Failed;
     }
 
     // Vrai une fois lus tous les octets du corps annoncé, ou la connexion fermée : ce qui est arrivé est gardé (constat 18).
