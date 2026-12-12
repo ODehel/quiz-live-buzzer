@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cctype>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -24,6 +25,17 @@ private:
     int statusCode = 0;
     size_t remainingBody = 0;
 
+    // Le nom d'un en-tête, sans tenir compte de la casse (RFC 9110).
+    void ReadHeader()
+    {
+        const size_t colon = line.find(':');
+        std::string name = line.substr(0, colon);
+        for (char &character : name)
+            character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+        if (name == "content-length")
+            remainingBody = std::stoul(line.substr(colon + 1));
+    }
+
     void ReadLine()
     {
         if (!line.empty() && line.back() == '\r')
@@ -35,8 +47,8 @@ private:
         }
         else if (line.empty())
             part = Part::Body;
-        else if (line.compare(0, 15, "Content-Length:") == 0)
-            remainingBody = std::stoul(line.substr(15));
+        else
+            ReadHeader();
         line.clear();
     }
 
