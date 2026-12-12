@@ -14,6 +14,9 @@ public:
     virtual size_t FreeSamples() const = 0;
 
     virtual void Write(int16_t sample) = 0;
+
+    // La fréquence des échantillons qui suivent, lue dans l'en-tête du WAV (CA-12), donnée avant le premier d'entre eux.
+    virtual void SetSampleRate(uint32_t sampleRate) = 0;
 };
 
 #endif
