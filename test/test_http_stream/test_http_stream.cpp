@@ -257,6 +257,27 @@ TEST(HttpGetRequestTest, AsksForThePathOfTheUrlFromItsHostWithTheAuthorization)
                              "\r\n");
 }
 
+// US-FW-021 CA-12 : sans port dans l'`url`, le port HTTP par défaut, 80 ; l'en-tête `Host` reste l'hôte tel qu'écrit.
+TEST(HttpGetRequestTest, ConnectsToPort80WhenTheUrlHasNoPort)
+{
+    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("http://hub.local/uploads/sounds/a.wav", "Bearer t");
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->host, "hub.local");
+    EXPECT_EQ(request->port, 80);
+    EXPECT_EQ(request->text, "GET /uploads/sounds/a.wav HTTP/1.1\r\nHost: hub.local\r\nAuthorization: Bearer t\r\nConnection: close\r\n\r\n");
+}
+
+// US-FW-021 CA-12 : une `url` sans chemin demande la racine.
+TEST(HttpGetRequestTest, AsksForTheRootWhenTheUrlHasNoPath)
+{
+    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("http://hub.local:3000", "Bearer t");
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->port, 3000);
+    EXPECT_EQ(request->text, "GET / HTTP/1.1\r\nHost: hub.local:3000\r\nAuthorization: Bearer t\r\nConnection: close\r\n\r\n");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
