@@ -76,6 +76,10 @@ class RefusedUrlTest : public ::testing::TestWithParam<std::string>
 {
 };
 
+class PortBoundTest : public ::testing::TestWithParam<uint16_t>
+{
+};
+
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
 };
@@ -295,6 +299,17 @@ INSTANTIATE_TEST_SUITE_P(SchemeHostOrPort, RefusedUrlTest,
                                            "http://", "http:///a.wav", "http://:3000/a.wav", "http://hub.local:/a.wav",
                                            "http://hub.local:30x0/a.wav", "http://hub.local:0/a.wav", "http://hub.local:65536/a.wav",
                                            "http://hub.local:-80/a.wav"));
+
+// US-FW-021 CA-12 : de l'autre côté de la borne, les ports 1 et 65535 sont pris tels quels.
+TEST_P(PortBoundTest, IsTakenAsWritten)
+{
+    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("http://hub.local:" + std::to_string(GetParam()) + "/a.wav", "Bearer t");
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->port, GetParam());
+}
+
+INSTANTIATE_TEST_SUITE_P(LowestAndHighest, PortBoundTest, ::testing::Values(1, 65535));
 
 int main(int argc, char **argv)
 {
