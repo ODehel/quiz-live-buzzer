@@ -35,6 +35,7 @@ Bytes MonoFileOf(const Samples &samples)
     return Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", LittleEndianSamples(samples))});
 }
 
+// Par défaut, le hub a déjà accepté un jeton : un jingle peut être demandé (US-FW-021 CA-12, constat 20).
 class JingleDownloaderTest : public ::testing::Test
 {
 protected:
@@ -43,6 +44,11 @@ protected:
     FakeCurrentTokenReader tokenReader;
     FakeSampleOutput output;
     JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
+
+    JingleDownloaderTest()
+    {
+        tokenReader.token = "eyJ.accepted.token";
+    }
 };
 }
 
