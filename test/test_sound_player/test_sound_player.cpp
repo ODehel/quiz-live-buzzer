@@ -48,6 +48,12 @@ TEST_F(StreamingSoundPlayerTest, PlayUrlSaysTheSoundDidNotStartWithoutAnAccepted
     EXPECT_FALSE(player.PlayUrl(JingleUrl));
 }
 
+// US-FW-021 CA-1 et CA-12 : avec un jeton accepté, le son d'une `url` démarre, même avant la réponse du hub.
+TEST_F(StreamingSoundPlayerTest, PlayUrlSaysTheSoundStartedWithAnAcceptedToken)
+{
+    EXPECT_TRUE(player.PlayUrl(JingleUrl));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
