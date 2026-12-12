@@ -199,6 +199,19 @@ TEST(WavStreamDecoderTest, KeepsWhatArrivedWhenTheStreamStopsBeforeTheAnnouncedS
     EXPECT_TRUE(afterTheEnd.empty());
 }
 
+// US-FW-021 CA-8 et CA-12 : un flux qui s'arrête avant la fin de son en-tête n'est pas décodable : refusé, silence.
+TEST(WavStreamDecoderTest, RefusesAStreamThatStopsInTheMiddleOfItsHeader)
+{
+    const Bytes file = FileOf(1, LittleEndianSamples({1, 2}));
+    WavStreamDecoder decoder;
+    const Samples samples = DecodedIn(decoder, Bytes(file.begin(), file.begin() + 30), 30);
+
+    decoder.Finish();
+
+    EXPECT_EQ(decoder.GetVerdict(), WavStreamDecoder::Verdict::Refused);
+    EXPECT_TRUE(samples.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
