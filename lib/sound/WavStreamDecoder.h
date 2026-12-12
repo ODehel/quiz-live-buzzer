@@ -32,6 +32,12 @@ public:
         return header.GetVerdict();
     }
 
+    // Vrai quand tous les octets annoncés par `data` sont lus : le flux n'a plus rien à rendre.
+    bool IsFinished() const
+    {
+        return header.GetVerdict() == Verdict::Accepted && dataRead == header.DataSize();
+    }
+
 private:
     static constexpr size_t bytesPerSample = 2;
 
