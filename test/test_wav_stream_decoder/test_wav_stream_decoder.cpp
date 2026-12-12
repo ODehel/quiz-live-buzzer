@@ -110,6 +110,19 @@ TEST_P(PieceSizeTest, GivesTheSameSamplesWhateverTheSizeOfThePieces)
 
 INSTANTIATE_TEST_SUITE_P(WavStreamDecoderTest, PieceSizeTest, ::testing::Values(1, 2, 3, 4, 5, 7, 11, 13, 1000));
 
+// US-FW-021 CA-12 (décision #160) : seuls les octets annoncés par `data` sont lus ; ce qui suit dans le flux est ignoré.
+TEST(WavStreamDecoderTest, StopsAtTheSizeOfTheDataAndIgnoresTheBytesAfterIt)
+{
+    Bytes file = FileOf(1, LittleEndianSamples({10, -20, 30}));
+    const Bytes extra = {0x55, 0x66, 0x77, 0x88, 0x99};
+    file.insert(file.end(), extra.begin(), extra.end());
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, file.size());
+
+    EXPECT_EQ(samples, (Samples{10, -20, 30}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
