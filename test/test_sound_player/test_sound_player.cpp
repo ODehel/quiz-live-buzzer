@@ -163,6 +163,13 @@ TEST_F(StreamingSoundPlayerTest, PlayUrlClosesTheStreamOfTheSoundInProgressAndPl
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-8 et CA-11 : aucun son système n'est encore lu (ni LittleFS ni I²S) : comme un fichier absent, il ne démarre
+// pas, la file passe au suivant.
+TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundDidNotStart)
+{
+    EXPECT_FALSE(player.Play("BUZZ_PRESSED"));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
