@@ -569,6 +569,14 @@ TEST(DimmedScreenGeometryTest, TheDimmedAnswerZoneStartsAtY180LikeTheLiveAnswerZ
     EXPECT_GE(dimmedAnswerTop, ConnectionLostScreen::DimmedTop);
 }
 
+// Les zones atténuées partent du bas de l'en-tête (`HeaderBand::Bottom`, y 120), la même ordonnée que les bandes du podium et du classement (décision #171) :
+// le titre d'un écran de rapidité y commence, et la réponse d'un résultat de rapidité sous le libellé « Bonne réponse » (60 px).
+TEST(DimmedScreenGeometryTest, TheDimmedZonesStartFromTheBottomOfTheHeader)
+{
+    EXPECT_EQ(HeaderBand::Bottom, ConnectionLostScreen::DimmedTop);
+    EXPECT_EQ(HeaderBand::Bottom + SpeedResultScreen::LabelHeight, SpeedResultScreen::AnswerTop);
+}
+
 TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();
