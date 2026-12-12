@@ -40,6 +40,12 @@ protected:
     HttpResponseReader reader;
 };
 
+class HeaderNameCaseTest : public ::testing::TestWithParam<std::string>
+{
+protected:
+    HttpResponseReader reader;
+};
+
 class StatusCodeTest : public ::testing::TestWithParam<int>
 {
 protected:
@@ -74,6 +80,17 @@ TEST_F(HttpResponseReaderTest, GivesTheBodyAnnouncedByTheContentLengthAndEndsAft
     EXPECT_EQ(body, "RIFF");
     EXPECT_TRUE(reader.IsEnded());
 }
+
+// US-FW-021 CA-12 : le nom d'un en-tête se lit sans tenir compte de la casse (RFC 9110) ; le hub (Fastify) l'écrit en minuscules.
+TEST_P(HeaderNameCaseTest, ReadsTheContentLengthWhateverTheCaseOfItsName)
+{
+    const std::string body = ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\n" + GetParam() + ": 4\r\n\r\nRIFF");
+
+    EXPECT_EQ(body, "RIFF");
+    EXPECT_TRUE(reader.IsEnded());
+}
+
+INSTANTIATE_TEST_SUITE_P(LowerUpperAndMixed, HeaderNameCaseTest, ::testing::Values("content-length", "CONTENT-LENGTH", "Content-Length", "cOnTeNt-LeNgTh"));
 
 int main(int argc, char **argv)
 {
