@@ -59,6 +59,10 @@ class UnreadableResponseTest : public HttpResponseReaderTest, public ::testing::
 {
 };
 
+class TransferEncodingTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
 };
@@ -179,6 +183,19 @@ TEST_P(UnreadableResponseTest, HasANegativeStatusWhenTheConnectionClosesBeforeTh
 
 INSTANTIATE_TEST_SUITE_P(ClosedInTheHead, UnreadableResponseTest,
                          ::testing::Values("", "HTTP/1.1 2", "HTTP/1.1 200 OK\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n"));
+
+// US-FW-021 CA-8 et CA-12 (constat reporté d'office) : un corps en `Transfer-Encoding` (`chunked`) n'est pas lu : statut
+// négatif, aucun octet rendu, donc le silence. Le hub envoie ses fichiers avec `Content-Length`.
+TEST_P(TransferEncodingTest, GivesANegativeStatusAndNoBody)
+{
+    const std::string body = ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\n" + GetParam() + "\r\n\r\n4\r\nRIFF\r\n0\r\n\r\n");
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
+    EXPECT_EQ(body, "");
+    EXPECT_FALSE(reader.IsEnded());
+}
+
+INSTANTIATE_TEST_SUITE_P(Chunked, TransferEncodingTest, ::testing::Values("Transfer-Encoding: chunked", "transfer-encoding: chunked"));
 
 int main(int argc, char **argv)
 {
