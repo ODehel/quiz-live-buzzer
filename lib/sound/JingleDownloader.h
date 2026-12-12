@@ -12,7 +12,8 @@
 #include "WavStreamDecoder.h"
 
 // Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie (US-FW-021 CA-12 ; décision #178).
-// `Start` envoie le GET de l'`url` telle que reçue avec `Authorization: Bearer <jeton courant>`, lu à cet instant ; `Advance`, à
+// `Start` envoie le GET de l'`url` telle que reçue avec `Authorization: Bearer <jeton courant>`, lu à cet instant ; sans jeton
+// accepté (jeton vide), aucun GET : `Failed` aussitôt, aucun flux ouvert donc aucun à fermer (constat 20, décision #181). `Advance`, à
 // chaque tour de `loop()`, avance d'un pas sans bloquer (CA-10) : un morceau de 512 octets au plus, jamais plus que la sortie
 // ne prend, passé au `WavStreamDecoder`. Fin de `data` ou de la réponse : `Ended` (ce qui est arrivé est gardé, constat 18).
 // Réponse autre que `200`, fichier refusé, aucun échantillon rendu dans le délai injecté (10 s) après le GET, ou, le son
@@ -82,7 +83,7 @@ public:
     {
     }
 
-    // Lance le jingle de `url` ; le précédent doit être fini ou arrêté.
+    // Lance le jingle de `url`, ou échoue aussitôt sans jeton accepté ; le précédent doit être fini ou arrêté.
     void Start(const std::string &url)
     {
         const std::string token = tokenReader.CurrentToken();
