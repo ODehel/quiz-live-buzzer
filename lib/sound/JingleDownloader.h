@@ -27,6 +27,10 @@ public:
     {
         httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
     }
+
+    void Advance()
+    {
+    }
 };
 
 #endif

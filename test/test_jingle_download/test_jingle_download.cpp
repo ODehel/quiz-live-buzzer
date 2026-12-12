@@ -17,6 +17,20 @@ using Samples = std::vector<int16_t>;
 constexpr unsigned long TimeoutMilliseconds = 10000;
 const std::string JingleUrl = "http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav";
 
+Bytes LittleEndianSamples(const Samples &samples)
+{
+    Bytes audio;
+    for (int16_t sample : samples)
+        AppendLittleEndian(audio, static_cast<uint16_t>(sample), 2);
+    return audio;
+}
+
+// Un WAV PCM 16 bits mono à 16 kHz dont l'audio est la suite d'échantillons donnée.
+Bytes MonoFileOf(const Samples &samples)
+{
+    return Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", LittleEndianSamples(samples))});
+}
+
 class JingleDownloaderTest : public ::testing::Test
 {
 protected:
@@ -51,6 +65,18 @@ TEST_F(JingleDownloaderTest, ReadsTheTokenAtTheTimeOfEachRequest)
 
     ASSERT_EQ(http.requests.size(), 2u);
     EXPECT_EQ(http.requests[1].authorization, "Bearer eyJ.renewed.token");
+}
+
+// US-FW-021 CA-12 : les octets d'une réponse `200` sont décodés et leurs échantillons rendus à la sortie.
+TEST_F(JingleDownloaderTest, PlaysTheSamplesOfAnOkResponse)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
 }
 
 int main(int argc, char **argv)
