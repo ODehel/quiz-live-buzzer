@@ -166,6 +166,22 @@ TEST(WavStreamDecoderTest, IsFinishedOnceTheAnnouncedBytesAreRead)
     EXPECT_TRUE(decoder.IsFinished());
 }
 
+// US-FW-021 CA-12 : un flux dont l'en-tête n'est pas lu, ou refusé, n'est pas « terminé » : il n'a rien rendu.
+TEST(WavStreamDecoderTest, IsNotFinishedWhileTheHeaderIsIncompleteOrRefused)
+{
+    const Bytes refused = Wav({Chunk("fmt ", FormatBody(1, 1, 7999, 16)), Chunk("data", LittleEndianSamples({1}))});
+    WavStreamDecoder untouched;
+    WavStreamDecoder halfHeader;
+    WavStreamDecoder refusing;
+
+    DecodedIn(halfHeader, Bytes(refused.begin(), refused.begin() + 20), 20);
+    DecodedIn(refusing, refused, refused.size());
+
+    EXPECT_FALSE(untouched.IsFinished());
+    EXPECT_FALSE(halfHeader.IsFinished());
+    EXPECT_FALSE(refusing.IsFinished());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
