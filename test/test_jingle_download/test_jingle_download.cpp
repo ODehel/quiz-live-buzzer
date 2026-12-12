@@ -87,6 +87,17 @@ TEST_F(JingleDownloaderTest, SendsNoRequestWithoutAnAcceptedToken)
     EXPECT_TRUE(http.requests.empty());
 }
 
+// US-FW-021 CA-8 et CA-12, constat 20, décision #181 : sans jeton accepté, le jingle échoue aussitôt (silence ; la file passe
+// au son suivant), sans attendre le délai.
+TEST_F(JingleDownloaderTest, FailsAtOnceWithoutAnAcceptedToken)
+{
+    tokenReader.token = "";
+
+    downloader.Start(JingleUrl);
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+}
+
 // US-FW-021 CA-12 : les octets d'une réponse `200` sont décodés et leurs échantillons rendus à la sortie.
 TEST_F(JingleDownloaderTest, PlaysTheSamplesOfAnOkResponse)
 {
