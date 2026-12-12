@@ -143,6 +143,23 @@ TEST_F(JingleDownloaderTest, EndsAndClosesTheStreamAtTheEndOfTheData)
     EXPECT_EQ(output.samples, (Samples{1, 2}));
 }
 
+// US-FW-021 CA-12 et constat 18 : une réponse finie avant la taille annoncée par `data` termine le son ; ce qui est arrivé
+// est joué, le flux est fermé.
+TEST_F(JingleDownloaderTest, EndsAndKeepsWhatArrivedWhenTheResponseEndsBeforeTheAnnouncedData)
+{
+    const Bytes file = MonoFileOf({1, 2, 3});
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.end() - 2));
+    http.End();
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_EQ(output.samples, (Samples{1, 2}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
