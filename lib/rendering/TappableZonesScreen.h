@@ -36,7 +36,7 @@ public:
                        [this, &topBar, &screenModel](const ZonesScreen &zonesScreen)
                        {
                            screen.Display(topBar, screenModel);
-                           ActivateZonesFor(topBar, zonesScreen.zoneTexts);
+                           ActivateZonesFor(zonesScreen.zoneTexts);
                        },
                        [this, &topBar, &screenModel](const auto &)
                        {
@@ -47,11 +47,11 @@ public:
     }
 
 private:
-    // Une zone tactile par texte affiché (quatre au plus, comme `GfxScreen`), sur le même découpage que le dessin : sous le bandeau du haut s'il est visible
+    // Une zone tactile par texte affiché (quatre au plus, comme `GfxScreen`), sur le même découpage que le dessin : sous le bandeau du haut
     // et sous l'en-tête, dont aucun point n'est tactile (US-FW-009 CA-7, US-FW-011 CA-4).
-    void ActivateZonesFor(const TopBar &topBar, const std::vector<std::string> &zoneTexts)
+    void ActivateZonesFor(const std::vector<std::string> &zoneTexts)
     {
-        const int areaTop = (topBar.visible ? TopBar::Height : 0) + ZonesScreen::HeaderHeight;
+        const int areaTop = HeaderBand::Bottom;
         const ZoneGrid grid(panelWidth, areaTop, panelHeight - areaTop);
         const ButtonInput buttons[] = {ButtonInput::A, ButtonInput::B, ButtonInput::C, ButtonInput::D};
         const size_t zoneCount = sizeof(buttons) / sizeof(buttons[0]);

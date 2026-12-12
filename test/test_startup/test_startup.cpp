@@ -130,7 +130,7 @@ TEST(InitScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZon
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
     TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
     InitScreenDisplay initScreenDisplay{tappableZonesScreen};
-    tappableZonesScreen.Display(TopBar::Hidden(), ZonesScreen{{"A", "B", "C", "D"}});
+    tappableZonesScreen.Display(TopBar::ForPlayer(""), ZonesScreen{{"A", "B", "C", "D"}});
     ASSERT_FALSE(tappableZonesScreen.Zones().empty());
 
     initScreenDisplay.Show();

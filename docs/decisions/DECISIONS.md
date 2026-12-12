@@ -3563,3 +3563,19 @@ Alternatives écartées :
 **Points à challenger** — (1) les deux tests laissés tels quels ; (2) la mutation `Bottom + 1` est tuée par les assertions littérales (120, 180, 400) ; la dérivation elle-même n'est garantie que par la lecture, comme #171 ; (3) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test` ; build `esp32` non exécuté : la CI fait foi.
 
 **Condition de réouverture** : l'en-tête ou le bandeau du haut change de hauteur.
+
+## #173 — refactor(rendering): remove the hidden top bar
+
+**Contexte** — Suite de #172 et de la décision #73 (bandeau du haut visible sur chaque écran : US-FW-009 CA-3 et CA-7). `TopBar::Hidden()` n'avait aucun producteur dans le code de production ; le champ `visible` et ses branches dans `TappableZonesScreen` et `GfxScreen` ne servaient que lui. Rendu inchangé : pas de smoke.
+
+**Décision** (choix d'Olivier) — `TopBar` n'a plus de `visible` ni de `Hidden()` ; `TappableZonesScreen::areaTop = HeaderBand::Bottom` ; `GfxScreen` dessine toujours le bandeau (`ClearAndDrawTopBar` rend toujours 60), lit `HeaderBand::Bottom` sous l'en-tête (`ShowTimeUp`, `ShowBuzzSent`) et place le libellé de `ShowSpeedResult` à `AnswerTop - LabelHeight` : les trois bandes du résultat viennent du modèle. Les tests qui construisaient `Hidden()` prennent `TopBar::ForPlayer("")` ; deux tests qui ne prouvaient que `Hidden()` sont supprimés. Les littéraux 119/120 de `test_tappable_zones` prouvent que les zones commencent à y 120.
+
+**Écartés** — réécrire `liveTitleTop` et `liveAnswerTop` de `test_screen_presenter` (formule indépendante, voir #172) ; un test `areaTop == HeaderBand::Bottom` (recopie de la formule).
+
+**Dette restante** — le y 120 reste calculé par une autre formule dans `GfxScreen::ShowZonesUnderHeader` et `ShowSpeedOpening`, et dans `test_screen_presenter` (laissé exprès) : entrée « Bas de l'en-tête (y 120) calculé par une autre formule » de `DEBTS.md`. Les dettes du bandeau caché et du libellé de `ShowSpeedResult` sont soldées, pas celle-ci.
+
+**Fichiers** : `lib/rendering/TopBar.h`, `lib/rendering/TappableZonesScreen.h`, `src/GfxScreen.h`, tests, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `src/GfxScreen.h` ne compile pas en natif : relu ligne à ligne, build `esp32` non exécuté, la CI fait foi ; (2) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test`.
+
+**Condition de réouverture** : un bandeau du haut facultatif redevient un besoin du CDC.

@@ -569,11 +569,10 @@ TEST(DimmedScreenGeometryTest, TheDimmedAnswerZoneStartsAtY180LikeTheLiveAnswerZ
     EXPECT_GE(dimmedAnswerTop, ConnectionLostScreen::DimmedTop);
 }
 
-TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
+TEST(TopBarTest, ACutLinkKeepsTheName)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();
 
-    EXPECT_TRUE(cut.visible);
     EXPECT_EQ("Camille", cut.playerName);
     EXPECT_TRUE(cut.linkCut);
 }
@@ -583,9 +582,19 @@ TEST(TopBarTest, ACutLinkIsNotTheLinkedTopBarOfTheSameName)
     EXPECT_FALSE(TopBar::ForPlayer("Camille") == TopBar::ForPlayer("Camille").WithLinkCut());
 }
 
-TEST(TopBarTest, AHiddenTopBarHasNoCutLink)
+TEST(TopBarTest, TwoTopBarsOfDifferentNamesAreDifferent)
 {
-    EXPECT_FALSE(TopBar::Hidden().linkCut);
+    EXPECT_FALSE(TopBar::ForPlayer("Camille") == TopBar::ForPlayer("Louis"));
+}
+
+// Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
+TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
+{
+    const TopBar linked{std::string("Camille")};
+    const TopBar cut{std::string("Camille"), true};
+
+    EXPECT_EQ(TopBar::ForPlayer("Camille"), linked);
+    EXPECT_EQ(TopBar::ForPlayer("Camille").WithLinkCut(), cut);
 }
 
 // `game_completed` (US-FW-018 CA-2, CA-3) : l'écran du podium, l'en-tête « Classement final » et les lignes du classement dans l'ordre du hub.
