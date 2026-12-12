@@ -4,7 +4,10 @@
 #include <string>
 #include <vector>
 #include "../mocks/JingleDownloaderFixture.h"
+#include "../mocks/SpeakerFakes.h"
 #include "../mocks/WavFiles.h"
+#include "BufferedSampleOutput.h"
+#include "LoginFakes.h"
 #include "SoundQueue.h"
 #include "StreamingSoundPlayer.h"
 
@@ -27,6 +30,32 @@ class SoundQueueWithTheStreamingPlayerTest : public StreamingSoundPlayerTest
 {
 protected:
     SoundQueue queue{player};
+
+    void Turn()
+    {
+        player.Advance();
+        queue.Advance();
+    }
+};
+
+// La vraie file, le vrai lecteur, le vrai téléchargeur et la vraie sortie tamponnée, sur un haut-parleur factice, tels que
+// `loop()` les fera tourner.
+class SoundQueueOnTheSpeakerTest : public ::testing::Test
+{
+protected:
+    FakeHttpStream http;
+    FakeClock clock;
+    FakeCurrentTokenReader tokenReader;
+    FakeSpeaker speaker;
+    BufferedSampleOutput output{speaker};
+    JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
+    StreamingSoundPlayer player{downloader, output};
+    SoundQueue queue{player};
+
+    SoundQueueOnTheSpeakerTest()
+    {
+        tokenReader.token = AcceptedToken;
+    }
 
     void Turn()
     {
@@ -388,6 +417,28 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, ALostLinkClosesTheStreamOfTheJingle
 
     EXPECT_EQ(http.closes, 1);
     EXPECT_EQ(http.requests.size(), 1u);
+}
+
+// US-FW-021 CA-3, CA-10 et CA-12, de bout en bout jusqu'au haut-parleur : un jingle est joué en entier à la fréquence de son
+// en-tête ; le son suivant n'est demandé qu'une fois le haut-parleur servi, sans faire taire la fin du jingle.
+TEST_F(SoundQueueOnTheSpeakerTest, AJingleIsPlayedToItsEndAtItsRateBeforeTheNextSoundIsRequested)
+{
+    queue.EnqueueUrl(JingleUrl);
+    queue.EnqueueUrl(NextUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, 22050, 16)), Chunk("data", LittleEndianSamples({1, -2, 300}))}));
+    speaker.room = 2;
+    Turn();
+    ASSERT_EQ(http.requests.size(), 1u);
+    speaker.room = SIZE_MAX;
+
+    Turn();
+
+    EXPECT_EQ(speaker.played, (Samples{1, -2, 300}));
+    EXPECT_EQ(speaker.sampleRates, (std::vector<uint32_t>{22050}));
+    EXPECT_EQ(speaker.silences, 0);
+    ASSERT_EQ(http.requests.size(), 2u);
+    EXPECT_EQ(http.requests[1].url, NextUrl);
 }
 
 int main(int argc, char **argv)
