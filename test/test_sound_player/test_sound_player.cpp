@@ -297,6 +297,36 @@ TEST_F(StreamingSoundPlayerTest, PlayAfterTheEndOfASoundDiscardsNothing)
     EXPECT_EQ(output.discards, 0);
 }
 
+// US-FW-021 CA-6, l'autre côté de la borne : un son d'`url` demandé pendant un son téléchargé en entier dont des échantillons
+// attendent encore dans la sortie le remplace : la sortie est vidée, le haut-parleur fait taire.
+TEST_F(StreamingSoundPlayerTest, PlayUrlDuringASoundDiscardsWhatWaitsInTheOutput)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+    player.Advance();
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+
+    player.PlayUrl(NextUrl);
+
+    EXPECT_EQ(output.discards, 1);
+}
+
+// US-FW-021 CA-6, l'autre côté de la borne : un son système demandé pendant un son dont des échantillons attendent encore dans
+// la sortie le coupe : la sortie est vidée, le haut-parleur fait taire.
+TEST_F(StreamingSoundPlayerTest, PlayDuringASoundDiscardsWhatWaitsInTheOutput)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+    player.Advance();
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+
+    player.Play("BUZZ_PRESSED");
+
+    EXPECT_EQ(output.discards, 1);
+}
+
 // US-FW-021 CA-8 et CA-11 : aucun son système n'est encore lu (ni LittleFS ni I²S) : comme un fichier absent, il ne démarre
 // pas, la file passe au suivant.
 TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundDidNotStart)
