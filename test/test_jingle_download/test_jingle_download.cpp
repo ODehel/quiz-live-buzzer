@@ -171,6 +171,24 @@ TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamOnAFileTheDecoderRefuses)
     EXPECT_TRUE(output.samples.empty());
 }
 
+class SampleRateTest : public JingleDownloaderTest, public ::testing::WithParamInterface<uint32_t>
+{
+};
+
+// US-FW-021 CA-12 : le son est joué à la fréquence lue dans l'en-tête du WAV, de 8 à 48 kHz : la sortie la reçoit, une fois.
+TEST_P(SampleRateTest, GivesTheOutputTheSampleRateReadInTheHeader)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, GetParam(), 16)), Chunk("data", LittleEndianSamples({1, 2, 3}))}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(output.sampleRates, (std::vector<uint32_t>{GetParam()}));
+}
+
+INSTANTIATE_TEST_SUITE_P(FromEightToFortyEightKilohertz, SampleRateTest, ::testing::Values(8000u, 22050u, 48000u));
+
 // US-FW-021 CA-12 : le son se termine à la fin de `data`, sans attendre la fin de la réponse (un bloc `LIST` peut suivre) :
 // le flux est fermé.
 TEST_F(JingleDownloaderTest, EndsAndClosesTheStreamAtTheEndOfTheData)
