@@ -10,6 +10,7 @@
 #include "LoginRefusalHalt.h"
 #include "MessageSerializer.h"
 #include "SessionPollingNetworkLoop.h"
+#include "AcceptedTokenTracker.h"
 
 using ::testing::StrictMock;
 
@@ -663,6 +664,100 @@ TEST(SessionPollingNetworkLoopTest, RunsTheNetworkThenPollsTheSessionOnEveryTurn
 
     loop.Loop();
     loop.Loop();
+}
+
+// ---- Jeton courant : le dernier accepté par le hub (US-FW-021 CA-12, constat 11) ----
+
+class AcceptedTokenTrackerTest : public ::testing::Test
+{
+protected:
+    AcceptedTokenTracker tracker;
+};
+
+TEST_F(AcceptedTokenTrackerTest, GivesNoTokenBeforeTheFirstAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+
+    EXPECT_EQ(tracker.CurrentToken(), "");
+}
+
+TEST_F(AcceptedTokenTrackerTest, TheTokenOfTheAuthBecomesCurrentAtItsAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+TEST_F(AcceptedTokenTrackerTest, AnAuthRefreshWaitingForItsAuthSuccessKeepsTheTokenAcceptedBefore)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+
+    tracker.OnTokenSent("renewed-token");
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+TEST_F(AcceptedTokenTrackerTest, TheTokenOfAnAuthRefreshBecomesCurrentAtItsAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("renewed-token");
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "renewed-token");
+}
+
+TEST_F(AcceptedTokenTrackerTest, TwoAuthRefreshInFlightBecomeCurrentInTheOrderTheyWereSent)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("first-renewed-token");
+    tracker.OnTokenSent("second-renewed-token");
+
+    tracker.OnAuthSuccess();
+    std::string afterTheFirstReply = tracker.CurrentToken();
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(afterTheFirstReply, "first-renewed-token");
+    EXPECT_EQ(tracker.CurrentToken(), "second-renewed-token");
+}
+
+TEST_F(AcceptedTokenTrackerTest, TheReplyToATokenSentOnAClosedConnectionNeverComes)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("renewed-token-of-the-closed-connection");
+    tracker.OnConnectionEstablished();
+    tracker.OnTokenSent("reopening-token");
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "reopening-token");
+}
+
+TEST_F(AcceptedTokenTrackerTest, ANewConnectionKeepsTheTokenAcceptedBeforeUntilItsOwnAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+
+    tracker.OnConnectionEstablished();
+    tracker.OnTokenSent("reopening-token");
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+TEST_F(AcceptedTokenTrackerTest, AnAuthSuccessWithoutATokenWaitingForItKeepsTheAcceptedToken)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
 }
 
 int main(int argc, char **argv)
