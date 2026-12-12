@@ -8,12 +8,21 @@
 class WavStreamDecoder
 {
 public:
+    using Verdict = WavHeaderReader::Verdict;
+
     template <typename Sink> void Feed(const uint8_t *bytes, size_t length, Sink &&sink)
     {
         size_t used = header.Feed(bytes, length);
+        if (header.GetVerdict() != Verdict::Accepted)
+            return;
         const size_t frameSize = bytesPerSample * header.Channels();
         for (; used + frameSize <= length; used += frameSize)
             sink(MixedSampleAt(bytes + used, header.Channels()));
+    }
+
+    Verdict GetVerdict() const
+    {
+        return header.GetVerdict();
     }
 
 private:
