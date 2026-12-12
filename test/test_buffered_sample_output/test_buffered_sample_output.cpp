@@ -84,6 +84,30 @@ TEST_F(BufferedSampleOutputTest, WhatTheSpeakerCannotTakeWaitsForTheNextTurn)
     EXPECT_EQ(output.PendingSamples(), 0u);
 }
 
+// US-FW-021 CA-10 et CA-12 : le tampon est réutilisé en boucle ; des échantillons écrits par-delà sa fin, une fois le début
+// joué, sont donnés au haut-parleur dans l'ordre d'écriture, en un tour.
+TEST_F(BufferedSampleOutputTest, GivesTheSamplesInOrderAcrossTheEndOfTheBuffer)
+{
+    Samples written;
+    for (size_t i = 0; i < BufferedSampleOutput::capacity; ++i)
+        written.push_back(static_cast<int16_t>(i));
+    for (int16_t sample : written)
+        output.Write(sample);
+    speaker.room = 10;
+    output.Advance();
+    speaker.room = SIZE_MAX;
+
+    for (int16_t sample = -1; sample >= -10; --sample)
+    {
+        output.Write(sample);
+        written.push_back(sample);
+    }
+    output.Advance();
+
+    EXPECT_EQ(speaker.played, written);
+    EXPECT_EQ(output.PendingSamples(), 0u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
