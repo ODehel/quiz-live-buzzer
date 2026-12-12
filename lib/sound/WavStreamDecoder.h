@@ -16,7 +16,7 @@ public:
         if (header.GetVerdict() != Verdict::Accepted)
             return;
         const size_t frameSize = bytesPerSample * header.Channels();
-        for (; used < length; ++used)
+        for (; used < length && dataRead < header.DataSize(); ++used, ++dataRead)
         {
             frame[frameFilled++] = bytes[used];
             if (frameFilled == frameSize)
@@ -47,6 +47,7 @@ private:
     WavHeaderReader header;
     uint8_t frame[bytesPerSample * 2] = {};
     size_t frameFilled = 0;
+    uint32_t dataRead = 0;
 };
 
 #endif
