@@ -3593,3 +3593,25 @@ Alternatives écartées :
 **Points à challenger** — (1) `src/GfxScreen.h` ne compile pas en natif et n'a pas de test : aucun rouge possible, preuve par relecture et par la CI `esp32` ; (2) les deux tests de `test_screen_presenter` restent la seule garde du y 120 vivant, indépendante de `HeaderBand::Bottom`.
 
 **Condition de réouverture** : l'en-tête ou le bandeau du haut change de hauteur.
+
+
+## #175 — chore(ci): guard the Sonar exclusions
+
+**Date** : 2026-12-12. **Contexte** : `sonar-project.properties` porte deux exclusions (`sonar.coverage.exclusions=src/**`, décision #105 ; `sonar.cpd.exclusions=src/fonts/**`, décision #156) et la dette « Garde Sonar : exclusions non gardées » constatait que rien n'empêchait une exclusion de plus ni un `NOSONAR` (le hub a `src/sonar-guard.test.ts`). Constat : aucun `NOSONAR`, quelle que soit la casse, dans `lib/`, `src/` (tables `src/fonts/` comprises) ni `test/` ; la condition de réouverture (« un script de garde en CI jugé assez simple ») est atteinte.
+
+**Décision** (choix d'Olivier : script Python, pas de test gTest) —
+- **C1, script** : `scripts/check-sonar-guard.py` lit le dépôt (chemins en paramètres `--properties` et `--scan`, par défaut ceux du dépôt), sort 1 en listant sur stderr un `fichier:ligne: message` par faute, 0 sinon.
+- **C2, exclusions** : seules `sonar.coverage.exclusions=src/**` et `sonar.cpd.exclusions=src/fonts/**` passent ; une autre valeur pour ces clés est refusée, ainsi que toute clé dont le nom contient `exclusion`, `sonar.issue.ignore` ou `sonar.issue.enforce`. Les commentaires (`#`, `!`) sont ignorés.
+- **C3, NOSONAR** : refusé dans tout fichier de `lib/`, `src/` et `test/`, casse indifférente.
+- **C4, tests** : `scripts/test_check_sonar_guard.py` (`unittest`, fichiers temporaires, aucune dépendance), dans la convention de `test_generate_*.py`.
+- **C5, CI** : étape « Guard the Sonar exclusions » du job `native-tests`, avant l'analyse Sonar, qui lance le script sur le dépôt. Les tests du script ne sont pas lancés : la CI ne lance aucun test Python (comme `test_generate_*.py`, décision #145), y ajouter ce lot est une autre session.
+
+**Écartés** — un test gTest ou un `grep` en CI (le premier ne lit pas les fichiers du dépôt ; le second ne fige pas les valeurs ni ne cite proprement la ligne) ; un analyseur complet du format `.properties` Java (continuations de ligne, séparateurs `:` et espace : toute clé ou valeur écartée du motif exact est de toute façon refusée) ; scanner aussi `scripts/`, `docs/` et `ci.yml` (hors cible, voir la dette) ; ajouter les tests Python à la CI.
+
+**Conséquences** — Aucun comportement du buzzer ne change : pas de smoke test. Mutants tués à la main (16 mutants, 15 tués) ; le seizième (ne plus sauter les lignes vides) était équivalent et son code a été retiré. `DEBTS.md` : la dette « Garde Sonar : exclusions non gardées » est réécrite en « exclusions hors de `sonar-project.properties` non vues » (arguments `-D` du scanner, réglages de l'interface, tests du script hors CI) ; elle nomme aussi les contournements que le script laisse passer (`sonar.inclusions`, `sonar.test.inclusions`, `sonar.sources` / `sonar.tests`, `sonar.skip`).
+
+**Fichiers** : `scripts/check-sonar-guard.py`, `scripts/test_check_sonar_guard.py`, `.github/workflows/ci.yml`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) le motif « nom de clé contenant `exclusion` » est large exprès : un futur réglage légitime dont le nom contient ce mot sera refusé tant qu'on ne l'ajoute pas à la liste admise ; (2) les tests du script ne tournent pas en CI ; (3) l'étape CI a tourné sur GitHub, CI verte sur c6fbee6 (l'analyse Sonar elle-même reste informative, décision #95) ; (4) le numéro #175 est à renuméroter si une autre PR l'a pris ; (5) le refus par fragment « exclusion » et non par liste blanche laisse passer `sonar.inclusions`, `sonar.test.inclusions`, une modification de `sonar.sources` / `sonar.tests` et `sonar.skip` ; une clé coupée par `\` est citée tronquée, et aucun test ne prouve les séparateurs `:`/espace ni la continuation `\`.
+
+**Condition de réouverture** : une exclusion admise de plus, un `-Dsonar.*` ou un réglage d'interface qui exclut du code, un des contournements ci-dessus (`sonar.inclusions`, `sonar.test.inclusions`, `sonar.sources` / `sonar.tests`, `sonar.skip`) qui sert en pratique ou le passage à une liste blanche de clés, ou la CI qui lance les tests Python des scripts.

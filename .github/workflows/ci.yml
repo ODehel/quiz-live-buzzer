@@ -31,6 +31,10 @@ jobs:
           cache: pip
           cache-dependency-path: platformio.ini
 
+      # Garde Sonar : seules les deux exclusions admises (décisions #105 et #156), aucun NOSONAR. Aucune dépendance Python.
+      - name: Guard the Sonar exclusions
+        run: python3 scripts/check-sonar-guard.py
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.platformio
