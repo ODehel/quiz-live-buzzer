@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "HttpGetRequest.h"
 #include "HttpResponseReader.h"
 
 namespace
@@ -238,6 +239,23 @@ INSTANTIATE_TEST_SUITE_P(StatusLineAndLength, ReadableHeadTest,
                          ::testing::Values("HTTP/1.0 200 OK\r\nContent-Length: 5", "HTTP/1.1 200\r\nContent-Length: 5",
                                            "HTTP/1.1 200 OK\r\nContent-Length: \t 5 \t", "HTTP/1.1 200 OK\r\nContent-Length:5",
                                            "HTTP/1.1 200 OK\r\nContent-Length: 999999999"));
+
+// US-FW-021 CA-12 : le GET de l'`url` absolue telle que reçue, avec le jeton courant ; `Connection: close` demande au hub de
+// fermer la connexion à la fin du corps.
+TEST(HttpGetRequestTest, AsksForThePathOfTheUrlFromItsHostWithTheAuthorization)
+{
+    const std::optional<HttpGetRequest::Request> request =
+        HttpGetRequest::For("http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav", "Bearer eyJ.current.token");
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->host, "192.168.1.183");
+    EXPECT_EQ(request->port, 3000);
+    EXPECT_EQ(request->text, "GET /uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav HTTP/1.1\r\n"
+                             "Host: 192.168.1.183:3000\r\n"
+                             "Authorization: Bearer eyJ.current.token\r\n"
+                             "Connection: close\r\n"
+                             "\r\n");
+}
 
 int main(int argc, char **argv)
 {
