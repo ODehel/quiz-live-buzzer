@@ -306,6 +306,25 @@ TEST_F(JingleDownloaderTest, CountsTheTimeoutAcrossTheOverflowOfTheClock)
     EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
 }
 
+// US-FW-021 CA-6 : un arrêt demandé (perte de liaison, coupure par la file) ferme le flux aussitôt et termine le son ; plus rien n'est rendu
+// ensuite, même si des octets arrivent encore.
+TEST_F(JingleDownloaderTest, StopClosesTheStreamAtOnceAndPlaysNothingAfterwards)
+{
+    const Bytes file = MonoFileOf(Samples(100, 7));
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.begin() + 60));
+    downloader.Advance();
+
+    downloader.Stop();
+    http.Receive(Bytes(file.begin() + 60, file.end()));
+    downloader.Advance();
+
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+    EXPECT_EQ(output.samples, Samples(8, 7));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

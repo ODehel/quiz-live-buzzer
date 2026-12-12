@@ -94,6 +94,10 @@ public:
             Close(Status::Failed);
     }
 
+    void Stop()
+    {
+    }
+
     Status GetStatus() const
     {
         return status;
