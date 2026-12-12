@@ -101,7 +101,7 @@ public:
 // Sortie factice : garde les échantillons écrits, dans l'ordre ; chaque écriture prend une place de `room` (sans limite par
 // défaut), une écriture sans place est comptée dans `overflows` (elle bloquerait la vraie sortie). Garde aussi les fréquences
 // reçues, dans l'ordre, et compte les échantillons écrits avant toute fréquence (`writesWithoutSampleRate`). Côté haut-parleur,
-// chaque écriture attend dans `pending` jusqu'à ce que le test la dise jouée (`PlayEverything`).
+// chaque écriture attend dans `pending` jusqu'à ce que le test la dise jouée (`PlayEverything`) ou qu'elle soit jetée (`Discard`).
 class FakeSampleOutput : public SampleOutput, public SampleBacklog
 {
 public:
@@ -137,6 +137,11 @@ public:
     size_t PendingSamples() const override
     {
         return pending;
+    }
+
+    void Discard() override
+    {
+        pending = 0;
     }
 
     // Le haut-parleur a joué tout ce qui attendait.

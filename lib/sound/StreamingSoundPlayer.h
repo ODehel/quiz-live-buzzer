@@ -36,9 +36,11 @@ public:
         return downloader.GetStatus() != JingleDownloader::Status::Failed;
     }
 
+    // Ferme le flux du son en cours et jette ce qui attend dans la sortie (CA-5, CA-6).
     void Stop() override
     {
         downloader.Stop();
+        backlog.Discard();
     }
 
     // Un tour de `loop()` : avance le son en cours d'un pas, sans bloquer (CA-10).

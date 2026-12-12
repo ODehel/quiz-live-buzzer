@@ -4,13 +4,16 @@
 #include <cstddef>
 
 // Le port des échantillons écrits à la sortie que le haut-parleur n'a pas encore joués, tel que le lecteur de son le lit
-// (US-FW-021 CA-3, CA-12) : un son n'est fini qu'une fois ce qui attend joué.
+// (US-FW-021 CA-3, CA-12) : un son n'est fini qu'une fois ce qui attend joué ; un son coupé jette ce qui attend (CA-5, CA-6).
 class SampleBacklog
 {
 public:
     virtual ~SampleBacklog() = default;
 
     virtual size_t PendingSamples() const = 0;
+
+    // Jette les échantillons en attente : plus rien ne s'en joue, `PendingSamples` rend 0 ensuite.
+    virtual void Discard() = 0;
 };
 
 #endif
