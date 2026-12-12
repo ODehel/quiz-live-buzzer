@@ -32,7 +32,7 @@ struct ScreenUnchanged
 
 // La bande de 60 px juste sous le bandeau du haut : l'en-tête des écrans, le bandeau d'état, le bandeau de coupure rouge qui remplace l'en-tête et l'en-tête du podium.
 // Une seule définition ; chaque écran garde son nom (`HeaderHeight`, `BannerHeight`) comme alias. Le bandeau du haut (`TopBar::Height`) est autre chose.
-// `Bottom` : le bas de l'en-tête (y 120), sous le bandeau du haut ; les bandes du podium et du classement en partent (décision #171).
+// `Bottom` : le bas de l'en-tête (y 120), sous le bandeau du haut ; les bandes du podium et du classement en partent (décision #171), les zones atténuées de la coupure aussi (`ConnectionLostScreen::DimmedTop`, `SpeedResultScreen::AnswerTop`, décision #172).
 // Le bandeau du haut et l'en-tête font tous deux 60 px : les échanger ici ne change aucune valeur, aucun test ne le voit (mutant équivalent, décision #171).
 struct HeaderBand
 {
@@ -150,7 +150,7 @@ struct SpeedResultScreen
     // À la coupure, la réponse atténuée reste dans cette zone (US-FW-015 CA-2) : `GfxScreen` lit `AnswerTop` pour l'écran vivant comme pour l'écran atténué.
     static constexpr int BannerHeight = HeaderBand::Height;
     static constexpr int LabelHeight = HeaderBand::Height;
-    static constexpr int AnswerTop = TopBar::Height + BannerHeight + LabelHeight;
+    static constexpr int AnswerTop = HeaderBand::Bottom + LabelHeight;
 
     std::string bannerText;
     std::string answerLabel;
@@ -309,7 +309,7 @@ struct ConnectionLostScreen
     // Le bandeau rouge (US-FW-015 CA-11) : la bande de 60 px sous le bandeau du haut, à la place de l'en-tête. Le dernier écran est atténué dessous, à partir de `DimmedTop` (y 120) :
     // la zone du titre d'un écran de rapidité y commence, comme sur l'écran vivant (US-FW-015 CA-2, US-FW-012 CA-5). `GfxScreen` les dessine.
     static constexpr int BannerHeight = HeaderBand::Height;
-    static constexpr int DimmedTop = TopBar::Height + BannerHeight;
+    static constexpr int DimmedTop = HeaderBand::Bottom;
 
     std::string title;
     std::string attemptLabel;
