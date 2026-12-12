@@ -148,6 +148,21 @@ TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatWasStopped)
     EXPECT_FALSE(player.IsPlaying());
 }
 
+// US-FW-021 CA-6 et contrat du port `SoundPlayer` : un nouveau son d'`url` remplace celui en cours, dont le flux est fermé
+// d'abord ; le nouveau est demandé et en cours.
+TEST_F(StreamingSoundPlayerTest, PlayUrlClosesTheStreamOfTheSoundInProgressAndPlaysTheNewOne)
+{
+    const std::string nextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
+    player.PlayUrl(JingleUrl);
+
+    player.PlayUrl(nextUrl);
+
+    EXPECT_EQ(http.closes, 1);
+    ASSERT_EQ(http.requests.size(), 2u);
+    EXPECT_EQ(http.requests[1].url, nextUrl);
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
