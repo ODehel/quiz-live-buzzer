@@ -33,7 +33,7 @@ private:
     static constexpr size_t bufferSize = 512;
     static constexpr int okStatus = 200;
     uint8_t buffer[bufferSize] = {};
-    Status status = Status::Playing;
+    Status status = Status::Ended;
     unsigned long requestedAt = 0;
     bool soundStarted = false;
     unsigned long lastByteAt = 0;
@@ -73,6 +73,7 @@ public:
     {
         httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
         requestedAt = clock.NowMilliseconds();
+        status = Status::Playing;
     }
 
     void Advance()
