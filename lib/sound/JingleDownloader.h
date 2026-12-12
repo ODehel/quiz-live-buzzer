@@ -85,8 +85,11 @@ public:
     // Lance le jingle de `url` ; le précédent doit être fini ou arrêté.
     void Start(const std::string &url)
     {
+        const std::string token = tokenReader.CurrentToken();
+        if (token.empty())
+            return;
         requestedAt = clock.NowMilliseconds();
-        httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
+        httpStream.Get(url, "Bearer " + token);
         decoder = WavStreamDecoder{};
         soundStarted = false;
         status = Status::Playing;
