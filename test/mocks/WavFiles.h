@@ -60,6 +60,23 @@ inline Bytes Wav(std::initializer_list<Bytes> chunks)
     file.insert(file.end(), content.begin(), content.end());
     return file;
 }
+
+using Samples = std::vector<int16_t>;
+
+// L'audio PCM 16 bits des échantillons donnés, petit-boutiste.
+inline Bytes LittleEndianSamples(const Samples &samples)
+{
+    Bytes audio;
+    for (int16_t sample : samples)
+        AppendLittleEndian(audio, static_cast<uint16_t>(sample), 2);
+    return audio;
+}
+
+// Un WAV PCM 16 bits mono à 16 kHz dont l'audio est la suite d'échantillons donnée.
+inline Bytes MonoFileOf(const Samples &samples)
+{
+    return Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", LittleEndianSamples(samples))});
+}
 }
 
 #endif

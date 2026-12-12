@@ -15,25 +15,10 @@
 namespace
 {
 using namespace wavfiles;
-using Samples = std::vector<int16_t>;
 
 // US-FW-021 CA-8 et CA-12 : le délai de 10 s, tel que la racine de composition le donnera.
 constexpr unsigned long TimeoutMilliseconds = 10000;
 const std::string JingleUrl = "http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav";
-
-Bytes LittleEndianSamples(const Samples &samples)
-{
-    Bytes audio;
-    for (int16_t sample : samples)
-        AppendLittleEndian(audio, static_cast<uint16_t>(sample), 2);
-    return audio;
-}
-
-// Un WAV PCM 16 bits mono à 16 kHz dont l'audio est la suite d'échantillons donnée.
-Bytes MonoFileOf(const Samples &samples)
-{
-    return Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", LittleEndianSamples(samples))});
-}
 
 // Par défaut, le hub a déjà accepté un jeton : un jingle peut être demandé (US-FW-021 CA-12, constat 20).
 class JingleDownloaderTest : public ::testing::Test
