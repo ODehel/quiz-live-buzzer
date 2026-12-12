@@ -4,10 +4,10 @@
 #include <string>
 #include <vector>
 #include "../mocks/JingleDownloaderFixture.h"
+#include "../mocks/LoginFakes.h"
 #include "../mocks/SpeakerFakes.h"
 #include "../mocks/WavFiles.h"
 #include "BufferedSampleOutput.h"
-#include "LoginFakes.h"
 #include "SoundQueue.h"
 #include "StreamingSoundPlayer.h"
 
