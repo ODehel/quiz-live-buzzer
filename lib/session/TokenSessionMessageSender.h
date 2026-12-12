@@ -10,6 +10,7 @@
 #include "Clock.h"
 #include "TokenUpdater.h"
 #include "LoginRefusalListener.h"
+#include "TokenSentListener.h"
 
 // Les logins en jeu, sans bloquer la réception (US-FW-005 CA-9, CA-12 ; US-FW-007 CA-2, CA-8, CA-9) : au plus un login en vol à la fois,
 // d'ouverture ou de renouvellement, borné à `loginTimeoutMilliseconds` depuis son lancement. `PollLogin()` en recueille la fin.
@@ -28,6 +29,7 @@ private:
     Clock &clock;
     const unsigned long loginTimeoutMilliseconds;
     LoginRefusalListener &loginRefusalListener;
+    TokenSentListener &tokenSentListener;
     std::string token;
     std::optional<LoginPurpose> loginInFlight;
     unsigned long loginStartedAt = 0;
@@ -70,8 +72,8 @@ private:
     }
 
 public:
-    TokenSessionMessageSender(PayloadSocketWriter &payloadSocketWriter, MessageSerializer messageSerializer, AsyncLogin &asyncLogin, Clock &clock, unsigned long loginTimeoutMilliseconds, LoginRefusalListener &loginRefusalListener)
-        : payloadSocketWriter(payloadSocketWriter), messageSerializer(messageSerializer), asyncLogin(asyncLogin), clock(clock), loginTimeoutMilliseconds(loginTimeoutMilliseconds), loginRefusalListener(loginRefusalListener)
+    TokenSessionMessageSender(PayloadSocketWriter &payloadSocketWriter, MessageSerializer messageSerializer, AsyncLogin &asyncLogin, Clock &clock, unsigned long loginTimeoutMilliseconds, LoginRefusalListener &loginRefusalListener, TokenSentListener &tokenSentListener)
+        : payloadSocketWriter(payloadSocketWriter), messageSerializer(messageSerializer), asyncLogin(asyncLogin), clock(clock), loginTimeoutMilliseconds(loginTimeoutMilliseconds), loginRefusalListener(loginRefusalListener), tokenSentListener(tokenSentListener)
     {
     }
 

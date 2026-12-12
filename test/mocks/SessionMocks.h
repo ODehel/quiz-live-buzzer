@@ -4,6 +4,8 @@
 #include <gmock/gmock.h>
 #include "SessionMessageSender.h"
 #include "LoginRefusalListener.h"
+#include "TokenSentListener.h"
+#include "AcceptedTokenListener.h"
 
 class MockSessionMessageSender : public SessionMessageSender
 {
@@ -19,5 +21,18 @@ class MockLoginRefusalListener : public LoginRefusalListener
 {
 public:
     MOCK_METHOD(void, OnLoginRefused, (), (override));
+};
+
+class MockTokenSentListener : public TokenSentListener
+{
+public:
+    MOCK_METHOD(void, OnTokenSent, (const std::string &), (override));
+};
+
+class MockAcceptedTokenListener : public AcceptedTokenListener
+{
+public:
+    MOCK_METHOD(void, OnConnectionEstablished, (), (override));
+    MOCK_METHOD(void, OnAuthSuccess, (), (override));
 };
 #endif

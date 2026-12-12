@@ -21,6 +21,7 @@
 #include "HubMessageDispatcher.h"
 #include "ButtonPressDetector.h"
 #include "ConnectionEventHandler.h"
+#include "AcceptedTokenTracker.h"
 #include "BuzzerEventTranslator.h"
 #include "WebSocketEventListener.h"
 #include "TouchZoneReader.h"
@@ -153,12 +154,14 @@ LoginRefusalHalt loginRefusalHalt{loginOutcomeDisplay, networkHalt};
 constexpr unsigned long LOGIN_TIMEOUT_MS = 5000;
 TaskAsyncLogin taskAsyncLogin{httpTokenFetcher};
 ArduinoClock arduinoClock;
-TokenSessionMessageSender tokenSessionMessageSender{payloadSocketWriter, MessageSerializer{}, taskAsyncLogin, arduinoClock, LOGIN_TIMEOUT_MS, loginRefusalHalt};
+// Le jeton accepté par le hub (US-FW-021 CA-12, constat 11) : alimenté par le sender (jeton envoyé) et le gestionnaire de connexion (ouverture, `auth_success`).
+AcceptedTokenTracker acceptedTokenTracker;
+TokenSessionMessageSender tokenSessionMessageSender{payloadSocketWriter, MessageSerializer{}, taskAsyncLogin, arduinoClock, LOGIN_TIMEOUT_MS, loginRefusalHalt, acceptedTokenTracker};
 BuzzerButtonPressTranslator buzzerButtonPressTranslator{buzzerBehavior};
 HubMessageDispatcher hubMessageDispatcher{buzzerBehavior};
 ButtonPressDetector buttonPressDetector{physicalButtonReader, buzzerButtonPressTranslator};
 ButtonPressDetector touchPressDetector{touchButtonReader, buzzerButtonPressTranslator};
-ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt};
+ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker};
 BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
 // Un tour de réseau : le WebSocket, puis le login en vol (résultat, délai de 5 s).

@@ -42,7 +42,8 @@ protected:
     FakeAsyncLogin login;
     FakeClock clock;
     StrictMock<MockLoginRefusalListener> mockLoginRefusalListener;
-    TokenSessionMessageSender sender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, LoginTimeoutMilliseconds, mockLoginRefusalListener};
+    ::testing::NiceMock<MockTokenSentListener> mockTokenSentListener;
+    TokenSessionMessageSender sender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, LoginTimeoutMilliseconds, mockLoginRefusalListener, mockTokenSentListener};
 };
 
 // ---- Login d'ouverture (US-FW-005 CA-9, CA-12) ----
