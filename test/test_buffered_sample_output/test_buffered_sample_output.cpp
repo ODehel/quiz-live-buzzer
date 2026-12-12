@@ -67,6 +67,23 @@ TEST_F(BufferedSampleOutputTest, ATurnGivesTheSpeakerTheWrittenSamplesInOrder)
     EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity);
 }
 
+// US-FW-021 CA-10 : le haut-parleur ne prend que ce qu'il peut sans bloquer ; le reste attend le tour suivant, dans l'ordre,
+// rien n'est perdu.
+TEST_F(BufferedSampleOutputTest, WhatTheSpeakerCannotTakeWaitsForTheNextTurn)
+{
+    for (int16_t sample = 1; sample <= 5; ++sample)
+        output.Write(sample);
+    speaker.room = 2;
+    output.Advance();
+    ASSERT_EQ(output.PendingSamples(), 3u);
+    speaker.room = SIZE_MAX;
+
+    output.Advance();
+
+    EXPECT_EQ(speaker.played, (Samples{1, 2, 3, 4, 5}));
+    EXPECT_EQ(output.PendingSamples(), 0u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
