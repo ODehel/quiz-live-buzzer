@@ -3006,11 +3006,6 @@ TEST_F(SpeedResultWiringTest, TheTouchZonesOfTheQuestionBeforeAreInactiveUnderTh
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }
 
-int main(int argc, char **argv)
-{
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
-}
 // ---- Le jeton accepté de bout en bout : le vrai sender, le vrai gestionnaire et le vrai suivi (US-FW-021 CA-12, constat 11) ----
 
 class AcceptedTokenFlowTest : public ::testing::Test
@@ -3138,4 +3133,10 @@ TEST_F(AcceptedTokenFlowTest, TheTokenOfARefusedAuthRefreshNeverBecomesCurrent)
     HubAnswersAuthSuccess();
 
     EXPECT_EQ(tracker.CurrentToken(), "new-auth-token");
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }
