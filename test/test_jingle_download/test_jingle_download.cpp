@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -285,6 +286,24 @@ TEST_F(JingleDownloaderTest, KeepsPlayingUntilTheTimeoutCountedFromTheLastByte)
 
     EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
     EXPECT_EQ(http.closes, 0);
+}
+
+// Clock.h : le compteur de millisecondes déborde ; un GET envoyé juste avant le débordement attend toujours 10 s, ni plus ni moins.
+TEST_F(JingleDownloaderTest, CountsTheTimeoutAcrossTheOverflowOfTheClock)
+{
+    clock.SetNow(ULONG_MAX - 1000);
+    downloader.Start(JingleUrl);
+    clock.Advance(500);
+    downloader.Advance();
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    clock.Advance(TimeoutMilliseconds - 501);
+    downloader.Advance();
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    clock.Advance(1);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
 }
 
 int main(int argc, char **argv)
