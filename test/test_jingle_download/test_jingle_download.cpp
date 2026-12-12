@@ -468,13 +468,15 @@ TEST_F(JingleDownloaderTest, ReadsALargeJingleInSmallPiecesOnePerTurnWithoutKeep
     http.Answer(200);
     http.Receive(MonoFileOf(jingle));
 
+    constexpr int enoughTurns = 10000;
     int turns = 0;
-    while (downloader.GetStatus() == JingleDownloader::Status::Playing)
+    while (downloader.GetStatus() == JingleDownloader::Status::Playing && turns < enoughTurns)
     {
         downloader.Advance();
         ++turns;
     }
 
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
     EXPECT_EQ(output.samples, jingle);
     EXPECT_EQ(http.readCapacities.size(), static_cast<size_t>(turns));
     EXPECT_LE(*std::max_element(http.readCapacities.begin(), http.readCapacities.end()), aSmallFixedSize);
