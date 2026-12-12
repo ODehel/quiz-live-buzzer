@@ -69,6 +69,12 @@ class PropertiesTest(TempDirTestCase):
                 self.assertTrue(problems[0].startswith(path + ":3:"), problems[0])
                 self.assertIn(key, problems[0])
 
+    def test_comments_and_blank_lines_are_not_read_as_keys(self):
+        content = ("# sonar.exclusions=src/fonts/**\n   # Aucune exclusion des sources\n\n" + ALLOWED
+                   + "! sonar.test.exclusions=test/**\n")
+        path = self.write("sonar-project.properties", content)
+        self.assertEqual([], GUARD.check_properties(path))
+
 
 if __name__ == "__main__":
     unittest.main()
