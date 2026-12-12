@@ -19,7 +19,7 @@ const std::string NextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f
 class StreamingSoundPlayerTest : public JingleDownloaderFixture
 {
 protected:
-    StreamingSoundPlayer player{downloader};
+    StreamingSoundPlayer player{downloader, output};
 };
 
 // La vraie file sur le vrai lecteur, tels que `loop()` les fera tourner : un tour avance le son, puis la file.
@@ -104,6 +104,20 @@ TEST_F(StreamingSoundPlayerTest, IsNotPlayingOnceTheSoundOfTheUrlHasEnded)
     player.Advance();
 
     EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-3 et CA-12 : le téléchargement fini, le son reste en cours tant que des échantillons attendent dans la sortie ;
+// le son suivant attend que le haut-parleur ait fini.
+TEST_F(StreamingSoundPlayerTest, IsPlayingWhileSamplesWaitInTheOutputOnceTheDownloadHasEnded)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+
+    player.Advance();
+
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+    EXPECT_TRUE(player.IsPlaying());
 }
 
 // US-FW-021 CA-8 : un son d'`url` qui échoue en route (ici un `404`) n'est plus en cours, la file passe au suivant sans relance.
