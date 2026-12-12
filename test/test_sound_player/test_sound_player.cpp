@@ -149,17 +149,34 @@ TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatWasStopped)
     EXPECT_FALSE(player.IsPlaying());
 }
 
-// US-FW-021 CA-6 et contrat du port `SoundPlayer` : un nouveau son d'`url` remplace celui en cours, dont le flux est fermé
-// d'abord ; le nouveau est demandé et en cours.
-TEST_F(StreamingSoundPlayerTest, PlayUrlClosesTheStreamOfTheSoundInProgressAndPlaysTheNewOne)
+// US-FW-021 CA-6 et contrat du port `SoundPlayer` : un nouveau son d'`url` remplace celui en cours, dont le flux est fermé.
+TEST_F(StreamingSoundPlayerTest, PlayUrlClosesTheStreamOfTheSoundInProgress)
 {
     player.PlayUrl(JingleUrl);
 
     player.PlayUrl(NextUrl);
 
     EXPECT_EQ(http.closes, 1);
+}
+
+// Contrat du port `SoundPlayer` : le nouveau son d'`url` qui remplace celui en cours est demandé au hub.
+TEST_F(StreamingSoundPlayerTest, PlayUrlRequestsTheNewSoundInPlaceOfTheOneInProgress)
+{
+    player.PlayUrl(JingleUrl);
+
+    player.PlayUrl(NextUrl);
+
     ASSERT_EQ(http.requests.size(), 2u);
     EXPECT_EQ(http.requests[1].url, NextUrl);
+}
+
+// Contrat du port `SoundPlayer` : le nouveau son d'`url` qui remplace celui en cours est en cours, le flux fermé étant l'ancien.
+TEST_F(StreamingSoundPlayerTest, IsPlayingTheNewSoundOfAnUrlThatReplacedTheOneInProgress)
+{
+    player.PlayUrl(JingleUrl);
+
+    player.PlayUrl(NextUrl);
+
     EXPECT_TRUE(player.IsPlaying());
 }
 
