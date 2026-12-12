@@ -12,13 +12,15 @@ namespace
 using Samples = std::vector<int16_t>;
 
 // Haut-parleur factice : garde les échantillons pris, dans l'ordre ; chaque prise est bornée par `room` (sans limite par
-// défaut), que le test pose avant le tour. Compte les demandes de silence (`silences`).
+// défaut), que le test pose avant le tour. Compte les demandes de silence (`silences`) et garde
+// les fréquences reçues, dans l'ordre.
 class FakeSpeaker : public Speaker
 {
 public:
     Samples played;
     size_t room = SIZE_MAX;
     int silences = 0;
+    std::vector<uint32_t> sampleRates;
 
     size_t TakeWithoutWaiting(const int16_t *samples, size_t count) override
     {
@@ -26,6 +28,11 @@ public:
         played.insert(played.end(), samples, samples + taken);
         room -= taken;
         return taken;
+    }
+
+    void SetSampleRate(uint32_t sampleRate)
+    {
+        sampleRates.push_back(sampleRate);
     }
 
     void Silence() override
@@ -128,6 +135,14 @@ TEST_F(BufferedSampleOutputTest, DiscardDropsWhatWaitsAndSilencesTheSpeaker)
     EXPECT_EQ(output.PendingSamples(), 0u);
     EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity);
     EXPECT_EQ(speaker.silences, 1);
+}
+
+// US-FW-021 CA-12 : la fréquence lue dans l'en-tête du WAV est donnée au haut-parleur.
+TEST_F(BufferedSampleOutputTest, GivesTheSpeakerTheSampleRate)
+{
+    output.SetSampleRate(22050);
+
+    EXPECT_EQ(speaker.sampleRates, (std::vector<uint32_t>{22050}));
 }
 
 int main(int argc, char **argv)
