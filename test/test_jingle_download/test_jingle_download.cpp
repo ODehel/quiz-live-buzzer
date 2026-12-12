@@ -171,6 +171,20 @@ TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamOnAFileTheDecoderRefuses)
     EXPECT_TRUE(output.samples.empty());
 }
 
+// US-FW-021 CA-8 et CA-12, décision #184 : un fichier que le décodeur refuse ne donne aucune fréquence à la sortie, le
+// haut-parleur garde la sienne.
+TEST_F(JingleDownloaderTest, GivesNoSampleRateForAFileTheDecoderRefuses)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, 7999, 16)), Chunk("data", LittleEndianSamples({1, 2, 3}))}));
+
+    downloader.Advance();
+
+    ASSERT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_TRUE(output.sampleRates.empty());
+}
+
 class SampleRateTest : public JingleDownloaderTest, public ::testing::WithParamInterface<uint32_t>
 {
 };
