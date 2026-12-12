@@ -17,8 +17,10 @@ namespace HttpGetRequest
         std::string text;
     };
 
-    constexpr const char *scheme = "http://";
-    constexpr size_t schemeLength = 7;
+    // Le seul schéma lu, en minuscules : le hub sert ses fichiers en clair (US-FW-021 constat 21).
+    constexpr const char *httpScheme = "http";
+    constexpr const char *schemeSeparator = "://";
+    constexpr size_t schemeSeparatorLength = 3;
     constexpr uint16_t defaultPort = 80;
     constexpr size_t maxPortDigits = 5;
     constexpr unsigned long maxPort = 65535;
@@ -36,9 +38,10 @@ namespace HttpGetRequest
     // `Authorization: <authorization>` ; rien pour toute autre `url` (https, autre schéma, hôte vide, port illisible).
     inline std::optional<Request> For(const std::string &url, const std::string &authorization)
     {
-        if (url.compare(0, schemeLength, scheme) != 0)
+        const size_t schemeEnd = url.find(schemeSeparator);
+        if (schemeEnd == std::string::npos || url.compare(0, schemeEnd, httpScheme) != 0)
             return std::nullopt;
-        const std::string afterScheme = url.substr(schemeLength);
+        const std::string afterScheme = url.substr(schemeEnd + schemeSeparatorLength);
         const size_t slash = afterScheme.find('/');
         const std::string authority = afterScheme.substr(0, slash);
         const std::string path = slash == std::string::npos ? "/" : afterScheme.substr(slash);
