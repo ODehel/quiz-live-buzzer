@@ -25,6 +25,7 @@ public:
 
     void Start(const std::string &url)
     {
+        httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
     }
 };
 
