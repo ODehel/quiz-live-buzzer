@@ -260,6 +260,23 @@ TEST_F(JingleDownloaderTest, FailsWhenBytesArriveButNoSampleWithinTheTimeout)
     EXPECT_TRUE(output.samples.empty());
 }
 
+// US-FW-021 CA-8, décision #178 (arbitrage non choisi par Olivier, point à challenger) : le tour où les 10 s échoient lit
+// d'abord ce qui attend ; un premier échantillon décodé à ce tour sauve le jingle, qui continue.
+TEST_F(JingleDownloaderTest, KeepsPlayingWhenTheFirstSampleIsDecodedAtTheTurnTheTimeoutFallsDue)
+{
+    const Bytes file = MonoFileOf(Samples(100, 7));
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    clock.Advance(TimeoutMilliseconds);
+    http.Receive(Bytes(file.begin(), file.begin() + 60));
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    EXPECT_EQ(http.closes, 0);
+    EXPECT_EQ(output.samples, Samples(8, 7));
+}
+
 // US-FW-021 CA-8, décision #178 : une fois le premier échantillon rendu, le délai « sans premier son » ne coupe plus le son ;
 // un jingle dont les octets continuent d'arriver dure plus de 10 s.
 TEST_F(JingleDownloaderTest, KeepsPlayingBeyondTheTimeoutOnceTheSoundHasStarted)
