@@ -109,6 +109,21 @@ TEST_F(HttpResponseReaderTest, EndsAtTheClosingWhenCutBeforeTheAnnouncedLengthAn
     EXPECT_TRUE(reader.IsEnded());
 }
 
+// US-FW-021 CA-12 : sans `Content-Length`, le corps court jusqu'à la fermeture de la connexion (la requête demande
+// `Connection: close`) ; la réponse n'est finie qu'à la fermeture.
+TEST_F(HttpResponseReaderTest, GivesABodyWithoutContentLengthUntilTheClosing)
+{
+    std::string body = ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nRIFF");
+    body += ReceiveAtOnce(reader, "WAVE");
+    const bool endedBeforeTheClosing = reader.IsEnded();
+
+    reader.OnConnectionClosed();
+
+    EXPECT_EQ(body, "RIFFWAVE");
+    EXPECT_FALSE(endedBeforeTheClosing);
+    EXPECT_TRUE(reader.IsEnded());
+}
+
 // US-FW-021 CA-12 : le corps s'arrête à la taille annoncée ; un octet de plus, dans le même morceau ou dans le suivant, n'est
 // jamais rendu.
 TEST_F(HttpResponseReaderTest, GivesNoByteBeyondTheAnnouncedLength)
