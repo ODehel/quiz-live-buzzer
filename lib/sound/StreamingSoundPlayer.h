@@ -17,6 +17,7 @@ public:
 
     bool Play(const std::string &) override
     {
+        downloader.Stop();
         return false;
     }
 
