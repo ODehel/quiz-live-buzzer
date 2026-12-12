@@ -87,7 +87,10 @@ public:
     {
         const std::string token = tokenReader.CurrentToken();
         if (token.empty())
+        {
+            status = Status::Failed;
             return;
+        }
         requestedAt = clock.NowMilliseconds();
         httpStream.Get(url, "Bearer " + token);
         decoder = WavStreamDecoder{};
