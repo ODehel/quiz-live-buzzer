@@ -47,6 +47,17 @@ TEST(WavStreamDecoderTest, PassesAMonoStreamThroughAsIs)
     EXPECT_EQ(samples, (Samples{1, -2, 300, -32768, 32767}));
 }
 
+// US-FW-021 CA-12 : la stéréo est mixée en mono, un échantillon pour chaque paire gauche et droite.
+TEST(WavStreamDecoderTest, MixesAStereoStreamToMono)
+{
+    const Bytes file = FileOf(2, LittleEndianSamples({100, 300, -50, -150, 10, -10}));
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, file.size());
+
+    EXPECT_EQ(samples, (Samples{200, -100, 0}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
