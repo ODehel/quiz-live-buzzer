@@ -325,6 +325,12 @@ TEST_F(JingleDownloaderTest, StopClosesTheStreamAtOnceAndPlaysNothingAfterwards)
     EXPECT_EQ(output.samples, Samples(8, 7));
 }
 
+// US-FW-021 CA-8 : avant tout jingle, rien ne joue (un futur lecteur répond `IsPlaying` faux).
+TEST_F(JingleDownloaderTest, PlaysNothingBeforeAJingleIsStarted)
+{
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
