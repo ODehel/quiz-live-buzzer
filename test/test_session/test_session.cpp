@@ -707,6 +707,87 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuthRefres
     sender.PollLogin();
 }
 
+TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhileTheLoginIsInFlight)
+{
+    sender.UpdateToken("any-token");
+    sender.SendAuth();
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+
+    sender.PollLogin();
+}
+
+TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginIsRefused)
+{
+    sender.UpdateToken("any-token");
+    sender.SendAuth();
+    login.Finish(ARefusedLogin);
+    EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused());
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+
+    sender.PollLogin();
+}
+
+TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginEndsAfterTheConnectionClosed)
+{
+    sender.UpdateToken("any-token");
+    sender.SendAuth();
+    sender.OnConnectionClosed();
+    login.Finish(AFreshToken("late-token"));
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+
+    sender.PollLogin();
+}
+
+class RenewalWithoutAuthRefreshTest : public TokenSessionMessageSenderTest, public ::testing::WithParamInterface<LoginResult>
+{
+};
+
+// Échec, `200` sans token, `401` : aucun `auth_refresh` part, donc aucun jeton n'est signalé (le dernier jeton connu n'est pas renvoyé).
+TEST_P(RenewalWithoutAuthRefreshTest, SignalsNoToken)
+{
+    sender.UpdateToken("old-token");
+    sender.SendAuth();
+    login.Finish(AFreshToken("opening-token"));
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token")));
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("opening-token")).Times(1);
+    sender.PollLogin();
+    sender.SendAuthRefresh();
+    login.Finish(GetParam());
+
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+
+    sender.PollLogin();
+}
+
+INSTANTIATE_TEST_SUITE_P(Renewal, RenewalWithoutAuthRefreshTest, ::testing::Values(ALoginThatFailed, ALoginWithoutToken, ARefusedLogin));
+
+TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheRenewalLoginExceedsFiveSeconds)
+{
+    sender.SendAuth();
+    login.Finish(AFreshToken("opening-token"));
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token")));
+    sender.PollLogin();
+    sender.SendAuthRefresh();
+    clock.Advance(LoginTimeoutMilliseconds);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+
+    sender.PollLogin();
+}
+
+TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheRenewalLoginEndsAfterTheConnectionClosed)
+{
+    sender.SendAuth();
+    login.Finish(AFreshToken("opening-token"));
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token")));
+    sender.PollLogin();
+    sender.SendAuthRefresh();
+    sender.OnConnectionClosed();
+    login.Finish(AFreshToken("late-token"));
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+
+    sender.PollLogin();
+}
+
 // ---- Jeton courant : le dernier accepté par le hub (US-FW-021 CA-12, constat 11) ----
 
 class AcceptedTokenTrackerTest : public ::testing::Test
