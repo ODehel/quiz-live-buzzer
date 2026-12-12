@@ -122,6 +122,19 @@ TEST_F(StreamingSoundPlayerTest, IsPlayingWhileSamplesWaitInTheOutputOnceTheDown
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-3 et CA-12, borne : un seul échantillon en attente suffit, le son est encore en cours.
+TEST_F(StreamingSoundPlayerTest, IsPlayingWhileTheLastSampleWaitsInTheOutput)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1}));
+
+    player.Advance();
+
+    ASSERT_EQ(output.pending, 1u);
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 // US-FW-021 CA-8 : un son d'`url` qui échoue en route (ici un `404`) n'est plus en cours, la file passe au suivant sans relance.
 TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatFailedOnTheWay)
 {
@@ -242,6 +255,21 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundWaitsWhileAJingleIsPlay
     http.Answer(200);
     http.Receive(jingleWithoutItsLastSample);
 
+    Turn();
+
+    EXPECT_EQ(http.requests.size(), 1u);
+}
+
+// US-FW-021 CA-3 et CA-12, de bout en bout : un jingle téléchargé en entier dont le haut-parleur n'a pas fini la lecture
+// fait encore attendre le son suivant.
+TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundWaitsWhileTheSpeakerPlaysTheEndOfAJingle)
+{
+    queue.EnqueueUrl(JingleUrl);
+    queue.EnqueueUrl(NextUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+
+    Turn();
     Turn();
 
     EXPECT_EQ(http.requests.size(), 1u);
