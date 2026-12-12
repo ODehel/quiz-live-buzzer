@@ -731,7 +731,7 @@ TEST_F(AcceptedTokenTrackerTest, TheReplyToATokenSentOnAClosedConnectionNeverCom
     tracker.OnTokenSent("opening-token");
     tracker.OnAuthSuccess();
     tracker.OnTokenSent("renewed-token-of-the-closed-connection");
-    tracker.OnConnectionOpened();
+    tracker.OnConnectionEstablished();
     tracker.OnTokenSent("reopening-token");
 
     tracker.OnAuthSuccess();
@@ -744,7 +744,7 @@ TEST_F(AcceptedTokenTrackerTest, ANewConnectionKeepsTheTokenAcceptedBeforeUntilI
     tracker.OnTokenSent("opening-token");
     tracker.OnAuthSuccess();
 
-    tracker.OnConnectionOpened();
+    tracker.OnConnectionEstablished();
     tracker.OnTokenSent("reopening-token");
 
     EXPECT_EQ(tracker.CurrentToken(), "opening-token");

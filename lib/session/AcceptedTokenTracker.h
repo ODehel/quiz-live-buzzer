@@ -17,7 +17,7 @@ private:
 
 public:
     // Une connexion s'ouvre : la réponse d'une connexion fermée ne viendra jamais. Le jeton accepté reste le jeton courant.
-    void OnConnectionOpened()
+    void OnConnectionEstablished()
     {
         tokensWaitingForTheirReply.clear();
     }
