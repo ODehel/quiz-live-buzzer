@@ -49,6 +49,15 @@ class PropertiesTest(TempDirTestCase):
         self.assertTrue(problems[0].startswith(path + ":4:"), problems[0])
         self.assertIn("sonar.exclusions", problems[0])
 
+    def test_an_admitted_key_with_another_value_is_refused(self):
+        for line in ["sonar.coverage.exclusions=src/**,lib/**", "sonar.coverage.exclusions=lib/**", "sonar.cpd.exclusions=src/**",
+                     "sonar.cpd.exclusions=", "sonar.cpd.exclusions=src/fonts/**,src/GfxScreen.h"]:
+            with self.subTest(line=line):
+                path = self.write("sonar-project.properties", "sonar.sources=lib,src\n" + line + "\n")
+                problems = GUARD.check_properties(path)
+                self.assertEqual(1, len(problems), problems)
+                self.assertTrue(problems[0].startswith(path + ":2:"), problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()
