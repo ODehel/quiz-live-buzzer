@@ -23,7 +23,7 @@ public:
     bool PlayUrl(const std::string &url) override
     {
         downloader.Start(url);
-        return true;
+        return downloader.GetStatus() != JingleDownloader::Status::Failed;
     }
 
     void Stop() override
