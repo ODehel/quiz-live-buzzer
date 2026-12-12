@@ -1,45 +1,14 @@
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include "../mocks/SpeakerFakes.h"
 #include "BufferedSampleOutput.h"
-#include "Speaker.h"
 
 namespace
 {
 using Samples = std::vector<int16_t>;
-
-// Haut-parleur factice : garde les échantillons pris, dans l'ordre ; chaque prise est bornée par `room` (sans limite par
-// défaut), que le test pose avant le tour. Compte les demandes de silence (`silences`) et garde
-// les fréquences reçues, dans l'ordre.
-class FakeSpeaker : public Speaker
-{
-public:
-    Samples played;
-    size_t room = SIZE_MAX;
-    int silences = 0;
-    std::vector<uint32_t> sampleRates;
-
-    size_t TakeWithoutWaiting(const int16_t *samples, size_t count) override
-    {
-        const size_t taken = std::min(count, room);
-        played.insert(played.end(), samples, samples + taken);
-        room -= taken;
-        return taken;
-    }
-
-    void SetSampleRate(uint32_t sampleRate) override
-    {
-        sampleRates.push_back(sampleRate);
-    }
-
-    void Silence() override
-    {
-        silences++;
-    }
-};
 
 class BufferedSampleOutputTest : public ::testing::Test
 {
