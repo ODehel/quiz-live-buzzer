@@ -9,6 +9,7 @@
 #include "../mocks/JingleDownloadFakes.h"
 #include "../mocks/LoginFakes.h"
 #include "../mocks/WavFiles.h"
+#include "AcceptedTokenTracker.h"
 #include "JingleDownloader.h"
 
 namespace
@@ -499,6 +500,24 @@ TEST_F(JingleDownloaderTest, ReadsALargeJingleInSmallPiecesOnePerTurnWithoutKeep
     EXPECT_EQ(http.readCapacities.size(), static_cast<size_t>(turns));
     EXPECT_LE(*std::max_element(http.readCapacities.begin(), http.readCapacities.end()), aSmallFixedSize);
     EXPECT_LT(sizeof(JingleDownloader), aSmallFixedSize);
+}
+
+// US-FW-021 CA-12 et constat 11 : branché sur le vrai suivi du jeton accepté, le GET part avec le jeton accepté par le hub, pas avec celui qui attend encore sa réponse.
+TEST(JingleDownloaderWithTheAcceptedTokenTrackerTest, RequestsWithTheTokenTheHubAcceptedNotTheOneWaitingForItsReply)
+{
+    FakeHttpStream http;
+    FakeClock clock;
+    FakeSampleOutput output;
+    AcceptedTokenTracker tracker;
+    JingleDownloader downloader{http, clock, tracker, output, TimeoutMilliseconds};
+    tracker.OnTokenSent("eyJ.accepted.token");
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("eyJ.waiting.token");
+
+    downloader.Start(JingleUrl);
+
+    ASSERT_EQ(http.requests.size(), 1u);
+    EXPECT_EQ(http.requests[0].authorization, "Bearer eyJ.accepted.token");
 }
 
 int main(int argc, char **argv)
