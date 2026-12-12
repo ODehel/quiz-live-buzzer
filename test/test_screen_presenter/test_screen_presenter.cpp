@@ -583,6 +583,16 @@ TEST(TopBarTest, ACutLinkIsNotTheLinkedTopBarOfTheSameName)
     EXPECT_FALSE(TopBar::ForPlayer("Camille") == TopBar::ForPlayer("Camille").WithLinkCut());
 }
 
+// Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
+TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
+{
+    const TopBar linked{std::string("Camille")};
+    const TopBar cut{std::string("Camille"), true};
+
+    EXPECT_EQ(TopBar::ForPlayer("Camille"), linked);
+    EXPECT_EQ(TopBar::ForPlayer("Camille").WithLinkCut(), cut);
+}
+
 TEST(TopBarTest, AHiddenTopBarHasNoCutLink)
 {
     EXPECT_FALSE(TopBar::Hidden().linkCut);
