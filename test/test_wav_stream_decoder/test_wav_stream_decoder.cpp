@@ -69,6 +69,18 @@ TEST(WavStreamDecoderTest, MixesTheExtremeValuesOfAStereoStreamWithoutOverflowin
     EXPECT_EQ(samples, (Samples{32767, -32768, 0}));
 }
 
+// US-FW-021 CA-8 et CA-12 : un fichier que l'en-tête refuse est dit refusé et ne donne aucun échantillon (silence).
+TEST(WavStreamDecoderTest, ReportsAFileRefusedByTheHeaderAndPlaysNothing)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 7999, 16)), Chunk("data", LittleEndianSamples({1, 2, 3}))});
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, file.size());
+
+    EXPECT_EQ(decoder.GetVerdict(), WavStreamDecoder::Verdict::Refused);
+    EXPECT_TRUE(samples.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
