@@ -132,6 +132,20 @@ TEST_F(BufferedSampleOutputTest, AWriteWithoutRoomIsDroppedWithoutTouchingWhatWa
     EXPECT_EQ(speaker.played, held);
 }
 
+// US-FW-021 CA-13, D5 du jalon : le volume, en pourcentage de la pleine échelle, s'applique à chaque échantillon, des deux
+// signes, avant le haut-parleur.
+TEST(BufferedSampleOutputVolumeTest, GivesTheSpeakerTheSamplesAtTheVolume)
+{
+    FakeSpeaker speaker;
+    BufferedSampleOutput output{speaker, 50};
+    output.Write(1000);
+    output.Write(-1000);
+
+    output.Advance();
+
+    EXPECT_EQ(speaker.played, (Samples{500, -500}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
