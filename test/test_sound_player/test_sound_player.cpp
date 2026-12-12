@@ -54,6 +54,14 @@ TEST_F(StreamingSoundPlayerTest, PlayUrlSaysTheSoundStartedWithAnAcceptedToken)
     EXPECT_TRUE(player.PlayUrl(JingleUrl));
 }
 
+// US-FW-021 CA-3 et CA-12 : le son d'une `url` demandé est en cours, la file attend sa fin.
+TEST_F(StreamingSoundPlayerTest, IsPlayingWhileTheSoundOfTheUrlIsStreamed)
+{
+    player.PlayUrl(JingleUrl);
+
+    EXPECT_TRUE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
