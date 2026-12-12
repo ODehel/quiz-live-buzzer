@@ -42,6 +42,17 @@ TEST_F(BufferedSampleOutputTest, ANewOutputTakesItsWholeBufferWithoutBlocking)
     EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity);
 }
 
+// US-FW-021 CA-10 et CA-12 : chaque échantillon écrit prend une place et attend le haut-parleur.
+TEST_F(BufferedSampleOutputTest, EachWrittenSampleTakesARoomAndWaitsForTheSpeaker)
+{
+    output.Write(1);
+    output.Write(2);
+    output.Write(3);
+
+    EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity - 3);
+    EXPECT_EQ(output.PendingSamples(), 3u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
