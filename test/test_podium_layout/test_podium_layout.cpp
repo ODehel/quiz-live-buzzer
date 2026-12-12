@@ -7,7 +7,6 @@
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
-#include "TopBar.h"
 #include "../fixtures/OswaldRegular30Advances.h"
 
 // Le podium de US-FW-018 (CA-2 à CA-4) sur les largeurs réelles d'Oswald 30 px, la police des noms et des scores (taille 2 de `GfxScreen`).
@@ -211,12 +210,10 @@ TEST_F(PodiumLayoutTest, TheTallestColumnStaysInsideTheBandOfThePodium)
 }
 
 // La bande du podium (US-FW-018, géométrie, et CA-9) commence à y 124 : sous le bandeau du haut (y 0 à 60) et l'en-tête de 60 px (y 60 à 120),
-// avec 4 px d'écart, la marge que la spec donne entre le bas de l'en-tête et le haut de la bande.
+// avec 4 px d'écart entre le bas de l'en-tête et le haut de la bande : déduit (124 − 120) des ordonnées que la spec écrit, pas écrit lui-même.
 TEST(PodiumBandGeometryTest, TheBandStartsAtY124FourPixelsBelowTheHeaderThatEndsAtY120)
 {
-    const int headerBottom = TopBar::Height + HeaderBand::Height;
-
-    EXPECT_EQ(120, headerBottom);
+    EXPECT_EQ(120, HeaderBand::Bottom);
     EXPECT_EQ(124, PodiumLayout::BandTop);
     EXPECT_EQ(4, PodiumLayout::HeaderGap);
 }

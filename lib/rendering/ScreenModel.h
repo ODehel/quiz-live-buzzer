@@ -32,9 +32,12 @@ struct ScreenUnchanged
 
 // La bande de 60 px juste sous le bandeau du haut : l'en-tête des écrans, le bandeau d'état, le bandeau de coupure rouge qui remplace l'en-tête et l'en-tête du podium.
 // Une seule définition ; chaque écran garde son nom (`HeaderHeight`, `BannerHeight`) comme alias. Le bandeau du haut (`TopBar::Height`) est autre chose.
+// `Bottom` : le bas de l'en-tête (y 120), sous le bandeau du haut ; les bandes du podium et du classement en partent (décision #171).
+// Le bandeau du haut et l'en-tête font tous deux 60 px : les échanger ici ne change aucune valeur, aucun test ne le voit (mutant équivalent, décision #171).
 struct HeaderBand
 {
     static constexpr int Height = 60;
+    static constexpr int Bottom = TopBar::Height + Height;
 };
 
 // L'écran du titre d'une question (US-FW-011 CA-1, US-FW-008 CA-6, décision #129 S6) : la pastille `label` (« Question N »), séparée du titre `title`, qui est dessiné dessous.
