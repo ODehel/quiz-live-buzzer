@@ -28,10 +28,12 @@ public:
         return false;
     }
 
-    // Faux si le son n'a pas pu démarrer : sans jeton accepté par le hub, aucun `GET` ne part (CA-12, constat 20).
+    // Faux si le son n'a pas pu démarrer : sans jeton accepté par le hub, aucun `GET` ne part (CA-12, constat 20). Un son fini
+    // n'est pas coupé : ce que le haut-parleur en garde encore se joue (CA-3).
     bool PlayUrl(const std::string &url) override
     {
-        Stop();
+        if (IsPlaying())
+            Stop();
         downloader.Start(url);
         return downloader.GetStatus() != JingleDownloader::Status::Failed;
     }
