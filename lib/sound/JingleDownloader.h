@@ -42,6 +42,19 @@ private:
         status = outcome;
     }
 
+    // Lit le morceau disponible et le décode ; termine sur un fichier refusé, à la fin de `data` ou de la réponse.
+    void Receive()
+    {
+        const size_t received = httpStream.Read(buffer, bufferSize);
+        decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
+        if (httpStream.IsEnded())
+            decoder.Finish();
+        if (decoder.GetVerdict() == WavStreamDecoder::Verdict::Refused)
+            Close(Status::Failed);
+        else if (decoder.IsFinished())
+            Close(Status::Ended);
+    }
+
 public:
     JingleDownloader(HttpStream &httpStream, Clock &clock, CurrentTokenReader &tokenReader, SampleOutput &sampleOutput, unsigned long timeoutMilliseconds)
         : httpStream(httpStream), clock(clock), tokenReader(tokenReader), sampleOutput(sampleOutput), timeoutMilliseconds(timeoutMilliseconds)
@@ -59,25 +72,15 @@ public:
         if (status != Status::Playing)
             return;
         const std::optional<int> response = httpStream.Status();
-        if (!response)
-        {
-            if (clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)
-                Close(Status::Failed);
-            return;
-        }
-        if (*response != okStatus)
+        if (response && *response != okStatus)
         {
             Close(Status::Failed);
             return;
         }
-        const size_t received = httpStream.Read(buffer, bufferSize);
-        decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
-        if (httpStream.IsEnded())
-            decoder.Finish();
-        if (decoder.GetVerdict() == WavStreamDecoder::Verdict::Refused)
+        if (response)
+            Receive();
+        if (status == Status::Playing && clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)
             Close(Status::Failed);
-        else if (decoder.IsFinished())
-            Close(Status::Ended);
     }
 
     Status GetStatus() const
