@@ -1,0 +1,47 @@
+#include <gtest/gtest.h>
+
+#include <string>
+#include "../mocks/JingleDownloadFakes.h"
+#include "../mocks/LoginFakes.h"
+#include "../mocks/WavFiles.h"
+#include "JingleDownloader.h"
+#include "StreamingSoundPlayer.h"
+
+namespace
+{
+// US-FW-021 CA-8 et CA-12 : le délai de 10 s, tel que la racine de composition le donnera.
+constexpr unsigned long TimeoutMilliseconds = 10000;
+const std::string JingleUrl = "http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav";
+
+// Par défaut, le hub a déjà accepté un jeton : un jingle peut être demandé (US-FW-021 CA-12, constat 20).
+class StreamingSoundPlayerTest : public ::testing::Test
+{
+protected:
+    FakeHttpStream http;
+    FakeClock clock;
+    FakeCurrentTokenReader tokenReader;
+    FakeSampleOutput output;
+    JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
+    StreamingSoundPlayer player{downloader};
+
+    StreamingSoundPlayerTest()
+    {
+        tokenReader.token = "eyJ.accepted.token";
+    }
+};
+}
+
+// US-FW-021 CA-1 et CA-12 : le son d'une `url` est demandé au hub, `url` telle que reçue.
+TEST_F(StreamingSoundPlayerTest, PlayUrlRequestsTheSoundOfTheUrl)
+{
+    player.PlayUrl(JingleUrl);
+
+    ASSERT_EQ(http.requests.size(), 1u);
+    EXPECT_EQ(http.requests[0].url, JingleUrl);
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
