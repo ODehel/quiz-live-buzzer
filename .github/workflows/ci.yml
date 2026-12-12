@@ -35,9 +35,16 @@ jobs:
       - name: Guard the Sonar exclusions
         run: python3 scripts/check-sonar-guard.py
 
-      # Tests des scripts Python (unittest, aucune dépendance) ; ceux de generate-vlw-font sont ignorés sans OSWALD_TTF.
+      # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
+      # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
       - name: Test the Python scripts
-        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+        run: |
+          set -o pipefail
+          python3 -m unittest discover -s scripts -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/unittest.log"
+          if grep -q 'skipped=' "$RUNNER_TEMP/unittest.log"; then
+            echo "::error::Des tests Python sont ignorés : la CI doit tous les exécuter."
+            exit 1
+          fi
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
