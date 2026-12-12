@@ -3572,6 +3572,8 @@ Alternatives écartées :
 
 **Écartés** — réécrire `liveTitleTop` et `liveAnswerTop` de `test_screen_presenter` (formule indépendante, voir #172) ; un test `areaTop == HeaderBand::Bottom` (recopie de la formule).
 
+**Dette restante** — le y 120 reste calculé par une autre formule dans `GfxScreen::ShowZonesUnderHeader` et `ShowSpeedOpening`, et dans `test_screen_presenter` (laissé exprès) : entrée « Bas de l'en-tête (y 120) calculé par une autre formule » de `DEBTS.md`. Les dettes du bandeau caché et du libellé de `ShowSpeedResult` sont soldées, pas celle-ci.
+
 **Fichiers** : `lib/rendering/TopBar.h`, `lib/rendering/TappableZonesScreen.h`, `src/GfxScreen.h`, tests, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) `src/GfxScreen.h` ne compile pas en natif : relu ligne à ligne, build `esp32` non exécuté, la CI fait foi ; (2) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test`.
