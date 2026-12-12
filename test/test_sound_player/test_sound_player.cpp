@@ -254,6 +254,20 @@ TEST_F(StreamingSoundPlayerTest, PlayUrlAfterTheEndOfASoundDiscardsNothing)
     EXPECT_EQ(output.discards, 0);
 }
 
+// US-FW-021 CA-3 : un son système demandé une fois le son d'une `url` fini et joué ne jette rien de la sortie.
+TEST_F(StreamingSoundPlayerTest, PlayAfterTheEndOfASoundDiscardsNothing)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+    player.Advance();
+    output.PlayEverything();
+
+    player.Play("BUZZ_PRESSED");
+
+    EXPECT_EQ(output.discards, 0);
+}
+
 // US-FW-021 CA-8 et CA-11 : aucun son système n'est encore lu (ni LittleFS ni I²S) : comme un fichier absent, il ne démarre
 // pas, la file passe au suivant.
 TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundDidNotStart)
