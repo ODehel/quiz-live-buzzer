@@ -1,0 +1,54 @@
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+#include "../mocks/WavFiles.h"
+#include "WavStreamDecoder.h"
+
+namespace
+{
+using namespace wavfiles;
+using Samples = std::vector<int16_t>;
+
+// Un fichier WAV 16 bits à 16 kHz dont l'audio est la suite d'octets donnée.
+Bytes FileOf(uint16_t channels, const Bytes &audio)
+{
+    return Wav({Chunk("fmt ", FormatBody(1, channels, 16000, 16)), Chunk("data", audio)});
+}
+
+Bytes LittleEndianSamples(const Samples &samples)
+{
+    Bytes audio;
+    for (int16_t sample : samples)
+        AppendLittleEndian(audio, static_cast<uint16_t>(sample), 2);
+    return audio;
+}
+
+// Nourrit le décodeur du fichier par morceaux de la taille donnée et rend les échantillons qu'il a produits.
+Samples DecodedIn(WavStreamDecoder &decoder, const Bytes &file, size_t pieceSize)
+{
+    Samples samples;
+    for (size_t offset = 0; offset < file.size(); offset += pieceSize)
+        decoder.Feed(&file[offset], std::min(pieceSize, file.size() - offset), [&samples](int16_t sample) { samples.push_back(sample); });
+    return samples;
+}
+}
+
+// US-FW-021 CA-12 : un WAV mono est rendu tel quel, un échantillon par échantillon du fichier.
+TEST(WavStreamDecoderTest, PassesAMonoStreamThroughAsIs)
+{
+    const Bytes file = FileOf(1, LittleEndianSamples({1, -2, 300, -32768, 32767}));
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, file.size());
+
+    EXPECT_EQ(samples, (Samples{1, -2, 300, -32768, 32767}));
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
