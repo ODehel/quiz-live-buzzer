@@ -24,7 +24,8 @@ private:
     Part part = Part::StatusLine;
     std::string line;
     int statusCode = 0;
-    size_t remainingBody = 0;
+    // Rien : sans `Content-Length`, le corps court jusqu'à la fermeture.
+    std::optional<size_t> remainingBody;
     bool closed = false;
 
     // Le nom d'un en-tête, sans tenir compte de la casse (RFC 9110).
@@ -66,9 +67,10 @@ public:
             else
                 line.push_back(static_cast<char>(bytes[i]));
         }
-        const size_t bodyBytes = std::min(count - i, remainingBody);
+        const size_t bodyBytes = remainingBody ? std::min(count - i, *remainingBody) : count - i;
         std::memmove(bytes, bytes + i, bodyBytes);
-        remainingBody -= bodyBytes;
+        if (remainingBody)
+            *remainingBody -= bodyBytes;
         return bodyBytes;
     }
 
@@ -89,7 +91,7 @@ public:
     // Vrai une fois lus tous les octets du corps annoncé, ou la connexion fermée : ce qui est arrivé est gardé (constat 18).
     bool IsEnded() const
     {
-        return part == Part::Body && (remainingBody == 0 || closed);
+        return part == Part::Body && (remainingBody == size_t{0} || closed);
     }
 };
 
