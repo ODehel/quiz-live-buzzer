@@ -194,7 +194,7 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawRuledHeader(screen.headerText, headerTop);
-        const int areaTop = headerTop + HeaderBand::Height;
+        const int areaTop = HeaderBand::Bottom;
         DrawTimeUpGroup(screen.text, areaTop, lcd.height() - areaTop, false);
     }
 
@@ -648,7 +648,7 @@ private:
         DrawCheck(TextArea::Margin, headerMiddle, Palette::Gold);
         DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, TextArea::Margin + checkSize + checkGap);
         DrawHeaderRule(headerTop);
-        const int bandTop = headerTop + HeaderBand::Height;
+        const int bandTop = HeaderBand::Bottom;
         const int labelHeight = measurer.LineHeight(BuzzSentScreen::LabelFontSize);
         const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + labelHeight;
         const int groupTop = bandTop + (lcd.height() - bandTop - groupHeight) / 2;
@@ -711,7 +711,7 @@ private:
         const int bannerTop = ClearAndDrawTopBar(topBar);
         const BannerStyle bannerStyle = BannerStyle::For(screen.verdict);
         DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, bannerTop, bannerStyle);
-        const int labelTop = bannerTop + SpeedResultScreen::BannerHeight;
+        const int labelTop = SpeedResultScreen::AnswerTop - SpeedResultScreen::LabelHeight;
         DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
         DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), lcd.height() - SpeedResultScreen::AnswerTop); // y 180, la zone que garde la réponse atténuée à la coupure
     }
