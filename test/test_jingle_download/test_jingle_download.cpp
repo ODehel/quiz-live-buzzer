@@ -113,6 +113,21 @@ TEST_P(RefusedResponseTest, FailsClosesTheStreamAndPlaysNothing)
 
 INSTANTIATE_TEST_SUITE_P(NotOk, RefusedResponseTest, ::testing::Values(401, 404, 500, 204, -1));
 
+// US-FW-021 CA-8 et CA-12 : un fichier que le décodeur refuse (ici, une fréquence hors bornes) est un échec : rien n'est
+// joué et le flux est fermé, sans attendre la fin de la réponse.
+TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamOnAFileTheDecoderRefuses)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, 7999, 16)), Chunk("data", LittleEndianSamples({1, 2, 3}))}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_TRUE(output.samples.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
