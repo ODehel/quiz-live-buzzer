@@ -17,16 +17,18 @@ namespace HttpGetRequest
         std::string text;
     };
 
-    // Le GET de `url` (`http://hôte:port/chemin`) avec l'en-tête `Authorization: <authorization>`.
+    constexpr uint16_t defaultPort = 80;
+
+    // Le GET de `url` (`http://hôte[:port][/chemin]`, port 80 et chemin `/` par défaut) avec l'en-tête `Authorization: <authorization>`.
     inline std::optional<Request> For(const std::string &url, const std::string &authorization)
     {
         const std::string afterScheme = url.substr(7);
         const size_t slash = afterScheme.find('/');
         const std::string authority = afterScheme.substr(0, slash);
-        const std::string path = afterScheme.substr(slash);
+        const std::string path = slash == std::string::npos ? "/" : afterScheme.substr(slash);
         const size_t colon = authority.find(':');
         const std::string host = authority.substr(0, colon);
-        const auto port = static_cast<uint16_t>(std::atoi(authority.substr(colon + 1).c_str()));
+        const auto port = colon == std::string::npos ? defaultPort : static_cast<uint16_t>(std::atoi(authority.substr(colon + 1).c_str()));
         return Request{host, port,
                        "GET " + path + " HTTP/1.1\r\nHost: " + authority + "\r\nAuthorization: " + authorization + "\r\nConnection: close\r\n\r\n"};
     }
