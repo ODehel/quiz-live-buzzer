@@ -249,6 +249,24 @@ TEST_F(JingleDownloaderTest, KeepsPlayingBeyondTheTimeoutOnceTheSoundHasStarted)
     EXPECT_EQ(http.closes, 0);
 }
 
+// US-FW-021 CA-8, décision #178 : un son commencé dont le flux ne reçoit plus aucun octet pendant 10 s est abandonné : échec,
+// flux fermé ; ce qui est arrivé a été joué.
+TEST_F(JingleDownloaderTest, FailsAndClosesAStartedStreamThatReceivesNoByteWithinTheTimeout)
+{
+    const Bytes file = MonoFileOf(Samples(100, 7));
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.begin() + 60));
+    downloader.Advance();
+    clock.Advance(TimeoutMilliseconds);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_EQ(output.samples, Samples(8, 7));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
