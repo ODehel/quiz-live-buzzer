@@ -32,7 +32,7 @@ struct ScreenUnchanged
 
 // La bande de 60 px juste sous le bandeau du haut : l'en-tête des écrans, le bandeau d'état, le bandeau de coupure rouge qui remplace l'en-tête et l'en-tête du podium.
 // Une seule définition ; chaque écran garde son nom (`HeaderHeight`, `BannerHeight`) comme alias. Le bandeau du haut (`TopBar::Height`) est autre chose.
-// `Bottom` : le bas de l'en-tête (y 120), sous le bandeau du haut ; les bandes du podium et du classement en partent (décision #171).
+// `Bottom` : le bas de l'en-tête (y 120), sous le bandeau du haut ; les bandes du podium et du classement en partent (décision #171), les zones atténuées de la coupure aussi (`ConnectionLostScreen::DimmedTop`, `SpeedResultScreen::AnswerTop`, décision #172).
 // Le bandeau du haut et l'en-tête font tous deux 60 px : les échanger ici ne change aucune valeur, aucun test ne le voit (mutant équivalent, décision #171).
 struct HeaderBand
 {

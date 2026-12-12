@@ -3554,12 +3554,12 @@ Alternatives écartées :
 
 **Contexte** — Suite de #171. `ConnectionLostScreen::DimmedTop` (y 120) et `SpeedResultScreen::AnswerTop` (y 180) refaisaient la somme bandeau du haut + bande de 60 px. Rendu inchangé : pas de smoke.
 
-**Décision** (choix d'Olivier, option A, périmètre « bandeau toujours visible ») — `DimmedTop = HeaderBand::Bottom` ; `AnswerTop = HeaderBand::Bottom + LabelHeight`. Test né vert `DimmedScreenGeometryTest.TheDimmedZonesStartFromTheBottomOfTheHeader` (commit `spec:`) ; il échoue si `HeaderBand::Bottom` bouge sans que les deux zones suivent (mutation `Bottom + 1` vérifiée avant le refactor).
+**Décision** (choix d'Olivier, option A, périmètre « bandeau toujours visible ») — `DimmedTop = HeaderBand::Bottom` ; `AnswerTop = HeaderBand::Bottom + LabelHeight`. Aucun test ajouté : un test `HeaderBand::Bottom == DimmedTop` recopierait la formule de production (revue de la PR : redondant, il ne tue aucun mutant que les tests à littéraux 120, 180, 400 laissent vivre). Il avait été commité `spec:` puis retiré dans la même PR.
 
 **Écartés** — `TappableZonesScreen` et `GfxScreen` : bandeau du haut facultatif (0 ou 60 px), `HeaderBand::Bottom` ne vaut que bandeau visible (option B, session propre) ; réécrire `liveTitleTop` et `liveAnswerTop` de `test_screen_presenter` : ils servent de formule indépendante de l'écran vivant, `HeaderBand::Bottom` les rendrait tautologiques. Écart au périmètre A tel que présenté (« + leurs 2 tests »), signalé en revue.
 
-**Fichiers** : `lib/rendering/ScreenModel.h`, `test/test_screen_presenter/test_screen_presenter.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+**Fichiers** : `lib/rendering/ScreenModel.h`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
-**Points à challenger** — (1) les deux tests laissés tels quels ; (2) après le refactor, la mutation `Bottom + 1` est tuée par les assertions littérales (120, 180, 400), plus par le nouveau test (équivalent, comme #171) ; (3) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test` ; build `esp32` non exécuté : la CI fait foi.
+**Points à challenger** — (1) les deux tests laissés tels quels ; (2) la mutation `Bottom + 1` est tuée par les assertions littérales (120, 180, 400) ; la dérivation elle-même n'est garantie que par la lecture, comme #171 ; (3) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test` ; build `esp32` non exécuté : la CI fait foi.
 
 **Condition de réouverture** : l'en-tête ou le bandeau du haut change de hauteur.
