@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <optional>
@@ -64,7 +65,7 @@ public:
             else
                 line.push_back(static_cast<char>(bytes[i]));
         }
-        const size_t bodyBytes = count - i;
+        const size_t bodyBytes = std::min(count - i, remainingBody);
         std::memmove(bytes, bytes + i, bodyBytes);
         remainingBody -= bodyBytes;
         return bodyBytes;
