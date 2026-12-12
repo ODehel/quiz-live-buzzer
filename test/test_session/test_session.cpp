@@ -667,6 +667,46 @@ TEST(SessionPollingNetworkLoopTest, RunsTheNetworkThenPollsTheSessionOnEveryTurn
     loop.Loop();
 }
 
+// ---- Le jeton envoyé est signalé (US-FW-021 CA-12, constat 11) ----
+
+TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuth)
+{
+    sender.UpdateToken("startup-token");
+    sender.SendAuth();
+    login.Finish(AFreshToken("fresh-token"));
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("fresh-token")));
+
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("fresh-token")).Times(1);
+
+    sender.PollLogin();
+}
+
+TEST_F(TokenSessionMessageSenderTest, SignalsTheLastKnownTokenCarriedByTheAuthWhenTheFetchFails)
+{
+    sender.UpdateToken("any-token");
+    sender.SendAuth();
+    login.Finish(ALoginThatFailed);
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("any-token")));
+
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("any-token")).Times(1);
+
+    sender.PollLogin();
+}
+
+TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuthRefresh)
+{
+    sender.SendAuth();
+    login.Finish(AFreshToken("opening-token"));
+    EXPECT_CALL(mockPayloadSocketWriter, Write(::testing::_)).Times(2);
+    sender.PollLogin();
+    sender.SendAuthRefresh();
+    login.Finish(AFreshToken("fresh-token"));
+
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("fresh-token")).Times(1);
+
+    sender.PollLogin();
+}
+
 // ---- Jeton courant : le dernier accepté par le hub (US-FW-021 CA-12, constat 11) ----
 
 class AcceptedTokenTrackerTest : public ::testing::Test
