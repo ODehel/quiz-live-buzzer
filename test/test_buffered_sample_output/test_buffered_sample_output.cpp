@@ -12,12 +12,13 @@ namespace
 using Samples = std::vector<int16_t>;
 
 // Haut-parleur factice : garde les échantillons pris, dans l'ordre ; chaque prise est bornée par `room` (sans limite par
-// défaut), que le test pose avant le tour.
+// défaut), que le test pose avant le tour. Compte les demandes de silence (`silences`).
 class FakeSpeaker : public Speaker
 {
 public:
     Samples played;
     size_t room = SIZE_MAX;
+    int silences = 0;
 
     size_t TakeWithoutWaiting(const int16_t *samples, size_t count) override
     {
@@ -25,6 +26,11 @@ public:
         played.insert(played.end(), samples, samples + taken);
         room -= taken;
         return taken;
+    }
+
+    void Silence()
+    {
+        silences++;
     }
 };
 
@@ -106,6 +112,22 @@ TEST_F(BufferedSampleOutputTest, GivesTheSamplesInOrderAcrossTheEndOfTheBuffer)
 
     EXPECT_EQ(speaker.played, written);
     EXPECT_EQ(output.PendingSamples(), 0u);
+}
+
+// US-FW-021 CA-5 et CA-6 : jeter ce qui attend vide le tampon, rien n'en est plus donné au haut-parleur, et fait taire ce que le
+// haut-parleur garde encore.
+TEST_F(BufferedSampleOutputTest, DiscardDropsWhatWaitsAndSilencesTheSpeaker)
+{
+    output.Write(1);
+    output.Write(2);
+
+    output.Discard();
+    output.Advance();
+
+    EXPECT_TRUE(speaker.played.empty());
+    EXPECT_EQ(output.PendingSamples(), 0u);
+    EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity);
+    EXPECT_EQ(speaker.silences, 1);
 }
 
 int main(int argc, char **argv)
