@@ -382,10 +382,18 @@ TEST_F(JingleDownloaderTest, StopClosesTheStreamAtOnceAndPlaysNothingAfterwards)
     EXPECT_EQ(output.samples, Samples(8, 7));
 }
 
-// US-FW-021 CA-8 : avant tout jingle, rien ne joue (un futur lecteur répond `IsPlaying` faux).
+// US-FW-021 CA-8 : avant tout jingle, rien ne joue (un futur lecteur répond `IsPlaying` faux) : un tour ne fait aucune requête
+// et ne rend aucun échantillon, même si des octets attendent.
 TEST_F(JingleDownloaderTest, PlaysNothingBeforeAJingleIsStarted)
 {
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, 2}));
+
+    downloader.Advance();
+
     EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+    EXPECT_TRUE(output.samples.empty());
+    EXPECT_TRUE(http.requests.empty());
 }
 
 // US-FW-021 CA-5 et CA-6 : un arrêt demandé sans son en cours (la file coupe aussi quand rien ne joue) ne touche à aucun flux.
