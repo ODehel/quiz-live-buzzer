@@ -6,11 +6,13 @@
 #include "SampleBacklog.h"
 #include "SampleOutput.h"
 #include "Speaker.h"
+#include "SpeakerVolume.h"
 
 // La sortie des échantillons vers le haut-parleur (US-FW-021 CA-10, CA-12, CA-13 ; décision #184) : un tampon circulaire de
 // taille fixe, que `Write` remplit sans bloquer et que chaque tour (`Advance`) vide dans le haut-parleur, autant qu'il prend sans
 // bloquer. `PendingSamples` compte ce qui attend dans le tampon, pas ce que le haut-parleur a déjà pris (dette « Sortie I²S :
-// adaptateur jamais exécuté, tampons non mesurés »). Les échantillons passent tels quels : volume fixe, pleine échelle (constat 5).
+// adaptateur jamais exécuté, tampons non mesurés »). Chaque échantillon écrit est ramené au volume, en pourcentage de la pleine
+// échelle (`SpeakerVolumePercent` par défaut, constat 5).
 class BufferedSampleOutput : public SampleOutput, public SampleBacklog
 {
 public:
@@ -19,12 +21,14 @@ public:
 
 private:
     Speaker &speaker;
+    const uint8_t volumePercent;
     int16_t samples[capacity] = {};
     size_t oldest = 0;
     size_t count = 0;
 
 public:
-    explicit BufferedSampleOutput(Speaker &speaker) : speaker(speaker)
+    explicit BufferedSampleOutput(Speaker &speaker, uint8_t volumePercent = SpeakerVolumePercent)
+        : speaker(speaker), volumePercent(volumePercent)
     {
     }
 
@@ -38,7 +42,7 @@ public:
     {
         if (count == capacity)
             return;
-        samples[(oldest + count++) % capacity] = sample;
+        samples[(oldest + count++) % capacity] = static_cast<int16_t>(sample * volumePercent / 100);
     }
 
     void SetSampleRate(uint32_t sampleRate) override
