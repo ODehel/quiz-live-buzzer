@@ -146,7 +146,7 @@ public:
         pending = 0;
     }
 
-    void Advance()
+    void Advance() override
     {
         turns++;
     }

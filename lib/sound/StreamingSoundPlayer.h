@@ -43,10 +43,11 @@ public:
         backlog.Discard();
     }
 
-    // Un tour de `loop()` : avance le son en cours d'un pas, sans bloquer (CA-10).
+    // Un tour de `loop()` : avance le son en cours d'un pas, puis pousse la sortie vers le haut-parleur, sans bloquer (CA-10).
     void Advance()
     {
         downloader.Advance();
+        backlog.Advance();
     }
 
     bool IsPlaying() const override
