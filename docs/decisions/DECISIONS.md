@@ -3745,3 +3745,22 @@ Alternatives écartées :
 **Points à challenger** — (1) l'adaptateur n'a ni rouge ni mutant : sa seule preuve est la compilation ; (2) aucun plafond de longueur de ligne d'en-tête : un serveur qui enverrait une ligne sans fin ferait grossir le tas ; (3) une ligne d'en-tête sans `:` et un `Content-Length` de plus de neuf chiffres sont refusés, HTTP/1.0 est accepté, le schéma n'est lu qu'en minuscules : choix techniques, pas du CDC ; (4) la fin d'une réponse sans `Content-Length` dépend de `WiFiClient::connected()`, non constatée ; (5) SonarCloud signalait le littéral `http://` (règle S5332, « Using HTTP is insecure », note de sécurité B sur le code neuf) : le schéma est lu comme le texte avant `://` et comparé à `http`, même comportement, mêmes tests ; le choix du clair reste celui du hub (constat 21, dette « Adresse du hub en dur, en HTTP clair »), pas une sécurité ajoutée ; (6) chaque `Get` abandonné pendant sa connexion laisse une tâche vivre jusqu'au délai de `connect` (3 s, plus la résolution du nom) ; (7) le numéro #181 est à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : le `feat` du lot C (câblage, smoke test), un hub en https ou qui servirait ses fichiers sans `Content-Length`, ou la session dédiée au jeton vide.
+
+## #182 — chore(sound): request no jingle without an accepted token
+
+**Date** : 2026-12-12. **Contexte** : le constat 20 de US-FW-021 a été tranché par Olivier le 2026-12-12 (décision #181, T5) : aucun `GET` sans jeton accepté. `JingleDownloader::Start` envoyait encore `Authorization: Bearer ` avec un jeton vide (dette « Son d'une `url` : jeton vide encore demandé »). Aucun comportement observable du buzzer ne change : `JingleDownloader` n'est pas câblé (aucun lecteur réel), pas de smoke test.
+
+**Décision** —
+- **`Start` lit le jeton courant une seule fois**, avant tout le reste ; vide, il passe en `Failed` et rend la main : ni horloge lue, ni `GET`, ni décodeur remis à zéro, ni flux ouvert. Le silence de CA-8 suit, la file passe au son suivant.
+- **Aucun `Close` sur ce flux jamais ouvert** : `Advance` et `Stop` ne font rien hors de `Playing` (gardes existantes, inchangées) ; le port `HttpStream` ne dit rien d'un `Close` sans `Get`, l'éviter est le plus simple et ne suppose rien de l'adaptateur.
+- **Tests** (`test_jingle_download`) : la fixture tient désormais un jeton accepté par défaut (commit `refactor:` préalable, aucune assertion changée ; seuls les tests de la fixture partaient d'un jeton vide, aucune autre suite ni doublure ne suppose un jeton vide accepté). Rouges vus puis verts : `SendsNoRequestWithoutAnAcceptedToken`, `FailsAtOnceWithoutAnAcceptedToken`. Nés verts et mutés : `TurnsAfterAFailureWithoutAnAcceptedTokenTouchNoStream` (garde d'`Advance` mutée en `status == Ended` : tué), `StopAfterAFailureWithoutAnAcceptedTokenLeavesTheStreamAlone` (garde de `Stop` mutée en `status != Ended` : tué), `JingleDownloaderWithTheAcceptedTokenTrackerTest.RequestsNothingBeforeTheHubAcceptsAToken` avec le vrai suivi (test du jeton vide neutralisé, ou branche vide en `Playing` : tués).
+
+**Écartés** — un test de « lecture unique » du jeton (deux lectures dans un même `Start` rendraient la même valeur, rien d'observable) ; un `Close` défensif sur l'échec (aucun flux ouvert) ; un état ou une raison d'échec distincte (`Failed` suffit à CA-8 et à la file).
+
+**Conséquences** — US-FW-021 : statut, CA-12 (preuves, « à écrire » retiré, règle « appliquée »), constat 20, sources. `DEBTS.md` : « Son d'une `url` : jeton vide encore demandé » supprimée.
+
+**Fichiers** : `lib/sound/JingleDownloader.h`, `test/test_jingle_download/test_jingle_download.cpp`, `docs/specs/US-FW-021-sons.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+**Points à challenger** — (1) un jeton fait seulement d'espaces n'est pas vide et part tel quel (le suivi ne rend que des jetons reçus du hub) ; (2) l'échec sans jeton est immédiat, sans attendre un `auth_success` proche : choix d'Olivier (#181) ; (3) le numéro #182 est à renuméroter si une autre PR l'a pris.
+
+**Condition de réouverture** : le `feat` du lot C (lecteur réel et câblage), ou un CDC qui ferait attendre le jeton au lieu d'échouer.
