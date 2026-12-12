@@ -208,6 +208,27 @@ TEST_F(JingleDownloaderTest, KeepsWaitingForTheSoundUntilTheTimeoutCountedFromTh
     EXPECT_EQ(http.closes, 0);
 }
 
+// US-FW-021 CA-8, décision #178 : le délai s'arrête au premier échantillon, pas à la réponse `200` ni aux premiers octets :
+// une réponse dont les octets arrivent sans donner d'échantillon (un long bloc `LIST` avant `data`) échoue à 10 s.
+TEST_F(JingleDownloaderTest, FailsWhenBytesArriveButNoSampleWithinTheTimeout)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("LIST", Bytes(4000, 0)), Chunk("data", LittleEndianSamples({1, 2}))});
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.begin() + 1000));
+    downloader.Advance();
+    clock.Advance(TimeoutMilliseconds - 1);
+    http.Receive(Bytes(file.begin() + 1000, file.begin() + 2000));
+    downloader.Advance();
+    clock.Advance(1);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_TRUE(output.samples.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
