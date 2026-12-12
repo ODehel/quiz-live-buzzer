@@ -40,6 +40,19 @@ TEST_F(JingleDownloaderTest, RequestsTheUrlAsReceivedWithTheCurrentToken)
     EXPECT_EQ(http.requests[0].authorization, "Bearer eyJ.current.token");
 }
 
+// US-FW-021 CA-12 et constat 11 : le jeton est lu au moment du GET ; un jeton renouvelé entre deux jingles sert au second.
+TEST_F(JingleDownloaderTest, ReadsTheTokenAtTheTimeOfEachRequest)
+{
+    tokenReader.token = "eyJ.first.token";
+    downloader.Start(JingleUrl);
+    tokenReader.token = "eyJ.renewed.token";
+
+    downloader.Start(JingleUrl);
+
+    ASSERT_EQ(http.requests.size(), 2u);
+    EXPECT_EQ(http.requests[1].authorization, "Bearer eyJ.renewed.token");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
