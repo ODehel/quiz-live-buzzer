@@ -58,6 +58,17 @@ class PropertiesTest(TempDirTestCase):
                 self.assertEqual(1, len(problems), problems)
                 self.assertTrue(problems[0].startswith(path + ":2:"), problems[0])
 
+    def test_every_other_exclusion_key_is_refused(self):
+        for key in ["sonar.exclusions", "sonar.test.exclusions", "sonar.global.exclusions", "sonar.cpd.cpp.exclusions",
+                    "sonar.issue.ignore.multicriteria", "sonar.issue.ignore.block", "sonar.issue.ignore.allfile",
+                    "sonar.issue.enforce.multicriteria"]:
+            with self.subTest(key=key):
+                path = self.write("sonar-project.properties", ALLOWED + key + " = whatever\n")
+                problems = GUARD.check_properties(path)
+                self.assertEqual(1, len(problems), problems)
+                self.assertTrue(problems[0].startswith(path + ":3:"), problems[0])
+                self.assertIn(key, problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()
