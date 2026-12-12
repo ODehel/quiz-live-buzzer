@@ -145,6 +145,24 @@ TEST_F(BufferedSampleOutputTest, GivesTheSpeakerTheSampleRate)
     EXPECT_EQ(speaker.sampleRates, (std::vector<uint32_t>{22050}));
 }
 
+// US-FW-021 CA-10 : contrat de `SampleOutput`, une écriture sans place est hors contrat ; elle est perdue, sans écraser ce qui
+// attend ni promettre de place. Plein à ras bord, le tampon garde tout (`GivesTheSamplesInOrderAcrossTheEndOfTheBuffer`).
+TEST_F(BufferedSampleOutputTest, AWriteWithoutRoomIsDroppedWithoutTouchingWhatWaits)
+{
+    Samples held;
+    for (size_t i = 0; i < BufferedSampleOutput::capacity; ++i)
+        held.push_back(static_cast<int16_t>(i));
+    for (int16_t sample : held)
+        output.Write(sample);
+
+    output.Write(-1);
+
+    EXPECT_EQ(output.FreeSamples(), 0u);
+    EXPECT_EQ(output.PendingSamples(), BufferedSampleOutput::capacity);
+    output.Advance();
+    EXPECT_EQ(speaker.played, held);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
