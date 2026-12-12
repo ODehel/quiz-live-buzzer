@@ -62,6 +62,21 @@ TEST_F(StreamingSoundPlayerTest, IsPlayingWhileTheSoundOfTheUrlIsStreamed)
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// Contrat du port `SoundPlayer` : rien n'est en cours tant qu'aucun son n'a été lancé.
+TEST_F(StreamingSoundPlayerTest, IsNotPlayingBeforeAnySound)
+{
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-8, constat 20 : un son d'`url` qui n'a pas démarré faute de jeton accepté n'est pas en cours.
+TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatDidNotStart)
+{
+    tokenReader.token = "";
+    player.PlayUrl(JingleUrl);
+
+    EXPECT_FALSE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
