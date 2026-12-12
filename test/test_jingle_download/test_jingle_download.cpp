@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -159,6 +160,28 @@ TEST_F(JingleDownloaderTest, EndsAndKeepsWhatArrivedWhenTheResponseEndsBeforeThe
     EXPECT_EQ(http.closes, 1);
     EXPECT_EQ(output.samples, (Samples{1, 2}));
 }
+
+class ResponseEndingInTheHeaderTest : public JingleDownloaderTest, public ::testing::WithParamInterface<size_t>
+{
+};
+
+// US-FW-021 CA-8 et constat 18 : une réponse `200` finie avant la fin de l'en-tête du WAV (vide, ou coupée dans l'en-tête)
+// n'est pas décodable : échec, flux fermé.
+TEST_P(ResponseEndingInTheHeaderTest, FailsAndClosesTheStream)
+{
+    const Bytes file = MonoFileOf({1, 2, 3});
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(GetParam())));
+    http.End();
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(EmptyOrCutInTheHeader, ResponseEndingInTheHeaderTest, ::testing::Values(0u, 20u));
 
 int main(int argc, char **argv)
 {
