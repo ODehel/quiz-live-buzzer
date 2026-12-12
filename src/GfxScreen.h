@@ -612,7 +612,7 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawRuledHeader(screen.headerText, headerTop);
-        const int titleTop = headerTop + SpeedOpeningScreen::HeaderHeight;
+        const int titleTop = HeaderBand::Bottom;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), SpeedOpeningScreen::TitleZoneHeight);
         DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
     }
@@ -764,7 +764,7 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
-        const int areaTop = headerTop + ZonesScreen::HeaderHeight;
+        const int areaTop = HeaderBand::Bottom;
         DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
     }
 
