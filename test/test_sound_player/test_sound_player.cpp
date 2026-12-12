@@ -40,6 +40,14 @@ TEST_F(StreamingSoundPlayerTest, PlayUrlRequestsTheSoundOfTheUrl)
     EXPECT_EQ(http.requests[0].url, JingleUrl);
 }
 
+// US-FW-021 CA-8 et CA-12, constat 20 : sans jeton accepté, le son d'une `url` ne démarre pas ; la file passe au suivant.
+TEST_F(StreamingSoundPlayerTest, PlayUrlSaysTheSoundDidNotStartWithoutAnAcceptedToken)
+{
+    tokenReader.token = "";
+
+    EXPECT_FALSE(player.PlayUrl(JingleUrl));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
