@@ -15,6 +15,7 @@ public:
 
 private:
     Speaker &speaker;
+    int16_t samples[capacity] = {};
     size_t count = 0;
 
 public:
@@ -27,9 +28,9 @@ public:
         return capacity - count;
     }
 
-    void Write(int16_t) override
+    void Write(int16_t sample) override
     {
-        ++count;
+        samples[count++] = sample;
     }
 
     void SetSampleRate(uint32_t) override
@@ -47,6 +48,8 @@ public:
 
     void Advance() override
     {
+        speaker.TakeWithoutWaiting(samples, count);
+        count = 0;
     }
 };
 
