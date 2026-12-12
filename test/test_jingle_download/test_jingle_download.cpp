@@ -335,23 +335,33 @@ TEST_F(JingleDownloaderTest, KeepsPlayingUntilTheTimeoutCountedFromTheLastByte)
     EXPECT_EQ(http.closes, 0);
 }
 
-// Clock.h : le compteur de millisecondes déborde ; un GET envoyé juste avant le débordement attend toujours 10 s, ni plus ni moins.
-TEST_F(JingleDownloaderTest, CountsTheTimeoutAcrossTheOverflowOfTheClock)
+struct ElapsedAcrossTheOverflow
+{
+    unsigned long elapsedMilliseconds;
+    JingleDownloader::Status expected;
+};
+
+class TimeoutAcrossTheOverflowTest : public JingleDownloaderTest, public ::testing::WithParamInterface<ElapsedAcrossTheOverflow>
+{
+};
+
+// Clock.h : le compteur de millisecondes déborde ; un GET envoyé 1 000 ms avant le débordement attend toujours 10 s, ni plus
+// ni moins : encore en attente avant le débordement (500 ms) et juste avant la borne (9 999 ms), échec à 10 000 ms.
+TEST_P(TimeoutAcrossTheOverflowTest, CountsTheTimeoutAcrossTheOverflowOfTheClock)
 {
     clock.SetNow(ULONG_MAX - 1000);
     downloader.Start(JingleUrl);
-    clock.Advance(500);
-    downloader.Advance();
-    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
-    clock.Advance(TimeoutMilliseconds - 501);
-    downloader.Advance();
-    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
-    clock.Advance(1);
+    clock.Advance(GetParam().elapsedMilliseconds);
 
     downloader.Advance();
 
-    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(downloader.GetStatus(), GetParam().expected);
 }
+
+INSTANTIATE_TEST_SUITE_P(BeforeAndAfterTheOverflow, TimeoutAcrossTheOverflowTest,
+                         ::testing::Values(ElapsedAcrossTheOverflow{500, JingleDownloader::Status::Playing},
+                                           ElapsedAcrossTheOverflow{TimeoutMilliseconds - 1, JingleDownloader::Status::Playing},
+                                           ElapsedAcrossTheOverflow{TimeoutMilliseconds, JingleDownloader::Status::Failed}));
 
 // US-FW-021 CA-6 : un arrêt demandé (perte de liaison, coupure par la file) ferme le flux aussitôt et termine le son ; plus rien n'est rendu
 // ensuite, même si des octets arrivent encore.
