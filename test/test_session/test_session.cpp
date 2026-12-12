@@ -711,6 +711,21 @@ TEST_F(AcceptedTokenTrackerTest, TheTokenOfAnAuthRefreshBecomesCurrentAtItsAuthS
     EXPECT_EQ(tracker.CurrentToken(), "renewed-token");
 }
 
+TEST_F(AcceptedTokenTrackerTest, TwoAuthRefreshInFlightBecomeCurrentInTheOrderTheyWereSent)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("first-renewed-token");
+    tracker.OnTokenSent("second-renewed-token");
+
+    tracker.OnAuthSuccess();
+    std::string afterTheFirstReply = tracker.CurrentToken();
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(afterTheFirstReply, "first-renewed-token");
+    EXPECT_EQ(tracker.CurrentToken(), "second-renewed-token");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
