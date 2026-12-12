@@ -76,5 +76,14 @@ class PropertiesTest(TempDirTestCase):
         self.assertEqual([], GUARD.check_properties(path))
 
 
+class NoSonarTest(TempDirTestCase):
+    def test_a_nosonar_comment_is_refused_with_file_and_line(self):
+        self.write("src/Clean.h", "int a;\n")
+        dirty = self.write("src/Dirty.cpp", "int a;\nint b; // NOSONAR\n")
+        problems = GUARD.check_nosonar([os.path.join(self.dir.name, "src")])
+        self.assertEqual(1, len(problems))
+        self.assertTrue(problems[0].startswith(dirty + ":2:"), problems[0])
+
+
 if __name__ == "__main__":
     unittest.main()
