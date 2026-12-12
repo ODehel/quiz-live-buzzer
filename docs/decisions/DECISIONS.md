@@ -3549,3 +3549,17 @@ Alternatives écartées :
 **Points à challenger** — (1) le nom `HeaderBand::Bottom` et sa place dans `HeaderBand` (une ordonnée absolue dans une struct qui ne portait qu'une hauteur) ; (2) `RankingLayout::HeaderGap`, même nom que celui du podium, sur une autre classe ; (3) les survivants (a) et (b) : la dérivation n'est garantie que par la lecture ; (4) tests natifs lancés par un banc g++ 13 hors dépôt (googletest 1.17.0, ArduinoJson 7.4.3), pas par `pio test -e native` (registre injoignable) ; build `esp32` non exécuté : la CI fait foi ; (5) numéro #171 pris à la suite de #170 : à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : l'en-tête ou le bandeau du haut change de hauteur, ou un écart sous l'en-tête change dans la spec.
+
+## #172 — refactor(rendering): read the bottom of the header in the dimmed zones
+
+**Contexte** — Suite de #171. `ConnectionLostScreen::DimmedTop` (y 120) et `SpeedResultScreen::AnswerTop` (y 180) refaisaient la somme bandeau du haut + bande de 60 px. Rendu inchangé : pas de smoke.
+
+**Décision** (choix d'Olivier, option A, périmètre « bandeau toujours visible ») — `DimmedTop = HeaderBand::Bottom` ; `AnswerTop = HeaderBand::Bottom + LabelHeight`. Test né vert `DimmedScreenGeometryTest.TheDimmedZonesStartFromTheBottomOfTheHeader` (commit `spec:`) ; il échoue si `HeaderBand::Bottom` bouge sans que les deux zones suivent (mutation `Bottom + 1` vérifiée avant le refactor).
+
+**Écartés** — `TappableZonesScreen` et `GfxScreen` : bandeau du haut facultatif (0 ou 60 px), `HeaderBand::Bottom` ne vaut que bandeau visible (option B, session propre) ; réécrire `liveTitleTop` et `liveAnswerTop` de `test_screen_presenter` : ils servent de formule indépendante de l'écran vivant, `HeaderBand::Bottom` les rendrait tautologiques. Écart au périmètre A tel que présenté (« + leurs 2 tests »), signalé en revue.
+
+**Fichiers** : `lib/rendering/ScreenModel.h`, `test/test_screen_presenter/test_screen_presenter.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) les deux tests laissés tels quels ; (2) après le refactor, la mutation `Bottom + 1` est tuée par les assertions littérales (120, 180, 400), plus par le nouveau test (équivalent, comme #171) ; (3) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test` ; build `esp32` non exécuté : la CI fait foi.
+
+**Condition de réouverture** : l'en-tête ou le bandeau du haut change de hauteur.
