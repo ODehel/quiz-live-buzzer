@@ -29,8 +29,11 @@ public:
         return capacity - count;
     }
 
+    // Sans place, l'échantillon est perdu (hors contrat : `FreeSamples` ne la promettait pas).
     void Write(int16_t sample) override
     {
+        if (count == capacity)
+            return;
         samples[(oldest + count++) % capacity] = sample;
     }
 
