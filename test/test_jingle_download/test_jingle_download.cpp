@@ -267,6 +267,26 @@ TEST_F(JingleDownloaderTest, FailsAndClosesAStartedStreamThatReceivesNoByteWithi
     EXPECT_EQ(output.samples, Samples(8, 7));
 }
 
+// US-FW-021 CA-8, décision #178 : le délai d'un son commencé court depuis le DERNIER octet reçu ; une milliseconde avant, le son
+// continue.
+TEST_F(JingleDownloaderTest, KeepsPlayingUntilTheTimeoutCountedFromTheLastByte)
+{
+    const Bytes file = MonoFileOf(Samples(100, 7));
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.begin() + 60));
+    downloader.Advance();
+    clock.Advance(TimeoutMilliseconds / 2);
+    http.Receive(Bytes(file.begin() + 60, file.begin() + 100));
+    downloader.Advance();
+    clock.Advance(TimeoutMilliseconds - 1);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    EXPECT_EQ(http.closes, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
