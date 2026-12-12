@@ -12,6 +12,8 @@ public:
 
     template <typename Sink> void Feed(const uint8_t *bytes, size_t length, Sink &&sink)
     {
+        if (ended)
+            return;
         size_t used = header.Feed(bytes, length);
         if (header.GetVerdict() != Verdict::Accepted)
             return;
@@ -32,10 +34,17 @@ public:
         return header.GetVerdict();
     }
 
-    // Vrai quand tous les octets annoncés par `data` sont lus : le flux n'a plus rien à rendre.
+    // Le flux s'est arrêté (fin de la réponse, coupure) : ce qui est arrivé est gardé, la trame incomplète du bout est
+    // abandonnée, et plus rien n'est lu.
+    void Finish()
+    {
+        ended = true;
+    }
+
+    // Vrai quand tous les octets annoncés par `data` sont lus, ou que le flux s'est arrêté avant : il n'a plus rien à rendre.
     bool IsFinished() const
     {
-        return header.GetVerdict() == Verdict::Accepted && dataRead == header.DataSize();
+        return ended || (header.GetVerdict() == Verdict::Accepted && dataRead == header.DataSize());
     }
 
 private:
@@ -54,6 +63,7 @@ private:
     uint8_t frame[bytesPerSample * 2] = {};
     size_t frameFilled = 0;
     uint32_t dataRead = 0;
+    bool ended = false;
 };
 
 #endif
