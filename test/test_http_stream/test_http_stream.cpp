@@ -88,6 +88,14 @@ TEST_F(HttpResponseReaderTest, GivesTheBodyAnnouncedByTheContentLengthAndEndsAft
     EXPECT_TRUE(reader.IsEnded());
 }
 
+// US-FW-021 CA-12 : tant que des octets annoncés manquent, la réponse n'est pas finie : le téléchargeur attend la suite.
+TEST_F(HttpResponseReaderTest, IsNotEndedWhileAnnouncedBytesAreMissing)
+{
+    ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIF");
+
+    EXPECT_FALSE(reader.IsEnded());
+}
+
 // US-FW-021 CA-12 : le corps s'arrête à la taille annoncée ; un octet de plus, dans le même morceau ou dans le suivant, n'est
 // jamais rendu.
 TEST_F(HttpResponseReaderTest, GivesNoByteBeyondTheAnnouncedLength)
