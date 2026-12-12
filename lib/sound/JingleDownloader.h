@@ -96,6 +96,7 @@ public:
 
     void Stop()
     {
+        Close(Status::Ended);
     }
 
     Status GetStatus() const
