@@ -34,6 +34,7 @@ private:
     static constexpr int okStatus = 200;
     uint8_t buffer[bufferSize] = {};
     Status status = Status::Playing;
+    unsigned long requestedAt = 0;
 
     void Close(Status outcome)
     {
@@ -50,6 +51,7 @@ public:
     void Start(const std::string &url)
     {
         httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
+        requestedAt = clock.NowMilliseconds();
     }
 
     void Advance()
@@ -58,7 +60,11 @@ public:
             return;
         const std::optional<int> response = httpStream.Status();
         if (!response)
+        {
+            if (clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)
+                Close(Status::Failed);
             return;
+        }
         if (*response != okStatus)
         {
             Close(Status::Failed);
