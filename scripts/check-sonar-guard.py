@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Garde Sonar : fige les exclusions admises de sonar-project.properties et interdit NOSONAR (DEBTS.md)."""
 
+import argparse
 import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ADMITTED_EXCLUSIONS = {
     "sonar.coverage.exclusions": "src/**",
@@ -39,3 +43,19 @@ def check_nosonar(directories):
                         if "nosonar" in line.lower():
                             problems.append(f"{path}:{number}: NOSONAR interdit")
     return problems
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--properties", default=os.path.join(ROOT, "sonar-project.properties"))
+    parser.add_argument("--scan", action="append", help="dossier à parcourir (répétable) ; par défaut lib, src et test")
+    args = parser.parse_args(argv)
+    directories = args.scan or [os.path.join(ROOT, name) for name in ("lib", "src", "test")]
+    problems = check_properties(args.properties) + check_nosonar(directories)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
