@@ -40,10 +40,8 @@ protected:
     HttpResponseReader reader;
 };
 
-class HeaderNameCaseTest : public ::testing::TestWithParam<std::string>
+class HeaderNameCaseTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
 {
-protected:
-    HttpResponseReader reader;
 };
 
 // Une réponse de jingle : l'en-tête que le hub envoie (Fastify, `reply.send(Buffer)`) et un corps de 12 octets, dont une ligne
@@ -53,16 +51,12 @@ const std::string JingleResponse = "HTTP/1.1 200 OK\r\ncontent-type: audio/wav\r
                                    "Connection: close\r\n\r\n" +
                                    JingleBody;
 
-class PieceSizeTest : public ::testing::TestWithParam<size_t>
+class PieceSizeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<size_t>
 {
-protected:
-    HttpResponseReader reader;
 };
 
-class StatusCodeTest : public ::testing::TestWithParam<int>
+class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
-protected:
-    HttpResponseReader reader;
 };
 }
 
