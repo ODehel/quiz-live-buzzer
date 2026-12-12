@@ -35,6 +35,10 @@ jobs:
       - name: Guard the Sonar exclusions
         run: python3 scripts/check-sonar-guard.py
 
+      # Tests des scripts Python (unittest, aucune dépendance) ; ceux de generate-vlw-font sont ignorés sans OSWALD_TTF.
+      - name: Test the Python scripts
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.platformio
