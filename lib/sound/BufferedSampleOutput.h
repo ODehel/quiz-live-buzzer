@@ -10,7 +10,7 @@
 // La sortie des échantillons vers le haut-parleur (US-FW-021 CA-10, CA-12, CA-13 ; décision #184) : un tampon circulaire de
 // taille fixe, que `Write` remplit sans bloquer et que chaque tour (`Advance`) vide dans le haut-parleur, autant qu'il prend sans
 // bloquer. `PendingSamples` compte ce qui attend dans le tampon, pas ce que le haut-parleur a déjà pris (dette « Sortie I²S :
-// fin du son lue avant la fin du DMA »). Les échantillons passent tels quels : volume fixe, pleine échelle (constat 5).
+// adaptateur jamais exécuté, tampons non mesurés »). Les échantillons passent tels quels : volume fixe, pleine échelle (constat 5).
 class BufferedSampleOutput : public SampleOutput, public SampleBacklog
 {
 public:

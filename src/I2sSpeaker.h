@@ -8,7 +8,7 @@
 // Le haut-parleur intégré de la CrowPanel Advance 5.0 en I²S (US-FW-021 CA-13 ; décision #184), sur le pilote I²S « legacy » du
 // framework Arduino 2.0.17 (`driver/i2s.h`) : maître, émission seule, mono 16 bits. Aucun appel n'attend : les écritures ont un
 // délai de 0 tick (CA-10). Non câblé : rien ne le construit et `setup()` n'appelle pas `Begin` ; l'amplificateur, activé par
-// I²C, ne l'est pas (dette « Sortie I²S : amplificateur, microSD et broches non vérifiés »).
+// I²C, ne l'est pas (dette « Sortie I²S : brochage de l'Advance 5.0, amplificateur et microSD »).
 class I2sSpeaker : public Speaker
 {
 public:
