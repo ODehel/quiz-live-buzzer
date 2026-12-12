@@ -10,6 +10,7 @@
 #include "Clock.h"
 #include "TokenUpdater.h"
 #include "LoginRefusalListener.h"
+#include "TokenSentListener.h"
 
 // Les logins en jeu, sans bloquer la réception (US-FW-005 CA-9, CA-12 ; US-FW-007 CA-2, CA-8, CA-9) : au plus un login en vol à la fois,
 // d'ouverture ou de renouvellement, borné à `loginTimeoutMilliseconds` depuis son lancement. `PollLogin()` en recueille la fin.
@@ -28,6 +29,7 @@ private:
     Clock &clock;
     const unsigned long loginTimeoutMilliseconds;
     LoginRefusalListener &loginRefusalListener;
+    TokenSentListener &tokenSentListener;
     std::string token;
     std::optional<LoginPurpose> loginInFlight;
     unsigned long loginStartedAt = 0;
@@ -59,6 +61,7 @@ private:
                 return false;
             }
             payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
+            tokenSentListener.OnTokenSent(token);
             return false;
         }
         // Échec, `200` sans token, `401` ou délai dépassé : aucun `auth_refresh`, rien ne relance et rien ne s'arrête (CA-3, CA-4). Pas de repli sur
@@ -66,12 +69,13 @@ private:
         if (!hasFreshToken)
             return false;
         payloadSocketWriter.Write(messageSerializer.SerializeAuthRefresh(token));
+        tokenSentListener.OnTokenSent(token);
         return true;
     }
 
 public:
-    TokenSessionMessageSender(PayloadSocketWriter &payloadSocketWriter, MessageSerializer messageSerializer, AsyncLogin &asyncLogin, Clock &clock, unsigned long loginTimeoutMilliseconds, LoginRefusalListener &loginRefusalListener)
-        : payloadSocketWriter(payloadSocketWriter), messageSerializer(messageSerializer), asyncLogin(asyncLogin), clock(clock), loginTimeoutMilliseconds(loginTimeoutMilliseconds), loginRefusalListener(loginRefusalListener)
+    TokenSessionMessageSender(PayloadSocketWriter &payloadSocketWriter, MessageSerializer messageSerializer, AsyncLogin &asyncLogin, Clock &clock, unsigned long loginTimeoutMilliseconds, LoginRefusalListener &loginRefusalListener, TokenSentListener &tokenSentListener)
+        : payloadSocketWriter(payloadSocketWriter), messageSerializer(messageSerializer), asyncLogin(asyncLogin), clock(clock), loginTimeoutMilliseconds(loginTimeoutMilliseconds), loginRefusalListener(loginRefusalListener), tokenSentListener(tokenSentListener)
     {
     }
 
