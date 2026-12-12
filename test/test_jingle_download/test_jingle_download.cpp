@@ -79,6 +79,17 @@ TEST_F(JingleDownloaderTest, PlaysTheSamplesOfAnOkResponse)
     EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
 }
 
+// US-FW-021 CA-10 et CA-12 : tant que la réponse n'est pas arrivée, le téléchargement attend, sans échec ni lecture.
+TEST_F(JingleDownloaderTest, WaitsForTheResponseWithoutFailing)
+{
+    downloader.Start(JingleUrl);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    EXPECT_EQ(http.closes, 0);
+}
+
 class RefusedResponseTest : public JingleDownloaderTest, public ::testing::WithParamInterface<int>
 {
 };
