@@ -128,6 +128,21 @@ TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamOnAFileTheDecoderRefuses)
     EXPECT_TRUE(output.samples.empty());
 }
 
+// US-FW-021 CA-12 : le son se termine à la fin de `data`, sans attendre la fin de la réponse (un bloc `LIST` peut suivre) :
+// le flux est fermé.
+TEST_F(JingleDownloaderTest, EndsAndClosesTheStreamAtTheEndOfTheData)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 1, 16000, 16)), Chunk("data", LittleEndianSamples({1, 2})), Chunk("LIST", Bytes(8, 0))}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_EQ(output.samples, (Samples{1, 2}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
