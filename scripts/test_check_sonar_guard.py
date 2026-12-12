@@ -4,7 +4,9 @@
 Usage : python3 scripts/test_check_sonar_guard.py   (aucune dépendance)
 Les tests écrivent des fichiers temporaires : le script prend ses chemins en paramètre.
 """
+import contextlib
 import importlib.util
+import io
 import os
 import tempfile
 import unittest
@@ -98,6 +100,30 @@ class NoSonarTest(TempDirTestCase):
         roots = [os.path.join(self.dir.name, d) for d in ("lib", "test")]
         problems = GUARD.check_nosonar(roots)
         self.assertEqual([in_lib + ":1: NOSONAR interdit", in_test + ":2: NOSONAR interdit"], problems)
+
+
+class MainTest(TempDirTestCase):
+    def run_main(self, properties, *scanned):
+        argv = ["--properties", properties]
+        for directory in scanned:
+            argv += ["--scan", os.path.join(self.dir.name, directory)]
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = GUARD.main(argv)
+        return code, err.getvalue()
+
+    def test_clean_files_exit_zero_without_a_message(self):
+        properties = self.write("sonar-project.properties", ALLOWED)
+        self.write("src/A.h", "int a;\n")
+        self.assertEqual((0, ""), self.run_main(properties, "src"))
+
+    def test_problems_of_both_kinds_exit_one_and_are_all_listed_on_stderr(self):
+        properties = self.write("sonar-project.properties", ALLOWED + "sonar.exclusions=lib/**\n")
+        dirty = self.write("test/T.cpp", "// nosonar\n")
+        code, err = self.run_main(properties, "test")
+        self.assertEqual(1, code)
+        self.assertEqual([properties + ":3: exclusion non admise : sonar.exclusions", dirty + ":1: NOSONAR interdit"],
+                         err.splitlines())
 
 
 if __name__ == "__main__":
