@@ -239,6 +239,21 @@ TEST_F(StreamingSoundPlayerTest, IsPlayingTheNewSoundOfAnUrlThatReplacedTheOneIn
     EXPECT_TRUE(player.IsPlaying());
 }
 
+// US-FW-021 CA-3 : le son suivant d'une `url`, demandé une fois le précédent fini et joué, ne jette rien de la sortie : ce que
+// le haut-parleur garde encore du précédent se joue jusqu'au bout.
+TEST_F(StreamingSoundPlayerTest, PlayUrlAfterTheEndOfASoundDiscardsNothing)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+    player.Advance();
+    output.PlayEverything();
+
+    player.PlayUrl(NextUrl);
+
+    EXPECT_EQ(output.discards, 0);
+}
+
 // US-FW-021 CA-8 et CA-11 : aucun son système n'est encore lu (ni LittleFS ni I²S) : comme un fichier absent, il ne démarre
 // pas, la file passe au suivant.
 TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundDidNotStart)
