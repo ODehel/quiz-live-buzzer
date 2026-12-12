@@ -28,9 +28,9 @@ protected:
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsATextScreenToTheScreen)
 {
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{TextScreen{"Connecté"}}));
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{TextScreen{"Connecté"}}));
 
-    screen.Display(TopBar::Hidden(), TextScreen{"Connecté"});
+    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
 }
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsTheTopBarToTheScreen)
@@ -51,24 +51,24 @@ TEST_F(TappableZonesScreenTest, DisplayForwardsTheTopBarWithAZonesScreenToTheScr
 TEST_F(TappableZonesScreenTest, DisplayForwardsAZonesScreenToTheScreen)
 {
     const ScreenModel zones = ZonesScreen{{"un", "deux"}};
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), zones));
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), zones));
 
-    screen.Display(TopBar::Hidden(), zones);
+    screen.Display(TopBar::ForPlayer(""), zones);
 }
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsAnMcqResultScreenToTheScreen)
 {
     const ScreenModel result = MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"un", "deux", "trois", "quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"};
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), result));
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), result));
 
-    screen.Display(TopBar::Hidden(), result);
+    screen.Display(TopBar::ForPlayer(""), result);
 }
 
 TEST_F(TappableZonesScreenTest, DisplayForwardsAMarkedZonesScreenToTheScreen)
 {
-    EXPECT_CALL(inner, Display(TopBar::Hidden(), ScreenModel{MarkedZonesScreen{"", {}, 1}}));
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"", {}, 1}}));
 
-    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 1});
 }
 
 TEST_F(TappableZonesScreenTest, NoZoneIsTouchableBeforeAnyZoneIsShown)
@@ -106,7 +106,7 @@ TEST_F(TappableZonesScreenTest, ShowingZonesAgainReplacesThePreviousOnes)
 
 TEST_F(TappableZonesScreenTest, NoMoreThanFourZonesAreTouchable)
 {
-    screen.Display(TopBar::Hidden(), ZonesScreen{{"un", "deux", "trois", "quatre", "cinq"}});
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{{"un", "deux", "trois", "quatre", "cinq"}});
 
     EXPECT_EQ(TouchedAt(100, 500), ButtonInput::Unknown);
 }
@@ -115,7 +115,7 @@ TEST_F(TappableZonesScreenTest, ATextScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), TextScreen{"12 s"});
+    screen.Display(TopBar::ForPlayer(""), TextScreen{"12 s"});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
@@ -125,7 +125,7 @@ TEST_F(TappableZonesScreenTest, TheTimeUpScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), TimeUpScreen{"Question 3"});
+    screen.Display(TopBar::ForPlayer(""), TimeUpScreen{"Question 3"});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
@@ -134,7 +134,7 @@ TEST_F(TappableZonesScreenTest, TheQuestionTitleScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), QuestionTitleScreen{"Question 3", "Capitales"});
+    screen.Display(TopBar::ForPlayer(""), QuestionTitleScreen{"Question 3", "Capitales"});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
 }
@@ -280,7 +280,7 @@ TEST_F(TappableZonesScreenTest, TheBannerOfWhoBuzzedDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), StatusBannerScreen{"Julien", " a buzzé", "", ""});
+    screen.Display(TopBar::ForPlayer(""), StatusBannerScreen{"Julien", " a buzzé", "", ""});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
@@ -290,7 +290,7 @@ TEST_F(TappableZonesScreenTest, AMarkedZonesScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"", {}, 1});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 1});
 
     EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
 }
@@ -299,7 +299,7 @@ TEST_F(TappableZonesScreenTest, AnMcqResultScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"un", "deux", "trois", "quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : C · Votre réponse : A", {"un", "deux", "trois", "quatre"}, 2, 0, "Bonne réponse : C\nVotre réponse : A"});
 
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
 }
@@ -309,7 +309,7 @@ TEST_F(TappableZonesScreenTest, ASpeedResultScreenDeactivatesTheZones)
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::Hidden(), SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"});
+    screen.Display(TopBar::ForPlayer(""), SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"});
 
     EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
@@ -320,7 +320,7 @@ TEST_F(TappableZonesScreenTest, AnUnchangedScreenTouchesNeitherTheScreenNorTheZo
     ShowTheFourZones();
     EXPECT_CALL(inner, Display(testing::_, testing::_)).Times(0);
 
-    screen.Display(TopBar::Hidden(), ScreenUnchanged{});
+    screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::A);
 }
@@ -395,14 +395,6 @@ TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)
 
     EXPECT_EQ(TouchedAt(100, 119), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(100, 120), ButtonInput::A);
-}
-
-TEST_F(TappableZonesScreenTest, TheZonesWithoutATopBarStartRightUnderTheHeader)
-{
-    screen.Display(TopBar::Hidden(), ZonesScreen{{"un", "deux", "trois", "quatre"}});
-
-    EXPECT_EQ(TouchedAt(100, 59), ButtonInput::Unknown);
-    EXPECT_EQ(TouchedAt(100, 60), ButtonInput::A);
 }
 
 int main(int argc, char **argv)

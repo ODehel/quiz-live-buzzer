@@ -125,7 +125,7 @@ public:
     }
 
     // Un type d'écran, un dessin : le modèle dit quoi montrer, les méthodes privées savent comment.
-    // Le bandeau du haut est dessiné au-dessus de chaque modèle d'écran quand il est visible (US-FW-009 CA-7) ; le contenu occupe la dalle moins 60 px.
+    // Le bandeau du haut est dessiné au-dessus de chaque modèle d'écran (US-FW-009 CA-7) ; le contenu occupe la dalle moins 60 px.
     // `GfxScreen` ne retient aucun écran : les propositions et la zone choisie arrivent dans le modèle (`RetainingScreen`).
     void Display(const TopBar &topBar, const ScreenModel &screenModel) override
     {
@@ -167,11 +167,6 @@ private:
     void Show(const TopBar &topBar, const ColoredText &text)
     {
         lcd.fillScreen(Palette::Background); // efface l'écran (pas d'empilement)
-        if (!topBar.visible)
-        {
-            DrawTextIn(text, 0, 0, lcd.width(), lcd.height());
-            return;
-        }
         DrawTopBar(topBar);
         DrawTextIn(text, 0, topBarHeight, lcd.width(), lcd.height() - topBarHeight);
     }
@@ -275,13 +270,8 @@ private:
     int DrawRingStack(const TopBar &topBar, const std::string &title, const std::vector<std::string> &lines, uint32_t ringColor)
     {
         lcd.fillScreen(Palette::Background);
-        int areaTop = 0;
-        if (topBar.visible)
-        {
-            DrawTopBar(topBar);
-            areaTop = topBarHeight;
-        }
-        return DrawCenteredStack(areaTop, title, lines, ringColor);
+        DrawTopBar(topBar);
+        return DrawCenteredStack(topBarHeight, title, lines, ringColor);
     }
 
     // La pile de l'anneau (anneau, titre, lignes) centrée dans la bande qui va de `areaTop` à la fin de la dalle ; rend l'ordonnée du centre de l'anneau. `dimmed` : la coupure, chaque teinte estompée.
@@ -607,12 +597,10 @@ private:
         lcd.drawString(screen.attemptLabel.c_str(), dotsLeft - attemptLabelGap, middle);
     }
 
-    // Fond violet, puis le bandeau du haut s'il est visible. Rend le haut de la place du contenu : 60 px sous le bandeau, 0 sans lui (US-FW-009 CA-7).
+    // Fond violet, puis le bandeau du haut. Rend le haut de la place du contenu : 60 px, sous le bandeau (US-FW-009 CA-7).
     int ClearAndDrawTopBar(const TopBar &topBar)
     {
         lcd.fillScreen(Palette::Background);
-        if (!topBar.visible)
-            return 0;
         DrawTopBar(topBar);
         return topBarHeight;
     }

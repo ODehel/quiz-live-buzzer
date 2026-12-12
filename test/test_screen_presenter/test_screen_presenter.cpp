@@ -569,11 +569,10 @@ TEST(DimmedScreenGeometryTest, TheDimmedAnswerZoneStartsAtY180LikeTheLiveAnswerZ
     EXPECT_GE(dimmedAnswerTop, ConnectionLostScreen::DimmedTop);
 }
 
-TEST(TopBarTest, ACutLinkKeepsTheNameAndTheVisibility)
+TEST(TopBarTest, ACutLinkKeepsTheName)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();
 
-    EXPECT_TRUE(cut.visible);
     EXPECT_EQ("Camille", cut.playerName);
     EXPECT_TRUE(cut.linkCut);
 }
@@ -591,11 +590,6 @@ TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
 
     EXPECT_EQ(TopBar::ForPlayer("Camille"), linked);
     EXPECT_EQ(TopBar::ForPlayer("Camille").WithLinkCut(), cut);
-}
-
-TEST(TopBarTest, AHiddenTopBarHasNoCutLink)
-{
-    EXPECT_FALSE(TopBar::Hidden().linkCut);
 }
 
 // `game_completed` (US-FW-018 CA-2, CA-3) : l'écran du podium, l'en-tête « Classement final » et les lignes du classement dans l'ordre du hub.
