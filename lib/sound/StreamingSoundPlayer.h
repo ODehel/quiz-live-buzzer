@@ -24,7 +24,8 @@ public:
 
     bool Play(const std::string &) override
     {
-        Stop();
+        if (IsPlaying())
+            Stop();
         return false;
     }
 
