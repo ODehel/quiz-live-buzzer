@@ -11,24 +11,39 @@
 class HttpResponseReader
 {
 private:
-    std::string line;
-    std::optional<int> status;
-
-    void ReadStatusLine()
+    enum class Part
     {
-        status = std::stoi(line.substr(9, 3));
+        StatusLine,
+        Headers,
+        Body
+    };
+
+    Part part = Part::StatusLine;
+    std::string line;
+    int statusCode = 0;
+
+    void ReadLine()
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (part == Part::StatusLine)
+        {
+            statusCode = std::stoi(line.substr(9, 3));
+            part = Part::Headers;
+        }
+        else if (line.empty())
+            part = Part::Body;
+        line.clear();
     }
 
 public:
     // Lit les octets reçus `bytes` ; rend le nombre d'octets du corps qu'ils portent.
     size_t Receive(uint8_t *bytes, size_t count)
     {
-        for (size_t i = 0; i < count; ++i)
+        for (size_t i = 0; i < count && part != Part::Body; ++i)
         {
-            if (status)
-                break;
             if (bytes[i] == '\n')
-                ReadStatusLine();
+                ReadLine();
             else
                 line.push_back(static_cast<char>(bytes[i]));
         }
@@ -38,7 +53,9 @@ public:
     // Rien tant que l'en-tête n'est pas fini ; puis le code de la ligne de statut.
     std::optional<int> Status() const
     {
-        return status;
+        if (part != Part::Body)
+            return std::nullopt;
+        return statusCode;
     }
 };
 
