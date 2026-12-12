@@ -36,6 +36,7 @@ private:
     Status status = Status::Playing;
     unsigned long requestedAt = 0;
     bool soundStarted = false;
+    unsigned long lastByteAt = 0;
 
     void Close(Status outcome)
     {
@@ -44,9 +45,11 @@ private:
     }
 
     // Lit le morceau disponible et le décode ; termine sur un fichier refusé, à la fin de `data` ou de la réponse.
-    void Receive()
+    void Receive(unsigned long now)
     {
         const size_t received = httpStream.Read(buffer, bufferSize);
+        if (received > 0)
+            lastByteAt = now;
         decoder.Feed(buffer, received, [this](int16_t sample)
                      {
                          sampleOutput.Write(sample);
@@ -76,6 +79,7 @@ public:
     {
         if (status != Status::Playing)
             return;
+        const unsigned long now = clock.NowMilliseconds();
         const std::optional<int> response = httpStream.Status();
         if (response && *response != okStatus)
         {
@@ -83,8 +87,10 @@ public:
             return;
         }
         if (response)
-            Receive();
-        if (status == Status::Playing && !soundStarted && clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)
+            Receive(now);
+        // Sans premier son, le délai court depuis le GET ; le son commencé, depuis le dernier octet reçu (décision #178).
+        const unsigned long waitingSince = soundStarted ? lastByteAt : requestedAt;
+        if (status == Status::Playing && now - waitingSince >= timeoutMilliseconds)
             Close(Status::Failed);
     }
 
