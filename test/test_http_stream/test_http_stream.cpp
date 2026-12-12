@@ -56,7 +56,7 @@ class PieceSizeTest : public HttpResponseReaderTest, public ::testing::WithParam
 {
 };
 
-class UnreadableResponseTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
+class ConnectionClosedInTheHeadTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
 {
 };
 
@@ -187,7 +187,7 @@ INSTANTIATE_TEST_SUITE_P(FromOneByteToTheWholeResponse, PieceSizeTest, ::testing
 
 // US-FW-021 CA-8 et CA-12 : une connexion fermée avant la fin de l'en-tête (aucun octet, ligne de statut coupée, en-têtes sans
 // ligne vide) n'a pas de réponse : statut négatif, comme un serveur injoignable, donc le silence sans relance.
-TEST_P(UnreadableResponseTest, HasANegativeStatusWhenTheConnectionClosesBeforeTheEndOfTheHead)
+TEST_P(ConnectionClosedInTheHeadTest, HasANegativeStatusWhenTheConnectionClosesBeforeTheEndOfTheHead)
 {
     ReceiveAtOnce(reader, GetParam());
 
@@ -198,7 +198,7 @@ TEST_P(UnreadableResponseTest, HasANegativeStatusWhenTheConnectionClosesBeforeTh
     EXPECT_FALSE(reader.IsEnded());
 }
 
-INSTANTIATE_TEST_SUITE_P(ClosedInTheHead, UnreadableResponseTest,
+INSTANTIATE_TEST_SUITE_P(NothingCutStatusLineOrHeaders, ConnectionClosedInTheHeadTest,
                          ::testing::Values("", "HTTP/1.1 2", "HTTP/1.1 200 OK\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n"));
 
 // US-FW-021 CA-8 et CA-12 (constat reporté d'office) : un corps en `Transfer-Encoding` (`chunked`) n'est pas lu : statut
