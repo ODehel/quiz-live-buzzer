@@ -1,12 +1,10 @@
 #ifndef HTTP_GET_REQUEST_H
 #define HTTP_GET_REQUEST_H
 
-#include <algorithm>
-#include <cctype>
 #include <cstdint>
-#include <cstdlib>
 #include <optional>
 #include <string>
+#include "DecimalNumber.h"
 
 // Le GET HTTP/1.1 d'un fichier du hub (US-FW-021 CA-12), sans Arduino : l'adaptateur de `HttpStream` se connecte à `host` et
 // `port`, puis envoie `text`.
@@ -22,18 +20,16 @@ namespace HttpGetRequest
     constexpr const char *scheme = "http://";
     constexpr size_t schemeLength = 7;
     constexpr uint16_t defaultPort = 80;
-    constexpr long maxPort = 65535;
+    constexpr size_t maxPortDigits = 5;
+    constexpr unsigned long maxPort = 65535;
 
     // Le port écrit dans l'`url` : de 1 à 65535, cinq chiffres au plus ; rien sinon.
     inline std::optional<uint16_t> PortOf(const std::string &digits)
     {
-        const bool isNumber = !digits.empty() && digits.size() <= 5 &&
-                              std::all_of(digits.begin(), digits.end(), [](char character)
-                                          { return std::isdigit(static_cast<unsigned char>(character)) != 0; });
-        const long port = isNumber ? std::atol(digits.c_str()) : 0;
-        if (port < 1 || port > maxPort)
+        const std::optional<unsigned long> port = DecimalNumber::Of(digits, maxPortDigits);
+        if (!port || *port < 1 || *port > maxPort)
             return std::nullopt;
-        return static_cast<uint16_t>(port);
+        return static_cast<uint16_t>(*port);
     }
 
     // Le GET de `url` (`http://hôte[:port][/chemin]`, port 80 et chemin `/` par défaut) avec l'en-tête

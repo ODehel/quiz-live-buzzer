@@ -5,10 +5,10 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <string>
+#include "DecimalNumber.h"
 
 // Lit une réponse HTTP/1.1 reçue par morceaux (US-FW-021 CA-12), sans Arduino : l'adaptateur de `HttpStream` lui passe les
 // octets lus sur la connexion.
@@ -21,6 +21,7 @@ public:
 private:
     // Neuf chiffres tiennent dans un `size_t` de 32 bits ; le hub plafonne les fichiers à 10 Mio (US-017 CA-8).
     static constexpr size_t maxContentLengthDigits = 9;
+    static constexpr size_t statusCodeDigits = 3;
 
     enum class Part
     {
@@ -39,13 +40,6 @@ private:
     // Un corps en `Transfer-Encoding` (`chunked`) n'est pas lu : la réponse est illisible.
     bool transferEncoded = false;
 
-    static bool IsNumber(const std::string &text, size_t maxDigits)
-    {
-        return !text.empty() && text.size() <= maxDigits &&
-               std::all_of(text.begin(), text.end(), [](char character)
-                           { return std::isdigit(static_cast<unsigned char>(character)) != 0; });
-    }
-
     static std::string Trimmed(const std::string &text)
     {
         const size_t first = text.find_first_not_of(" \t");
@@ -54,18 +48,29 @@ private:
         return text.substr(first, text.find_last_not_of(" \t") - first + 1);
     }
 
-    // « HTTP/1.x SSS raison », la raison étant facultative.
+    // « HTTP/1.x SSS raison » : le code aux colonnes 9 à 11, la raison facultative.
     void ReadStatusLine()
     {
-        const bool readable = line.size() >= 12 && line.compare(0, 7, "HTTP/1.") == 0 && line[8] == ' ' && IsNumber(line.substr(9, 3), 3) &&
-                              (line.size() == 12 || line[12] == ' ');
+        constexpr size_t codeStart = 9;
+        constexpr size_t codeEnd = codeStart + statusCodeDigits;
+        const std::optional<unsigned long> code = line.size() >= codeEnd ? DecimalNumber::Of(line.substr(codeStart, statusCodeDigits), statusCodeDigits) : std::nullopt;
+        const bool readable = code && line.compare(0, 7, "HTTP/1.") == 0 && line[codeStart - 1] == ' ' && (line.size() == codeEnd || line[codeEnd] == ' ');
         if (!readable)
         {
             part = Part::Failed;
             return;
         }
-        statusCode = std::atoi(line.substr(9, 3).c_str());
+        statusCode = static_cast<int>(*code);
         part = Part::Headers;
+    }
+
+    void ReadContentLength(const std::string &value)
+    {
+        const std::optional<unsigned long> length = DecimalNumber::Of(value, maxContentLengthDigits);
+        if (length)
+            remainingBody = static_cast<size_t>(*length);
+        else
+            part = Part::Failed;
     }
 
     // Le nom d'un en-tête se lit sans tenir compte de la casse (RFC 9110).
@@ -80,11 +85,8 @@ private:
         std::string name = line.substr(0, colon);
         for (char &character : name)
             character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-        const std::string value = Trimmed(line.substr(colon + 1));
-        if (name == "content-length" && IsNumber(value, maxContentLengthDigits))
-            remainingBody = static_cast<size_t>(std::atol(value.c_str()));
-        else if (name == "content-length")
-            part = Part::Failed;
+        if (name == "content-length")
+            ReadContentLength(Trimmed(line.substr(colon + 1)));
         else if (name == "transfer-encoding")
             transferEncoded = true;
     }
