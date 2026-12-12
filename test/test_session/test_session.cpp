@@ -739,6 +739,17 @@ TEST_F(AcceptedTokenTrackerTest, TheReplyToATokenSentOnAClosedConnectionNeverCom
     EXPECT_EQ(tracker.CurrentToken(), "reopening-token");
 }
 
+TEST_F(AcceptedTokenTrackerTest, ANewConnectionKeepsTheTokenAcceptedBeforeUntilItsOwnAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+
+    tracker.OnConnectionOpened();
+    tracker.OnTokenSent("reopening-token");
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
