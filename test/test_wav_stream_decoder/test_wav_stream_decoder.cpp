@@ -58,6 +58,17 @@ TEST(WavStreamDecoderTest, MixesAStereoStreamToMono)
     EXPECT_EQ(samples, (Samples{200, -100, 0}));
 }
 
+// US-FW-021 CA-12 : le mixage ne déborde pas des 16 bits aux valeurs extrêmes (32 767 + 32 767, -32 768 + -32 768).
+TEST(WavStreamDecoderTest, MixesTheExtremeValuesOfAStereoStreamWithoutOverflowing)
+{
+    const Bytes file = FileOf(2, LittleEndianSamples({32767, 32767, -32768, -32768, 32767, -32767}));
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, file.size());
+
+    EXPECT_EQ(samples, (Samples{32767, -32768, 0}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
