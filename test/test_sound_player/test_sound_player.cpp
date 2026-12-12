@@ -94,14 +94,16 @@ TEST_F(StreamingSoundPlayerTest, EachTurnPlaysWhatArrivedOfTheSoundOfTheUrl)
     EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
 }
 
-// US-FW-021 CA-3 et CA-12 : un son d'`url` lu jusqu'au bout n'est plus en cours, la file peut passer au suivant.
-TEST_F(StreamingSoundPlayerTest, IsNotPlayingOnceTheSoundOfTheUrlHasEnded)
+// US-FW-021 CA-3 et CA-12 : un son d'`url` lu jusqu'au bout et joué par le haut-parleur n'est plus en cours, la file peut passer
+// au suivant.
+TEST_F(StreamingSoundPlayerTest, IsNotPlayingOnceTheSoundOfTheUrlHasEndedAndTheSpeakerHasPlayedIt)
 {
     player.PlayUrl(JingleUrl);
     http.Answer(200);
     http.Receive(MonoFileOf({1, -2, 300}));
-
     player.Advance();
+
+    output.PlayEverything();
 
     EXPECT_FALSE(player.IsPlaying());
 }
@@ -213,13 +215,16 @@ TEST_F(StreamingSoundPlayerTest, PlayCutsTheSoundOfTheUrlInProgress)
     EXPECT_FALSE(player.IsPlaying());
 }
 
-// US-FW-021 CA-1, CA-3 et CA-12, de bout en bout : un jingle lu jusqu'au bout laisse la file jouer le son suivant.
-TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundIsPlayedOnceAJingleHasEnded)
+// US-FW-021 CA-1, CA-3 et CA-12, de bout en bout : un jingle lu jusqu'au bout et joué par le haut-parleur laisse la file jouer
+// le son suivant.
+TEST_F(SoundQueueWithTheStreamingPlayerTest, TheNextSoundIsPlayedOnceAJingleHasEndedAndTheSpeakerHasPlayedIt)
 {
     queue.EnqueueUrl(JingleUrl);
     queue.EnqueueUrl(NextUrl);
     http.Answer(200);
     http.Receive(MonoFileOf({1, -2, 300}));
+    Turn();
+    output.PlayEverything();
 
     Turn();
 

@@ -3,19 +3,22 @@
 
 #include <string>
 #include "JingleDownloader.h"
+#include "SampleBacklog.h"
 #include "SoundPlayer.h"
 
 // Le lecteur de son du buzzer (US-FW-021) : joue le son d'une `url` (jingle, son d'une question) par le `JingleDownloader`
 // qu'il reçoit. Un son demandé remplace celui en cours, dont le flux est fermé d'abord (CA-6). Le son est en cours tant que
-// le téléchargement l'est : fini ou en échec, il ne l'est plus et la file passe au suivant, sans relance (CA-8). Aucun son
+// le téléchargement l'est, ou que des échantillons attendent dans la sortie (`SampleBacklog`, décision #184) : fini et joué, ou
+// en échec, il ne l'est plus et la file passe au suivant, sans relance (CA-8). Aucun son
 // système n'est encore lu (CA-11, F3) : `Play` rend faux, comme pour un fichier absent (CA-8).
 class StreamingSoundPlayer : public SoundPlayer
 {
 private:
     JingleDownloader &downloader;
+    SampleBacklog &backlog;
 
 public:
-    explicit StreamingSoundPlayer(JingleDownloader &downloader) : downloader(downloader)
+    StreamingSoundPlayer(JingleDownloader &downloader, SampleBacklog &backlog) : downloader(downloader), backlog(backlog)
     {
     }
 
@@ -46,7 +49,7 @@ public:
 
     bool IsPlaying() const override
     {
-        return downloader.GetStatus() == JingleDownloader::Status::Playing;
+        return downloader.GetStatus() == JingleDownloader::Status::Playing || backlog.PendingSamples() > 0;
     }
 };
 
