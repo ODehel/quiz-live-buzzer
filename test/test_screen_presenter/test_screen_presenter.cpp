@@ -582,6 +582,11 @@ TEST(TopBarTest, ACutLinkIsNotTheLinkedTopBarOfTheSameName)
     EXPECT_FALSE(TopBar::ForPlayer("Camille") == TopBar::ForPlayer("Camille").WithLinkCut());
 }
 
+TEST(TopBarTest, TwoTopBarsOfDifferentNamesAreDifferent)
+{
+    EXPECT_FALSE(TopBar::ForPlayer("Camille") == TopBar::ForPlayer("Louis"));
+}
+
 // Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
 TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
 {
