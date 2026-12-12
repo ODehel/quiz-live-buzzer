@@ -9,7 +9,7 @@ class AcceptedTokenTracker : public CurrentTokenReader
 {
 private:
     std::string sentToken;
-    bool accepted = false;
+    std::string acceptedToken;
 
 public:
     void OnTokenSent(const std::string &token)
@@ -19,12 +19,12 @@ public:
 
     void OnAuthSuccess()
     {
-        accepted = true;
+        acceptedToken = sentToken;
     }
 
     std::string CurrentToken() const override
     {
-        return accepted ? sentToken : "";
+        return acceptedToken;
     }
 };
 
