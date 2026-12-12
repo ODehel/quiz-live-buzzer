@@ -128,6 +128,16 @@ TEST_F(StreamingSoundPlayerTest, EachTurnReadsOnePieceOfTheSoundOnly)
     EXPECT_EQ(http.readCapacities.size(), 1u);
 }
 
+// US-FW-021 CA-6 : couper le son d'une `url` en cours ferme son flux aussitôt.
+TEST_F(StreamingSoundPlayerTest, StopClosesTheStreamOfTheSoundOfTheUrl)
+{
+    player.PlayUrl(JingleUrl);
+
+    player.Stop();
+
+    EXPECT_EQ(http.closes, 1);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
