@@ -99,7 +99,7 @@ public:
 
 // Sortie factice : garde les échantillons écrits, dans l'ordre ; chaque écriture prend une place de `room` (sans limite par
 // défaut), une écriture sans place est comptée dans `overflows` (elle bloquerait la vraie sortie). Garde aussi les fréquences
-// reçues, dans l'ordre.
+// reçues, dans l'ordre, et compte les échantillons écrits avant toute fréquence (`writesWithoutSampleRate`).
 class FakeSampleOutput : public SampleOutput
 {
 public:
@@ -107,6 +107,7 @@ public:
     size_t room = SIZE_MAX;
     int overflows = 0;
     std::vector<uint32_t> sampleRates;
+    int writesWithoutSampleRate = 0;
 
     void SetSampleRate(uint32_t sampleRate) override
     {
@@ -120,6 +121,8 @@ public:
 
     void Write(int16_t sample) override
     {
+        if (sampleRates.empty())
+            writesWithoutSampleRate++;
         if (room == 0)
             overflows++;
         else

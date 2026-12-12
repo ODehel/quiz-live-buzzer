@@ -189,6 +189,19 @@ TEST_P(SampleRateTest, GivesTheOutputTheSampleRateReadInTheHeader)
 
 INSTANTIATE_TEST_SUITE_P(FromEightToFortyEightKilohertz, SampleRateTest, ::testing::Values(8000u, 22050u, 48000u));
 
+// US-FW-021 CA-12 : la fréquence est donnée à la sortie avant son premier échantillon, jamais après (il serait joué à une autre).
+TEST_F(JingleDownloaderTest, GivesTheSampleRateBeforeTheFirstSample)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, 2, 3}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(output.writesWithoutSampleRate, 0);
+    EXPECT_EQ(output.samples, (Samples{1, 2, 3}));
+}
+
 // US-FW-021 CA-12 : le son se termine à la fin de `data`, sans attendre la fin de la réponse (un bloc `LIST` peut suivre) :
 // le flux est fermé.
 TEST_F(JingleDownloaderTest, EndsAndClosesTheStreamAtTheEndOfTheData)
