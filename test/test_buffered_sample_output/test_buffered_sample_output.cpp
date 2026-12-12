@@ -28,7 +28,7 @@ public:
         return taken;
     }
 
-    void Silence()
+    void Silence() override
     {
         silences++;
     }

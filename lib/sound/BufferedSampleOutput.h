@@ -45,6 +45,8 @@ public:
 
     void Discard() override
     {
+        count = 0;
+        speaker.Silence();
     }
 
     void Advance() override

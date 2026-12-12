@@ -12,6 +12,9 @@ public:
 
     // Prend les premiers des `count` échantillons, autant qu'il peut sans bloquer (CA-10), et rend leur nombre.
     virtual size_t TakeWithoutWaiting(const int16_t *samples, size_t count) = 0;
+
+    // Fait taire aussitôt ce que le haut-parleur a pris et pas encore joué (CA-5, CA-6).
+    virtual void Silence() = 0;
 };
 
 #endif
