@@ -681,6 +681,15 @@ TEST_F(AcceptedTokenTrackerTest, GivesNoTokenBeforeTheFirstAuthSuccess)
     EXPECT_EQ(tracker.CurrentToken(), "");
 }
 
+TEST_F(AcceptedTokenTrackerTest, TheTokenOfTheAuthBecomesCurrentAtItsAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
