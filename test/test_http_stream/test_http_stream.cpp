@@ -88,6 +88,18 @@ TEST_F(HttpResponseReaderTest, GivesTheBodyAnnouncedByTheContentLengthAndEndsAft
     EXPECT_TRUE(reader.IsEnded());
 }
 
+// US-FW-021 CA-12 : le corps s'arrête à la taille annoncée ; un octet de plus, dans le même morceau ou dans le suivant, n'est
+// jamais rendu.
+TEST_F(HttpResponseReaderTest, GivesNoByteBeyondTheAnnouncedLength)
+{
+    const std::string body = ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIFFW");
+    const std::string after = ReceiveAtOnce(reader, "AVE");
+
+    EXPECT_EQ(body, "RIFF");
+    EXPECT_EQ(after, "");
+    EXPECT_TRUE(reader.IsEnded());
+}
+
 // US-FW-021 CA-12 : le nom d'un en-tête se lit sans tenir compte de la casse (RFC 9110) ; le hub (Fastify) l'écrit en minuscules.
 TEST_P(HeaderNameCaseTest, ReadsTheContentLengthWhateverTheCaseOfItsName)
 {
