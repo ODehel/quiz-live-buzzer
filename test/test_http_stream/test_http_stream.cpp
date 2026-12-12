@@ -63,6 +63,10 @@ class TransferEncodingTest : public HttpResponseReaderTest, public ::testing::Wi
 {
 };
 
+class UnreadableHeadTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
 };
@@ -196,6 +200,24 @@ TEST_P(TransferEncodingTest, GivesANegativeStatusAndNoBody)
 }
 
 INSTANTIATE_TEST_SUITE_P(Chunked, TransferEncodingTest, ::testing::Values("Transfer-Encoding: chunked", "transfer-encoding: chunked"));
+
+// US-FW-021 CA-8 et CA-12 : un en-tête illisible (ligne de statut hors HTTP/1.x ou sans code de trois chiffres, en-tête sans
+// `:`, `Content-Length` qui n'est pas un nombre de neuf chiffres au plus) donne un statut négatif, sans attendre la fermeture,
+// et aucun octet de corps.
+TEST_P(UnreadableHeadTest, GivesANegativeStatusAndNoBody)
+{
+    const std::string body = ReceiveAtOnce(reader, GetParam() + "\r\n\r\nRIFF");
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
+    EXPECT_EQ(body, "");
+}
+
+INSTANTIATE_TEST_SUITE_P(StatusLineHeaderOrLength, UnreadableHeadTest,
+                         ::testing::Values("", "FOO 200 OK", "HTTP/2 200 OK", "HTTP/1.1", "HTTP/1.1 OK", "HTTP/1.1 20 OK", "HTTP/1.1 2x0 OK",
+                                           "HTTP/1.1 2000 OK", "HTTP/1.1  200 OK", "HTTP/1.1 200 OK\r\nNoColon",
+                                           "HTTP/1.1 200 OK\r\nContent-Length: abc", "HTTP/1.1 200 OK\r\nContent-Length:",
+                                           "HTTP/1.1 200 OK\r\nContent-Length: -4", "HTTP/1.1 200 OK\r\nContent-Length: 4x",
+                                           "HTTP/1.1 200 OK\r\nContent-Length: 4 4", "HTTP/1.1 200 OK\r\nContent-Length: 1000000000"));
 
 int main(int argc, char **argv)
 {
