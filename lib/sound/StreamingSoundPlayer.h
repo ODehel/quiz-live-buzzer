@@ -32,6 +32,7 @@ public:
 
     void Advance()
     {
+        downloader.Advance();
     }
 
     bool IsPlaying() const override
