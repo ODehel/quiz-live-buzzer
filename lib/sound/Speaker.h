@@ -4,7 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
-// Le port du haut-parleur (futur I²S, US-FW-021 CA-13), tel que la sortie tamponnée le nourrit : échantillons mono 16 bits.
+// Le port du haut-parleur (I²S : `I2sSpeaker`, US-FW-021 CA-13), tel que la sortie tamponnée le nourrit : échantillons mono
+// 16 bits.
 class Speaker
 {
 public:

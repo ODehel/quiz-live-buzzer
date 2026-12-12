@@ -4,7 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
-// Le port de la sortie des échantillons mono 16 bits vers le haut-parleur (futur I²S, US-FW-021 CA-12, CA-13).
+// Le port de la sortie des échantillons mono 16 bits vers le haut-parleur (US-FW-021 CA-12, CA-13), tel que le téléchargeur
+// l'écrit ; implémenté par `BufferedSampleOutput`, qui nourrit le haut-parleur I²S (`I2sSpeaker`, décision #184).
 class SampleOutput
 {
 public:
