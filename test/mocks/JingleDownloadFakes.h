@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -13,6 +14,7 @@
 
 // Client HTTP factice : garde les requêtes envoyées ; chaque `Get` attend une nouvelle réponse, dont le test pose le statut
 // (`Answer`), les octets arrivés (`Receive`) et la fin (`End`). `Read` rend au plus `capacity` des octets arrivés et pas encore lus.
+// `whileSending`, s'il est posé, s'exécute pendant `Get` (un vrai client peut y passer du temps).
 class FakeHttpStream : public HttpStream
 {
 private:
@@ -31,9 +33,12 @@ public:
     std::optional<int> status;
     std::vector<size_t> readCapacities;
     int closes = 0;
+    std::function<void()> whileSending;
 
     void Get(const std::string &url, const std::string &authorization) override
     {
+        if (whileSending)
+            whileSending();
         requests.push_back({url, authorization});
         status.reset();
         received.clear();

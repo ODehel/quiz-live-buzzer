@@ -210,6 +210,21 @@ TEST_F(JingleDownloaderTest, KeepsWaitingForTheSoundUntilTheTimeoutCountedFromTh
     EXPECT_EQ(http.closes, 0);
 }
 
+// US-FW-021 CA-8, décision #178 (choix a) : le délai part de l'ENVOI du GET, pas de son retour ; un client qui met du temps à
+// envoyer la requête ne rallonge pas l'attente du premier son.
+TEST_F(JingleDownloaderTest, CountsTheTimeoutFromTheSendingOfTheRequestEvenWhenTheRequestTakesTime)
+{
+    constexpr unsigned long sendingTime = 4000;
+    http.whileSending = [this]() { clock.Advance(sendingTime); };
+    downloader.Start(JingleUrl);
+    clock.Advance(TimeoutMilliseconds - sendingTime);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 1);
+}
+
 // US-FW-021 CA-8, décision #178 : le délai s'arrête au premier échantillon, pas à la réponse `200` ni aux premiers octets :
 // une réponse dont les octets arrivent sans donner d'échantillon (un long bloc `LIST` avant `data`) échoue à 10 s.
 TEST_F(JingleDownloaderTest, FailsWhenBytesArriveButNoSampleWithinTheTimeout)
