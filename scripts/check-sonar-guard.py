@@ -36,6 +36,6 @@ def check_nosonar(directories):
                 path = os.path.join(root, name)
                 with open(path, encoding="utf-8", errors="replace") as f:
                     for number, line in enumerate(f, start=1):
-                        if "NOSONAR" in line:
+                        if "nosonar" in line.lower():
                             problems.append(f"{path}:{number}: NOSONAR interdit")
     return problems
