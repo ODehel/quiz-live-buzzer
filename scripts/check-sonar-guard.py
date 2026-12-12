@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Garde Sonar : fige les exclusions admises de sonar-project.properties et interdit NOSONAR (DEBTS.md)."""
 
+import os
+
 ADMITTED_EXCLUSIONS = {
     "sonar.coverage.exclusions": "src/**",
     "sonar.cpd.exclusions": "src/fonts/**",
@@ -23,4 +25,17 @@ def check_properties(path):
                     problems.append(f"{path}:{number}: {key} vaut « {value} », seule « {ADMITTED_EXCLUSIONS[key]} » est admise")
             elif any(fragment in key for fragment in FORBIDDEN_KEY_FRAGMENTS):
                 problems.append(f"{path}:{number}: exclusion non admise : {key}")
+    return problems
+
+
+def check_nosonar(directories):
+    problems = []
+    for directory in directories:
+        for root, _, names in os.walk(directory):
+            for name in sorted(names):
+                path = os.path.join(root, name)
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    for number, line in enumerate(f, start=1):
+                        if "NOSONAR" in line:
+                            problems.append(f"{path}:{number}: NOSONAR interdit")
     return problems
