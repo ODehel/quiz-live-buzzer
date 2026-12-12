@@ -25,6 +25,7 @@ private:
     std::string line;
     int statusCode = 0;
     size_t remainingBody = 0;
+    bool closed = false;
 
     // Le nom d'un en-tête, sans tenir compte de la casse (RFC 9110).
     void ReadHeader()
@@ -79,10 +80,16 @@ public:
         return statusCode;
     }
 
-    // Vrai une fois lus tous les octets du corps annoncé.
+    // La connexion est fermée : plus rien ne viendra.
+    void OnConnectionClosed()
+    {
+        closed = true;
+    }
+
+    // Vrai une fois lus tous les octets du corps annoncé, ou la connexion fermée : ce qui est arrivé est gardé (constat 18).
     bool IsEnded() const
     {
-        return part == Part::Body && remainingBody == 0;
+        return part == Part::Body && (remainingBody == 0 || closed);
     }
 };
 
