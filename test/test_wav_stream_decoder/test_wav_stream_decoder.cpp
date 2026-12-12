@@ -151,6 +151,21 @@ TEST(WavStreamDecoderTest, AbandonsTheIncompleteFrameAtTheEndOfTheData)
     EXPECT_EQ(stereo, (Samples{15}));
 }
 
+// US-FW-021 CA-12 : le décodeur dit que le flux est terminé dès que les octets annoncés par `data` sont lus, pas avant.
+TEST(WavStreamDecoderTest, IsFinishedOnceTheAnnouncedBytesAreRead)
+{
+    const Bytes file = FileOf(1, LittleEndianSamples({1, 2, 3}));
+    const size_t beforeTheLastByte = file.size() - 1;
+    WavStreamDecoder decoder;
+
+    DecodedIn(decoder, Bytes(file.begin(), file.begin() + beforeTheLastByte), beforeTheLastByte);
+    const bool finishedBeforeTheLastByte = decoder.IsFinished();
+    decoder.Feed(&file[beforeTheLastByte], 1, [](int16_t) {});
+
+    EXPECT_FALSE(finishedBeforeTheLastByte);
+    EXPECT_TRUE(decoder.IsFinished());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
