@@ -7,14 +7,24 @@
 // Le jeton courant du buzzer : le dernier accepté par le hub (US-FW-021 CA-12, constat 11).
 class AcceptedTokenTracker : public CurrentTokenReader
 {
+private:
+    std::string sentToken;
+    bool accepted = false;
+
 public:
-    void OnTokenSent(const std::string &)
+    void OnTokenSent(const std::string &token)
     {
+        sentToken = token;
+    }
+
+    void OnAuthSuccess()
+    {
+        accepted = true;
     }
 
     std::string CurrentToken() const override
     {
-        return "";
+        return accepted ? sentToken : "";
     }
 };
 
