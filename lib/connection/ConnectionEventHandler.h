@@ -108,18 +108,19 @@ public:
 
         HubMessage hubMessage = *parsed;
         const std::string &type = hubMessage.Type();
+        const bool isAuthSuccess = type == "auth_success";
         // Les deux chemins : la réponse à un `auth_refresh` comme l'`auth_success` d'une ouverture.
-        if (type == "auth_success")
+        if (isAuthSuccess)
             acceptedTokenListener.OnAuthSuccess();
         // La réponse à un `auth_refresh` ne change ni l'écran, ni le bandeau, ni le mode : seul le compteur d'élimination repart à 0 (CA-6).
-        if (type == "auth_success" && pendingAuthRefreshReplies > 0)
+        if (isAuthSuccess && pendingAuthRefreshReplies > 0)
         {
             pendingAuthRefreshReplies--;
             reconnectionPolicy.OnAuthSuccess();
             return;
         }
         messageRenderer.Apply(hubMessage);
-        if (type == "auth_success")
+        if (isAuthSuccess)
         {
             reconnectionPolicy.OnAuthSuccess();
             hubMessageDispatcher.OnLinkEstablished();
