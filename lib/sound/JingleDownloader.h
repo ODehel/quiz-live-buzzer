@@ -30,7 +30,15 @@ private:
     WavStreamDecoder decoder;
     // Le morceau lu à chaque tour : de taille fixe, jamais le fichier (CA-10, CA-12).
     static constexpr size_t bufferSize = 512;
+    static constexpr int okStatus = 200;
     uint8_t buffer[bufferSize] = {};
+    Status status = Status::Playing;
+
+    void Fail()
+    {
+        httpStream.Close();
+        status = Status::Failed;
+    }
 
 public:
     JingleDownloader(HttpStream &httpStream, Clock &clock, CurrentTokenReader &tokenReader, SampleOutput &sampleOutput, unsigned long timeoutMilliseconds)
@@ -45,13 +53,20 @@ public:
 
     void Advance()
     {
+        if (status != Status::Playing)
+            return;
+        if (httpStream.Status() != okStatus)
+        {
+            Fail();
+            return;
+        }
         const size_t received = httpStream.Read(buffer, bufferSize);
         decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
     }
 
     Status GetStatus() const
     {
-        return Status::Playing;
+        return status;
     }
 };
 
