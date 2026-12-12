@@ -31,7 +31,7 @@ public:
 
     void Write(int16_t sample) override
     {
-        samples[oldest + count++] = sample;
+        samples[(oldest + count++) % capacity] = sample;
     }
 
     void SetSampleRate(uint32_t) override
@@ -49,9 +49,16 @@ public:
 
     void Advance() override
     {
-        const size_t taken = speaker.TakeWithoutWaiting(samples + oldest, count);
-        oldest += taken;
-        count -= taken;
+        // Ce qui attend tient en deux morceaux au plus : jusqu'à la fin du tampon, puis depuis son début.
+        while (count > 0)
+        {
+            const size_t contiguous = count < capacity - oldest ? count : capacity - oldest;
+            const size_t taken = speaker.TakeWithoutWaiting(samples + oldest, contiguous);
+            oldest = (oldest + taken) % capacity;
+            count -= taken;
+            if (taken < contiguous)
+                return;
+        }
     }
 };
 
