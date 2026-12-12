@@ -30,6 +30,10 @@ public:
     {
     }
 
+    void Advance()
+    {
+    }
+
     bool IsPlaying() const override
     {
         return downloader.GetStatus() == JingleDownloader::Status::Playing;
