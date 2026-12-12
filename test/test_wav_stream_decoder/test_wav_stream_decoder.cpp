@@ -195,6 +195,7 @@ TEST(WavStreamDecoderTest, KeepsWhatArrivedWhenTheStreamStopsBeforeTheAnnouncedS
     const Samples afterTheEnd = DecodedIn(decoder, Bytes(whole.begin() + cutInTheThirdSample, whole.end()), 3);
 
     EXPECT_EQ(samples, (Samples{11, 22}));
+    EXPECT_EQ(decoder.GetVerdict(), WavStreamDecoder::Verdict::Accepted);
     EXPECT_TRUE(decoder.IsFinished());
     EXPECT_TRUE(afterTheEnd.empty());
 }
@@ -210,6 +211,44 @@ TEST(WavStreamDecoderTest, RefusesAStreamThatStopsInTheMiddleOfItsHeader)
 
     EXPECT_EQ(decoder.GetVerdict(), WavStreamDecoder::Verdict::Refused);
     EXPECT_TRUE(samples.empty());
+}
+
+// US-FW-021 CA-12 : le fichier coupé en deux morceaux à n'importe quelle position, en plein milieu de l'en-tête compris,
+// donne les mêmes échantillons que le fichier d'un coup.
+TEST(WavStreamDecoderTest, GivesTheSameSamplesWhereverTheStreamIsCutInTwo)
+{
+    const Bytes file = Wav({Chunk("fmt ", FormatBody(1, 2, 16000, 16)), Chunk("LIST", Bytes(5, 0x11)), Chunk("data", LittleEndianSamples({2, 4, -6, -8, 100, 300}))});
+    for (size_t cut = 1; cut < file.size(); ++cut)
+    {
+        WavStreamDecoder decoder;
+        Samples samples;
+        const auto keep = [&samples](int16_t sample) { samples.push_back(sample); };
+
+        decoder.Feed(&file[0], cut, keep);
+        decoder.Feed(&file[cut], file.size() - cut, keep);
+
+        ASSERT_EQ(samples, (Samples{3, -7, 200})) << "cut at byte " << cut;
+    }
+}
+
+namespace
+{
+constexpr size_t aLargeDataSize = 200000;
+constexpr size_t aPieceSize = 1000;
+constexpr size_t aFewDozensOfBytes = 128;
+}
+
+// US-FW-021 CA-12 : un gros fichier passe par petits morceaux sans que le décodeur n'en garde rien : il ne pèse que quelques dizaines d'octets.
+TEST(WavStreamDecoderTest, DecodesALargeFileInPiecesWithoutKeepingIt)
+{
+    const Bytes file = FileOf(2, Bytes(aLargeDataSize, 0x00));
+    WavStreamDecoder decoder;
+
+    const Samples samples = DecodedIn(decoder, file, aPieceSize);
+
+    EXPECT_EQ(samples.size(), aLargeDataSize / 4);
+    EXPECT_TRUE(decoder.IsFinished());
+    EXPECT_LT(sizeof(WavStreamDecoder), aFewDozensOfBytes);
 }
 
 int main(int argc, char **argv)
