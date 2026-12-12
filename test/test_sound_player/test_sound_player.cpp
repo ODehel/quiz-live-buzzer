@@ -138,6 +138,16 @@ TEST_F(StreamingSoundPlayerTest, StopClosesTheStreamOfTheSoundOfTheUrl)
     EXPECT_EQ(http.closes, 1);
 }
 
+// Contrat du port `SoundPlayer` et US-FW-021 CA-6 : un son d'`url` coupé n'est plus en cours.
+TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatWasStopped)
+{
+    player.PlayUrl(JingleUrl);
+
+    player.Stop();
+
+    EXPECT_FALSE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
