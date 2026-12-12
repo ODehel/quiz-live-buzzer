@@ -146,6 +146,18 @@ TEST(BufferedSampleOutputVolumeTest, GivesTheSpeakerTheSamplesAtTheVolume)
     EXPECT_EQ(speaker.played, (Samples{500, -500}));
 }
 
+// US-FW-021 CA-13, constat 5 : sans volume donné, la sortie applique la constante de configuration `SpeakerVolumePercent`.
+TEST(BufferedSampleOutputVolumeTest, GivesTheSpeakerTheSamplesAtTheConfiguredVolumeByDefault)
+{
+    FakeSpeaker speaker;
+    BufferedSampleOutput output{speaker};
+    output.Write(1000);
+
+    output.Advance();
+
+    EXPECT_EQ(speaker.played, (Samples{static_cast<int16_t>(1000 * SpeakerVolumePercent / 100)}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
