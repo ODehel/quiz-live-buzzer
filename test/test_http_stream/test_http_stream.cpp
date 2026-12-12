@@ -67,6 +67,10 @@ class UnreadableHeadTest : public HttpResponseReaderTest, public ::testing::With
 {
 };
 
+class ReadableHeadTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
 {
 };
@@ -218,6 +222,22 @@ INSTANTIATE_TEST_SUITE_P(StatusLineHeaderOrLength, UnreadableHeadTest,
                                            "HTTP/1.1 200 OK\r\nContent-Length: abc", "HTTP/1.1 200 OK\r\nContent-Length:",
                                            "HTTP/1.1 200 OK\r\nContent-Length: -4", "HTTP/1.1 200 OK\r\nContent-Length: 4x",
                                            "HTTP/1.1 200 OK\r\nContent-Length: 4 4", "HTTP/1.1 200 OK\r\nContent-Length: 1000000000"));
+
+// US-FW-021 CA-12 : de l'autre côté de la borne, un en-tête lisible : HTTP/1.0, ligne de statut sans raison, `Content-Length`
+// entouré d'espaces ou de tabulations, ou de neuf chiffres ; le statut est rendu et le corps attendu.
+TEST_P(ReadableHeadTest, GivesTheStatusAndWaitsForTheBody)
+{
+    const std::string body = ReceiveAtOnce(reader, GetParam() + "\r\n\r\nRIFF");
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(200));
+    EXPECT_EQ(body, "RIFF");
+    EXPECT_FALSE(reader.IsEnded());
+}
+
+INSTANTIATE_TEST_SUITE_P(StatusLineAndLength, ReadableHeadTest,
+                         ::testing::Values("HTTP/1.0 200 OK\r\nContent-Length: 5", "HTTP/1.1 200\r\nContent-Length: 5",
+                                           "HTTP/1.1 200 OK\r\nContent-Length: \t 5 \t", "HTTP/1.1 200 OK\r\nContent-Length:5",
+                                           "HTTP/1.1 200 OK\r\nContent-Length: 999999999"));
 
 int main(int argc, char **argv)
 {
