@@ -32,7 +32,7 @@ public:
 
     bool IsPlaying() const override
     {
-        return false;
+        return downloader.GetStatus() == JingleDownloader::Status::Playing;
     }
 };
 
