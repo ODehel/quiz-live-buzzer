@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <climits>
 #include <cstddef>
 #include <cstdint>
@@ -389,6 +390,31 @@ TEST_F(JingleDownloaderTest, ReadsNoMoreThanTheOutputTakesWithoutBlocking)
 
     EXPECT_EQ(output.overflows, 0);
     EXPECT_EQ(output.samples, jingle);
+}
+
+// US-FW-021 CA-10 et CA-12 : un gros jingle arrivé d'un coup est lu en morceaux bornés, un seul par tour de `loop()`, sans que
+// le téléchargeur garde le fichier : il pèse moins d'un Kio, tampon compris.
+TEST_F(JingleDownloaderTest, ReadsALargeJingleInSmallPiecesOnePerTurnWithoutKeepingIt)
+{
+    constexpr size_t aSmallFixedSize = 1024;
+    Samples jingle;
+    for (int i = 0; i < 20000; ++i)
+        jingle.push_back(static_cast<int16_t>(i));
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf(jingle));
+
+    int turns = 0;
+    while (downloader.GetStatus() == JingleDownloader::Status::Playing)
+    {
+        downloader.Advance();
+        ++turns;
+    }
+
+    EXPECT_EQ(output.samples, jingle);
+    EXPECT_EQ(http.readCapacities.size(), static_cast<size_t>(turns));
+    EXPECT_LE(*std::max_element(http.readCapacities.begin(), http.readCapacities.end()), aSmallFixedSize);
+    EXPECT_LT(sizeof(JingleDownloader), aSmallFixedSize);
 }
 
 int main(int argc, char **argv)
