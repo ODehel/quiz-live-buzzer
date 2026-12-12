@@ -182,6 +182,23 @@ TEST(WavStreamDecoderTest, IsNotFinishedWhileTheHeaderIsIncompleteOrRefused)
     EXPECT_FALSE(refusing.IsFinished());
 }
 
+// US-FW-021 CA-12 et CA-6 (constat reporté) : un flux arrêté avant la taille annoncée garde ce qui est arrivé et se termine ;
+// la trame incomplète du bout est abandonnée, et rien de ce qui arrive après n'est rendu.
+TEST(WavStreamDecoderTest, KeepsWhatArrivedWhenTheStreamStopsBeforeTheAnnouncedSize)
+{
+    const Bytes whole = FileOf(1, LittleEndianSamples({11, 22, 33, 44}));
+    const size_t cutInTheThirdSample = whole.size() - 3;
+    WavStreamDecoder decoder;
+    Samples samples = DecodedIn(decoder, Bytes(whole.begin(), whole.begin() + cutInTheThirdSample), cutInTheThirdSample);
+
+    decoder.Finish();
+    const Samples afterTheEnd = DecodedIn(decoder, Bytes(whole.begin() + cutInTheThirdSample, whole.end()), 3);
+
+    EXPECT_EQ(samples, (Samples{11, 22}));
+    EXPECT_TRUE(decoder.IsFinished());
+    EXPECT_TRUE(afterTheEnd.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
