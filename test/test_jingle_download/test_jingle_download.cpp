@@ -229,6 +229,26 @@ TEST_F(JingleDownloaderTest, FailsWhenBytesArriveButNoSampleWithinTheTimeout)
     EXPECT_TRUE(output.samples.empty());
 }
 
+// US-FW-021 CA-8, décision #178 : une fois le premier échantillon rendu, le délai « sans premier son » ne coupe plus le son ;
+// un jingle dont les octets continuent d'arriver dure plus de 10 s.
+TEST_F(JingleDownloaderTest, KeepsPlayingBeyondTheTimeoutOnceTheSoundHasStarted)
+{
+    const Bytes file = MonoFileOf(Samples(100, 7));
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(file.begin(), file.begin() + 60));
+    downloader.Advance();
+    clock.Advance(TimeoutMilliseconds / 2);
+    http.Receive(Bytes(file.begin() + 60, file.begin() + 100));
+    downloader.Advance();
+    clock.Advance(TimeoutMilliseconds / 2);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    EXPECT_EQ(http.closes, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
