@@ -1,0 +1,39 @@
+#ifndef STREAMING_SOUND_PLAYER_H
+#define STREAMING_SOUND_PLAYER_H
+
+#include <string>
+#include "JingleDownloader.h"
+#include "SoundPlayer.h"
+
+class StreamingSoundPlayer : public SoundPlayer
+{
+private:
+    JingleDownloader &downloader;
+
+public:
+    explicit StreamingSoundPlayer(JingleDownloader &downloader) : downloader(downloader)
+    {
+    }
+
+    bool Play(const std::string &) override
+    {
+        return false;
+    }
+
+    bool PlayUrl(const std::string &url) override
+    {
+        downloader.Start(url);
+        return true;
+    }
+
+    void Stop() override
+    {
+    }
+
+    bool IsPlaying() const override
+    {
+        return false;
+    }
+};
+
+#endif
