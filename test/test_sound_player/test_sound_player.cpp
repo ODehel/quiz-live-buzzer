@@ -47,7 +47,7 @@ protected:
     FakeClock clock;
     FakeCurrentTokenReader tokenReader;
     FakeSpeaker speaker;
-    BufferedSampleOutput output{speaker};
+    BufferedSampleOutput output{speaker, FullScaleVolumePercent};
     JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
     StreamingSoundPlayer player{downloader, output};
     SoundQueue queue{player};

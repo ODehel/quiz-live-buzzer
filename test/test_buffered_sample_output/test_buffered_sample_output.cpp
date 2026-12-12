@@ -14,7 +14,7 @@ class BufferedSampleOutputTest : public ::testing::Test
 {
 protected:
     FakeSpeaker speaker;
-    BufferedSampleOutput output{speaker};
+    BufferedSampleOutput output{speaker, FullScaleVolumePercent};
 };
 }
 

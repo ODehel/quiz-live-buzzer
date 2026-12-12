@@ -7,6 +7,10 @@
 #include <vector>
 #include "Speaker.h"
 
+// Le volume qui laisse les échantillons tels quels : les tests qui comparent des échantillons ne dépendent pas de la valeur de
+// `SpeakerVolumePercent`, réglée à l'oreille au smoke test (US-FW-021 constat 5).
+constexpr uint8_t FullScaleVolumePercent = 100;
+
 // Haut-parleur factice, partagé par les suites de la sortie tamponnée et du lecteur de son (US-FW-021) : garde les échantillons
 // pris, dans l'ordre ; chaque prise est bornée par `room` (sans limite par défaut), que le test pose avant le tour. Compte les
 // demandes de silence (`silences`) et garde les fréquences reçues, dans l'ordre.
