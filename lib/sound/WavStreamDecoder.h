@@ -5,6 +5,11 @@
 #include <cstdint>
 #include "WavHeaderReader.h"
 
+// Décode un WAV reçu en flux en échantillons mono 16 bits (US-FW-021 CA-12, CA-8 ; décision #177) : nourri par morceaux de
+// taille quelconque, un octet à la fois compris, il lit l'en-tête avec `WavHeaderReader`, puis rend chaque échantillon à un
+// rappel `sink(int16_t)`. Mono : tel quel ; stéréo : moyenne des deux canaux. Il ne garde ni le fichier ni le morceau :
+// l'en-tête, une trame de 4 octets au plus et des compteurs. Seuls les `DataSize()` octets annoncés par `data` sont lus, ce
+// qui suit est ignoré ; une trame incomplète en fin de `data` ou de flux est abandonnée. Fichier refusé : aucun échantillon.
 class WavStreamDecoder
 {
 public:
@@ -50,18 +55,19 @@ public:
 
 private:
     static constexpr size_t bytesPerSample = 2;
+    static constexpr size_t maxChannels = 2;
 
     // La moyenne des canaux d'une trame, calculée sur 32 bits : la somme de deux échantillons 16 bits ne déborde pas.
-    static int16_t MixedSampleAt(const uint8_t *frame, uint16_t channels)
+    static int16_t MixedSampleAt(const uint8_t *frameBytes, uint16_t channels)
     {
         int32_t sum = 0;
         for (uint16_t channel = 0; channel < channels; ++channel)
-            sum += static_cast<int16_t>(frame[bytesPerSample * channel] | frame[bytesPerSample * channel + 1] << 8);
+            sum += static_cast<int16_t>(frameBytes[bytesPerSample * channel] | frameBytes[bytesPerSample * channel + 1] << 8);
         return static_cast<int16_t>(sum / channels);
     }
 
     WavHeaderReader header;
-    uint8_t frame[bytesPerSample * 2] = {};
+    uint8_t frame[bytesPerSample * maxChannels] = {};
     size_t frameFilled = 0;
     uint32_t dataRead = 0;
     bool ended = false;
