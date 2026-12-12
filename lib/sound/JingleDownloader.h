@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include "Clock.h"
 #include "CurrentTokenReader.h"
@@ -55,7 +56,10 @@ public:
     {
         if (status != Status::Playing)
             return;
-        if (httpStream.Status() != okStatus)
+        const std::optional<int> response = httpStream.Status();
+        if (!response)
+            return;
+        if (*response != okStatus)
         {
             Fail();
             return;
