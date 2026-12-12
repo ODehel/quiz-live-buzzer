@@ -66,6 +66,8 @@ public:
         }
         const size_t received = httpStream.Read(buffer, bufferSize);
         decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
+        if (decoder.GetVerdict() == WavStreamDecoder::Verdict::Refused)
+            Fail();
     }
 
     Status GetStatus() const
