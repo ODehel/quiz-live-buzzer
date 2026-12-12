@@ -218,7 +218,7 @@ TEST_P(UnreadableHeadTest, GivesANegativeStatusAndNoBody)
 
 INSTANTIATE_TEST_SUITE_P(StatusLineHeaderOrLength, UnreadableHeadTest,
                          ::testing::Values("", "FOO 200 OK", "HTTP/2 200 OK", "HTTP/1.1", "HTTP/1.1 OK", "HTTP/1.1 20 OK", "HTTP/1.1 2x0 OK",
-                                           "HTTP/1.1 2000 OK", "HTTP/1.1  200 OK", "HTTP/1.1 200 OK\r\nNoColon",
+                                           "HTTP/1.1 2000 OK", "HTTP/1.1  200 OK", "HTTP/1.1-200 OK", "HTTP/1.1 200 OK\r\nNoColon",
                                            "HTTP/1.1 200 OK\r\nContent-Length: abc", "HTTP/1.1 200 OK\r\nContent-Length:",
                                            "HTTP/1.1 200 OK\r\nContent-Length: -4", "HTTP/1.1 200 OK\r\nContent-Length: 4x",
                                            "HTTP/1.1 200 OK\r\nContent-Length: 4 4", "HTTP/1.1 200 OK\r\nContent-Length: 1000000000"));
