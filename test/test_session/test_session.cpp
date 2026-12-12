@@ -10,6 +10,7 @@
 #include "LoginRefusalHalt.h"
 #include "MessageSerializer.h"
 #include "SessionPollingNetworkLoop.h"
+#include "AcceptedTokenTracker.h"
 
 using ::testing::StrictMock;
 
@@ -663,6 +664,21 @@ TEST(SessionPollingNetworkLoopTest, RunsTheNetworkThenPollsTheSessionOnEveryTurn
 
     loop.Loop();
     loop.Loop();
+}
+
+// ---- Jeton courant : le dernier accepté par le hub (US-FW-021 CA-12, constat 11) ----
+
+class AcceptedTokenTrackerTest : public ::testing::Test
+{
+protected:
+    AcceptedTokenTracker tracker;
+};
+
+TEST_F(AcceptedTokenTrackerTest, GivesNoTokenBeforeTheFirstAuthSuccess)
+{
+    tracker.OnTokenSent("opening-token");
+
+    EXPECT_EQ(tracker.CurrentToken(), "");
 }
 
 int main(int argc, char **argv)
