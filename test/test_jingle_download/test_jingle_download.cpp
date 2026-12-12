@@ -195,6 +195,19 @@ TEST_F(JingleDownloaderTest, FailsAndClosesTheStreamWhenNoSoundComesWithinTheTim
     EXPECT_EQ(http.closes, 1);
 }
 
+// US-FW-021 CA-8, décision #178 : le délai part de l'envoi du GET ; une milliseconde avant, le téléchargement attend encore.
+TEST_F(JingleDownloaderTest, KeepsWaitingForTheSoundUntilTheTimeoutCountedFromTheRequest)
+{
+    clock.SetNow(3000);
+    downloader.Start(JingleUrl);
+    clock.Advance(TimeoutMilliseconds - 1);
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Playing);
+    EXPECT_EQ(http.closes, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
