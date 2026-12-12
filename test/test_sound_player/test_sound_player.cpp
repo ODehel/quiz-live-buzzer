@@ -168,6 +168,21 @@ TEST_F(StreamingSoundPlayerTest, StopClosesTheStreamOfTheSoundOfTheUrl)
     EXPECT_EQ(http.closes, 1);
 }
 
+// US-FW-021 CA-5 et CA-6, contrat du port `SoundPlayer` : couper un son téléchargé en entier jette ce qui attend encore dans la
+// sortie (rien ne s'en joue plus) ; le son n'est plus en cours.
+TEST_F(StreamingSoundPlayerTest, StopDropsTheSamplesWaitingInTheOutput)
+{
+    player.PlayUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, -2, 300}));
+    player.Advance();
+
+    player.Stop();
+
+    EXPECT_EQ(output.pending, 0u);
+    EXPECT_FALSE(player.IsPlaying());
+}
+
 // Contrat du port `SoundPlayer` et US-FW-021 CA-6 : un son d'`url` coupé n'est plus en cours.
 TEST_F(StreamingSoundPlayerTest, IsNotPlayingASoundOfAnUrlThatWasStopped)
 {
