@@ -11,7 +11,12 @@
 #include "SampleOutput.h"
 #include "WavStreamDecoder.h"
 
-// Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie (US-FW-021 CA-12).
+// Télécharge un jingle (ou le son d'une question) en flux et rend ses échantillons à la sortie (US-FW-021 CA-12 ; décision #178).
+// `Start` envoie le GET de l'`url` telle que reçue avec `Authorization: Bearer <jeton courant>`, lu à cet instant ; `Advance`, à
+// chaque tour de `loop()`, avance d'un pas sans bloquer (CA-10) : un morceau de 512 octets au plus, jamais plus que la sortie
+// ne prend, passé au `WavStreamDecoder`. Fin de `data` ou de la réponse : `Ended` (ce qui est arrivé est gardé, constat 18).
+// Réponse autre que `200`, fichier refusé, aucun échantillon rendu dans le délai injecté (10 s) après le GET, ou, le son
+// commencé, aucun octet reçu pendant ce délai : `Failed`, sans relance (CA-8). Le flux est fermé dans tous ces cas, et à `Stop` (CA-6).
 class JingleDownloader
 {
 public:
@@ -23,15 +28,16 @@ public:
     };
 
 private:
+    // Le morceau lu à chaque tour : de taille fixe, jamais le fichier (CA-10, CA-12).
+    static constexpr size_t bufferSize = 512;
+    static constexpr int okStatus = 200;
+
     HttpStream &httpStream;
     Clock &clock;
     CurrentTokenReader &tokenReader;
     SampleOutput &sampleOutput;
     const unsigned long timeoutMilliseconds;
     WavStreamDecoder decoder;
-    // Le morceau lu à chaque tour : de taille fixe, jamais le fichier (CA-10, CA-12).
-    static constexpr size_t bufferSize = 512;
-    static constexpr int okStatus = 200;
     uint8_t buffer[bufferSize] = {};
     Status status = Status::Ended;
     unsigned long requestedAt = 0;
@@ -76,6 +82,7 @@ public:
     {
     }
 
+    // Lance le jingle de `url` ; le précédent doit être fini ou arrêté.
     void Start(const std::string &url)
     {
         httpStream.Get(url, "Bearer " + tokenReader.CurrentToken());
@@ -85,6 +92,7 @@ public:
         status = Status::Playing;
     }
 
+    // Un tour de `loop()`. Sans effet hors d'un jingle en cours.
     void Advance()
     {
         if (status != Status::Playing)
@@ -104,6 +112,7 @@ public:
             Close(Status::Failed);
     }
 
+    // Coupe le jingle en cours (perte de liaison, file) ; sans effet s'il n'y en a pas.
     void Stop()
     {
         if (status == Status::Playing)
