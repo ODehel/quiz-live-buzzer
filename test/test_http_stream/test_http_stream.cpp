@@ -46,6 +46,19 @@ protected:
     HttpResponseReader reader;
 };
 
+// Une réponse de jingle : l'en-tête que le hub envoie (Fastify, `reply.send(Buffer)`) et un corps de 12 octets, dont une ligne
+// vide qui n'est pas un en-tête.
+const std::string JingleBody = "RIFF\r\n\r\nWAVE";
+const std::string JingleResponse = "HTTP/1.1 200 OK\r\ncontent-type: audio/wav\r\ncontent-length: 12\r\nDate: Sat, 12 Dec 2026 10:00:00 GMT\r\n"
+                                   "Connection: close\r\n\r\n" +
+                                   JingleBody;
+
+class PieceSizeTest : public ::testing::TestWithParam<size_t>
+{
+protected:
+    HttpResponseReader reader;
+};
+
 class StatusCodeTest : public ::testing::TestWithParam<int>
 {
 protected:
@@ -91,6 +104,19 @@ TEST_P(HeaderNameCaseTest, ReadsTheContentLengthWhateverTheCaseOfItsName)
 }
 
 INSTANTIATE_TEST_SUITE_P(LowerUpperAndMixed, HeaderNameCaseTest, ::testing::Values("content-length", "CONTENT-LENGTH", "Content-Length", "cOnTeNt-LeNgTh"));
+
+// US-FW-021 CA-12 : la connexion livre la réponse en morceaux de taille quelconque, coupés n'importe où (dans une ligne, entre
+// `\r` et `\n`, entre l'en-tête et le corps) : le statut et le corps sont les mêmes.
+TEST_P(PieceSizeTest, GivesTheSameStatusAndBodyWhateverTheSizeOfThePieces)
+{
+    const std::string body = ReceiveInPieces(reader, JingleResponse, GetParam());
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(200));
+    EXPECT_EQ(body, JingleBody);
+    EXPECT_TRUE(reader.IsEnded());
+}
+
+INSTANTIATE_TEST_SUITE_P(FromOneByteToTheWholeResponse, PieceSizeTest, ::testing::Values(1u, 2u, 3u, 7u, 64u, 1000u));
 
 int main(int argc, char **argv)
 {
