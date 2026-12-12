@@ -15,6 +15,7 @@ public:
 
 private:
     Speaker &speaker;
+    size_t count = 0;
 
 public:
     explicit BufferedSampleOutput(Speaker &speaker) : speaker(speaker)
@@ -23,11 +24,12 @@ public:
 
     size_t FreeSamples() const override
     {
-        return capacity;
+        return capacity - count;
     }
 
     void Write(int16_t) override
     {
+        ++count;
     }
 
     void SetSampleRate(uint32_t) override
@@ -36,7 +38,7 @@ public:
 
     size_t PendingSamples() const override
     {
-        return 0;
+        return count;
     }
 
     void Discard() override
