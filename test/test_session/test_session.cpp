@@ -750,6 +750,16 @@ TEST_F(AcceptedTokenTrackerTest, ANewConnectionKeepsTheTokenAcceptedBeforeUntilI
     EXPECT_EQ(tracker.CurrentToken(), "opening-token");
 }
 
+TEST_F(AcceptedTokenTrackerTest, AnAuthSuccessWithoutATokenWaitingForItKeepsTheAcceptedToken)
+{
+    tracker.OnTokenSent("opening-token");
+    tracker.OnAuthSuccess();
+
+    tracker.OnAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
