@@ -98,6 +98,35 @@ TEST_F(JingleDownloaderTest, FailsAtOnceWithoutAnAcceptedToken)
     EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
 }
 
+// US-FW-021 CA-8, constat 20, décision #181 : après cet échec, un tour ne lit rien et ne rend rien, même si des octets attendent,
+// ne ferme aucun flux (aucun n'a été ouvert) et laisse l'échec tel quel.
+TEST_F(JingleDownloaderTest, TurnsAfterAFailureWithoutAnAcceptedTokenTouchNoStream)
+{
+    tokenReader.token = "";
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, 2}));
+
+    downloader.Advance();
+
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+    EXPECT_EQ(http.closes, 0);
+    EXPECT_TRUE(http.readCapacities.empty());
+    EXPECT_TRUE(output.samples.empty());
+}
+
+// US-FW-021 CA-6, constat 20, décision #181 : un arrêt demandé après cet échec ne ferme aucun flux (aucun n'a été ouvert).
+TEST_F(JingleDownloaderTest, StopAfterAFailureWithoutAnAcceptedTokenLeavesTheStreamAlone)
+{
+    tokenReader.token = "";
+    downloader.Start(JingleUrl);
+
+    downloader.Stop();
+
+    EXPECT_EQ(http.closes, 0);
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
+}
+
 // US-FW-021 CA-12 : les octets d'une réponse `200` sont décodés et leurs échantillons rendus à la sortie.
 TEST_F(JingleDownloaderTest, PlaysTheSamplesOfAnOkResponse)
 {
@@ -545,6 +574,23 @@ TEST(JingleDownloaderWithTheAcceptedTokenTrackerTest, RequestsWithTheTokenTheHub
 
     ASSERT_EQ(http.requests.size(), 1u);
     EXPECT_EQ(http.requests[0].authorization, "Bearer eyJ.accepted.token");
+}
+
+// US-FW-021 CA-12 et constat 20, décision #181 : branché sur le vrai suivi, un jingle demandé avant le premier `auth_success`
+// (un jeton envoyé, pas encore accepté) ne fait aucun GET et échoue.
+TEST(JingleDownloaderWithTheAcceptedTokenTrackerTest, RequestsNothingBeforeTheHubAcceptsAToken)
+{
+    FakeHttpStream http;
+    FakeClock clock;
+    FakeSampleOutput output;
+    AcceptedTokenTracker tracker;
+    JingleDownloader downloader{http, clock, tracker, output, TimeoutMilliseconds};
+    tracker.OnTokenSent("eyJ.waiting.token");
+
+    downloader.Start(JingleUrl);
+
+    EXPECT_TRUE(http.requests.empty());
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Failed);
 }
 
 int main(int argc, char **argv)
