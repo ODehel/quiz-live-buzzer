@@ -1627,6 +1627,53 @@ TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshResetsTheCou
     EXPECT_FALSE(policy.IsEliminated());
 }
 
+// ---- Le jeton accepté suit ce que dit la connexion (US-FW-021 CA-12, constat 11) ----
+
+TEST_F(ConnectionEventHandlerTest, SignalsTheOpeningOfAConnectionBeforeAskingForTheAuth)
+{
+    ::testing::InSequence inOrder;
+    EXPECT_CALL(mockAcceptedTokenListener, OnConnectionEstablished()).Times(1);
+    EXPECT_CALL(mockSessionMessageSender, SendAuth()).Times(1);
+
+    handler.OnConnectionEstablished();
+}
+
+TEST_F(ConnectionEventHandlerTest, SignalsTheAuthSuccessAnsweringTheAuthOfTheOpening)
+{
+    handler.OnConnectionEstablished();
+
+    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(1);
+
+    handler.OnMessageReceived(AuthSuccess);
+}
+
+TEST_F(ConnectionEventHandlerTest, SignalsTheAuthSuccessAnsweringAnAuthRefresh)
+{
+    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+    handler.OnMessageReceived(AuthSuccess);
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+
+    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(1);
+
+    handler.OnMessageReceived(AuthSuccess);
+}
+
+TEST_F(ConnectionEventHandlerTest, SignalsEveryAuthSuccessOfABurstOfAuthRefresh)
+{
+    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.PollSession();
+
+    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(3);
+
+    handler.OnMessageReceived(AuthSuccess);
+    handler.OnMessageReceived(AuthSuccess);
+    handler.OnMessageReceived(AuthSuccess);
+}
+
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshLeavesTheArmedModeUntouched)
 {
     ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
