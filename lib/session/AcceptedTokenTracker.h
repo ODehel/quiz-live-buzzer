@@ -25,6 +25,8 @@ public:
 
     void OnAuthSuccess()
     {
+        if (tokensWaitingForTheirReply.empty())
+            return;
         acceptedToken = tokensWaitingForTheirReply.front();
         tokensWaitingForTheirReply.pop_front();
     }
