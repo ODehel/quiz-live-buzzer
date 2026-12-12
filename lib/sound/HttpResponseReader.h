@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <optional>
 #include <string>
 
@@ -21,6 +22,7 @@ private:
     Part part = Part::StatusLine;
     std::string line;
     int statusCode = 0;
+    size_t remainingBody = 0;
 
     void ReadLine()
     {
@@ -33,6 +35,8 @@ private:
         }
         else if (line.empty())
             part = Part::Body;
+        else if (line.compare(0, 15, "Content-Length:") == 0)
+            remainingBody = std::stoul(line.substr(15));
         line.clear();
     }
 
@@ -40,14 +44,18 @@ public:
     // Lit les octets reçus `bytes` ; rend le nombre d'octets du corps qu'ils portent.
     size_t Receive(uint8_t *bytes, size_t count)
     {
-        for (size_t i = 0; i < count && part != Part::Body; ++i)
+        size_t i = 0;
+        for (; i < count && part != Part::Body; ++i)
         {
             if (bytes[i] == '\n')
                 ReadLine();
             else
                 line.push_back(static_cast<char>(bytes[i]));
         }
-        return 0;
+        const size_t bodyBytes = count - i;
+        std::memmove(bytes, bytes + i, bodyBytes);
+        remainingBody -= bodyBytes;
+        return bodyBytes;
     }
 
     // Rien tant que l'en-tête n'est pas fini ; puis le code de la ligne de statut.
@@ -56,6 +64,12 @@ public:
         if (part != Part::Body)
             return std::nullopt;
         return statusCode;
+    }
+
+    // Vrai une fois lus tous les octets du corps annoncé.
+    bool IsEnded() const
+    {
+        return part == Part::Body && remainingBody == 0;
     }
 };
 
