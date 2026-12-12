@@ -67,6 +67,8 @@ public:
     void OnConnectionEstablished() override
     {
         pendingAuthRefreshReplies = 0;
+        // Avant `SendAuth` : l'`auth` part plus tard (`PollLogin`), après que le suivi a vidé ses attentes.
+        acceptedTokenListener.OnConnectionEstablished();
         sessionMessageSender.SendAuth();
     }
 
@@ -106,6 +108,9 @@ public:
 
         HubMessage hubMessage = *parsed;
         const std::string &type = hubMessage.Type();
+        // Les deux chemins : la réponse à un `auth_refresh` comme l'`auth_success` d'une ouverture.
+        if (type == "auth_success")
+            acceptedTokenListener.OnAuthSuccess();
         // La réponse à un `auth_refresh` ne change ni l'écran, ni le bandeau, ni le mode : seul le compteur d'élimination repart à 0 (CA-6).
         if (type == "auth_success" && pendingAuthRefreshReplies > 0)
         {
