@@ -3579,3 +3579,17 @@ Alternatives écartées :
 **Points à challenger** — (1) `src/GfxScreen.h` ne compile pas en natif : relu ligne à ligne, build `esp32` non exécuté, la CI fait foi ; (2) tests natifs lancés par un banc g++ hors dépôt, pas par `pio test`.
 
 **Condition de réouverture** : un bandeau du haut facultatif redevient un besoin du CDC.
+
+## #174 — refactor(rendering): read the bottom of the header in the zones drawing
+
+**Contexte** — Suite de #172 et #173. `GfxScreen::ShowZonesUnderHeader` (`areaTop`) et `ShowSpeedOpening` (`titleTop`) calculaient encore le y 120 par `headerTop + …HeaderHeight`. Rendu inchangé (`ClearAndDrawTopBar` rend toujours 60) : pas de smoke.
+
+**Décision** (choix d'Olivier, option A : deux sites, tests gardés) — les deux sites lisent `HeaderBand::Bottom`. `headerTop` reste utilisé pour dessiner l'en-tête. Dette « Bas de l'en-tête (y 120) calculé par une autre formule » retirée de `DEBTS.md`.
+
+**Écartés** — un `static_assert` dans `lib/` (tautologique) ; réécrire `liveTitleTop` et `liveAnswerTop` de `test_screen_presenter` (formule indépendante, voir #172), laissés tels quels.
+
+**Fichiers** : `src/GfxScreen.h`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `src/GfxScreen.h` ne compile pas en natif et n'a pas de test : aucun rouge possible, preuve par relecture et par la CI `esp32` ; (2) les deux tests de `test_screen_presenter` restent la seule garde du y 120 vivant, indépendante de `HeaderBand::Bottom`.
+
+**Condition de réouverture** : l'en-tête ou le bandeau du haut change de hauteur.
