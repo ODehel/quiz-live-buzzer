@@ -150,7 +150,7 @@ struct SpeedResultScreen
     // À la coupure, la réponse atténuée reste dans cette zone (US-FW-015 CA-2) : `GfxScreen` lit `AnswerTop` pour l'écran vivant comme pour l'écran atténué.
     static constexpr int BannerHeight = HeaderBand::Height;
     static constexpr int LabelHeight = HeaderBand::Height;
-    static constexpr int AnswerTop = TopBar::Height + BannerHeight + LabelHeight;
+    static constexpr int AnswerTop = HeaderBand::Bottom + LabelHeight;
 
     std::string bannerText;
     std::string answerLabel;
@@ -309,7 +309,7 @@ struct ConnectionLostScreen
     // Le bandeau rouge (US-FW-015 CA-11) : la bande de 60 px sous le bandeau du haut, à la place de l'en-tête. Le dernier écran est atténué dessous, à partir de `DimmedTop` (y 120) :
     // la zone du titre d'un écran de rapidité y commence, comme sur l'écran vivant (US-FW-015 CA-2, US-FW-012 CA-5). `GfxScreen` les dessine.
     static constexpr int BannerHeight = HeaderBand::Height;
-    static constexpr int DimmedTop = TopBar::Height + BannerHeight;
+    static constexpr int DimmedTop = HeaderBand::Bottom;
 
     std::string title;
     std::string attemptLabel;
