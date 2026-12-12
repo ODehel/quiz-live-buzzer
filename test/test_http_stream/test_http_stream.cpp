@@ -65,6 +65,16 @@ TEST_F(HttpResponseReaderTest, GivesNoStatusBeforeTheBlankLineThatEndsTheHead)
     EXPECT_EQ(reader.Status(), std::nullopt);
 }
 
+// US-FW-021 CA-12 : les octets du corps annoncé par `Content-Length` sont rendus tels quels, l'en-tête retiré, et la réponse
+// est finie une fois tous lus.
+TEST_F(HttpResponseReaderTest, GivesTheBodyAnnouncedByTheContentLengthAndEndsAfterIt)
+{
+    const std::string body = ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIFF");
+
+    EXPECT_EQ(body, "RIFF");
+    EXPECT_TRUE(reader.IsEnded());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
