@@ -29,9 +29,10 @@ public:
         }
     }
 
+    // Un flux arrêté avant la fin de son en-tête n'est pas décodable : refusé.
     Verdict GetVerdict() const
     {
-        return header.GetVerdict();
+        return ended && header.GetVerdict() == Verdict::NeedsMoreBytes ? Verdict::Refused : header.GetVerdict();
     }
 
     // Le flux s'est arrêté (fin de la réponse, coupure) : ce qui est arrivé est gardé, la trame incomplète du bout est
