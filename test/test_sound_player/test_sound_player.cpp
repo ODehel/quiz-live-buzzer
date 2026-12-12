@@ -170,6 +170,18 @@ TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundDidNotStart)
     EXPECT_FALSE(player.Play("BUZZ_PRESSED"));
 }
 
+// Contrat du port `SoundPlayer` (un son déjà en cours est remplacé) et US-FW-021 CA-6 : un son système demandé pendant le son
+// d'une `url` le coupe et ferme son flux, même s'il ne démarre pas lui-même.
+TEST_F(StreamingSoundPlayerTest, PlayCutsTheSoundOfTheUrlInProgress)
+{
+    player.PlayUrl(JingleUrl);
+
+    player.Play("BUZZ_PRESSED");
+
+    EXPECT_EQ(http.closes, 1);
+    EXPECT_FALSE(player.IsPlaying());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
