@@ -35,6 +35,7 @@ private:
     uint8_t buffer[bufferSize] = {};
     Status status = Status::Playing;
     unsigned long requestedAt = 0;
+    bool soundStarted = false;
 
     void Close(Status outcome)
     {
@@ -46,7 +47,11 @@ private:
     void Receive()
     {
         const size_t received = httpStream.Read(buffer, bufferSize);
-        decoder.Feed(buffer, received, [this](int16_t sample) { sampleOutput.Write(sample); });
+        decoder.Feed(buffer, received, [this](int16_t sample)
+                     {
+                         sampleOutput.Write(sample);
+                         soundStarted = true;
+                     });
         if (httpStream.IsEnded())
             decoder.Finish();
         if (decoder.GetVerdict() == WavStreamDecoder::Verdict::Refused)
@@ -79,7 +84,7 @@ public:
         }
         if (response)
             Receive();
-        if (status == Status::Playing && clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)
+        if (status == Status::Playing && !soundStarted && clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)
             Close(Status::Failed);
     }
 
