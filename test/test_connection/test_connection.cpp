@@ -1674,6 +1674,33 @@ TEST_F(ConnectionEventHandlerTest, SignalsEveryAuthSuccessOfABurstOfAuthRefresh)
     handler.OnMessageReceived(AuthSuccess);
 }
 
+TEST_F(ConnectionEventHandlerTest, SignalsNoAuthSuccessForAnotherMessage)
+{
+    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"question_open\"}");
+    handler.OnMessageReceived(TokenExpiringSoon);
+    handler.OnMessageReceived("{\"type\":\"token_expired\"}");
+}
+
+TEST_F(ConnectionEventHandlerTest, SignalsNoAuthSuccessOnceEliminated)
+{
+    EliminateTheBuzzer();
+
+    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(0);
+
+    handler.OnMessageReceived(AuthSuccess);
+}
+
+TEST_F(ConnectionEventHandlerTest, SignalsNoOpeningWhenTheConnectionIsLostOrAnAttemptFails)
+{
+    handler.OnConnectionEstablished();
+    EXPECT_CALL(mockAcceptedTokenListener, OnConnectionEstablished()).Times(0);
+
+    handler.OnConnectionLost();
+    handler.OnConnectionAttemptFailed();
+}
+
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshLeavesTheArmedModeUntouched)
 {
     ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
