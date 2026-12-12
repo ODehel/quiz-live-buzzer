@@ -339,6 +339,23 @@ TEST_F(JingleDownloaderTest, StopWithoutASoundInProgressLeavesTheStreamAlone)
     EXPECT_EQ(http.closes, 0);
 }
 
+// US-FW-021 CA-3 et CA-12 : le jingle suivant est décodé depuis son propre en-tête, après la fin du précédent.
+TEST_F(JingleDownloaderTest, DecodesTheNextJingleFromItsOwnHeader)
+{
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(MonoFileOf({1, 2}));
+    downloader.Advance();
+
+    downloader.Start(JingleUrl);
+    http.Answer(200);
+    http.Receive(Wav({Chunk("fmt ", FormatBody(1, 2, 22050, 16)), Chunk("data", LittleEndianSamples({100, 300}))}));
+    downloader.Advance();
+
+    EXPECT_EQ(output.samples, (Samples{1, 2, 200}));
+    EXPECT_EQ(downloader.GetStatus(), JingleDownloader::Status::Ended);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

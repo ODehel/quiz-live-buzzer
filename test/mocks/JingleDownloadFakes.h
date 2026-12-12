@@ -11,8 +11,8 @@
 #include "HttpStream.h"
 #include "SampleOutput.h"
 
-// Client HTTP factice : garde les requêtes envoyées ; le test pose le statut (`Answer`), les octets arrivés (`Receive`) et la
-// fin de la réponse (`End`). `Read` rend au plus `capacity` des octets arrivés et pas encore lus.
+// Client HTTP factice : garde les requêtes envoyées ; chaque `Get` attend une nouvelle réponse, dont le test pose le statut
+// (`Answer`), les octets arrivés (`Receive`) et la fin (`End`). `Read` rend au plus `capacity` des octets arrivés et pas encore lus.
 class FakeHttpStream : public HttpStream
 {
 private:
@@ -35,6 +35,10 @@ public:
     void Get(const std::string &url, const std::string &authorization) override
     {
         requests.push_back({url, authorization});
+        status.reset();
+        received.clear();
+        readOffset = 0;
+        responseEnded = false;
     }
 
     std::optional<int> Status() override
