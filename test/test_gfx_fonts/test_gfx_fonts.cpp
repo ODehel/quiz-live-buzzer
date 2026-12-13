@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "GfxFonts.h"
-#include "RealFonts.h"
+#include "../mocks/RealFonts.h"
 
 // L'indice nommé désigne Oswald 30 px parmi les trois polices de `GfxScreen` : même interligne et mêmes largeurs que la police seule, et plus petite que les deux autres.
 TEST(GfxFontsTest, TheNamedIndexIsOswald30InTheThreeFontsOfGfxScreen)
