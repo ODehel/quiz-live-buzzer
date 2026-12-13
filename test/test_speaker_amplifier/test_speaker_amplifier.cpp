@@ -25,3 +25,15 @@ TEST_F(SpeakerAmplifierTest, SwitchOnSendsTheSwitchOnCommandOnceToTheBoardContro
 
     EXPECT_EQ(controller.commands, (Commands{248}));
 }
+
+// US-FW-021 CA-13 : un contrôleur qui ne répond pas (NACK) fait échouer l'allumage, sans réessai (choix d'Olivier du
+// 2026-12-13, constat 2).
+TEST_F(SpeakerAmplifierTest, SwitchOnFailsWithoutRetryingWhenTheBoardControllerDoesNotAnswer)
+{
+    controller.answers = false;
+
+    const bool switchedOn = amplifier.SwitchOn();
+
+    EXPECT_FALSE(switchedOn);
+    EXPECT_EQ(controller.commands, (Commands{248}));
+}
