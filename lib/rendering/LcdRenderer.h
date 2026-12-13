@@ -47,22 +47,16 @@ public:
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
         screen.Display(topBar, screenModel);
-        // Un message ignoré ne touche pas la question retenue ; l'`auth_success` d'une connexion ou d'une reconnexion l'efface, comme l'état ci-dessous (US-FW-012 CA-7).
+        // Un message ignoré ne touche rien de ce qui suit, ni `buzz_unlocked` ; la réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
         if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
             retainedOpening = *opening;
         RetainQuestionHeader(screenModel);
-        if (message.Type() == "auth_success")
+        if (message.Type() == "question_open")
+            ForgetThePreviousQuestionState();
+        else if (message.Type() == "auth_success")
         {
-            retainedOpening.reset();
-            retainedQuestionHeader.clear();
-        }
-        // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé et les propositions retenues sont celles de la question d'avant ; l'`auth_success`
-        // d'une connexion ou d'une reconnexion efface aussi l'état (US-FW-012 CA-7, limite de la décision #26) et les propositions (US-FW-013 CA-6). Un message ignoré ne les touche pas, ni `buzz_unlocked`.
-        // La réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
-        if (message.Type() == "question_open" || message.Type() == "auth_success")
-        {
-            buzzedState.Reset();
-            retainedZonesEraser.EraseRetainedZones();
+            ForgetTheRetainedQuestion();
+            ForgetThePreviousQuestionState();
         }
     }
 
@@ -81,6 +75,21 @@ public:
     }
 
 private:
+    // L'`auth_success` d'une connexion ou d'une reconnexion efface la question retenue (US-FW-012 CA-7) ; `question_open` ne l'efface pas : il la remplace par l'écran qu'il rend.
+    void ForgetTheRetainedQuestion()
+    {
+        retainedOpening.reset();
+        retainedQuestionHeader.clear();
+    }
+
+    // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé et les propositions retenues sont celles de la question d'avant ; l'`auth_success`
+    // d'une connexion ou d'une reconnexion efface aussi l'état (US-FW-012 CA-7, limite de la décision #26) et les propositions (US-FW-013 CA-6).
+    void ForgetThePreviousQuestionState()
+    {
+        buzzedState.Reset();
+        retainedZonesEraser.EraseRetainedZones();
+    }
+
     // L'écran d'une question (l'ouverture SPEED, le titre MCQ, les propositions) donne son en-tête ; tout autre écran ne touche pas l'en-tête retenu.
     void RetainQuestionHeader(const ScreenModel &screenModel)
     {
