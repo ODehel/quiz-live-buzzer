@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <climits>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -141,6 +142,79 @@ TEST_F(AmplifiedSoundPlayerTest, NothingIsSwitchedOffWhenNothingWasEverPlayed)
     player.Advance();
 
     EXPECT_TRUE(controller.commands.empty());
+}
+
+// US-FW-021 CA-13 : le son suivant rallume l'ampli coupé.
+TEST_F(AmplifiedSoundPlayerTest, TheNextSoundSwitchesTheAmplifierBackOn)
+{
+    player.Play("first");
+    inner.Finish();
+    player.Advance();
+    clock.Advance(150);
+    player.Advance();
+
+    player.Play("second");
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff, switchOn}));
+}
+
+// US-FW-021 CA-13 : un son lancé dans le délai de grâce garde l'ampli allumé, sans le couper ni le rallumer.
+TEST_F(AmplifiedSoundPlayerTest, ASoundStartedWithinTheGracePeriodKeepsTheAmplifierOn)
+{
+    player.Play("first");
+    inner.Finish();
+    player.Advance();
+    clock.Advance(100);
+
+    player.Play("second");
+    clock.Advance(100);
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
+// US-FW-021 CA-13 : un son que le lecteur n'a pas pu démarrer (CA-8) laisse l'ampli allumé, qui est coupé après le délai de grâce.
+TEST_F(AmplifiedSoundPlayerTest, ASoundThatCannotStartLeavesAnAmplifierThatIsSwitchedOffAfterTheGracePeriod)
+{
+    inner.failing = {"missing"};
+    player.Play("missing");
+    player.Advance();
+
+    clock.Advance(150);
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
+}
+
+// US-FW-021 CA-13 : un ampli qui ne répond pas à la coupure n'est pas recoupé à chaque tour ; le son suivant le rallume.
+TEST_F(AmplifiedSoundPlayerTest, AnAmplifierThatDoesNotAnswerTheSwitchOffIsNotCutAgain)
+{
+    player.Play("first");
+    inner.Finish();
+    player.Advance();
+    controller.answers = false;
+    clock.Advance(150);
+    player.Advance();
+
+    clock.Advance(1000);
+    player.Advance();
+    player.Play("second");
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff, switchOn}));
+}
+
+// US-FW-021 CA-13 : le compteur de millisecondes déborde au bout de 49 jours ; le délai se lit par différence.
+TEST_F(AmplifiedSoundPlayerTest, TheGracePeriodSurvivesTheClockCounterWrappingAround)
+{
+    clock.SetNow(ULONG_MAX - 50);
+    player.Play("jingle");
+    inner.Finish();
+    player.Advance();
+
+    clock.Advance(150);
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
 }
 
 int main(int argc, char **argv)
