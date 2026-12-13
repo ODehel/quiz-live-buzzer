@@ -22,6 +22,8 @@ private:
     // Neuf chiffres tiennent dans un `size_t` de 32 bits ; le hub plafonne les fichiers à 10 Mio (US-017 CA-8).
     static constexpr size_t maxContentLengthDigits = 9;
     static constexpr size_t statusCodeDigits = 3;
+    // Plafond d'une ligne de statut ou d'en-tête, CR final non compté : au-delà, la réponse est illisible et rien n'est plus gardé.
+    static constexpr size_t maxLineBytes = 1024;
 
     enum class Part
     {
@@ -91,6 +93,16 @@ private:
             transferEncoded = true;
     }
 
+    // Le CR qui précède le LF n'est pas compté : il peut suivre une ligne déjà pleine.
+    void Append(char character)
+    {
+        const bool fitsTheLine = line.size() < maxLineBytes || (character == '\r' && line.size() == maxLineBytes);
+        if (fitsTheLine)
+            line.push_back(character);
+        else
+            part = Part::Failed;
+    }
+
     void ReadLine()
     {
         if (!line.empty() && line.back() == '\r')
@@ -114,7 +126,7 @@ public:
             if (bytes[i] == '\n')
                 ReadLine();
             else
-                line.push_back(static_cast<char>(bytes[i]));
+                Append(static_cast<char>(bytes[i]));
         }
         if (part != Part::Body)
             return 0;
