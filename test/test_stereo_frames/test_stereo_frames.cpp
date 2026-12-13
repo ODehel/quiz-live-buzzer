@@ -9,7 +9,7 @@ namespace
 {
 using Frames = std::vector<int16_t>;
 
-// Un sortie stéréo factice : garde les échantillons reçus, entrelacés (gauche, droit), et en prend au plus `capacity` trames.
+// Une sortie stéréo factice : garde les échantillons reçus, entrelacés (gauche, droit), et en prend au plus `capacity` trames.
 class FakeStereoSink
 {
 public:
@@ -40,7 +40,7 @@ TEST(StereoFramesTest, WritesEachSampleOnBothChannels)
     EXPECT_EQ(sink.received, (Frames{100, 100, -200, -200, 300, 300}));
 }
 
-// CA-10 : une écriture ne bloque jamais, la sortie peut ne prendre que les premiers : le nombre de samples pris est rendu, et
+// CA-10 : une écriture ne bloque jamais, la sortie peut ne prendre que les premiers : le nombre d'échantillons pris est rendu, et
 // rien n'est écrit au-delà.
 TEST(StereoFramesTest, GivesBackTheNumberOfSamplesTheSinkTook)
 {
@@ -67,6 +67,7 @@ TEST(StereoFramesTest, WritesTheSamplesInChunksInOrder)
 
     EXPECT_EQ(taken, samples.size());
     EXPECT_EQ(sink.callSizes, (std::vector<size_t>{StereoChunkSamples, StereoChunkSamples, 5}));
+    ASSERT_EQ(sink.received.size(), samples.size() * 2);
     for (size_t index = 0; index < samples.size(); ++index)
     {
         EXPECT_EQ(sink.received[index * 2], samples[index]);
