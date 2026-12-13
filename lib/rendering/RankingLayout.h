@@ -1,6 +1,7 @@
 #ifndef RANKING_LAYOUT_H
 #define RANKING_LAYOUT_H
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>

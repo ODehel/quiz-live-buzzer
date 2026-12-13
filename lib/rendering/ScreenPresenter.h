@@ -1,6 +1,7 @@
 #ifndef SCREEN_PRESENTER_H
 #define SCREEN_PRESENTER_H
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include "DisplayState.h"

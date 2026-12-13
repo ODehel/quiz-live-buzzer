@@ -3984,7 +3984,7 @@ Alternatives écartées :
 
 **Choix** — `Palette::PlaceCount = 3`, à côté de `PlaceColors` qui en prend la taille (`std::array<uint32_t, PlaceCount>`). `ScreenPresenter` et `RankingLayout` le lisent, `PodiumLayout::ColumnCount` en est la conversion en `int`. Les trois `static_assert` disparaissent : le type du tableau porte déjà le lien. Comportement inchangé, pas de smoke test.
 
-**Tests** — un essai `ThreePlacesHaveOneColorEach` (`spec:`, né vert : mutant « `PlaceCount = 4` » tué) ; les essais de rendu existants (podium, classement, présentateur) passent inchangés.
+**Tests** — un essai `ThreePlacesHaveOneColorEach` (`spec:`, né vert : mutant « `PlaceCount = 4` » tué ; placé avant `main`) ; les essais de rendu existants (podium, classement, présentateur) passent inchangés.
 
 **Conséquences** — dette « Plafond de trois places écrit quatre fois » supprimée de `DEBTS.md`.
 
