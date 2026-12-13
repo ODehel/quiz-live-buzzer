@@ -66,6 +66,15 @@ TEST(RgbPanelProfileTest, TheAdvanceTimingsAreThoseOfTheElecrowExample)
     EXPECT_TRUE(advance.pixelClockIdleHigh);
 }
 
+// Les deux dalles de la gamme sont en 800 x 480 : la taille suit le profil, `main.cpp` n'a plus à la porter.
+TEST(RgbPanelProfileTest, BothPanelsAreEightHundredByFourHundredEighty)
+{
+    EXPECT_EQ(RgbPanelProfiles::Basic.width, 800);
+    EXPECT_EQ(RgbPanelProfiles::Basic.height, 480);
+    EXPECT_EQ(RgbPanelProfiles::Advance.width, 800);
+    EXPECT_EQ(RgbPanelProfiles::Advance.height, 480);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
