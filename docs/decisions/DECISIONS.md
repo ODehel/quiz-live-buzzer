@@ -3880,3 +3880,21 @@ Alternatives écartées :
 
 **Points à challenger** — (1) l'adaptateur n'est jamais exécuté : le canal réellement audible se juge au smoke du lot C (Advance) ; (2) la fréquence du bus : en `RIGHT_LEFT` le pilote lit `sample_rate` comme fréquence des trames, donc inchangée (non vérifié sur la carte) ; (3) le mutant « `break` retiré » se constate par un test qui ne rend pas (délai d'expiration), pas par un échec net ; (4) le commit de l'adaptateur est préfixé `green:` sans `red:` (aucun test natif possible), `chore:` aurait convenu ; (5) le numéro #188 est à renuméroter si une autre PR l'a pris.
 
+## #189 — chore(sound): switch off the speaker amplifier between sounds
+
+**Date** : 2026-12-13. **Contexte** : l'ampli de l'Advance (#187) était allumé une fois et jamais coupé ; l'exemple officiel d'Elecrow (lesson-10) envoie 249 après chaque lecture contre le souffle (dette « Ampli du haut-parleur : jamais coupé hors lecture »).
+
+**Décision** (trois cartes tranchées par Olivier le 2026-12-13) —
+- **Un décorateur de `SoundPlayer`** : `AmplifiedSoundPlayer` (`lib/sound/`) enveloppe le lecteur de la file ; `StreamingSoundPlayer` et la file ne changent pas. `SpeakerAmplifier` gagne `SwitchOff` (249, sans réessai).
+- **Allumage avant chaque son** : `Play` et `PlayUrl` allument l'ampli s'il ne l'est pas, puis lancent le son ; un son qui ne démarre pas (CA-8) le dit tel quel.
+- **Coupure à 150 ms** : un tour `Advance()` qui voit le lecteur muet note l'heure ; 150 ms plus tard (`Clock`, par différence), l'ampli est coupé. Un son demandé entre-temps arrête le compte et garde l'ampli allumé. Valeur déduite des 128 ms du DMA à 16 kHz, non mesurée.
+- **NACK** : à l'allumage, le son joue quand même et le son suivant retente ; à la coupure, l'ampli est dit coupé, jamais recoupé.
+- **Tests** : suite `test_amplified_sound_player` (17 cas, son propre `main`) et deux cas de `test_speaker_amplifier`.
+
+**Écartés** — la coupure dans `StreamingSoundPlayer` (une classe de plus à tout faire) ; dans `SpeakerAmplifier` (commande I²C et politique mêlées) ; couper dès la fin (queue de 128 ms coupée net) ; un délai de 500 ms (souffle gardé plus longtemps) ; renoncer au son si l'ampli ne répond pas (un contrôleur muet tairait tous les sons).
+
+**Conséquences** — US-FW-021 CA-13 (critère, preuve). `DEBTS.md` : « jamais coupé hors lecture » remplacée par « politique de coupure jamais entendue ».
+
+**Fichiers** : `lib/sound/AmplifiedSoundPlayer.h`, `lib/sound/SpeakerAmplifier.h`, `test/test_amplified_sound_player/`, `test/test_speaker_amplifier/`, `docs/specs/US-FW-021-sons.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+**Points à challenger** — (1) `Advance()` n'est appelé par personne : le câblage dans `loop()` est dormant ; (2) le délai de 150 ms n'est pas mesuré ; (3) la coupure ne lit que `IsPlaying()` : un son arrêté par `Stop` coupe l'ampli aussi après 150 ms ; (4) la suite `test_amplified_sound_player` a ses deux tests de reprise du compte et de NACK en `red:` ; le reste est né vert (`spec:`), (5) le numéro #189 est à renuméroter si une autre PR l'a pris.
