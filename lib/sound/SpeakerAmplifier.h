@@ -11,8 +11,7 @@ public:
 
     bool SwitchOn()
     {
-        controller.Send(248);
-        return true;
+        return controller.Send(248);
     }
 
 private:
