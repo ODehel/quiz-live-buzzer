@@ -173,6 +173,23 @@ TEST_F(AmplifiedSoundPlayerTest, ASoundStartedWithinTheGracePeriodKeepsTheAmplif
     EXPECT_EQ(controller.commands, (Commands{switchOn}));
 }
 
+// US-FW-021 CA-13 : le délai de grâce repart de zéro quand un son a repris entre-temps, même sans tour entre son lancement et sa fin.
+TEST_F(AmplifiedSoundPlayerTest, TheGracePeriodStartsAgainAfterASoundStartedWithinIt)
+{
+    player.Play("first");
+    inner.Finish();
+    player.Advance();
+    clock.Advance(100);
+    player.Play("second");
+    inner.Finish();
+    player.Advance();
+
+    clock.Advance(100);
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
 // US-FW-021 CA-13 : un son que le lecteur n'a pas pu démarrer (CA-8) laisse l'ampli allumé, qui est coupé après le délai de grâce.
 TEST_F(AmplifiedSoundPlayerTest, ASoundThatCannotStartLeavesAnAmplifierThatIsSwitchedOffAfterTheGracePeriod)
 {
@@ -184,6 +201,19 @@ TEST_F(AmplifiedSoundPlayerTest, ASoundThatCannotStartLeavesAnAmplifierThatIsSwi
     player.Advance();
 
     EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
+}
+
+// US-FW-021 CA-13 : un ampli qui ne répond pas à l'allumage n'empêche pas le son (choix d'Olivier du 2026-12-13), sans réessai ;
+// le son suivant retente l'allumage.
+TEST_F(AmplifiedSoundPlayerTest, AnAmplifierThatDoesNotAnswerStillLetsTheSoundPlayAndIsTriedAgainByTheNextOne)
+{
+    controller.answers = false;
+
+    const bool started = player.Play("first");
+    player.Play("second");
+
+    EXPECT_TRUE(started);
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOn}));
 }
 
 // US-FW-021 CA-13 : un ampli qui ne répond pas à la coupure n'est pas recoupé à chaque tour ; le son suivant le rallume.
