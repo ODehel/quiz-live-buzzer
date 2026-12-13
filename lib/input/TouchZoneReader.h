@@ -28,8 +28,8 @@ public:
     {
         for (TouchZone &zone : zones)
         {
-            if (point.x >= zone.left && point.x <= zone.right &&
-                point.y >= zone.top && point.y <= zone.bottom)
+            if (point.x >= zone.left && point.x < zone.right &&
+                point.y >= zone.top && point.y < zone.bottom)
                 return zone.button;
         }
         return ButtonInput::Unknown;
