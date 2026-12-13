@@ -69,12 +69,13 @@ public:
             isOver = false;
             return;
         }
+        const unsigned long now = clock.NowMilliseconds();
         if (!isOver)
         {
             isOver = true;
-            overSince = clock.NowMilliseconds();
+            overSince = now;
         }
-        if (clock.NowMilliseconds() - overSince < graceMilliseconds)
+        if (now - overSince < graceMilliseconds)
             return;
         amplifier.SwitchOff();
         isOn = false;
