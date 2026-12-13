@@ -28,6 +28,8 @@ void I2sSpeaker::Begin()
     config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_TX);
     config.sample_rate = InitialSampleRate;
     config.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+    // Le haut-parleur des cartes V1.2 et V1.3 est sur le canal droit (exemple Elecrow lesson-10) : dette « Sortie I²S : canal
+    // gauche seul, haut-parleur sur le canal droit ».
     config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
     config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
     config.dma_buf_count = DmaBufferCount;
