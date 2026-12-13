@@ -87,16 +87,21 @@ enum class LongLine
     Header
 };
 
-// La ligne de statut ou l'en-tête à tester, `lineBytes` octets sans le CR final, suivie de ce qu'il faut pour finir une réponse
+// La ligne de statut ou l'en-tête à tester, `lineBytes` octets suivis de `lineEnd`, puis de ce qu'il faut pour finir une réponse
 // lisible de corps « RIFF » : seule la longueur de la ligne décide si la réponse l'est.
-std::string ResponseWithALineOf(LongLine kind, size_t lineBytes, bool withCarriageReturn)
+std::string ResponseWithALineEndedBy(LongLine kind, size_t lineBytes, const std::string &lineEnd)
 {
-    const std::string end = withCarriageReturn ? "\r\n" : "\n";
+    const std::string end = "\r\n";
     const std::string status = "HTTP/1.1 200 ";
     const std::string header = "X-Padding: ";
     if (kind == LongLine::Status)
-        return status + std::string(lineBytes - status.size(), 'a') + end + "Content-Length: 4" + end + end + "RIFF";
-    return status + end + header + std::string(lineBytes - header.size(), 'a') + end + "Content-Length: 4" + end + end + "RIFF";
+        return status + std::string(lineBytes - status.size(), 'a') + lineEnd + "Content-Length: 4" + end + end + "RIFF";
+    return status + end + header + std::string(lineBytes - header.size(), 'a') + lineEnd + "Content-Length: 4" + end + end + "RIFF";
+}
+
+std::string ResponseWithALineOf(LongLine kind, size_t lineBytes, bool withCarriageReturn)
+{
+    return ResponseWithALineEndedBy(kind, lineBytes, withCarriageReturn ? "\r\n" : "\n");
 }
 
 constexpr size_t MaxLineBytes = 1024;
@@ -314,6 +319,20 @@ TEST_P(LongLineTest, StaysUnreadableWhateverComesAfterwards)
     Receive(ResponseWithALineOf(kind, MaxLineBytes + 1, withCarriageReturn));
 
     const std::string body = Receive(std::string(100000, 'b') + "\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIFF");
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
+    EXPECT_EQ(body, "");
+}
+
+// US-FW-021 CA-12 : un seul CR suit une ligne pleine (1 024 octets) ; un flux de CR ne la fait pas grossir sans fin : une ligne de
+// 1 024 octets suivie de plusieurs CR, ou de `\r\r\n`, est illisible. Né vert : mutant « le CR est accepté à toute longueur une fois
+// la ligne pleine ».
+TEST_P(LongLineTest, MakesTheResponseUnreadableWhenAFullLineIsFollowedByMoreThanOneCarriageReturn)
+{
+    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+    const std::string lineEnd = withCarriageReturn ? "\r\r\n" : "\r\r\r\r\r\n";
+
+    const std::string body = Receive(ResponseWithALineEndedBy(kind, MaxLineBytes, lineEnd));
 
     EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
     EXPECT_EQ(body, "");
