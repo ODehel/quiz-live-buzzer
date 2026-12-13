@@ -38,6 +38,20 @@ TEST(StereoFramesTest, WritesEachSampleOnBothChannels)
     EXPECT_EQ(sink.received, (Frames{100, 100, -200, -200, 300, 300}));
 }
 
+// CA-10 : une écriture ne bloque jamais, la sortie peut ne prendre que les premiers : le nombre de samples pris est rendu, et
+// rien n'est écrit au-delà.
+TEST(StereoFramesTest, GivesBackTheNumberOfSamplesTheSinkTook)
+{
+    FakeStereoSink sink;
+    sink.capacity = 2;
+    const int16_t samples[] = {100, -200, 300};
+
+    const size_t taken = WriteOnBothChannels(samples, 3, sink);
+
+    EXPECT_EQ(taken, 2u);
+    EXPECT_EQ(sink.received, (Frames{100, 100, -200, -200}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
