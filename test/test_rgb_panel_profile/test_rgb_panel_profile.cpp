@@ -13,6 +13,25 @@ TEST(RgbPanelProfileTest, TheBasicWiringIsTheCurrentOneOfTheBuzzer)
     EXPECT_EQ(RgbPanelProfiles::Basic.pixelClockPin, 0);
 }
 
+// Les timings du `LGFX` actuel : 15 MHz, polarités 0, impulsions de 4, porches 8/43 (horizontal) et 8/12 (vertical) ; `pclk_active_neg` 1, `de_idle_high` et `pclk_idle_high` 0.
+TEST(RgbPanelProfileTest, TheBasicTimingsAreTheCurrentOnesOfTheBuzzer)
+{
+    const RgbPanelProfile &basic = RgbPanelProfiles::Basic;
+
+    EXPECT_EQ(basic.writeFrequencyHz, 15000000u);
+    EXPECT_FALSE(basic.hsyncPolarity);
+    EXPECT_EQ(basic.hsyncFrontPorch, 8);
+    EXPECT_EQ(basic.hsyncPulseWidth, 4);
+    EXPECT_EQ(basic.hsyncBackPorch, 43);
+    EXPECT_FALSE(basic.vsyncPolarity);
+    EXPECT_EQ(basic.vsyncFrontPorch, 8);
+    EXPECT_EQ(basic.vsyncPulseWidth, 4);
+    EXPECT_EQ(basic.vsyncBackPorch, 12);
+    EXPECT_TRUE(basic.pixelClockActiveNegative);
+    EXPECT_FALSE(basic.dataEnableIdleHigh);
+    EXPECT_FALSE(basic.pixelClockIdleHigh);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
