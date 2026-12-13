@@ -68,7 +68,7 @@ public:
 private:
     // Coupe aux espaces, ligne par ligne, sans dépasser la largeur de la zone ; un mot plus large
     // qu'une ligne est coupé (au moins un caractère par ligne). Un caractère UTF-8 n'est jamais coupé en deux.
-    // Un signe de ponctuation haute (« ? ! : ; » ) ») ne commence pas une ligne : il emmène avec lui le mot qui
+    // Un signe de ponctuation haute ou un symbole de nombre (« ? ! : ; » ) % € … ») ne commence pas une ligne : il emmène avec lui le mot qui
     // le précède, sauf si ce mot est déjà seul sur sa ligne ou si le mot et le signe ne tiendraient pas ensemble.
     // Symétriquement, un guillemet ouvrant ne finit pas une ligne : il emmène avec lui le mot qui le suit.
     std::vector<std::string> WrapParagraph(const std::string &text, int size) const
@@ -168,10 +168,10 @@ private:
     }
 
     // Un mot composé uniquement de signes que la typographie française sépare du mot précédent par une
-    // espace (« Quoi ? », « oui », « Quoi ?! ») : il reste sur la ligne de ce mot.
+    // espace (« Quoi ? », « 50 % », « 10 € », « Quoi ?! ») : il reste sur la ligne de ce mot.
     static bool IsClosingPunctuation(const std::string &word)
     {
-        static const char *const signs[] = {"?", "!", ":", ";", "»", ")"};
+        static const char *const signs[] = {"?", "!", ":", ";", "»", ")", "%", "€", "…"};
         size_t position = 0;
         while (position < word.size())
         {
