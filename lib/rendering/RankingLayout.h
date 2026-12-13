@@ -47,9 +47,6 @@ public:
     static constexpr int NameColumnWidth = RowWidth - 2 * RowPadding - CircleDiameter - 2 * ElementGap - ScoreColumnWidth;
 
 private:
-    static constexpr size_t PlaceCount = 3;
-    static_assert(Palette::PlaceColors.size() == PlaceCount, "une couleur de cercle par place : `Compute` lit `Palette::PlaceColors[place]` pour `place < PlaceCount`");
-
     const TextMeasurer &measurer;
     int fontSize;
 
@@ -61,7 +58,7 @@ public:
     std::vector<RankingRowBox> Compute(const RankingScreen &screen) const
     {
         std::vector<RankingRowBox> boxes;
-        for (size_t place = 0; place < screen.rows.size() && place < PlaceCount; ++place)
+        for (size_t place = 0; place < screen.rows.size() && place < Palette::PlaceCount; ++place)
             boxes.push_back(BoxFor(screen.rows[place], place, Palette::PlaceColors[place], Palette::Ink));
         // La ligne du buzzer, reconnu hors des trois premières : sous elles, au même écart, le cercle neutre et le rang en blanc (le texte de la ligne, `.pos` sans `.g1` à `.g3`).
         if (screen.buzzerRow)
