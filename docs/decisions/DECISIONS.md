@@ -3898,3 +3898,22 @@ Alternatives écartées :
 **Fichiers** : `lib/sound/AmplifiedSoundPlayer.h`, `lib/sound/SpeakerAmplifier.h`, `test/test_amplified_sound_player/`, `test/test_speaker_amplifier/`, `docs/specs/US-FW-021-sons.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
 
 **Points à challenger** — (1) `Advance()` n'est appelé par personne : le câblage dans `loop()` est dormant ; (2) le délai de 150 ms n'est pas mesuré ; (3) la coupure ne lit que `IsPlaying()` : un son arrêté par `Stop` coupe l'ampli aussi après 150 ms ; (4) la suite `test_amplified_sound_player` a ses deux tests de reprise du compte et de NACK en `red:` ; le reste est né vert (`spec:`), (5) le numéro #189 est à renuméroter si une autre PR l'a pris.
+
+## #190 — chore(rendering): configure the screen of the CrowPanel Advance
+
+**Date** : 2026-12-13. **Contexte** : le son de l'Advance est prêt pour Noël, l'écran est le dernier obstacle pour démarrer sur la nouvelle carte (seul le Basic existe aujourd'hui). Source officielle lue : Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480, commit a4aed2f, `example/V1.2_and_V1.3/PlatformIO` (le brochage est identique de V1.0 à V1.3 ; seuls les timings changent).
+
+**Décision** (trois cartes tranchées par Olivier le 2026-12-13) —
+- **Un profil de dalle en données** : `RgbPanelProfile` (`lib/rendering/`), avec `RgbPanelProfiles::Basic` (le câblage de l'ancien `LGFX`, caractérisé) et `RgbPanelProfiles::Advance` (bus 16 bits, DE 42, VSYNC 41, HSYNC 40, PCLK 39, 18 MHz, polarités 1, `pclk_idle_high` 1). `src/Lgfx.h` recopie le profil dans LovyanGFX sans autre logique ; `main.cpp` lit la taille du profil.
+- **Choix de la carte à la compilation** : l'env `esp32-advance` (étend `esp32`, `-DBOARD_CROWPANEL_ADVANCE`, flash 16 Mo, même table de partitions) ; `esp32` reste le Basic. La CI construit les deux.
+- **Timings V1.2/V1.3** (pas ceux, plus rapides, du pilote d'usine V1.0/V1.1 : 21 MHz, polarités 0).
+- **`use_psram` laissé au défaut** de LovyanGFX 1.3.0 (2, PSRAM seule, comme le Basic) : l'exemple Elecrow écrit 1, que le source de LovyanGFX dit « unimplemented ».
+- **Tests** : suite `test_rgb_panel_profile` (son propre `main`) : Basic et Advance (broches, timings, taille), vingt broches distinctes par dalle, aucune broche de l'Advance sur l'I²C (15, 16, décision #187) ni l'I²S (4, 5, 6, décision #184).
+
+**Écartés** — deux en-têtes `LGFX` sous `#if` (rien de prouvé en natif) ; les timings 21 MHz de V1.0/V1.1 ; le rétro-éclairage par I²C dans la même PR (une PR, un sujet) ; `use_psram = 1` ; un contrôle de compilation qui refuse le bouton du Basic sur l'Advance (la CI de l'env n'aurait plus rien prouvé).
+
+**Conséquences** — `DEBTS.md` : « Configuration de la dalle (`LGFX`) dans `main.cpp` » soldée et supprimée ; trois dettes nouvelles (dalle jamais allumée et bounce buffer absent ; rétro-éclairage, tactile et bouton encore ceux du Basic ; timings V1.0/V1.1 et flash 16 Mo). Aucun CA d'US touché.
+
+**Fichiers** : `lib/rendering/RgbPanelProfile.h`, `src/Lgfx.h`, `src/main.cpp`, `platformio.ini`, `.github/workflows/ci.yml`, `test/test_rgb_panel_profile/`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+**Points à challenger** — (1) `src/Lgfx.h` et l'env `esp32-advance` ne sont prouvés que par la CI (build) : `pio` est indisponible en session, seule une doublure de l'API LovyanGFX a servi à un contrôle de syntaxe ; (2) `pclk_active_neg` et `de_idle_high` de l'Advance ne sont pas écrits dans le pilote Elecrow : ce sont les défauts de LovyanGFX 1.3.0 (1 et 0), `pclk_active_neg` 1 étant aussi dans le `main.cpp` de l'exemple ; (3) l'exemple V1.2/V1.3 abandonne LovyanGFX pour l'affichage (ESP-IDF, deux tampons, bounce buffer) : la dalle pourrait montrer des lignes corrompues ; (4) l'env `esp32-advance` compile mais n'est pas utilisable en jeu : tactile, bouton (GPIO 38 = B4) et rétro-éclairage (GPIO 2) sont ceux du Basic ; (5) le numéro #190 est à renuméroter si une autre PR l'a pris.
