@@ -21,12 +21,14 @@ private:
     // Le haut-parleur garde jusqu'à 128 ms à 16 kHz après le dernier échantillon écrit (dette « tampons non mesurés ») ; non mesuré.
     static constexpr unsigned long graceMilliseconds = 150;
 
+    // Un ampli qui ne répond pas n'est pas dit allumé : le son suivant retente l'allumage, sans réessai avant (choix d'Olivier du
+    // 2026-12-13).
     void SwitchOnIfOff()
     {
+        isOver = false;
         if (isOn)
             return;
-        amplifier.SwitchOn();
-        isOn = true;
+        isOn = amplifier.SwitchOn();
     }
 
 public:
