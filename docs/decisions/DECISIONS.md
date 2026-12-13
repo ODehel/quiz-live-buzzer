@@ -4005,3 +4005,17 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/GfxFonts.h`, `lib/rendering/QuestionTitleLayout.h`, `lib/rendering/ChoiceCardLayout.h`, `src/GfxScreen.h`, `test/test_gfx_fonts/test_gfx_fonts.cpp`, `test/test_text_layout/test_text_layout.cpp`, `test/test_question_title_layout/test_question_title_layout.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) `PillFontSize` et `SmallLetterFontSize` gardent leur nom de rôle (ils valent `GfxFonts::Oswald30`) plutôt que d'être remplacés : les tests et `LetterFontSizeFor` les lisent ; (2) `GfxScreen::UseFont` et `TextLayout` (la plus petite taille = nombre de polices − 1) ne lisent pas la constante : ils ne désignent pas « le 30 px » mais « la dernière police » ; (3) `pio` indisponible, tests natifs compilés à la main (g++ + googletest).
+
+## #197 — refactor(rendering): group the resets done on auth_success
+
+**Contexte** — `LcdRenderer::Apply` finissait par deux `if` distincts sur `auth_success` : l'un remettait à zéro la question retenue (`retainedOpening`, `retainedQuestionHeader`), l'autre l'état et les propositions retenues (`buzzedState`, `retainedZonesEraser`), ce dernier aussi sur `question_open` (décisions #26 et #114).
+
+**Choix** — deux méthodes privées nommées par leur sens, `ForgetTheRetainedQuestion` et `ForgetThePreviousQuestionState`, et un seul aiguillage : `question_open` appelle la seconde, `auth_success` appelle les deux. Les commentaires (US-FW-012 CA-7, US-FW-013 CA-6, décision #26) sont déplacés sur les méthodes. Comportement inchangé : mêmes effets, mêmes cas, un message ignoré ne touche rien, la réponse à `auth_refresh` n'arrive pas ici. Pas de smoke test.
+
+**Tests** — aucun test ajouté : chaque remise était déjà éprouvée. Sept mutants joués à la main sur le code d'avant, tous tués : retrait de `retainedOpening.reset()` (`RetainedQuestionTest.AnAuthSuccessForgetsTheQuestion`), de `retainedQuestionHeader.clear()` (`LcdRendererTimeUpHeaderTest.AnAuthSuccessForgetsTheRetainedHeader`), de `buzzedState.Reset()` et de `EraseRetainedZones()` (à `auth_success` seul et à `question_open` seul), remise de la question retenue aussi à `question_open` (`RetainedQuestionTest.*DoesNotReplaceTheQuestionThatABuzzUnlockedBringsBack`), remise sur `buzz_unlocked` (`MessageThatKeepsTheBuzzedStateTest`, `MessageThatKeepsTheRetainedZonesTest`).
+
+**Conséquences** — dette « `LcdRenderer::Apply` : deux remises à zéro sur `auth_success` » supprimée de `DEBTS.md`.
+
+**Fichiers** : `lib/rendering/LcdRenderer.h`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `ForgetThePreviousQuestionState` porte le commentaire de la décision #26 alors que l'`auth_success` l'appelle aussi : le nom dit « question d'avant », vrai pour les deux ; (2) `pio` indisponible, tests natifs compilés à la main (g++ + googletest).
