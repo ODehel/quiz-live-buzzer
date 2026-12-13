@@ -143,7 +143,7 @@ TEST_F(TappableZonesScreenTest, TheWaitForTheGameMasterScreenOfAnAuthSuccessDeac
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::ForPlayer("Camille"), ScreenPresenter{}.ScreenFor(HubMessage{"auth_success"}, false, false, std::nullopt, "", ""));
+    screen.Display(TopBar::ForPlayer("Camille"), ScreenPresenter{}.ScreenFor(HubMessage{"auth_success"}, ScreenContext{false, false, std::nullopt, "", ""}));
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
@@ -153,7 +153,7 @@ TEST_F(TappableZonesScreenTest, TheWaitForAQuestionScreenOfAGameResumedDeactivat
 {
     ShowTheFourZones();
 
-    screen.Display(TopBar::ForPlayer("Camille"), ScreenPresenter{}.ScreenFor(HubMessage{"game_resumed"}, false, false, std::nullopt, "", ""));
+    screen.Display(TopBar::ForPlayer("Camille"), ScreenPresenter{}.ScreenFor(HubMessage{"game_resumed"}, ScreenContext{false, false, std::nullopt, "", ""}));
 
     EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
@@ -174,7 +174,7 @@ TEST_F(TappableZonesScreenTest, AWaitingScreenDeactivatesTheZones)
 TEST_F(TappableZonesScreenTest, AGameCompletedPodiumDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();
-    const ScreenModel podium = ScreenPresenter{}.ScreenFor(HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {2, "Louis", 120, 51000}}), true, false, std::nullopt, "", "");
+    const ScreenModel podium = ScreenPresenter{}.ScreenFor(HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {2, "Louis", 120, 51000}}), ScreenContext{true, false, std::nullopt, "", ""});
 
     EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), podium));
     screen.Display(TopBar::ForPlayer("Camille"), podium);

@@ -3933,3 +3933,19 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/ScreenPresenter.h`, `test/test_screen_presenter/test_screen_presenter.cpp`, `test/test_tappable_zones/test_tappable_zones.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) l'aide `ScreenOf` rétablit des défauts dans les essais : choix de lisibilité, à contester ; (2) pas de `red:` possible, le « rouge » est un échec de compilation de l'appel qui omet un argument (constaté à la main, non gardé par un test) ; (3) numéro #191 à renuméroter si une autre PR l'a pris.
+
+## #192 — refactor(rendering): group the parameters of ScreenFor
+
+**Contexte** — `ScreenPresenter::ScreenFor` prenait six paramètres positionnels (`message`, `questionArmed`, `buzzerBuzzed`, `retainedOpening`, `retainedQuestionHeader`, `buzzerUsername`) : deux `bool` et deux chaînes voisins, qu'un appel pouvait permuter sans erreur de compilation. Dette « six paramètres positionnels », laissée par la décision #191.
+
+**Choix** — `ScreenFor(message, context)` : le message reste à part (ce qui arrive), les cinq autres valeurs (ce que le renderer sait déjà) forment `ScreenContext`, structure agrégat de `lib/rendering/ScreenPresenter.h`, sans valeur par défaut (le retrait des défauts de la décision #191 est conservé). `LcdRenderer::Apply` construit le contexte à chaque message ; ses champs `retainedOpening` et `retainedQuestionHeader` restent où ils sont. Comportement observable inchangé.
+
+**Tests** — aucun nouveau : les 37 + 115 + 126 essais de `test_screen_presenter`, `test_tappable_zones` et `test_lcd_renderer` prouvent l'inchangé ; seuls les appels changent (aide `ScreenOf`, trois sites de `test_tappable_zones`).
+
+**Écartés** — rendre `LcdRenderer` propriétaire d'un `ScreenContext` mis à jour sur place (déplace l'état retenu, plus gros que la dette) ; des valeurs par défaut dans la structure (rouvre la dette de #191) ; un constructeur ou des noms de champs à l'appel (`.questionArmed =`, extension GCC en C++17).
+
+**Conséquences** — `DEBTS.md` : dette « six paramètres positionnels » soldée et supprimée. Aucun CA d'US touché, pas de smoke test.
+
+**Fichiers** : `lib/rendering/ScreenPresenter.h`, `lib/rendering/LcdRenderer.h`, `test/test_screen_presenter/test_screen_presenter.cpp`, `test/test_tappable_zones/test_tappable_zones.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) l'initialisation positionnelle `ScreenContext{a, b, c, d, e}` garde le risque de permutation de deux `bool` ou de deux chaînes à l'appel : la structure nomme les champs à la lecture mais pas à l'appel ; (2) pas de `red:` possible (refactor, signature changée, le « rouge » est la compilation) ; (3) numéro #192 à renuméroter si une autre PR l'a pris ; (4) `pio` indisponible : tests natifs compilés à la main (g++ + googletest), `test_connection` seulement en `-fsyntax-only`, la CI fait foi.

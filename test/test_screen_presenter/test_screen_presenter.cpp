@@ -7,7 +7,7 @@
 static ScreenModel ScreenOf(const ScreenPresenter &presenter, const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false,
                             const std::optional<SpeedOpeningScreen> &retainedOpening = std::nullopt, const std::string &retainedQuestionHeader = "", const std::string &buzzerUsername = "")
 {
-    return presenter.ScreenFor(message, questionArmed, buzzerBuzzed, retainedOpening, retainedQuestionHeader, buzzerUsername);
+    return presenter.ScreenFor(message, ScreenContext{questionArmed, buzzerBuzzed, retainedOpening, retainedQuestionHeader, buzzerUsername});
 }
 
 TEST(ScreenPresenterTest, AuthSuccessPresentsTheWaitForTheGameMasterWithAClock)
