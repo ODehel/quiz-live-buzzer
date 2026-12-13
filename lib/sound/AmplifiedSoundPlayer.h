@@ -15,6 +15,11 @@ private:
     SpeakerAmplifier &amplifier;
     Clock &clock;
     bool isOn = false;
+    bool isOver = false;
+    unsigned long overSince = 0;
+
+    // Le haut-parleur garde jusqu'à 128 ms à 16 kHz après le dernier échantillon écrit (dette « tampons non mesurés ») ; non mesuré.
+    static constexpr unsigned long graceMilliseconds = 150;
 
     void SwitchOnIfOff()
     {
@@ -45,6 +50,28 @@ public:
     void Stop() override
     {
         player.Stop();
+    }
+
+    // Un tour de `loop()` : coupe l'ampli une fois le son fini depuis le délai de grâce.
+    void Advance()
+    {
+        if (!isOn)
+            return;
+        if (player.IsPlaying())
+        {
+            isOver = false;
+            return;
+        }
+        if (!isOver)
+        {
+            isOver = true;
+            overSince = clock.NowMilliseconds();
+        }
+        if (clock.NowMilliseconds() - overSince < graceMilliseconds)
+            return;
+        amplifier.SwitchOff();
+        isOn = false;
+        isOver = false;
     }
 
     bool IsPlaying() const override
