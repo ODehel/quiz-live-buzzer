@@ -4053,3 +4053,24 @@ Alternatives écartées :
 **Fichiers** : `lib/board/Backlight.h` (déplacé de `lib/rendering/`), `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — `pio` indisponible dans l'espace de la session : le job `esp32-build` et les tests natifs de la CI font foi pour la résolution de l'include.
+
+## #200 — chore(input): prepare the touch screen of the Advance
+
+**Date** : 2026-12-13. **Contexte** : sur la CrowPanel Advance 5.0 (cartes V1.2 et V1.3), le tactile GT911 est à 0x5D sur le bus SDA 15, SCL 16, partagé avec le contrôleur de la carte (0x30), sans expandeur PCA9557 (Elecrow, commit a4aed2f, `lesson-03/BigInch_LVGL/LovyanGFX_Driver.h` : `pin_rst = -1`, `i2c_addr = 0x5D`) ; `main.cpp` lisait encore le GT911 du Basic (bus 19/20, reset par le PCA9557) et allumait le rétro-éclairage par le GPIO 2. Dettes « Env `esp32-advance` » et « Ampli du haut-parleur : bus I²C partagé avec le GT911 ».
+
+**Décision** (choix d'Olivier du 2026-12-13, quatre cartes) —
+- **Lecteur** : TAMC_GT911 est gardé pour les deux cartes ; le câblage devient des données, `TouchPanelProfile` (`lib/input/`, `TouchPanelProfiles::Basic` 19/20, 0x5D, reset par l'expandeur ; `Advance` 15/16, 0x5D, sans), testé en natif (`test_touch_panel_profile`). `Gt911TouchReader` reçoit le profil : le Basic fait exactement ce qu'il faisait (`Wire.begin(19, 20)`, séquence PCA9557, `begin()` à l'adresse par défaut 0x5D) ; l'Advance saute la séquence PCA9557 et laisse `ts.begin(0x5D)` rouvrir le bus.
+- **Démarrage** : `#ifdef BOARD_CROWPANEL_ADVANCE` dans `main.cpp` (comme `BoardPanel`), sans classe de plus : `boardController.Begin()` (le bus, une fois), `backlight.SwitchOn()`, puis `gt911.Begin()`. Le GPIO 2 du Basic n'est plus écrit sur l'Advance.
+- **0x30 muet** : un NACK met une ligne sur le port série et le démarrage continue, sans réessai ni boucle ; la séquence d'Elecrow (commande 250, GPIO 1 bas 120 ms) reste en dette.
+- **Bouton** : hors périmètre (GPIO 38 = B4 du bus RGB de l'Advance), en dette, session suivante.
+
+**Écartés** — `Touch_GT911` de LovyanGFX (chemin d'Elecrow, mais remplace TAMC aussi sur le Basic) ; une classe `BoardStartup` (trois appels, rien à prouver : YAGNI) ; la boucle d'attente de 0x30 et 0x5D d'Elecrow (bloque le démarrage).
+
+**Tests** — `test_touch_panel_profile` (`red:` : en-tête absent ; `green:`) : les deux profils. Le câblage de `main.cpp` et le changement de `Gt911TouchReader` (adaptateur) ne sont pas testables en natif : syntaxe de l'adaptateur vérifiée contre des doublures d'`Arduino.h` et `Wire.h` et le vrai `TAMC_GT911.h` 1.0.2 ; le build `esp32` (inchangé en comportement) et `esp32-advance` de la CI fait foi. Pas de smoke test : la carte n'est pas là.
+
+**Conséquences** — `DEBTS.md` : « bus I²C partagé avec le GT911 » supprimée (ordre fixé : bus, rétro-éclairage, tactile) ; « Env `esp32-advance` » réécrite autour du bouton et du démarrage jamais exécuté ; « adaptateur I²C jamais exécuté » et « GPIO 1, 15 et 16 » mises à jour. Comportement du Basic inchangé.
+
+**Fichiers** : `lib/input/TouchPanelProfile.h`, `test/test_touch_panel_profile/test_touch_panel_profile.cpp`, `src/Gt911TouchReader.{h,cpp}`, `src/main.cpp`, `src/WireBoardController.h` (commentaire), `platformio.ini` (commentaire), `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `Wire.begin(15, 16)` est appelé deux fois sur l'Advance (contrôleur puis `TAMC_GT911::begin`) : sans effet d'après `Wire.cpp` 2.0.17 (avertissement `Bus already started`), à constater sur la carte ; (2) les broches 15/16 sont écrites dans `WireBoardController.cpp` et dans le profil ; (3) sur l'Advance le bouton du GPIO 38 est toujours construit et lu (`pinBuzzReader.Begin()` avant `lcd.init()`, qui reprend la broche pour le bus RGB) ; (4) `Gt911TouchReader` n'a pas de test : le `if (profile.resetThroughExpander)` n'est vu qu'au build.
+
