@@ -5,8 +5,8 @@ namespace
 {
     constexpr i2s_port_t Port = I2S_NUM_0;
 
-    // Brochage de la CrowPanel Advance 5.0 (choix d'Olivier, décision #184), d'après une source tierce non officielle ; le schéma
-    // d'Elecrow n'est pas lu, et un commutateur DIP partage ces broches avec la microSD (dette).
+    // Brochage de la CrowPanel Advance 5.0 (choix d'Olivier, décision #184), confirmé par les exemples officiels d'Elecrow
+    // (lesson-02 et lesson-10) ; le schéma n'est pas lu, et un commutateur DIP partage ces broches avec la microSD (dette).
     constexpr int BitClockPin = 5;
     constexpr int WordSelectPin = 6;
     constexpr int DataOutPin = 4;
