@@ -3862,3 +3862,21 @@ Alternatives écartées :
 **Points à challenger** — (1) le port `BoardController` vit dans `lib/sound/` alors que le contrôleur sert aussi le rétro-éclairage et le toucher : à déplacer s'il gagne un deuxième consommateur ; (2) `SpeakerAmplifier` n'a qu'une ligne : sa valeur est de nommer la commande et sa source, testées en natif ; (3) GPIO 15 et 16 (et 1) sont des lignes du bus RGB de la dalle de la décision #1 : `Begin` ne doit pas être appelé sur la carte actuelle ; (4) aucune carte V1.1 n'est prise en charge ; (5) le build `esp32` n'est pas exécuté dans l'espace de la session (registre PlatformIO refusé) : le job `esp32-build` fait foi ; (6) le numéro #187 est à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : le `feat` du lot C (câblage de l'ampli au démarrage, smoke test), le passage à l'Advance, un souffle ou aucun son à l'écoute.
+
+## #188 — chore(sound): write each sample on both channels
+
+**Date** : 2026-12-13. **Contexte** : `I2sSpeaker` (#184) ouvrait le pilote en `I2S_CHANNEL_FMT_ONLY_LEFT`, alors que l'exemple officiel d'Elecrow pour les cartes V1.2 et V1.3 (lesson-10 `Mic_Record_5s_Playback.ino`) met le haut-parleur sur le canal droit : l'ampli allumé (#187) pouvait ne rien jouer. Dette « Sortie I²S : canal gauche seul, haut-parleur sur le canal droit », annoncée par #187.
+
+**Décision** (cible proposée par la session précédente, acceptée par Olivier le 2026-12-13 : « Enchaînons ») —
+- **Les deux canaux** : le pilote s'ouvre en `I2S_CHANNEL_FMT_RIGHT_LEFT` et chaque échantillon mono part sur le gauche et sur le droit. Le port `Speaker` et `BufferedSampleOutput` restent mono, inchangés.
+- **Logique en natif** : `WriteOnBothChannels` (`lib/sound/StereoFrames.h`), un gabarit qui reçoit l'écriture de trames (`frames, frameCount` → trames prises) : paquets de 128 échantillons (`StereoChunkSamples`, 512 octets de pile), arrêt au premier paquet que la sortie ne prend pas entier, nombre d'échantillons pris rendu. `I2sSpeaker::TakeWithoutWaiting` lui passe `i2s_write` (délai 0, CA-10) ; l'adaptateur reste sans test natif, compilé par `esp32-build`.
+- **Tests** : suite `test_stereo_frames` (4 cas) : deux canaux (rouge de compilation), échantillons pris rendus (rouge sur valeur : tout était rendu), paquets dans l'ordre (rouge de compilation : un appel par échantillon avant), arrêt au paquet partiel (né vert, `spec:`). Mutants tués à la main : canal droit à 0 (1 test), `break` retiré (boucle sans fin, le test ne rend pas).
+
+**Écartés** — le canal droit seul, gauche à 0, comme lesson-10 (une carte V1.1, haut-parleur à gauche, resterait muette ; rien ne coûte de plus à doubler) ; un décorateur `Speaker` stéréo (une classe de plus pour un seul consommateur) ; un tampon de 2 × `count` sur le tas ou la pile (taille non bornée) ; un appel du pilote par échantillon.
+
+**Conséquences** — US-FW-021 CA-13 (critère, preuve, statut). `DEBTS.md` : « Sortie I²S : canal gauche seul, haut-parleur sur le canal droit » soldée et supprimée ; « Sortie I²S : adaptateur jamais exécuté, tampons non mesurés » nomme les paquets de 128 parmi les valeurs non mesurées. Les tampons DMA passent de 4 à 8 Kio (trames stéréo), même durée.
+
+**Fichiers** : `lib/sound/StereoFrames.h`, `src/I2sSpeaker.h`, `src/I2sSpeaker.cpp`, `test/test_stereo_frames/test_stereo_frames.cpp`, `docs/specs/US-FW-021-sons.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+**Points à challenger** — (1) l'adaptateur n'est jamais exécuté : le canal réellement audible se juge au smoke du lot C (Advance) ; (2) la fréquence du bus : en `RIGHT_LEFT` le pilote lit `sample_rate` comme fréquence des trames, donc inchangée (non vérifié sur la carte) ; (3) le mutant « `break` retiré » se constate par un test qui ne rend pas (délai d'expiration), pas par un échec net ; (4) le numéro #188 est à renuméroter si une autre PR l'a pris.
+
