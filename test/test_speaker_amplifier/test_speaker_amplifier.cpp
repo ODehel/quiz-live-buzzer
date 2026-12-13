@@ -45,3 +45,9 @@ TEST_F(SpeakerAmplifierTest, SwitchOnSucceedsWhenTheBoardControllerAnswers)
 
     EXPECT_TRUE(switchedOn);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
