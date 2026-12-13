@@ -142,6 +142,16 @@ TEST(TextLayoutWrapTest, ExclamationColonSemicolonClosingQuoteAndParenthesisShou
     }
 }
 
+TEST(TextLayoutWrapTest, PercentEuroAndEllipsisShouldFollowTheWordBeforeThemToTheNextLine)
+{
+    // « 50 » remplit la ligne avec « aaa » : le signe ne tient pas, « 50 » l'accompagne sur la ligne suivante
+    for (const std::string sign : {"%", "€", "…"})
+    {
+        SCOPED_TRACE(sign);
+        EXPECT_EQ(WrapAtColumns("aaa 50 " + sign, 6), (Lines{"aaa", "50 " + sign}));
+    }
+}
+
 TEST(TextLayoutWrapTest, WordMadeOnlyOfSignsShouldFollowTheWordBeforeItLikeASingleSign)
 {
     EXPECT_EQ(WrapAtColumns("aaa bbb ?!", 7), (Lines{"aaa", "bbb ?!"}));

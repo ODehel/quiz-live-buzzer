@@ -3949,3 +3949,17 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/ScreenPresenter.h`, `lib/rendering/LcdRenderer.h`, `test/test_screen_presenter/test_screen_presenter.cpp`, `test/test_tappable_zones/test_tappable_zones.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) l'initialisation positionnelle `ScreenContext{a, b, c, d, e}` garde le risque de permutation de deux `bool` ou de deux chaînes à l'appel : la structure nomme les champs à la lecture mais pas à l'appel ; (2) pas de `red:` possible (refactor, signature changée, le « rouge » est la compilation) ; (3) `ScreenContext` est construit par valeur à chaque message : une copie de `retainedOpening` et des deux chaînes, là où les anciens paramètres passaient par `const&` (sans effet de comportement ; une référence serait possible si le coût gêne l'ESP32) ; (4) numéro #192 à renuméroter si une autre PR l'a pris ; (5) `pio` indisponible : tests natifs compilés à la main (g++ + googletest), `test_connection` seulement en `-fsyntax-only`, la CI fait foi.
+
+## #193 — fix(rendering): keep %, € and … on the line of their number
+
+**Contexte** — US-FW-008 CA-4 (décision #51) : un mot fait seulement de `? ! : ; » )` ne commence pas une ligne. « 50 % », « 10 € » et « Quoi … » séparent le signe du nombre par une espace (typographie française) : le signe pouvait donc ouvrir la ligne suivante. Dette « Ponctuation `%` `€` `…` isolés » (constat reporté depuis #51), faisable sans l'Advance.
+
+**Choix** — d'Olivier (carte du 2026-12-13) : exactement `%`, `€` et `…`, sans `°`, `”` ni monnaies étrangères (YAGNI tant qu'aucun texte réel n'en a besoin). `TextLayout::IsClosingPunctuation` les ajoute à sa liste ; la règle est celle des autres signes (le mot précédent suit le signe, sauf s'il est seul sur sa ligne ou si les deux ne tiennent pas ensemble). Un signe collé à son mot (« 50% », « alors… ») reste un seul mot : inchangé. Pas de smoke test (choix d'Olivier) : mise en page pure, prouvée en natif.
+
+**Tests** — `TextLayoutWrapTest.PercentEuroAndEllipsisShouldFollowTheWordBeforeThemToTheNextLine` (un essai par signe, `red:` constaté avant le `green:`).
+
+**Conséquences** — CA-4 de US-FW-008 étendu ; constat reporté et dette de `DEBTS.md` supprimés.
+
+**Fichiers** : `lib/rendering/TextLayout.h`, `test/test_text_layout/test_text_layout.cpp`, `docs/specs/US-FW-008-afficher-des-textes-lisibles.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `…` isolé en début de phrase (« … et alors ») garde la règle de l'ancre : sans mot avant lui, aucun effet ; (2) un signe collé à un mot isolé par une espace (« 50 %. ») n'est pas un mot de signes seuls : inchangé ; (3) `pio` indisponible, test natif compilé à la main (g++ + googletest), la CI fait foi.
