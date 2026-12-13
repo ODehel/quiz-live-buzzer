@@ -3,7 +3,7 @@
 #include "ScreenPresenter.h"
 #include "../mocks/ExpectedTexts.h"
 
-// Les essais ne nomment que les arguments de `ScreenFor` qui comptent pour eux : les autres prennent ici la valeur « rien retenu » ; la production, elle, les passe tous (`LcdRenderer`).
+// Les essais ne nomment que les champs de `ScreenContext` qui comptent pour eux : les autres prennent ici la valeur « rien retenu » ; la production, elle, les renseigne tous (`LcdRenderer`).
 static ScreenModel ScreenOf(const ScreenPresenter &presenter, const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false,
                             const std::optional<SpeedOpeningScreen> &retainedOpening = std::nullopt, const std::string &retainedQuestionHeader = "", const std::string &buzzerUsername = "")
 {

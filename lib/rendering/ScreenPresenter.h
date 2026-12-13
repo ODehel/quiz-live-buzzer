@@ -2,6 +2,7 @@
 #define SCREEN_PRESENTER_H
 
 #include <optional>
+#include <string>
 #include "DisplayState.h"
 #include "HubMessage.h"
 #include "Palette.h"
@@ -11,6 +12,7 @@
 // Ce que le renderer sait déjà quand un message arrive, et que `ScreenFor` lit pour choisir l'écran.
 struct ScreenContext
 {
+    // Le buzzer est armé pour la question en cours : il ignore alors `buzz_unlocked`, `question_choices` et `intermediate_ranking` (US-FW-002 CA-2, US-FW-017 CA-5) et `timer_end` le met à « Trop tard ».
     bool questionArmed;
     // L'état « ce buzzer a buzzé » (US-FW-012 CA-7), que lit le texte d'un résultat SPEED (US-FW-013 CA-8, CA-9).
     bool buzzerBuzzed;
