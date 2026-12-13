@@ -1,5 +1,6 @@
 #include <driver/i2s.h>
 #include "I2sSpeaker.h"
+#include "StereoFrames.h"
 
 namespace
 {
@@ -14,9 +15,12 @@ namespace
     // La fréquence des sons système (CA-11) ; chaque jingle donne la sienne avant son premier échantillon (CA-12).
     constexpr uint32_t InitialSampleRate = 16000;
 
-    // Huit tampons DMA de 256 échantillons mono 16 bits (4 Kio de RAM interne) : 128 ms à 16 kHz, 43 ms à 48 kHz ; non mesuré.
+    // Huit tampons DMA de 256 trames stéréo 16 bits (8 Kio de RAM interne) : 128 ms à 16 kHz, 43 ms à 48 kHz ; non mesuré.
     constexpr int DmaBufferCount = 8;
     constexpr int DmaBufferSamples = 256;
+
+    // Une trame : un échantillon 16 bits par canal.
+    constexpr size_t FrameBytes = 2 * sizeof(int16_t);
 
     // Une écriture n'attend jamais qu'un tampon DMA se libère (CA-10).
     constexpr TickType_t NoWait = 0;
@@ -28,9 +32,9 @@ void I2sSpeaker::Begin()
     config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_TX);
     config.sample_rate = InitialSampleRate;
     config.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
-    // Le haut-parleur des cartes V1.2 et V1.3 est sur le canal droit (exemple Elecrow lesson-10) : dette « Sortie I²S : canal
-    // gauche seul, haut-parleur sur le canal droit ».
-    config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
+    // Le haut-parleur des cartes V1.2 et V1.3 est sur le canal droit (exemple Elecrow lesson-10) : chaque échantillon mono part
+    // sur les deux canaux (`WriteOnBothChannels`, décision #188).
+    config.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;
     config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
     config.dma_buf_count = DmaBufferCount;
     config.dma_buf_len = DmaBufferSamples;
@@ -50,9 +54,13 @@ void I2sSpeaker::Begin()
 
 size_t I2sSpeaker::TakeWithoutWaiting(const int16_t *samples, size_t count)
 {
-    size_t writtenBytes = 0;
-    i2s_write(Port, samples, count * sizeof(int16_t), &writtenBytes, NoWait);
-    return writtenBytes / sizeof(int16_t);
+    return WriteOnBothChannels(samples, count,
+                               [](const int16_t *frames, size_t frameCount)
+                               {
+                                   size_t writtenBytes = 0;
+                                   i2s_write(Port, frames, frameCount * FrameBytes, &writtenBytes, NoWait);
+                                   return writtenBytes / FrameBytes;
+                               });
 }
 
 void I2sSpeaker::SetSampleRate(uint32_t sampleRate)
