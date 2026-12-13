@@ -2,11 +2,27 @@
 #define SCREEN_PRESENTER_H
 
 #include <optional>
+#include <string>
 #include "DisplayState.h"
 #include "HubMessage.h"
 #include "Palette.h"
 #include "ScreenModel.h"
 #include "TopBar.h"
+
+// Ce que le renderer sait déjà quand un message arrive, et que `ScreenFor` lit pour choisir l'écran.
+struct ScreenContext
+{
+    // Le buzzer est armé pour la question en cours : il ignore alors `buzz_unlocked`, `question_choices` et `intermediate_ranking` (US-FW-002 CA-2, US-FW-017 CA-5) et `timer_end` le met à « Trop tard ».
+    bool questionArmed;
+    // L'état « ce buzzer a buzzé » (US-FW-012 CA-7), que lit le texte d'un résultat SPEED (US-FW-013 CA-8, CA-9).
+    bool buzzerBuzzed;
+    // L'écran d'ouverture du dernier `question_open` rendu, que `buzz_unlocked` (qui ne porte ni titre ni numéro) fait revenir (US-FW-012 CA-7, CA-11).
+    std::optional<SpeedOpeningScreen> retainedOpening;
+    // L'en-tête de la dernière question affichée (« Question N »), que `timer_end` (qui ne porte aucun champ) reprend ; vide : « Question » seul (US-FW-011 CA-9, US-FW-012 CA-12).
+    std::string retainedQuestionHeader;
+    // L'`username` de la dernière `auth_success` (le nom du bandeau du haut), avec lequel `intermediate_ranking` reconnaît la ligne de ce buzzer (US-FW-017 CA-4) ; vide : aucun retenu.
+    std::string buzzerUsername;
+};
 
 class ScreenPresenter
 {
@@ -14,29 +30,24 @@ private:
     DisplayState displayState;
 
 public:
-    // `buzzerBuzzed` : l'état « ce buzzer a buzzé » (US-FW-012 CA-7), que lit le texte d'un résultat SPEED (US-FW-013 CA-8, CA-9).
-    // `retainedOpening` : l'écran d'ouverture du dernier `question_open` rendu, que `buzz_unlocked` (qui ne porte ni titre ni numéro) fait revenir (US-FW-012 CA-7, CA-11).
-    // `retainedQuestionHeader` : l'en-tête de la dernière question affichée (« Question N »), que `timer_end` (qui ne porte aucun champ) reprend ; vide : « Question » seul (US-FW-011 CA-9, US-FW-012 CA-12).
-    // `buzzerUsername` : l'`username` de la dernière `auth_success` (le nom du bandeau du haut), avec lequel `intermediate_ranking` reconnaît la ligne de ce buzzer (US-FW-017 CA-4) ; vide : aucun retenu.
-    ScreenModel ScreenFor(const HubMessage &message, bool questionArmed, bool buzzerBuzzed, const std::optional<SpeedOpeningScreen> &retainedOpening,
-                          const std::string &retainedQuestionHeader, const std::string &buzzerUsername) const
+    ScreenModel ScreenFor(const HubMessage &message, const ScreenContext &context) const
     {
         if (message.Type() == "timer_end")
-            return questionArmed ? ScreenModel{TimeUpScreen{displayState.TimeUpHeader(retainedQuestionHeader)}} : ScreenModel{ScreenUnchanged{}};
+            return context.questionArmed ? ScreenModel{TimeUpScreen{displayState.TimeUpHeader(context.retainedQuestionHeader)}} : ScreenModel{ScreenUnchanged{}};
         // Un buzzer déjà armé ignore `buzz_unlocked` en entier (US-FW-002 CA-2) : l'écran ne bouge pas. `question_open`, lui, remet le buzzer à zéro : il est toujours rendu (US-FW-012 CA-13, décision #101).
-        if (questionArmed && message.Type() == "buzz_unlocked")
+        if (context.questionArmed && message.Type() == "buzz_unlocked")
             return ScreenUnchanged{};
         if (message.Type() == "question_open")
             return OpeningScreenFor(message);
         // Sans titre retenu (connexion tardive) : l'écran d'ouverture d'un `question_open` sans numéro ni titre.
         if (message.Type() == "buzz_unlocked")
-            return retainedOpening ? *retainedOpening : OpeningScreenFor(HubMessage{"question_open"});
+            return context.retainedOpening ? *context.retainedOpening : OpeningScreenFor(HubMessage{"question_open"});
         // Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9) : le titre retenu de l'écran d'ouverture y reste ; « À toi ! » a un pied, « X a buzzé » n'en a pas.
         if (message.Type() == "buzz_accepted")
-            return StatusBannerScreen{"", displayState.YourTurnText(), RetainedTitle(retainedOpening), displayState.AnswerAloudFooter()};
+            return StatusBannerScreen{"", displayState.YourTurnText(), RetainedTitle(context.retainedOpening), displayState.AnswerAloudFooter()};
         if (message.Type() == "buzz_locked")
             return displayState.HasWhoBuzzed(message)
-                       ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(retainedOpening), ""}}
+                       ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(context.retainedOpening), ""}}
                        : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "question_title")
             return displayState.HasQuestionTitle(message) ? ScreenModel{QuestionTitleScreen{displayState.QuestionTitleLabelFor(message), message.Title()}} : ScreenModel{ScreenUnchanged{}};
@@ -51,14 +62,14 @@ public:
             return PodiumFor(message);
         // Un buzzer armé ignore `intermediate_ranking` en entier (US-FW-017 CA-5) ; un buzzer Inerte, y compris après sa réponse, son buzz ou invalidé, en remplace son écran (CA-2).
         if (message.Type() == "intermediate_ranking" && message.HasRanking())
-            return questionArmed ? ScreenModel{ScreenUnchanged{}} : RankingFor(message, buzzerUsername);
+            return context.questionArmed ? ScreenModel{ScreenUnchanged{}} : RankingFor(message, context.buzzerUsername);
         // Le résultat d'une question de rapidité : le bandeau d'état, le libellé et la réponse attendue (US-FW-013 CA-7 à CA-9, CA-11) ; l'état « a buzzé » ne sert qu'à un `correct` faux.
         if (displayState.IsSpeedResult(message))
-            return SpeedResultScreen{displayState.SpeedResultBannerFor(message, buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer(), displayState.SpeedVerdictFor(message, buzzerBuzzed)};
+            return SpeedResultScreen{displayState.SpeedResultBannerFor(message, context.buzzerBuzzed), displayState.AnswerLabel(), message.CorrectAnswer(), displayState.SpeedVerdictFor(message, context.buzzerBuzzed)};
         const std::vector<std::string> zones = displayState.ZoneTextsFor(message);
         // Un buzzer déjà armé ignore `question_choices` (US-FW-002 CA-2) : ses zones ne seraient pas actives, l'écran ne bouge pas (US-FW-011 CA-6).
         if (!zones.empty())
-            return questionArmed ? ScreenModel{ScreenUnchanged{}} : ScreenModel{ZonesScreen{zones, displayState.QuestionHeaderFor(message)}};
+            return context.questionArmed ? ScreenModel{ScreenUnchanged{}} : ScreenModel{ZonesScreen{zones, displayState.QuestionHeaderFor(message)}};
         const ColoredText text = displayState.LcdTextFor(message);
         // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
