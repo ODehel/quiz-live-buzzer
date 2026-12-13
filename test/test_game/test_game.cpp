@@ -78,7 +78,7 @@ TEST_F(BuzzerBehaviorTest, TimerEndDisarmsMcqArmedBuzzer)
     EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
 
     buzzerBehavior.OnQuestionChoices();
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
     buzzerBehavior.OnMcqPressed('A');
 }
 
@@ -103,7 +103,7 @@ TEST_F(BuzzerBehaviorTest, TimerEndDisarmsBuzzArmedBuzzer)
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
 
     buzzerBehavior.OnQuestionOpen();
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
     buzzerBehavior.OnBuzzPressed();
 }
 
@@ -268,7 +268,7 @@ TEST_F(BuzzerBehaviorTest, TimerEndDisarmsTheBuzzer)
     const ArmedModeReader &reader = buzzerBehavior;
     buzzerBehavior.OnQuestionOpen();
 
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
 
     EXPECT_FALSE(reader.IsArmed());
 }
@@ -367,7 +367,7 @@ TEST_F(BuzzerBehaviorTest, QuestionChoicesArmsAgainAfterTimerEnd)
     EXPECT_CALL(mockHubMessageSender, SendAnswer('D')).Times(1);
 
     buzzerBehavior.OnQuestionOpen();
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
     buzzerBehavior.OnQuestionChoices();
     buzzerBehavior.OnMcqPressed('D');
 }
@@ -377,7 +377,7 @@ TEST_F(BuzzerBehaviorTest, QuestionOpenArmsAgainAfterTimerEnd)
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
     buzzerBehavior.OnQuestionChoices();
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
     buzzerBehavior.OnQuestionOpen();
     buzzerBehavior.OnBuzzPressed();
 }
@@ -436,7 +436,7 @@ TEST_F(BuzzerBehaviorTest, TimerEndWhileInertChangesNothing)
     EXPECT_CALL(mockLocalFeedback, AcknowledgeAnswer(::testing::_)).Times(0);
     EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
 
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
 
     EXPECT_FALSE(reader.IsArmed());
     buzzerBehavior.OnMcqPressed('A');
@@ -501,7 +501,7 @@ TEST_F(BuzzerBehaviorTest, InertBuzzerAfterTimerEndIgnoresEveryPress)
     EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
 
     buzzerBehavior.OnQuestionChoices();
-    buzzerBehavior.OnTimerEnd();
+    buzzerBehavior.Disarm();
     for (char letter : {'A', 'B', 'C', 'D'})
         buzzerBehavior.OnMcqPressed(letter);
     buzzerBehavior.OnBuzzPressed();
@@ -926,25 +926,14 @@ TEST_F(BuzzerBehaviorTest, TheBuzzerStaysLockedWhileTheBuzzIsBeingSent)
     EXPECT_FALSE(wasArmedDuringTheSend);
 }
 
-// Une question qui s'ouvre (`question_title`) ou se ferme (`question_result`, `game_completed`), ou une partie qui démarre (`game_started`, US-FW-019 CA-4) remet le buzzer à Inerte, sans rien émettre
-// ni déclencher de feedback (US-FW-002 CA-11, décision #101).
-struct QuestionBoundaryCase
-{
-    const char *name;
-    void (BuzzerBehavior::*onMessage)();
-};
-
-class QuestionBoundaryTest : public ::testing::TestWithParam<QuestionBoundaryCase>
+// `Disarm` (appelé pour `question_title`, `question_result`, `game_completed`, `game_started` et `timer_end`) remet le buzzer à Inerte, sans rien émettre
+// ni déclencher de feedback (US-FW-002 CA-11, décision #101). L'aiguillage de chaque type est prouvé dans `test_dispatch`.
+class DisarmTest : public ::testing::Test
 {
 protected:
     MockHubMessageSender mockHubMessageSender;
     MockLocalFeedback mockLocalFeedback;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-
-    void ReceiveTheMessage()
-    {
-        (buzzerBehavior.*GetParam().onMessage)();
-    }
 
     void ExpectEveryPressIsIgnored()
     {
@@ -957,45 +946,31 @@ protected:
     }
 };
 
-TEST_P(QuestionBoundaryTest, DisarmsAnArmedMcqBuzzer)
+TEST_F(DisarmTest, DisarmsAnArmedMcqBuzzer)
 {
     buzzerBehavior.OnQuestionChoices();
 
-    ReceiveTheMessage();
+    buzzerBehavior.Disarm();
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
     ExpectEveryPressIsIgnored();
 }
 
-TEST_P(QuestionBoundaryTest, DisarmsAnArmedSpeedBuzzer)
+TEST_F(DisarmTest, DisarmsAnArmedSpeedBuzzer)
 {
     buzzerBehavior.OnQuestionOpen();
 
-    ReceiveTheMessage();
+    buzzerBehavior.Disarm();
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
     ExpectEveryPressIsIgnored();
 }
 
-TEST_P(QuestionBoundaryTest, KeepsAnInertBuzzerInert)
+TEST_F(DisarmTest, KeepsAnInertBuzzerInert)
 {
-    ReceiveTheMessage();
+    buzzerBehavior.Disarm();
 
     EXPECT_FALSE(buzzerBehavior.IsArmed());
     ExpectEveryPressIsIgnored();
 }
 
-static std::string QuestionBoundaryCaseName(const ::testing::TestParamInfo<QuestionBoundaryCase> &info)
-{
-    return info.param.name;
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    EveryMessageThatOpensOrClosesAQuestion,
-    QuestionBoundaryTest,
-    ::testing::Values(
-        QuestionBoundaryCase{"QuestionTitle", &BuzzerBehavior::OnQuestionTitle},
-        QuestionBoundaryCase{"QuestionResult", &BuzzerBehavior::OnQuestionResult},
-        QuestionBoundaryCase{"GameCompleted", &BuzzerBehavior::OnGameCompleted},
-        QuestionBoundaryCase{"GameStarted", &BuzzerBehavior::OnGameStarted}),
-    QuestionBoundaryCaseName);

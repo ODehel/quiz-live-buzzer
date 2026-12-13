@@ -3825,3 +3825,18 @@ Alternatives écartées :
 **Points à challenger** — (1) 1 024 octets : assez pour un en-tête de Fastify, jamais mesuré sur un vrai hub ; (2) le même plafond pour le statut et les en-têtes ; (3) les lignes d'en-tête nombreuses ne sont pas bornées ; (4) `line` garde au plus 1 024 octets (1 025 avec le CR) après l'échec jusqu'à la destruction du lecteur.
 
 **Condition de réouverture** : un en-tête réel du hub de plus de 1 024 octets, ou un hub qui sert un en-tête sans fin.
+
+## #186 — refactor(game): disarm in one method
+
+**Date** : 2026-12-13. **Contexte** : cinq méthodes de `BuzzerBehavior` (`OnQuestionTitle`, `OnQuestionResult`, `OnGameCompleted`, `OnGameStarted`, `OnTimerEnd`) avaient le même corps, `Disarm()`. La dette « Cinq méthodes `On…` au corps identique » (#103, #143) était arrivée à sa condition de réouverture (`OnGameStarted`). Comportement inchangé.
+
+**Décision** (choix d'Olivier sur la carte de cible du 2026-12-13) —
+- `Disarm()` devient publique et remplace les cinq méthodes ; `OnQuestionOpen` l'appelle toujours avant d'armer (#103).
+- `HubMessageDispatcher` aiguille les cinq types (`question_title`, `question_result`, `game_completed`, `game_started`, `timer_end`) vers `Disarm()` par `IsDisarming` : un seul `else if` au lieu de cinq.
+- Tests : `QuestionBoundaryTest` (paramétré par pointeur de méthode, devenu sans objet) est remplacé par `DisarmTest` ; l'aiguillage de chaque type reste prouvé dans `test_dispatch` (`QuestionBoundaryDisarmsTheBuzzerTest`), où `timer_end` est ajouté aux quatre autres (armé MCQ, armé SPEED, inerte, Éliminé). Mutation constatée : retirer `timer_end` de `IsDisarming` rougit 3 tests.
+
+**Écartés** — garder les cinq méthodes (duplication sans gain) ; nommer la méthode publique d'après le contexte (`OnQuestionBoundary`) : `timer_end` et `game_started` ne sont pas des bornes de question.
+
+**Points à challenger** — (1) `Disarm()` publique expose au code appelant un désarmement sans message, alors qu'avant seuls les types du hub le permettaient ; (2) `IsDisarming` est une liste de chaînes de plus au dispatcher, à côté de la chaîne de `else if`.
+
+**Fichiers** : `lib/game/BuzzerBehavior.h`, `lib/dispatch/HubMessageDispatcher.h`, `test/test_game/test_game.cpp`, `test/test_dispatch/test_dispatch.cpp`, `DEBTS.md` (dette soldée supprimée), `docs/decisions/DECISIONS.md`.

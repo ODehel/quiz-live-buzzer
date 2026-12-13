@@ -60,22 +60,19 @@ public:
             Dispatch(message.Type());
     }
 
+    static bool IsDisarming(const std::string &type)
+    {
+        return type == "question_title" || type == "question_result" || type == "game_completed" || type == "game_started" || type == "timer_end";
+    }
+
     void Dispatch(const std::string &type)
     {
         if (type == "question_open")
             buzzerBehavior.OnQuestionOpen();
         else if (type == "question_choices")
             buzzerBehavior.OnQuestionChoices();
-        else if (type == "question_title")
-            buzzerBehavior.OnQuestionTitle();
-        else if (type == "question_result")
-            buzzerBehavior.OnQuestionResult();
-        else if (type == "game_completed")
-            buzzerBehavior.OnGameCompleted();
-        else if (type == "game_started")
-            buzzerBehavior.OnGameStarted();
-        else if (type == "timer_end")
-            buzzerBehavior.OnTimerEnd();
+        else if (IsDisarming(type))
+            buzzerBehavior.Disarm();
         else if (type == "buzz_unlocked")
             buzzerBehavior.OnBuzzUnlocked();
         else if (type == "buzz_locked")

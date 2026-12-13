@@ -29,11 +29,6 @@ private:
             mode = armedMode;
     }
 
-    void Disarm()
-    {
-        mode = Mode::Inert;
-    }
-
     // Le verrou est resté posé jusqu'au retour de l'envoi (US-FW-002 CA-3) ; un message qui n'est pas parti est réarmé dans le mode d'origine,
     // l'écran de la question revient, sans réessai : le joueur rappuie s'il le veut (US-FW-002 CA-10, US-FW-003 CA-11, décision #91).
     void RearmAfterUnsentPress(Mode pressedMode)
@@ -98,30 +93,12 @@ public:
         ArmFromInert(Mode::SpeedArmed);
     }
 
-    void OnQuestionTitle()
+    // Remet le buzzer à Inerte, sans rien émettre ni déclencher de feedback. Un seul désarmement pour tous les messages qui ferment ou ouvrent une
+    // question (`question_title`, `question_result`, `game_completed`, `timer_end`) ou démarrent une partie (`game_started`, US-FW-019 CA-4) :
+    // le hub les aiguille ici, le corps serait identique (décisions #101, #103, #143).
+    void Disarm()
     {
-        Disarm();
-    }
-
-    void OnQuestionResult()
-    {
-        Disarm();
-    }
-
-    void OnGameCompleted()
-    {
-        Disarm();
-    }
-
-    // Une nouvelle partie repart d'un état propre (US-FW-019 CA-4) ; un Éliminé reste Inerte, il ne reçoit rien.
-    void OnGameStarted()
-    {
-        Disarm();
-    }
-
-    void OnTimerEnd()
-    {
-        Disarm();
+        mode = Mode::Inert;
     }
 
     void OnBuzzLocked()
