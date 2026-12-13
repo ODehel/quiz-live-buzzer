@@ -295,6 +295,30 @@ TEST_P(LongLineTest, MakesTheResponseUnreadableBeyondTheMaximumLineLength)
     EXPECT_FALSE(reader.IsEnded());
 }
 
+// US-FW-021 CA-12 : de l'autre côté de la borne, une ligne de exactement 1 024 octets (CR final non compté) reste lisible.
+TEST_P(LongLineTest, ReadsALineOfTheMaximumLength)
+{
+    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+
+    const std::string body = Receive(ResponseWithALineOf(kind, MaxLineBytes, withCarriageReturn));
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(200));
+    EXPECT_EQ(body, "RIFF");
+}
+
+// US-FW-021 CA-12 : une fois la réponse illisible, de longues entrées de plus ne la rendent pas lisible et ne rendent aucun octet de
+// corps, même si elles contiennent une ligne vide et un `Content-Length` (que `line` ne grossisse plus n'est pas observable : privé).
+TEST_P(LongLineTest, StaysUnreadableWhateverComesAfterwards)
+{
+    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+    Receive(ResponseWithALineOf(kind, MaxLineBytes + 1, withCarriageReturn));
+
+    const std::string body = Receive(std::string(100000, 'b') + "\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIFF");
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
+    EXPECT_EQ(body, "");
+}
+
 INSTANTIATE_TEST_SUITE_P(StatusAndHeaderWithOrWithoutCarriageReturn, LongLineTest,
                          ::testing::Combine(::testing::Values(LongLine::Status, LongLine::Header), ::testing::Bool(),
                                             ::testing::Values(size_t{0}, size_t{1}, size_t{7}, size_t{1000}, size_t{1025})));
