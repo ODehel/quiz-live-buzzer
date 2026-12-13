@@ -37,6 +37,14 @@ TEST_F(BacklightTest, SwitchOnFailsWithoutRetryingWhenTheBoardControllerDoesNotA
     EXPECT_EQ(controller.commands, (Commands{0}));
 }
 
+// Décision #198 : un contrôleur qui reçoit la commande (ACK) dit le rétro-éclairage allumé.
+TEST_F(BacklightTest, SwitchOnSucceedsWhenTheBoardControllerAnswers)
+{
+    const bool switchedOn = backlight.SwitchOn();
+
+    EXPECT_TRUE(switchedOn);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
