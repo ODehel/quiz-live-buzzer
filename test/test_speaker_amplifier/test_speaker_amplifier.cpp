@@ -46,6 +46,26 @@ TEST_F(SpeakerAmplifierTest, SwitchOnSucceedsWhenTheBoardControllerAnswers)
     EXPECT_TRUE(switchedOn);
 }
 
+// US-FW-021 CA-13 : l'ampli se coupe par la commande 249 envoyée une fois au contrôleur (Elecrow, cartes V1.2 et V1.3, exemple
+// lesson-10 « 249 : Turn off the speaker », envoyée après la lecture contre le souffle).
+TEST_F(SpeakerAmplifierTest, SwitchOffSendsTheSwitchOffCommandOnceToTheBoardController)
+{
+    amplifier.SwitchOff();
+
+    EXPECT_EQ(controller.commands, (Commands{249}));
+}
+
+// US-FW-021 CA-13 : un contrôleur qui ne répond pas (NACK) fait échouer la coupure, sans réessai.
+TEST_F(SpeakerAmplifierTest, SwitchOffFailsWithoutRetryingWhenTheBoardControllerDoesNotAnswer)
+{
+    controller.answers = false;
+
+    const bool switchedOff = amplifier.SwitchOff();
+
+    EXPECT_FALSE(switchedOff);
+    EXPECT_EQ(controller.commands, (Commands{249}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
