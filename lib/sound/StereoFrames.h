@@ -9,12 +9,15 @@
 template <typename WriteFrames>
 size_t WriteOnBothChannels(const int16_t *samples, size_t count, WriteFrames &&writeFrames)
 {
-    for (size_t index = 0; index < count; ++index)
+    size_t taken = 0;
+    while (taken < count)
     {
-        const int16_t frame[2] = {samples[index], samples[index]};
-        writeFrames(frame, 1);
+        const int16_t frame[2] = {samples[taken], samples[taken]};
+        if (writeFrames(frame, 1) == 0)
+            break;
+        ++taken;
     }
-    return count;
+    return taken;
 }
 
 #endif
