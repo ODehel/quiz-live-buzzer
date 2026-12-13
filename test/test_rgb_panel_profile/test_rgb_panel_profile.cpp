@@ -1,4 +1,6 @@
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <set>
 #include "RgbPanelProfile.h"
 
 // Le brochage actuel du `LGFX` de `src/main.cpp` (CrowPanel Basic 5.0), caractérisé avant son déplacement : B0-B4, G0-G5, R0-R4 dans l'ordre de `pin_d0` à `pin_d15`.
@@ -43,6 +45,25 @@ TEST(RgbPanelProfileTest, TheAdvanceWiringIsTheOneOfTheElecrowExample)
     EXPECT_EQ(RgbPanelProfiles::Advance.vsyncPin, 41);
     EXPECT_EQ(RgbPanelProfiles::Advance.hsyncPin, 40);
     EXPECT_EQ(RgbPanelProfiles::Advance.pixelClockPin, 39);
+}
+
+// Même fichier : `freq_write` 18 MHz, polarités 1, `hsync_pulse_width` 4, porches 8, `pclk_idle_high` 1.
+TEST(RgbPanelProfileTest, TheAdvanceTimingsAreThoseOfTheElecrowExample)
+{
+    const RgbPanelProfile &advance = RgbPanelProfiles::Advance;
+
+    EXPECT_EQ(advance.writeFrequencyHz, 18000000u);
+    EXPECT_TRUE(advance.hsyncPolarity);
+    EXPECT_EQ(advance.hsyncFrontPorch, 8);
+    EXPECT_EQ(advance.hsyncPulseWidth, 4);
+    EXPECT_EQ(advance.hsyncBackPorch, 8);
+    EXPECT_TRUE(advance.vsyncPolarity);
+    EXPECT_EQ(advance.vsyncFrontPorch, 8);
+    EXPECT_EQ(advance.vsyncPulseWidth, 4);
+    EXPECT_EQ(advance.vsyncBackPorch, 8);
+    EXPECT_TRUE(advance.pixelClockActiveNegative);
+    EXPECT_FALSE(advance.dataEnableIdleHigh);
+    EXPECT_TRUE(advance.pixelClockIdleHigh);
 }
 
 int main(int argc, char **argv)
