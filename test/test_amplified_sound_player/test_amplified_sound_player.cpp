@@ -78,6 +78,71 @@ TEST_F(AmplifiedSoundPlayerTest, StopAndIsPlayingAreThoseOfTheWrappedPlayer)
     EXPECT_EQ(inner.stops, 1);
 }
 
+// US-FW-021 CA-13 : tant qu'un son joue, l'ampli reste allumé, quel que soit le temps écoulé.
+TEST_F(AmplifiedSoundPlayerTest, TheAmplifierStaysOnWhileASoundIsPlaying)
+{
+    player.Play("ambience");
+
+    player.Advance();
+    clock.Advance(60000);
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
+// US-FW-021 CA-13 : un son fini, l'ampli est coupé après 150 ms, pour laisser jouer ce que garde le haut-parleur (128 ms à 16 kHz,
+// dette « tampons non mesurés »).
+TEST_F(AmplifiedSoundPlayerTest, TheAmplifierIsSwitchedOffOnceTheSoundHasBeenOverFor150Milliseconds)
+{
+    player.Play("jingle");
+    inner.Finish();
+    player.Advance();
+
+    clock.Advance(149);
+    player.Advance();
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+
+    clock.Advance(1);
+    player.Advance();
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
+}
+
+// US-FW-021 CA-13 : le délai court depuis le premier tour qui voit le son fini, pas depuis son lancement.
+TEST_F(AmplifiedSoundPlayerTest, TheGracePeriodRunsFromTheFirstTurnThatSeesTheSoundOver)
+{
+    player.Play("jingle");
+    clock.Advance(5000);
+    inner.Finish();
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
+// US-FW-021 CA-13 : une fois coupé, l'ampli n'est pas recoupé à chaque tour.
+TEST_F(AmplifiedSoundPlayerTest, TheAmplifierIsSwitchedOffOnlyOnce)
+{
+    player.Play("jingle");
+    inner.Finish();
+    player.Advance();
+    clock.Advance(150);
+    player.Advance();
+
+    clock.Advance(1000);
+    player.Advance();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
+}
+
+// US-FW-021 CA-13 : un lecteur qui n'a rien joué n'a rien allumé, donc rien à couper.
+TEST_F(AmplifiedSoundPlayerTest, NothingIsSwitchedOffWhenNothingWasEverPlayed)
+{
+    player.Advance();
+    clock.Advance(1000);
+    player.Advance();
+
+    EXPECT_TRUE(controller.commands.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
