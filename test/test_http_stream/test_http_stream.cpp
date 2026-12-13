@@ -81,32 +81,30 @@ class PortBoundTest : public ::testing::TestWithParam<uint16_t>
 {
 };
 
-enum class LongLine
-{
-    Status,
-    Header
-};
+// Le type d'un paramètre de test ne doit pas être à liaison interne (`-Werror=subobject-linkage`) : un booléen, pas une énumération.
+constexpr bool StatusLine = true;
+constexpr bool HeaderLine = false;
 
 // La ligne de statut ou l'en-tête à tester, `lineBytes` octets suivis de `lineEnd`, puis de ce qu'il faut pour finir une réponse
 // lisible de corps « RIFF » : seule la longueur de la ligne décide si la réponse l'est.
-std::string ResponseWithALineEndedBy(LongLine kind, size_t lineBytes, const std::string &lineEnd)
+std::string ResponseWithALineEndedBy(bool statusLine, size_t lineBytes, const std::string &lineEnd)
 {
     const std::string end = "\r\n";
     const std::string status = "HTTP/1.1 200 ";
     const std::string header = "X-Padding: ";
-    if (kind == LongLine::Status)
+    if (statusLine)
         return status + std::string(lineBytes - status.size(), 'a') + lineEnd + "Content-Length: 4" + end + end + "RIFF";
     return status + end + header + std::string(lineBytes - header.size(), 'a') + lineEnd + "Content-Length: 4" + end + end + "RIFF";
 }
 
-std::string ResponseWithALineOf(LongLine kind, size_t lineBytes, bool withCarriageReturn)
+std::string ResponseWithALineOf(bool statusLine, size_t lineBytes, bool withCarriageReturn)
 {
-    return ResponseWithALineEndedBy(kind, lineBytes, withCarriageReturn ? "\r\n" : "\n");
+    return ResponseWithALineEndedBy(statusLine, lineBytes, withCarriageReturn ? "\r\n" : "\n");
 }
 
 constexpr size_t MaxLineBytes = 1024;
 
-using LongLineParam = std::tuple<LongLine, bool, size_t>;
+using LongLineParam = std::tuple<bool, bool, size_t>;
 
 class LongLineTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<LongLineParam>
 {
@@ -291,9 +289,9 @@ INSTANTIATE_TEST_SUITE_P(StatusLineAndLength, ReadableHeadTest,
 // statut négatif, aucun octet de corps, donc le silence ; que la réponse arrive d'un coup ou par morceaux.
 TEST_P(LongLineTest, MakesTheResponseUnreadableBeyondTheMaximumLineLength)
 {
-    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+    const auto [statusLine, withCarriageReturn, pieceSize] = GetParam();
 
-    const std::string body = Receive(ResponseWithALineOf(kind, MaxLineBytes + 1, withCarriageReturn));
+    const std::string body = Receive(ResponseWithALineOf(statusLine, MaxLineBytes + 1, withCarriageReturn));
 
     EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
     EXPECT_EQ(body, "");
@@ -303,9 +301,9 @@ TEST_P(LongLineTest, MakesTheResponseUnreadableBeyondTheMaximumLineLength)
 // US-FW-021 CA-12 : de l'autre côté de la borne, une ligne de exactement 1 024 octets (CR final non compté) reste lisible.
 TEST_P(LongLineTest, ReadsALineOfTheMaximumLength)
 {
-    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+    const auto [statusLine, withCarriageReturn, pieceSize] = GetParam();
 
-    const std::string body = Receive(ResponseWithALineOf(kind, MaxLineBytes, withCarriageReturn));
+    const std::string body = Receive(ResponseWithALineOf(statusLine, MaxLineBytes, withCarriageReturn));
 
     EXPECT_EQ(reader.Status(), std::optional<int>(200));
     EXPECT_EQ(body, "RIFF");
@@ -315,8 +313,8 @@ TEST_P(LongLineTest, ReadsALineOfTheMaximumLength)
 // corps, même si elles contiennent une ligne vide et un `Content-Length` (que `line` ne grossisse plus n'est pas observable : privé).
 TEST_P(LongLineTest, StaysUnreadableWhateverComesAfterwards)
 {
-    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
-    Receive(ResponseWithALineOf(kind, MaxLineBytes + 1, withCarriageReturn));
+    const auto [statusLine, withCarriageReturn, pieceSize] = GetParam();
+    Receive(ResponseWithALineOf(statusLine, MaxLineBytes + 1, withCarriageReturn));
 
     const std::string body = Receive(std::string(100000, 'b') + "\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIFF");
 
@@ -329,17 +327,17 @@ TEST_P(LongLineTest, StaysUnreadableWhateverComesAfterwards)
 // la ligne pleine ».
 TEST_P(LongLineTest, MakesTheResponseUnreadableWhenAFullLineIsFollowedByMoreThanOneCarriageReturn)
 {
-    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+    const auto [statusLine, withCarriageReturn, pieceSize] = GetParam();
     const std::string lineEnd = withCarriageReturn ? "\r\r\n" : "\r\r\r\r\r\n";
 
-    const std::string body = Receive(ResponseWithALineEndedBy(kind, MaxLineBytes, lineEnd));
+    const std::string body = Receive(ResponseWithALineEndedBy(statusLine, MaxLineBytes, lineEnd));
 
     EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
     EXPECT_EQ(body, "");
 }
 
 INSTANTIATE_TEST_SUITE_P(StatusAndHeaderWithOrWithoutCarriageReturn, LongLineTest,
-                         ::testing::Combine(::testing::Values(LongLine::Status, LongLine::Header), ::testing::Bool(),
+                         ::testing::Combine(::testing::Values(StatusLine, HeaderLine), ::testing::Bool(),
                                             ::testing::Values(size_t{0}, size_t{1}, size_t{7}, size_t{1000}, size_t{1025})));
 
 // US-FW-021 CA-12 : le GET de l'`url` absolue telle que reçue, avec le jeton courant ; `Connection: close` demande au hub de
