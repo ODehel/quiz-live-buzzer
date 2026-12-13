@@ -5,6 +5,7 @@
 #include "ChoiceCardLayout.h"
 #include "ColoredText.h"
 #include "GfxFontMetrics.h"
+#include "GfxFonts.h"
 #include "Overloaded.h"
 #include "Palette.h"
 #include "PodiumLayout.h"
@@ -92,13 +93,13 @@ private:
 
     // Le bandeau d'état de la rapidité (US-FW-012 CA-8, CA-9, CA-15 ; décision #115) : un aplat de 800 × 60 px (`StatusBannerStyle`), texte centré en 30 px sur une ligne, puis le titre retenu dans la même zone
     // que l'écran d'ouverture et, pour « À toi ! », le pied « Réponds à voix haute » en 38 px lavande, centré seul, sans disque. Le cadre blanc de 1 px est retiré : le bandeau est plein (décisions #128 Q1 et Q6).
-    static const int statusBannerFontSize = 2;   // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
+    static const int statusBannerFontSize = GfxFonts::Oswald30; // Oswald 30 px, la taille mesurée par la spec (« À toi ! » : 64 px, « a buzzé » : 85 px avec son espace)
 
     static const int podiumHeaderHeight = HeaderBand::Height;
-    static const int podiumNameFontSize = 2; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
+    static const int podiumNameFontSize = GfxFonts::Oswald30; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
     static const int podiumRankFontSize = 1;
     // Le classement intermédiaire (US-FW-017 CA-9) : l'en-tête de 60 px comme celui du podium, puis les lignes de `RankingLayout` (50 px de haut, coins de 16 px), tout en 30 px (Oswald, la plus petite police).
-    static const int rankingFontSize = 2;
+    static const int rankingFontSize = GfxFonts::Oswald30;
     static const int rankingRowRadius = 16; // 2 u de la maquette (`.row`)
     static const int stepCornerRadius = 12;
     static const int crownWidth = 32;
@@ -367,10 +368,10 @@ private:
 
     // Le nom du joueur à gauche, « Buzz’O’Live » au centre, la liaison à droite, sur le fond `#25107f` sans trait (US-FW-009 CA-6) ; en petite police, sur une seule ligne.
     // Un nom plus large que la colonne de gauche est tronqué par « … » avant d'être dessiné (US-FW-009 CA-5, `TopBarName`) : il ne touche pas le titre.
-    // La taille mesurée (2) est celle de la police choisie ci-dessous (`fonts[2]`, Oswald 30 px).
+    // La taille mesurée est celle de la police choisie ci-dessous (`GfxFonts::Oswald30`, Oswald 30 px).
     void DrawTopBar(const TopBar &topBar)
     {
-        const int barFontSize = 2;
+        const int barFontSize = GfxFonts::Oswald30;
         lcd.fillRect(0, 0, lcd.width(), topBarHeight, Palette::TopBar);
         UseFont(barFontSize);
         lcd.setTextSize(1);
