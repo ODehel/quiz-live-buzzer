@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <set>
+#include <vector>
 #include "RgbPanelProfile.h"
 
 // Le brochage actuel du `LGFX` de `src/main.cpp` (CrowPanel Basic 5.0), caractérisé avant son déplacement : B0-B4, G0-G5, R0-R4 dans l'ordre de `pin_d0` à `pin_d15`.
@@ -73,6 +74,36 @@ TEST(RgbPanelProfileTest, BothPanelsAreEightHundredByFourHundredEighty)
     EXPECT_EQ(RgbPanelProfiles::Basic.height, 480);
     EXPECT_EQ(RgbPanelProfiles::Advance.width, 800);
     EXPECT_EQ(RgbPanelProfiles::Advance.height, 480);
+}
+
+namespace
+{
+    std::vector<int> PinsOf(const RgbPanelProfile &profile)
+    {
+        std::vector<int> pins(profile.dataPins.begin(), profile.dataPins.end());
+        pins.insert(pins.end(), {profile.dataEnablePin, profile.vsyncPin, profile.hsyncPin, profile.pixelClockPin});
+        return pins;
+    }
+}
+
+// Deux signaux sur une même broche : une dalle qui ne s'allume pas, sans message. Les seize données et les quatre synchros sont vingt broches distinctes.
+TEST(RgbPanelProfileTest, EveryPanelUsesTwentyDistinctPins)
+{
+    for (const RgbPanelProfile *profile : {&RgbPanelProfiles::Basic, &RgbPanelProfiles::Advance})
+    {
+        const std::vector<int> pins = PinsOf(*profile);
+        EXPECT_EQ(std::set<int>(pins.begin(), pins.end()).size(), 20u);
+    }
+}
+
+// Sur l'Advance, l'I²C du contrôleur 0x30 et du GT911 est sur les GPIO 15 et 16 (SDA, SCL ; décision #187), la sortie I²S du haut-parleur sur les GPIO 5, 6 et 4 (BCLK, LRCLK, DIN ; décision #184).
+// Le bus RGB n'en prend aucune. (Le Basic en prend trois : 4, 15 et 16 ; l'I²S y est prévue pour l'Advance seule.)
+TEST(RgbPanelProfileTest, TheAdvanceBusKeepsTheI2cAndI2sPinsFree)
+{
+    const std::vector<int> pins = PinsOf(RgbPanelProfiles::Advance);
+
+    for (const int taken : {15, 16, 4, 5, 6})
+        EXPECT_EQ(std::count(pins.begin(), pins.end(), taken), 0) << "GPIO " << taken;
 }
 
 int main(int argc, char **argv)
