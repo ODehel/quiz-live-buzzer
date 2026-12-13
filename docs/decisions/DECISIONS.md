@@ -4039,3 +4039,17 @@ Alternatives écartées :
 **Points à challenger** — (1) `Backlight` n'a qu'une ligne : sa valeur est de nommer la commande et sa source, testées en natif ; (2) `Backlight` vit dans `lib/rendering/` alors qu'il ne rend rien : choisi parce que le rétro-éclairage est de l'affichage, `lib/board/` ne gardant que le port ; (3) la lib `lib/board/` ne contient qu'un en-tête ; (4) le build `esp32` et `esp32-advance` n'est pas exécuté dans l'espace de la session (`pio` indisponible) : le job `esp32-build` fait foi pour le déplacement du port ; (5) le numéro #198 est à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : le câblage du tactile de l'Advance (ouverture du bus 15/16, appel de `SwitchOn` au démarrage), un écran noir ou un NACK du contrôleur au smoke de l'Advance.
+
+## #199 — refactor(rendering): move the backlight next to the board controller
+
+**Date** : 2026-12-13. **Contexte** : le point à challenger (2) de #198 notait que `Backlight` vivait dans `lib/rendering/` alors qu'il ne dessine rien : il envoie une commande au contrôleur de la carte par le port `BoardController`, déjà dans `lib/board/`.
+
+**Décision** (choix d'Olivier du 2026-12-13, carte « lib/board ») — `Backlight.h` passe de `lib/rendering/` à `lib/board/`, à côté du port qu'il utilise. Comportement inchangé : aucune ligne de code modifiée, `#include "BoardController.h"` résolu dans le même dossier, `test_backlight` inchangé et vert.
+
+**Écartés** — `lib/sound` ou `src/` (ni son ni I²C concret) ; une lib `lib/backlight` d'un seul en-tête (YAGNI).
+
+**Conséquences** — `DEBTS.md` : la dette « Env `esp32-advance` » renvoie à `lib/board/`. Le point (3) de #198 (la lib `lib/board/` ne contient qu'un en-tête) n'est plus vrai : elle en contient deux.
+
+**Fichiers** : `lib/board/Backlight.h` (déplacé de `lib/rendering/`), `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — `pio` indisponible dans l'espace de la session : le job `esp32-build` et les tests natifs de la CI font foi pour la résolution de l'include.
