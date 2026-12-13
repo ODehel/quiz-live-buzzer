@@ -26,6 +26,17 @@ TEST_F(BacklightTest, SwitchOnSendsTheBrightestCommandOnceToTheBoardController)
     EXPECT_EQ(controller.commands, (Commands{0}));
 }
 
+// Décision #198 : un contrôleur qui ne répond pas (NACK) fait échouer l'allumage, sans réessai (comme l'ampli, décision #187).
+TEST_F(BacklightTest, SwitchOnFailsWithoutRetryingWhenTheBoardControllerDoesNotAnswer)
+{
+    controller.answers = false;
+
+    const bool switchedOn = backlight.SwitchOn();
+
+    EXPECT_FALSE(switchedOn);
+    EXPECT_EQ(controller.commands, (Commands{0}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
