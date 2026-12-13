@@ -25,10 +25,15 @@ private:
     // 2026-12-13).
     void SwitchOnIfOff()
     {
+        if (!isOn)
+            isOn = amplifier.SwitchOn();
+    }
+
+    // Un son demandé arrête le compte du délai de grâce, que le lecteur le démarre ou non.
+    void PrepareForASound()
+    {
         isOver = false;
-        if (isOn)
-            return;
-        isOn = amplifier.SwitchOn();
+        SwitchOnIfOff();
     }
 
 public:
@@ -39,13 +44,13 @@ public:
 
     bool Play(const std::string &soundId) override
     {
-        SwitchOnIfOff();
+        PrepareForASound();
         return player.Play(soundId);
     }
 
     bool PlayUrl(const std::string &url) override
     {
-        SwitchOnIfOff();
+        PrepareForASound();
         return player.PlayUrl(url);
     }
 
