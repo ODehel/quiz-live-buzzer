@@ -24,6 +24,8 @@ struct RgbPanelProfile
     bool pixelClockActiveNegative;
     bool dataEnableIdleHigh;
     bool pixelClockIdleHigh;
+    int width;
+    int height;
 };
 
 namespace RgbPanelProfiles
@@ -35,7 +37,8 @@ namespace RgbPanelProfiles
         15000000,
         false, 8, 4, 43,
         false, 8, 4, 12,
-        true, false, false};
+        true, false, false,
+        800, 480};
 
     // CrowPanel Advance 5.0, révisions V1.2 et V1.3 : github.com/Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480 (commit a4aed2f),
     // `example/V1.2_and_V1.3/PlatformIO/include/LovyanGFX_Driver.h` : 18 MHz, polarités 1, impulsions 4, porches 8. `pclk_active_neg` et `de_idle_high`
@@ -47,7 +50,8 @@ namespace RgbPanelProfiles
         18000000,
         true, 8, 4, 8,
         true, 8, 4, 8,
-        true, false, true};
+        true, false, true,
+        800, 480};
 }
 
 #endif
