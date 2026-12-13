@@ -3963,3 +3963,17 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/TextLayout.h`, `test/test_text_layout/test_text_layout.cpp`, `docs/specs/US-FW-008-afficher-des-textes-lisibles.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) `…` isolé en début de phrase (« … et alors ») garde la règle de l'ancre : sans mot avant lui, aucun effet ; (2) un signe collé à un mot isolé par une espace (« 50 %. ») n'est pas un mot de signes seuls : inchangé ; (3) `pio` indisponible, test natif compilé à la main (g++ + googletest), la CI fait foi.
+
+## #194 — fix(input): exclude the right and bottom edges of the touch zones
+
+**Contexte** — `TouchZoneReader::DeduceButton` comptait `x <= right` et `y <= bottom`, alors que `TappableZonesScreen` pose `right = x + largeur` et `bottom = y + hauteur` (bornes exclusives). Le pixel de jonction de deux zones voisines (x = 400, y = 300) appartenait aux deux : la première de la liste (A avant B, A avant C) l'emportait, alors que le dessin le donne à la seconde. Dette relevée avec les essais de #73.
+
+**Choix** — `left ≤ x < right` et `top ≤ y < bottom` : chaque pixel a au plus une zone, le bord commun va à la zone de droite ou du dessous. Aucun pixel de la dalle n'est perdu (B finit à x = 799, D à y = 479).
+
+**Tests** — `test_touch_zone_reader` : les deux essais de bord droit et bas s'inversent (`Unknown`), deux essais « juste dedans » (109, 119) et deux essais de bord commun ; `test_tappable_zones` : les jonctions de la grille 2×2. `red:` constaté (4 échecs), mutant « bords inclus » tué par l'essai de grille.
+
+**Conséquences** — US-FW-001 CA-3 réécrit ; dette de `DEBTS.md` supprimée. Un pixel sur 800 ne se vise pas au doigt : pas de smoke test (choix d'Olivier, 2026-12-13).
+
+**Fichiers** : `lib/input/TouchZoneReader.h`, `test/test_touch_zone_reader/test_touch_zone_reader.cpp`, `test/test_tappable_zones/test_tappable_zones.cpp`, `docs/specs/US-FW-001-detecter-un-appui.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) un point sur x = 800 ou y = 480 (hors dalle) n'a plus de zone : le GT911 ne rend pas ces valeurs ; (2) le contrat « bord exclu » repose sur la convention `x + largeur` de `TappableZonesScreen`, qui reste le seul fabricant de zones.

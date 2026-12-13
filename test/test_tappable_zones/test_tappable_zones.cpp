@@ -342,7 +342,7 @@ TEST_F(TappableZonesScreenTest, AConnectionLostScreenCarryingTheQuestionDeactiva
 
 // Sous le bandeau du haut (60 px) et l'en-tête (60 px), les zones se découpent dans la dalle moins 120 px, comme leur dessin (US-FW-011 CA-4) :
 // 800 × 360 px, soit 400 × 180 px par zone. Ni le bandeau ni l'en-tête ne sont tactiles.
-// `TouchZoneReader` compte les bords droit et bas dans la zone : les essais aux limites prennent un point de part et d'autre, pas le bord.
+// `TouchZoneReader` exclut les bords droit et bas : la ligne commune de deux zones voisines appartient à la seconde (x = 400 à B, y = 300 à C).
 TEST_F(TappableZonesScreenTest, NoPointOfAVisibleTopBarIsTouchable)
 {
     screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
@@ -387,6 +387,16 @@ TEST_F(TappableZonesScreenTest, TheZonesShareTheWidthUnderTheHeaderInTwoColumnsO
 
     EXPECT_EQ(TouchedAt(399, 150), ButtonInput::A);
     EXPECT_EQ(TouchedAt(401, 150), ButtonInput::B);
+}
+
+TEST_F(TappableZonesScreenTest, TheJunctionLinesBelongToTheZoneOnTheRightAndToTheOneBelow)
+{
+    screen.Display(TopBar::ForPlayer("Camille"), ZonesScreen{{"un", "deux", "trois", "quatre"}});
+
+    EXPECT_EQ(TouchedAt(400, 150), ButtonInput::B);
+    EXPECT_EQ(TouchedAt(400, 450), ButtonInput::D);
+    EXPECT_EQ(TouchedAt(100, 300), ButtonInput::C);
+    EXPECT_EQ(TouchedAt(600, 300), ButtonInput::D);
 }
 
 TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)

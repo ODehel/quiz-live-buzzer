@@ -67,12 +67,20 @@ TEST(TouchZoneReaderTest, PointOnLeftEdgeOfZoneDeducesItsButton)
     EXPECT_EQ(reader.DeduceButton({10, 70}), ButtonInput::A);
 }
 
-TEST(TouchZoneReaderTest, PointOnRightEdgeOfZoneDeducesItsButton)
+TEST(TouchZoneReaderTest, PointOnRightEdgeOfZoneDeducesUnknown)
 {
     std::vector<TouchZone> zones{{10, 20, 110, 120, ButtonInput::A}};
     TouchZoneReader reader{zones};
 
-    EXPECT_EQ(reader.DeduceButton({110, 70}), ButtonInput::A);
+    EXPECT_EQ(reader.DeduceButton({110, 70}), ButtonInput::Unknown);
+}
+
+TEST(TouchZoneReaderTest, PointJustInsideRightEdgeOfZoneDeducesItsButton)
+{
+    std::vector<TouchZone> zones{{10, 20, 110, 120, ButtonInput::A}};
+    TouchZoneReader reader{zones};
+
+    EXPECT_EQ(reader.DeduceButton({109, 70}), ButtonInput::A);
 }
 
 TEST(TouchZoneReaderTest, PointOnTopEdgeOfZoneDeducesItsButton)
@@ -83,12 +91,36 @@ TEST(TouchZoneReaderTest, PointOnTopEdgeOfZoneDeducesItsButton)
     EXPECT_EQ(reader.DeduceButton({60, 20}), ButtonInput::A);
 }
 
-TEST(TouchZoneReaderTest, PointOnBottomEdgeOfZoneDeducesItsButton)
+TEST(TouchZoneReaderTest, PointOnBottomEdgeOfZoneDeducesUnknown)
 {
     std::vector<TouchZone> zones{{10, 20, 110, 120, ButtonInput::A}};
     TouchZoneReader reader{zones};
 
-    EXPECT_EQ(reader.DeduceButton({60, 120}), ButtonInput::A);
+    EXPECT_EQ(reader.DeduceButton({60, 120}), ButtonInput::Unknown);
+}
+
+TEST(TouchZoneReaderTest, PointJustInsideBottomEdgeOfZoneDeducesItsButton)
+{
+    std::vector<TouchZone> zones{{10, 20, 110, 120, ButtonInput::A}};
+    TouchZoneReader reader{zones};
+
+    EXPECT_EQ(reader.DeduceButton({60, 119}), ButtonInput::A);
+}
+
+TEST(TouchZoneReaderTest, PointOnTheEdgeSharedByTwoSideBySideZonesDeducesTheRightOne)
+{
+    std::vector<TouchZone> zones{{0, 0, 100, 100, ButtonInput::A}, {100, 0, 200, 100, ButtonInput::B}};
+    TouchZoneReader reader{zones};
+
+    EXPECT_EQ(reader.DeduceButton({100, 50}), ButtonInput::B);
+}
+
+TEST(TouchZoneReaderTest, PointOnTheEdgeSharedByTwoStackedZonesDeducesTheLowerOne)
+{
+    std::vector<TouchZone> zones{{0, 0, 100, 100, ButtonInput::A}, {0, 100, 100, 200, ButtonInput::C}};
+    TouchZoneReader reader{zones};
+
+    EXPECT_EQ(reader.DeduceButton({50, 100}), ButtonInput::C);
 }
 
 int main(int argc, char **argv)
