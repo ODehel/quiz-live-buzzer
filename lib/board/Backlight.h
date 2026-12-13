@@ -5,7 +5,7 @@
 #include "BoardController.h"
 
 // Le rétro-éclairage de la CrowPanel Advance 5.0, cartes V1.2 et V1.3 (décision #198) : il s'allume par une commande au
-// contrôleur de la carte. Non câblé : rien ne le construit.
+// contrôleur de la carte. Câblé par `main.cpp` pour l'env `esp32-advance` seulement (décision #200).
 class Backlight
 {
 public:
