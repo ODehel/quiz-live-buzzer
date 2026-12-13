@@ -3917,3 +3917,19 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/RgbPanelProfile.h`, `src/Lgfx.h`, `src/main.cpp`, `platformio.ini`, `.github/workflows/ci.yml`, `test/test_rgb_panel_profile/`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
 
 **Points à challenger** — (1) `src/Lgfx.h` et l'env `esp32-advance` ne sont prouvés que par la CI (build) : `pio` est indisponible en session, seule une doublure de l'API LovyanGFX a servi à un contrôle de syntaxe ; (2) `pclk_active_neg` et `de_idle_high` de l'Advance ne sont pas écrits dans le pilote Elecrow : ce sont les défauts de LovyanGFX 1.3.0 (1 et 0), `pclk_active_neg` 1 étant aussi dans le `main.cpp` de l'exemple ; (3) l'exemple V1.2/V1.3 abandonne LovyanGFX pour l'affichage (ESP-IDF, deux tampons, bounce buffer) : la dalle pourrait montrer des lignes corrompues ; (4) l'env `esp32-advance` compile mais n'est pas utilisable en jeu : tactile, bouton (GPIO 38 = B4) et rétro-éclairage (GPIO 2) sont ceux du Basic ; (5) le numéro #190 est à renuméroter si une autre PR l'a pris.
+
+## #191 — refactor(rendering): remove the default arguments of ScreenFor
+
+**Contexte** — `ScreenPresenter::ScreenFor` avait quatre paramètres par défaut (`buzzerBuzzed`, `retainedOpening`, `retainedQuestionHeader`, `buzzerUsername`) pour ne pas toucher une cinquantaine de sites de test (décisions #114, #132, #147). Un appelant de production qui en oublierait un aurait compilé : « Question terminée » à un joueur qui a buzzé, titre vide à un `buzz_unlocked`. Dette « Paramètres par défaut sur `ScreenFor` ».
+
+**Choix** — la signature de production n'a plus aucun défaut : un appel qui omet un argument ne compile plus. Un seul appelant de production (`LcdRenderer::Apply`), qui passait déjà les six. Comportement observable inchangé.
+
+**Tests** — `test_tappable_zones` passe les six arguments. `test_screen_presenter` nomme ses essais par une aide locale `ScreenOf(presenter, message, questionArmed, …)` qui porte les valeurs « rien retenu » ; les défauts sont donc confinés aux essais, où un oubli est sans risque (l'essai nomme ce qui compte pour lui).
+
+**Écartés** — passer les six arguments aux 67 sites de `test_screen_presenter` (bruit qui noie ce que chaque essai prouve) ; la structure de contexte (dette « six paramètres positionnels », pas séparé : un `refactor` à part).
+
+**Conséquences** — `DEBTS.md` : dette « Paramètres par défaut sur `ScreenFor` » soldée et supprimée ; la dette « six paramètres positionnels » mise à jour (plus de défaut). Aucun CA d'US touché, pas de smoke test.
+
+**Fichiers** : `lib/rendering/ScreenPresenter.h`, `test/test_screen_presenter/test_screen_presenter.cpp`, `test/test_tappable_zones/test_tappable_zones.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) l'aide `ScreenOf` rétablit des défauts dans les essais : choix de lisibilité, à contester ; (2) pas de `red:` possible, le « rouge » est un échec de compilation de l'appel qui omet un argument (constaté à la main, non gardé par un test) ; (3) numéro #191 à renuméroter si une autre PR l'a pris.
