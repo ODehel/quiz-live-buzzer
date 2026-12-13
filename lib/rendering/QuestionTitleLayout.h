@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <string>
+#include "GfxFonts.h"
 #include "TextLayout.h"
 #include "TextArea.h"
 #include "TextMeasurer.h"
@@ -24,7 +25,7 @@ public:
     static constexpr int PillHeight = 50;
     static constexpr int PillSidePadding = 20; // 2,5 u de la maquette
     static constexpr int PillTitleGap = 24;    // 3 u
-    static constexpr int PillFontSize = 2;     // Oswald 30 px, indice 2 de `ThreeRealFonts`
+    static constexpr int PillFontSize = GfxFonts::Oswald30; // Oswald 30 px
 
 private:
     const TextMeasurer &measurer;

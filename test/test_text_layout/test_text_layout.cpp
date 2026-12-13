@@ -6,6 +6,7 @@
 #include "DisplayState.h"
 #include "FontMetrics.h"
 #include "GfxFontMetrics.h"
+#include "GfxFonts.h"
 #include "HubMessage.h"
 #include "ProportionalTextMeasurer.h"
 #include "ScreenModel.h"
@@ -647,9 +648,9 @@ TEST(TextLayoutRealFontTest, EmojiInATextShouldTakeTheRoomOfItsQuestionMarksWhen
     EXPECT_EQ(layout.Compute("Brésil \U0001F1E7\U0001F1F7").lines, (Lines{"Brésil ??"}));
 }
 
-// Le nom du bandeau du haut (US-FW-009 CA-5, décision #83) : largeurs réelles d'Oswald 30 px, la police du bandeau (taille 2 de
-// `ThreeRealFonts`, comme `GfxScreen`), dalle de 800 px. « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 = 330 px.
-static const int TopBarFontSize = 2;
+// Le nom du bandeau du haut (US-FW-009 CA-5, décision #83) : largeurs réelles d'Oswald 30 px, la police du bandeau
+// (`GfxFonts::Oswald30`, comme `GfxScreen`), dalle de 800 px. « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 = 330 px.
+static const int TopBarFontSize = GfxFonts::Oswald30;
 static const int PanelWidth = 800;
 
 static std::string FitTheTopBarName(const std::string &name, int panelWidth = PanelWidth)
@@ -770,9 +771,9 @@ TEST(TitleZoneTest, TheLongTitleOfTheMockupIsOnFiveLinesAt38Pixels)
     EXPECT_EQ(5u, placed.lines.size());
 }
 
-// Le texte du bandeau d'état (US-FW-012 CA-8 et CA-9, décision #115) : « X a buzzé » en 30 px (taille 2 de `ThreeRealFonts`, comme `GfxScreen`), sur une ligne de 780 px
+// Le texte du bandeau d'état (US-FW-012 CA-8 et CA-9, décision #115) : « X a buzzé » en 30 px (`GfxFonts::Oswald30`, comme `GfxScreen`), sur une ligne de 780 px
 // (la dalle de 800 px moins les marges de 10 px). La partie fixe, « a buzzé », mesure 85 px avec son espace ; seul le nom est tronqué.
-static const int StatusBannerFontSize = 2;
+static const int StatusBannerFontSize = GfxFonts::Oswald30;
 static const char *const BuzzedSuffix = " a buzzé";
 
 static std::string FitTheStatusBanner(const std::string &name, const std::string &fixedText = BuzzedSuffix, int panelWidth = PanelWidth)

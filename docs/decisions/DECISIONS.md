@@ -3991,3 +3991,17 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/Palette.h`, `lib/rendering/PodiumLayout.h`, `lib/rendering/RankingLayout.h`, `lib/rendering/ScreenPresenter.h`, `test/test_palette/test_palette.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) la constante vit dans `Palette` (près des couleurs de place) plutôt que dans un en-tête dédié : un seul fichier de plus évité, mais la palette porte un nombre de places ; (2) la table `PodiumLayout::Places` écrit toujours trois entrées (colonne, hauteur de marche), propres au dessin du podium : un 4e rang exigerait de toute façon sa géométrie ; (3) le « avec `RankingRow` » de l'ancienne dette n'a pas été repris : `RankingRow` ne porte pas le plafond ; (4) `pio` indisponible, tests natifs compilés à la main (g++ + googletest 1.14), la CI fait foi.
+
+## #196 — refactor(rendering): name the 30 px font
+
+**Contexte** — L'indice 2 (Oswald 30 px, la plus petite des trois polices de `GfxScreen` : 0 = 48 px, 1 = 38 px, 2 = 30 px) était un littéral recopié : `GfxScreen` (`barFontSize`, `statusBannerFontSize`, `podiumNameFontSize`, `rankingFontSize`), `QuestionTitleLayout::PillFontSize`, `ChoiceCardLayout::SmallLetterFontSize` et les tests qui le mesurent « comme `GfxScreen` ». Rien ne reliait ces 2 entre eux ni à la police.
+
+**Choix** — `GfxFonts::Oswald30` (`lib/rendering/GfxFonts.h`, `inline constexpr int`, en-tête dédié comme `Palette.h` et `ScreenModel.h`) ; tous les sites le lisent. Seul le 30 px est nommé (YAGNI, tranché par l'orchestrateur) : les indices 0 (48 px) et 1 (38 px) restent écrits là où ils servent (`GfxScreen::UseFont(0)`, `UseFont(1)`, `labelFontSize`, `BuzzSentScreen::LabelFontSize`, `LargeLetterFontSize`). On les nommera si une mise en page de `lib/` en dépend de la même façon. Les `PodiumLayout layout{measurer, 0}` des tests (mesureur à une seule police) ne sont pas ce 30 px par indice : intacts.
+
+**Tests** — `test_gfx_fonts` (`red:` constaté : en-tête absent, puis `green:`) : `RealFonts::Three()` mesure à `GfxFonts::Oswald30` comme `RealFonts::Oswald30()` seule (interligne et largeur d'un texte d'exemple), et plus étroit que les indices 1 et 0. Mutants `Oswald30 = 1` et `Oswald30 = 0` tués. Les autres essais passent inchangés.
+
+**Conséquences** — dette « Indice de la police de 30 px écrit plusieurs fois » supprimée de `DEBTS.md`. Comportement inchangé (mêmes valeurs, aucun dessin touché) : pas de smoke test. `GfxScreen.h` n'est compilé que pour l'`esp32` : contrôle de syntaxe seulement (voir la PR).
+
+**Fichiers** : `lib/rendering/GfxFonts.h`, `lib/rendering/QuestionTitleLayout.h`, `lib/rendering/ChoiceCardLayout.h`, `src/GfxScreen.h`, `test/test_gfx_fonts/test_gfx_fonts.cpp`, `test/test_text_layout/test_text_layout.cpp`, `test/test_question_title_layout/test_question_title_layout.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) `PillFontSize` et `SmallLetterFontSize` gardent leur nom de rôle (ils valent `GfxFonts::Oswald30`) plutôt que d'être remplacés : les tests et `LetterFontSizeFor` les lisent ; (2) `GfxScreen::UseFont` et `TextLayout` (la plus petite taille = nombre de polices − 1) ne lisent pas la constante : ils ne désignent pas « le 30 px » mais « la dernière police » ; (3) `pio` indisponible, tests natifs compilés à la main (g++ + googletest).

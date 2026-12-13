@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <string>
+#include "GfxFonts.h"
 #include "QuestionTitleLayout.h"
 #include "TextLayout.h"
 #include "../mocks/RealFonts.h"
@@ -64,7 +65,7 @@ TEST(QuestionTitleLayoutTest, ThePillIsAsWideAsItsLabelPlusItsPaddingAndIsCenter
     EXPECT_EQ(placement.pill.width, 116 + 2 * 20); // « Question 3 » mesure 116 px en Oswald 30 px
     EXPECT_EQ(placement.pill.height, 50);
     EXPECT_EQ(placement.pill.x, (BandWidth - placement.pill.width) / 2);
-    EXPECT_EQ(placement.pillFontSize, 2);
+    EXPECT_EQ(placement.pillFontSize, GfxFonts::Oswald30);
 }
 
 TEST(QuestionTitleLayoutTest, ThePillGrowsWithAThreeDigitQuestionNumber)
