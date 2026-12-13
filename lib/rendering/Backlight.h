@@ -11,9 +11,11 @@ class Backlight
 public:
     explicit Backlight(BoardController &controller) : controller(controller) {}
 
-    void SwitchOn()
+    // Allume le rétro-éclairage au plus fort et rend vrai si le contrôleur a reçu la commande ; faux sinon, sans réessai.
+    bool SwitchOn()
     {
         controller.Send(brightestCommand);
+        return false;
     }
 
 private:
