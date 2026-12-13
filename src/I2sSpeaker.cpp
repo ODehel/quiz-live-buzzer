@@ -5,8 +5,8 @@ namespace
 {
     constexpr i2s_port_t Port = I2S_NUM_0;
 
-    // Brochage de la CrowPanel Advance 5.0 (choix d'Olivier, décision #184), d'après une source tierce non officielle ; le schéma
-    // d'Elecrow n'est pas lu, et un commutateur DIP partage ces broches avec la microSD (dette).
+    // Brochage de la CrowPanel Advance 5.0 (choix d'Olivier, décision #184), confirmé par les exemples officiels d'Elecrow
+    // (lesson-02 et lesson-10) ; le schéma n'est pas lu, et un commutateur DIP partage ces broches avec la microSD (dette).
     constexpr int BitClockPin = 5;
     constexpr int WordSelectPin = 6;
     constexpr int DataOutPin = 4;
@@ -28,6 +28,8 @@ void I2sSpeaker::Begin()
     config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_TX);
     config.sample_rate = InitialSampleRate;
     config.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+    // Le haut-parleur des cartes V1.2 et V1.3 est sur le canal droit (exemple Elecrow lesson-10) : dette « Sortie I²S : canal
+    // gauche seul, haut-parleur sur le canal droit ».
     config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
     config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
     config.dma_buf_count = DmaBufferCount;
