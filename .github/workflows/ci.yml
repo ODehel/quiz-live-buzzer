@@ -136,3 +136,7 @@ jobs:
 
       - name: Build the esp32 environment
         run: pio run -e esp32
+
+      # Code dormant (la carte n'est pas encore là) : le build prouve seulement que le profil de l'Advance compile.
+      - name: Build the esp32-advance environment
+        run: pio run -e esp32-advance
