@@ -60,6 +60,12 @@ void Gt911TouchReader::ResetTouchSequence()
     SetMode(IO1, PinMode::Input);
 }
 
+Gt911TouchReader::Gt911TouchReader(const TouchPanelProfile &profile)
+    : profile(profile),
+      ts(profile.sdaPin, profile.sclPin, static_cast<uint8_t>(-1), static_cast<uint8_t>(-1), 800, 480)
+{
+}
+
 TouchPoint Gt911TouchReader::Read()
 {
     ts.read();
@@ -71,9 +77,13 @@ TouchPoint Gt911TouchReader::Read()
 
 void Gt911TouchReader::Begin()
 {
-    Wire.begin(19, 20);
-    ResetTouchSequence();
-    ts.begin();
+    if (profile.resetThroughExpander)
+    {
+        Wire.begin(profile.sdaPin, profile.sclPin);
+        ResetTouchSequence();
+    }
+    // Sans expandeur (Advance), le bus est déjà ouvert par le contrôleur de la carte (`WireBoardController::Begin`) et `begin` le rouvre sur les mêmes broches.
+    ts.begin(profile.i2cAddress);
     // INVERTED = identité dans TAMC_GT911 v1.0.2 ;
     // neutralise la rotation lib pour que TouchProjection soit seule autorité du repérage.
     // Sens des axes validé au smoke test du 2026-11-08 : les quatre coins donnent A, B, C, D.

@@ -29,6 +29,11 @@
 #include "Palette.h"
 #include "RetainingScreen.h"
 #include "Gt911TouchReader.h"
+#include "TouchPanelProfile.h"
+#ifdef BOARD_CROWPANEL_ADVANCE
+#include "Backlight.h"
+#include "WireBoardController.h"
+#endif
 #include "TouchButtonReader.h"
 #include "ServerCredentials.h"
 #include "ArduinoHttpPoster.h"
@@ -55,7 +60,16 @@ LGFX lcd;
 
 ArduinoGpioPinReader pinBuzzReader(38);
 
-Gt911TouchReader gt911;
+// Le tactile de la carte : celui de l'Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `src/Lgfx.h`).
+#ifdef BOARD_CROWPANEL_ADVANCE
+constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Advance;
+// Le contrôleur de la carte (0x30) et son rétro-éclairage : le bus I²C 15/16 qu'il ouvre est aussi celui du tactile (dette « Ampli du haut-parleur : bus I²C partagé »).
+WireBoardController boardController;
+Backlight backlight{boardController};
+#else
+constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Basic;
+#endif
+Gt911TouchReader gt911{BoardTouch};
 GfxScreen gfxScreen{lcd};
 // Les zones tactiles suivent l'affichage : actives seulement quand les propositions A–D sont à l'écran (CDC §8.2).
 TappableZonesScreen tappableZonesScreen{gfxScreen, PanelWidth, PanelHeight};
@@ -119,12 +133,20 @@ BuzzerLoop buzzerLoop{startupSequence, networkHalt, sessionPollingNetworkLoop, b
 void setup()
 {
     Serial.begin(115200);
+#ifdef BOARD_CROWPANEL_ADVANCE
+    // Le bus avant le tactile : le GT911 de l'Advance (0x5D) est sur le même bus que le contrôleur (0x30). Un NACK du contrôleur n'arrête pas le démarrage (pas de réessai).
+    boardController.Begin();
+    if (!backlight.SwitchOn())
+        Serial.println("Board controller (0x30) did not answer: the backlight stays off.");
+#endif
     gt911.Begin();
     pinBuzzReader.Begin();
     webSocketEventListener.Begin();
 
+#ifndef BOARD_CROWPANEL_ADVANCE
     pinMode(2, OUTPUT);
-    digitalWrite(2, HIGH); // backlight dalle (GPIO2)
+    digitalWrite(2, HIGH); // backlight dalle (GPIO2), Basic ; l'Advance l'allume par le contrôleur de la carte, plus haut
+#endif
     lcd.init();            // pilote la dalle DIS07050H
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
