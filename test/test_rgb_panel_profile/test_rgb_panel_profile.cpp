@@ -32,6 +32,19 @@ TEST(RgbPanelProfileTest, TheBasicTimingsAreTheCurrentOnesOfTheBuzzer)
     EXPECT_FALSE(basic.pixelClockIdleHigh);
 }
 
+// CrowPanel Advance 5.0, source officielle : github.com/Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480 (commit a4aed2f),
+// `example/V1.2_and_V1.3/PlatformIO/include/LovyanGFX_Driver.h` : B0-B4, G0-G5, R0-R4, puis DE 42, VSYNC 41, HSYNC 40, PCLK 39.
+TEST(RgbPanelProfileTest, TheAdvanceWiringIsTheOneOfTheElecrowExample)
+{
+    constexpr std::array<int, 16> dataPins{21, 47, 48, 45, 38, 9, 10, 11, 12, 13, 14, 7, 17, 18, 3, 46};
+
+    EXPECT_EQ(RgbPanelProfiles::Advance.dataPins, dataPins);
+    EXPECT_EQ(RgbPanelProfiles::Advance.dataEnablePin, 42);
+    EXPECT_EQ(RgbPanelProfiles::Advance.vsyncPin, 41);
+    EXPECT_EQ(RgbPanelProfiles::Advance.hsyncPin, 40);
+    EXPECT_EQ(RgbPanelProfiles::Advance.pixelClockPin, 39);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
