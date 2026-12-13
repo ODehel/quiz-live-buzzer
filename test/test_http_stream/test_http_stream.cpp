@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 #include "HttpGetRequest.h"
 #include "HttpResponseReader.h"
@@ -78,6 +79,39 @@ class RefusedUrlTest : public ::testing::TestWithParam<std::string>
 
 class PortBoundTest : public ::testing::TestWithParam<uint16_t>
 {
+};
+
+enum class LongLine
+{
+    Status,
+    Header
+};
+
+// La ligne de statut ou l'en-tête à tester, `lineBytes` octets sans le CR final, suivie de ce qu'il faut pour finir une réponse
+// lisible de corps « RIFF » : seule la longueur de la ligne décide si la réponse l'est.
+std::string ResponseWithALineOf(LongLine kind, size_t lineBytes, bool withCarriageReturn)
+{
+    const std::string end = withCarriageReturn ? "\r\n" : "\n";
+    const std::string status = "HTTP/1.1 200 ";
+    const std::string header = "X-Padding: ";
+    if (kind == LongLine::Status)
+        return status + std::string(lineBytes - status.size(), 'a') + end + "Content-Length: 4" + end + end + "RIFF";
+    return status + end + header + std::string(lineBytes - header.size(), 'a') + end + "Content-Length: 4" + end + end + "RIFF";
+}
+
+constexpr size_t MaxLineBytes = 1024;
+
+using LongLineParam = std::tuple<LongLine, bool, size_t>;
+
+class LongLineTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<LongLineParam>
+{
+protected:
+    // La réponse est passée en entier quand la taille des morceaux est 0.
+    std::string Receive(const std::string &response)
+    {
+        const size_t pieceSize = std::get<2>(GetParam());
+        return ReceiveInPieces(reader, response, pieceSize == 0 ? response.size() : pieceSize);
+    }
 };
 
 class StatusCodeTest : public HttpResponseReaderTest, public ::testing::WithParamInterface<int>
@@ -247,6 +281,23 @@ INSTANTIATE_TEST_SUITE_P(StatusLineAndLength, ReadableHeadTest,
                          ::testing::Values("HTTP/1.0 200 OK\r\nContent-Length: 5", "HTTP/1.1 200\r\nContent-Length: 5",
                                            "HTTP/1.1 200 OK\r\nContent-Length: \t 5 \t", "HTTP/1.1 200 OK\r\nContent-Length:5",
                                            "HTTP/1.1 200 OK\r\nContent-Length: 999999999"));
+
+// US-FW-021 CA-8 et CA-12 : une ligne de statut ou d'en-tête de plus de 1 024 octets (CR final non compté) rend la réponse illisible :
+// statut négatif, aucun octet de corps, donc le silence ; que la réponse arrive d'un coup ou par morceaux.
+TEST_P(LongLineTest, MakesTheResponseUnreadableBeyondTheMaximumLineLength)
+{
+    const auto [kind, withCarriageReturn, pieceSize] = GetParam();
+
+    const std::string body = Receive(ResponseWithALineOf(kind, MaxLineBytes + 1, withCarriageReturn));
+
+    EXPECT_EQ(reader.Status(), std::optional<int>(HttpResponseReader::failedStatus));
+    EXPECT_EQ(body, "");
+    EXPECT_FALSE(reader.IsEnded());
+}
+
+INSTANTIATE_TEST_SUITE_P(StatusAndHeaderWithOrWithoutCarriageReturn, LongLineTest,
+                         ::testing::Combine(::testing::Values(LongLine::Status, LongLine::Header), ::testing::Bool(),
+                                            ::testing::Values(size_t{0}, size_t{1}, size_t{7}, size_t{1000}, size_t{1025})));
 
 // US-FW-021 CA-12 : le GET de l'`url` absolue telle que reçue, avec le jeton courant ; `Connection: close` demande au hub de
 // fermer la connexion à la fin du corps.
