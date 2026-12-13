@@ -82,3 +82,9 @@ int main(int argc, char **argv)
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
+
+TEST(PaletteTest, ThreePlacesHaveOneColorEach)
+{
+    EXPECT_EQ(Palette::PlaceCount, 3u);
+    EXPECT_EQ(Palette::PlaceColors.size(), Palette::PlaceCount);
+}
