@@ -29,7 +29,7 @@ public:
     static constexpr int BadgeStep = 8;
     static constexpr int SidePadding = 24;
     static constexpr int BadgeTextGap = 20;
-    // Les polices de `GfxScreen` (indices de `ThreeRealFonts`) : la lettre de la pastille en 38 px à partir de 56 px de diamètre, en 30 px en dessous.
+    // Les polices de `GfxScreen` (indices de `ThreeRealFonts`) : la lettre de la pastille en 38 px à partir de 56 px de diamètre, en `GfxFonts::Oswald30` (30 px) en dessous.
     static constexpr int LargeLetterFontSize = 1;
     static constexpr int SmallLetterFontSize = GfxFonts::Oswald30;
     static constexpr int LargeLetterMinBadge = 56;
