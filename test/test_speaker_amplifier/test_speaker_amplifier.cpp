@@ -37,3 +37,11 @@ TEST_F(SpeakerAmplifierTest, SwitchOnFailsWithoutRetryingWhenTheBoardControllerD
     EXPECT_FALSE(switchedOn);
     EXPECT_EQ(controller.commands, (Commands{248}));
 }
+
+// US-FW-021 CA-13 : un contrôleur qui reçoit la commande (ACK) dit l'ampli allumé.
+TEST_F(SpeakerAmplifierTest, SwitchOnSucceedsWhenTheBoardControllerAnswers)
+{
+    const bool switchedOn = amplifier.SwitchOn();
+
+    EXPECT_TRUE(switchedOn);
+}
