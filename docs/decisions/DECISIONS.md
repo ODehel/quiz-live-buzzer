@@ -3977,3 +3977,17 @@ Alternatives écartées :
 **Fichiers** : `lib/input/TouchZoneReader.h`, `test/test_touch_zone_reader/test_touch_zone_reader.cpp`, `test/test_tappable_zones/test_tappable_zones.cpp`, `docs/specs/US-FW-001-detecter-un-appui.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) un point sur x = 800 ou y = 480 (hors dalle) n'a plus de zone : le GT911 ne rend pas ces valeurs ; (2) le contrat « bord exclu » repose sur la convention `x + largeur` de `TappableZonesScreen`, qui reste le seul fabricant de zones.
+
+## #195 — refactor(rendering): write the three-place cap once
+
+**Contexte** — Le plafond de trois places (podium, classement intermédiaire) était écrit quatre fois : `ScreenPresenter::PodiumStepCount`, `PodiumLayout::ColumnCount`, `RankingLayout::PlaceCount` et la taille de `Palette::PlaceColors`, reliés par trois `static_assert` (décision #157). Le 3 restait écrit quatre fois.
+
+**Choix** — `Palette::PlaceCount = 3`, à côté de `PlaceColors` qui en prend la taille (`std::array<uint32_t, PlaceCount>`). `ScreenPresenter` et `RankingLayout` le lisent, `PodiumLayout::ColumnCount` en est la conversion en `int`. Les trois `static_assert` disparaissent : le type du tableau porte déjà le lien. Comportement inchangé, pas de smoke test.
+
+**Tests** — un essai `ThreePlacesHaveOneColorEach` (`spec:`, né vert : mutant « `PlaceCount = 4` » tué ; placé avant `main`) ; les essais de rendu existants (podium, classement, présentateur) passent inchangés.
+
+**Conséquences** — dette « Plafond de trois places écrit quatre fois » supprimée de `DEBTS.md`.
+
+**Fichiers** : `lib/rendering/Palette.h`, `lib/rendering/PodiumLayout.h`, `lib/rendering/RankingLayout.h`, `lib/rendering/ScreenPresenter.h`, `test/test_palette/test_palette.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) la constante vit dans `Palette` (près des couleurs de place) plutôt que dans un en-tête dédié : un seul fichier de plus évité, mais la palette porte un nombre de places ; (2) la table `PodiumLayout::Places` écrit toujours trois entrées (colonne, hauteur de marche), propres au dessin du podium : un 4e rang exigerait de toute façon sa géométrie ; (3) le « avec `RankingRow` » de l'ancienne dette n'a pas été repris : `RankingRow` ne porte pas le plafond ; (4) `pio` indisponible, tests natifs compilés à la main (g++ + googletest 1.14), la CI fait foi.

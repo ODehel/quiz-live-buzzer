@@ -1,6 +1,7 @@
 #ifndef SCREEN_PRESENTER_H
 #define SCREEN_PRESENTER_H
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include "DisplayState.h"
@@ -152,9 +153,6 @@ private:
         return SpeedOpeningScreen{displayState.QuestionHeaderFor(questionOpen), questionOpen.Title(), displayState.OpeningFooter()};
     }
 
-    static constexpr size_t PodiumStepCount = 3; // première, deuxième et troisième marches (US-FW-018 CA-2) ; les trois lignes du classement intermédiaire (US-FW-017 CA-3)
-    static_assert(Palette::PlaceColors.size() == PodiumStepCount, "les lignes rendues par `FirstRows` ont chacune leur couleur de place");
-
     static RankingRow RowOf(const RankingLine &line)
     {
         return {line.rank, line.participantName, line.cumulativeScore};
@@ -164,7 +162,7 @@ private:
     static std::vector<RankingRow> FirstRows(const std::vector<RankingLine> &ranking)
     {
         std::vector<RankingRow> rows;
-        for (size_t i = 0; i < ranking.size() && i < PodiumStepCount; ++i)
+        for (size_t i = 0; i < ranking.size() && i < Palette::PlaceCount; ++i)
             rows.push_back(RowOf(ranking[i]));
         return rows;
     }
@@ -173,7 +171,7 @@ private:
     {
         RankingScreen ranking{displayState.RankingTitle(), FirstRows(message.Ranking())};
         // Le buzzer est reconnu par l'égalité exacte de son `username` avec le `buzzer_username` d'une ligne : seules les lignes sous les trois premières comptent, une ligne du podium n'en ajoute pas (US-FW-017 CA-4).
-        for (size_t i = PodiumStepCount; i < message.Ranking().size(); ++i)
+        for (size_t i = Palette::PlaceCount; i < message.Ranking().size(); ++i)
         {
             if (message.Ranking()[i].buzzerUsername == buzzerUsername)
             {

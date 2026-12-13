@@ -2,6 +2,7 @@
 #define PALETTE_H
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 // La palette des maquettes (`docs/mockups/mockup.css`, décisions #128 et #129) en RVB 888 : LovyanGFX reçoit un `uint32_t` et le tronque en RVB 565.
@@ -25,8 +26,11 @@ namespace Palette
     inline constexpr uint32_t LetterC = Orange;      // `--letter-c` est l'orange du podium
     inline constexpr uint32_t LetterD = 0x2FD68A;
 
+    // Le nombre de places d'arrivée rendues : première, deuxième et troisième. Écrit ici seulement ; le podium (US-FW-018 CA-2), le classement intermédiaire (US-FW-017 CA-3) et leurs couleurs le lisent.
+    inline constexpr size_t PlaceCount = 3;
+
     // La couleur d'une place d'arrivée, de la première à la troisième : les marches du podium (US-FW-018 CA-9) et les cercles de rang du classement intermédiaire (US-FW-017 CA-9).
-    inline constexpr std::array<uint32_t, 3> PlaceColors = {Gold, Silver, Orange};
+    inline constexpr std::array<uint32_t, PlaceCount> PlaceColors = {Gold, Silver, Orange};
 
     // L'opacité unique des teintes estompées (décision #129 S4 : le 0,45 de `.prompt.dim` est ramené à 0,4).
     inline constexpr int DimmedPercent = 40;

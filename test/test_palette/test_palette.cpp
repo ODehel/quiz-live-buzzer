@@ -77,6 +77,11 @@ TEST(PaletteTest, ADimmedIfColorIsUntouchedOnALiveScreenAndDimmedOnTheConnection
     EXPECT_EQ(Palette::DimmedIf(Palette::White, true), 0x977EE5u);
 }
 
+TEST(PaletteTest, ThereAreThreePlaces)
+{
+    EXPECT_EQ(Palette::PlaceCount, 3u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
