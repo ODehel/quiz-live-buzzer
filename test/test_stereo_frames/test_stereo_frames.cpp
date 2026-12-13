@@ -14,10 +14,12 @@ class FakeStereoSink
 {
 public:
     Frames received;
+    std::vector<size_t> callSizes;
     size_t capacity = SIZE_MAX;
 
     size_t operator()(const int16_t *frames, size_t frameCount)
     {
+        callSizes.push_back(frameCount);
         const size_t taken = frameCount < capacity ? frameCount : capacity;
         received.insert(received.end(), frames, frames + taken * 2);
         capacity -= taken;
@@ -50,6 +52,26 @@ TEST(StereoFramesTest, GivesBackTheNumberOfSamplesTheSinkTook)
 
     EXPECT_EQ(taken, 2u);
     EXPECT_EQ(sink.received, (Frames{100, 100, -200, -200}));
+}
+
+// Un appel de l'écriture par échantillon coûterait un appel du pilote pour 4 octets : les échantillons partent par paquets de
+// `StereoChunkSamples`.
+TEST(StereoFramesTest, WritesTheSamplesInChunksInOrder)
+{
+    FakeStereoSink sink;
+    std::vector<int16_t> samples(StereoChunkSamples * 2 + 5);
+    for (size_t index = 0; index < samples.size(); ++index)
+        samples[index] = static_cast<int16_t>(index);
+
+    const size_t taken = WriteOnBothChannels(samples.data(), samples.size(), sink);
+
+    EXPECT_EQ(taken, samples.size());
+    EXPECT_EQ(sink.callSizes, (std::vector<size_t>{StereoChunkSamples, StereoChunkSamples, 5}));
+    for (size_t index = 0; index < samples.size(); ++index)
+    {
+        EXPECT_EQ(sink.received[index * 2], samples[index]);
+        EXPECT_EQ(sink.received[index * 2 + 1], samples[index]);
+    }
 }
 
 int main(int argc, char **argv)
