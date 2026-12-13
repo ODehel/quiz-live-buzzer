@@ -3,11 +3,18 @@
 #include "ScreenPresenter.h"
 #include "../mocks/ExpectedTexts.h"
 
+// Les essais ne nomment que les arguments de `ScreenFor` qui comptent pour eux : les autres prennent ici la valeur « rien retenu » ; la production, elle, les passe tous (`LcdRenderer`).
+static ScreenModel ScreenOf(const ScreenPresenter &presenter, const HubMessage &message, bool questionArmed, bool buzzerBuzzed = false,
+                            const std::optional<SpeedOpeningScreen> &retainedOpening = std::nullopt, const std::string &retainedQuestionHeader = "", const std::string &buzzerUsername = "")
+{
+    return presenter.ScreenFor(message, questionArmed, buzzerBuzzed, retainedOpening, retainedQuestionHeader, buzzerUsername);
+}
+
 TEST(ScreenPresenterTest, AuthSuccessPresentsTheWaitForTheGameMasterWithAClock)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"auth_success"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"auth_success"}, false);
 
     EXPECT_EQ((ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}), screen);
 }
@@ -16,7 +23,7 @@ TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionWithAPlayTriangl
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_resumed"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"game_resumed"}, false);
 
     EXPECT_EQ((ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}), screen);
 }
@@ -25,7 +32,7 @@ TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionEvenWhenAQuestio
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_resumed"}, true);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"game_resumed"}, true);
 
     EXPECT_EQ((ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}), screen);
 }
@@ -38,7 +45,7 @@ TEST_P(MessageWithoutDisplayTest, LeavesTheScreenUnchanged)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{GetParam()}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{GetParam()}, false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -53,7 +60,7 @@ TEST(ScreenPresenterTimerEndTest, PresentsTooLateUnderTheRetainedQuestionHeaderW
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, true, false, std::nullopt, "Question 3");
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_end"}, true, false, std::nullopt, "Question 3");
 
     EXPECT_EQ(ScreenModel{TimeUpScreen{"Question 3"}}, screen);
 }
@@ -62,7 +69,7 @@ TEST(ScreenPresenterTimerEndTest, PresentsTheHeaderQuestionAloneWhenNoHeaderIsRe
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, true);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_end"}, true);
 
     EXPECT_EQ(ScreenModel{TimeUpScreen{"Question"}}, screen);
 }
@@ -71,7 +78,7 @@ TEST(ScreenPresenterTimerEndTest, LeavesTheScreenUnchangedWhenNoQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_end"}, false, false, std::nullopt, "Question 3");
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_end"}, false, false, std::nullopt, "Question 3");
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -82,8 +89,8 @@ TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArm
     ScreenPresenter presenter;
     const std::optional<SpeedOpeningScreen> retained = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
 
-    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true));
-    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"buzz_unlocked"}, true, false, retained));
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, ScreenOf(presenter, HubMessage{"buzz_unlocked"}, true));
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, ScreenOf(presenter, HubMessage{"buzz_unlocked"}, true, false, retained));
 }
 
 // Le message ne porte ni le titre ni le numéro : l'écran d'ouverture revient tel qu'il a été retenu (US-FW-012 CA-11).
@@ -92,7 +99,7 @@ TEST(ArmingOpeningMessageTest, PresentsTheRetainedOpeningScreenWhenNoQuestionIsA
     ScreenPresenter presenter;
     const SpeedOpeningScreen retained{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12), false, false, retained);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12), false, false, retained);
 
     EXPECT_EQ(ScreenModel{retained}, screen);
 }
@@ -102,7 +109,7 @@ TEST(ArmingOpeningMessageTest, PresentsAnOpeningScreenWithAnEmptyTitleWhenNothin
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_unlocked"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_unlocked"}, false);
 
     const ScreenModel expected = SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"};
     EXPECT_EQ(expected, screen);
@@ -118,7 +125,7 @@ TEST_P(QuestionOpenTest, PresentsTheOpeningScreenWhetherOrNotAQuestionIsArmed)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quelle est la capitale du Portugal ?"), GetParam());
 
     const ScreenModel expected = SpeedOpeningScreen{"Question 3", "Quelle est la capitale du Portugal ?", "Appuie sur le bouton rouge"};
     EXPECT_EQ(expected, screen);
@@ -138,7 +145,7 @@ TEST_P(TimerTickTest, LeavesTheScreenUnchanged)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(std::get<1>(GetParam()), std::get<0>(GetParam()));
+    const ScreenModel screen = ScreenOf(presenter, std::get<1>(GetParam()), std::get<0>(GetParam()));
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -155,7 +162,7 @@ TEST(ScreenPresenterQuestionTitleTest, PresentsTheQuestionNumberAndTheTitleSepar
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"), false);
 
     const ScreenModel expected = QuestionTitleScreen{"Question 3", "Quel fleuve traverse Lisbonne ?"};
     EXPECT_EQ(expected, screen);
@@ -165,15 +172,15 @@ TEST(ScreenPresenterQuestionTitleTest, LeavesTheScreenUnchangedWithoutQuestionIn
 {
     ScreenPresenter presenter;
 
-    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"question_title"}.WithTitle("Quel fleuve ?"), false));
-    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, presenter.ScreenFor(HubMessage{"question_title"}.WithQuestionIndex(2), false));
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, ScreenOf(presenter, HubMessage{"question_title"}.WithTitle("Quel fleuve ?"), false));
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, ScreenOf(presenter, HubMessage{"question_title"}.WithQuestionIndex(2), false));
 }
 
 TEST(ScreenPresenterQuestionChoicesTest, PresentsTheFourChoicesAsZones)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
 
     const ScreenModel expected = ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question"};
     EXPECT_EQ(expected, screen);
@@ -183,7 +190,7 @@ TEST(ScreenPresenterQuestionChoicesTest, PresentsTheQuestionNumberFromTheMessage
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithQuestionIndex(2).WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_choices"}.WithQuestionIndex(2).WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
 
     const ScreenModel expected = ZonesScreen{{"Paris", "Lyon", "Nice", "Lille"}, "Question 3"};
     EXPECT_EQ(expected, screen);
@@ -193,7 +200,7 @@ TEST(ScreenPresenterQuestionChoicesTest, LeavesTheScreenUnchangedWhenAQuestionIs
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), true);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), true);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -202,7 +209,7 @@ TEST(ScreenPresenterQuestionChoicesTest, LeavesTheScreenUnchangedWithoutChoices)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_choices"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_choices"}, false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -213,7 +220,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsThe
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
 
     const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")};
     EXPECT_EQ(expected, screen);
@@ -224,7 +231,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasWrongMarksTheZon
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("C"), false);
 
     const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "C"), {}, 1, 2, ExpectedTexts::McqResultWithoutZones("B", "C")};
     EXPECT_EQ(expected, screen);
@@ -234,7 +241,7 @@ TEST(ScreenPresenterQuestionResultTest, McqResultWithCorrectAnswerAHighlightsThe
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("A"), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("A"), false);
 
     const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("A"), {}, 0, std::nullopt, ExpectedTexts::McqResultWithoutZones("A")};
     EXPECT_EQ(expected, screen);
@@ -245,7 +252,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectPresentsTheValid
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true).WithPointsEarned(10), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true).WithPointsEarned(10), false);
 
     const ScreenModel expected = SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris", SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
@@ -255,7 +262,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsCorrectWithoutPointsPre
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), false);
 
     const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
@@ -265,7 +272,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsRateW
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, true);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, true);
 
     const ScreenModel expected = SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed};
     EXPECT_EQ(expected, screen);
@@ -275,7 +282,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultThatIsNotCorrectPresentsQuest
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(false), false, false);
 
     const ScreenModel expected = SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over};
     EXPECT_EQ(expected, screen);
@@ -286,7 +293,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultCarriesAnAnswerOfFortyCharact
     ScreenPresenter presenter;
     const std::string answer(40, 'W');
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(answer).WithCorrect(true), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer(answer).WithCorrect(true), false);
 
     const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", answer, SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
@@ -301,7 +308,7 @@ TEST_P(SpeedAnswerThatLooksLikeAChoiceTest, IsStillPresentedAsASpeedResult)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithCorrect(true), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithCorrect(true), false);
 
     const ScreenModel expected = SpeedResultScreen{"Validé", "Bonne réponse", GetParam(), SpeedVerdict::Validated};
     EXPECT_EQ(expected, screen);
@@ -316,7 +323,7 @@ TEST(ScreenPresenterQuestionResultTest, SpeedResultWithoutTheCorrectFlagLeavesTh
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"question_result"}.WithCorrectAnswer("Paris"), false, true);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("Paris"), false, true);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -325,7 +332,7 @@ TEST(ScreenPresenterAnswerReceivedTest, PresentsItsTextAsTheHeaderOfTheKeptZones
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"answer_received"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"answer_received"}, false);
 
     EXPECT_EQ(ScreenModel{MarkedZonesScreen{"Réponse enregistrée"}}, screen);
 }
@@ -464,7 +471,7 @@ TEST(StatusBannerPresenterTest, YourTurnPresentsTheBannerWithTheRetainedTitleAnd
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_accepted"}, false, false, RetainedOpening);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_accepted"}, false, false, RetainedOpening);
 
     const ScreenModel expected = StatusBannerScreen{"", "À toi !", "Quel est le plus long fleuve de France ?", "Réponds à voix haute"};
     EXPECT_EQ(expected, screen);
@@ -474,7 +481,7 @@ TEST(StatusBannerPresenterTest, YourTurnWithoutARetainedTitlePresentsTheBannerAn
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_accepted"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_accepted"}, false);
 
     const ScreenModel expected = StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"};
     EXPECT_EQ(expected, screen);
@@ -484,7 +491,7 @@ TEST(StatusBannerPresenterTest, WhoBuzzedPresentsTheParticipantNameWithTheRetain
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"), false, false, RetainedOpening);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02").WithParticipantName("Julien"), false, false, RetainedOpening);
 
     const ScreenModel expected = StatusBannerScreen{"Julien", " a buzzé", "Quel est le plus long fleuve de France ?", ""};
     EXPECT_EQ(expected, screen);
@@ -494,7 +501,7 @@ TEST(StatusBannerPresenterTest, WhoBuzzedFallsBackOnTheAccountWithoutAParticipan
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02"), false, false, RetainedOpening);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithBuzzerUsername("quiz_buzzer_02"), false, false, RetainedOpening);
 
     const ScreenModel expected = StatusBannerScreen{"quiz_buzzer_02", " a buzzé", "Quel est le plus long fleuve de France ?", ""};
     EXPECT_EQ(expected, screen);
@@ -504,7 +511,7 @@ TEST(StatusBannerPresenterTest, WhoBuzzedWithoutARetainedTitlePresentsTheBannerA
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithParticipantName("Julien"), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithParticipantName("Julien"), false);
 
     const ScreenModel expected = StatusBannerScreen{"Julien", " a buzzé", "", ""};
     EXPECT_EQ(expected, screen);
@@ -516,7 +523,7 @@ TEST(StatusBannerPresenterTest, WhoBuzzedCarriesAVeryLongNameWholeForTheAdapterT
     ScreenPresenter presenter;
     const std::string name(50, 'W');
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}.WithParticipantName(name), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithParticipantName(name), false);
 
     const ScreenModel expected = StatusBannerScreen{name, " a buzzé", "", ""};
     EXPECT_EQ(expected, screen);
@@ -526,7 +533,7 @@ TEST(StatusBannerPresenterTest, WhoBuzzedLeavesTheScreenUnchangedWithoutAPartici
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"buzz_locked"}, false, false, RetainedOpening);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}, false, false, RetainedOpening);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -604,7 +611,7 @@ TEST(ScreenPresenterGameCompletedTest, PresentsThePodiumWithTheRowsOfTheRankingA
     ScreenPresenter presenter;
     const HubMessage message = HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {1, "Louis", 195, 43000}, {3, "Inès", 0, 0}});
 
-    const ScreenModel screen = presenter.ScreenFor(message, false);
+    const ScreenModel screen = ScreenOf(presenter, message, false);
 
     const ScreenModel expected = PodiumScreen{"Classement final", {{1, "Camille", 195}, {1, "Louis", 195}, {3, "Inès", 0}}};
     EXPECT_EQ(expected, screen);
@@ -618,7 +625,7 @@ TEST(ScreenPresenterGameCompletedTest, PresentsOnlyTheFirstThreeRowsOfALongerRan
     for (int rank = 1; rank <= 10; ++rank)
         ranking.push_back({rank, "Joueur " + std::to_string(rank), 100 - rank, 1000 * rank});
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_completed"}.WithRanking(ranking), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"game_completed"}.WithRanking(ranking), false);
 
     const ScreenModel expected = PodiumScreen{"Classement final", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}}};
     EXPECT_EQ(expected, screen);
@@ -641,7 +648,7 @@ TEST_P(ShortRankingTest, PresentsAsManyRowsAsTheRankingHas)
         expectedRows.push_back({rank, "Joueur " + std::to_string(rank), 10 * rank});
     }
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_completed"}.WithRanking(ranking), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"game_completed"}.WithRanking(ranking), false);
 
     const ScreenModel expected = PodiumScreen{"Classement final", expectedRows};
     EXPECT_EQ(expected, screen);
@@ -655,8 +662,8 @@ TEST(ScreenPresenterGameCompletedTest, PresentsThePodiumWhetherOrNotAQuestionIsA
     ScreenPresenter presenter;
     const HubMessage message = HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}});
 
-    EXPECT_EQ(presenter.ScreenFor(message, false), presenter.ScreenFor(message, true));
-    EXPECT_TRUE(std::holds_alternative<PodiumScreen>(presenter.ScreenFor(message, true)));
+    EXPECT_EQ(ScreenOf(presenter, message, false), ScreenOf(presenter, message, true));
+    EXPECT_TRUE(std::holds_alternative<PodiumScreen>(ScreenOf(presenter, message, true)));
 }
 
 // Un `game_completed` inexploitable (US-FW-018 CA-1, constat 5) laisse l'écran inchangé.
@@ -664,7 +671,7 @@ TEST(ScreenPresenterGameCompletedTest, LeavesTheScreenUnchangedWithoutUsableRank
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"game_completed"}, false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"game_completed"}, false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -674,7 +681,7 @@ TEST(ScreenPresenterGameCompletedTest, AMessageOfAnotherTypeCarryingARankingDoes
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_tick"}.WithRanking({{1, "Camille", 195, 42000}}), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_tick"}.WithRanking({{1, "Camille", 195, 42000}}), false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
@@ -685,7 +692,7 @@ TEST(ScreenPresenterIntermediateRankingTest, PresentsTheRowsOfTheRankingAsTheHub
     ScreenPresenter presenter;
     const HubMessage message = HubMessage{"intermediate_ranking"}.WithRanking({{1, "Alice", 135, 83200}, {1, "Camille", 135, 83200}, {3, "Bob", 95, 124000}});
 
-    const ScreenModel screen = presenter.ScreenFor(message, false);
+    const ScreenModel screen = ScreenOf(presenter, message, false);
 
     const ScreenModel expected = RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {1, "Camille", 135}, {3, "Bob", 95}}};
     EXPECT_EQ(expected, screen);
@@ -702,7 +709,7 @@ static std::vector<RankingLine> SeatedRanking(int count)
 
 static ScreenModel RankingScreenFor(const HubMessage &message, const std::string &buzzerUsername, bool questionArmed = false)
 {
-    return ScreenPresenter{}.ScreenFor(message, questionArmed, false, std::nullopt, "", buzzerUsername);
+    return ScreenOf(ScreenPresenter{}, message, questionArmed, false, std::nullopt, "", buzzerUsername);
 }
 
 // Le buzzer reconnu hors des trois premières lignes (US-FW-017 CA-4, CA-7 : 4e, 8e, 10e) : sa ligne, avec le rang du hub, son nom et son score, est ajoutée sous les trois premières.
@@ -838,7 +845,7 @@ TEST(ScreenPresenterGameStartedTest, PresentsTheQuizNameAndItsQuestionCountAsThe
     ScreenPresenter presenter;
     const HubMessage message = HubMessage{"game_started"}.WithQuizName("Culture générale saison 1").WithQuestionCount(12);
 
-    const ScreenModel screen = presenter.ScreenFor(message, false);
+    const ScreenModel screen = ScreenOf(presenter, message, false);
 
     const ScreenModel expected = GameIntroScreen{"Culture générale saison 1", "12 questions"};
     EXPECT_EQ(expected, screen);
@@ -850,9 +857,9 @@ TEST(ScreenPresenterGameStartedTest, LeavesTheScreenUnchangedWithoutAQuizNameOrW
     ScreenPresenter presenter;
     const ScreenModel unchanged = ScreenUnchanged{};
 
-    EXPECT_EQ(unchanged, presenter.ScreenFor(HubMessage{"game_started"}, false));
-    EXPECT_EQ(unchanged, presenter.ScreenFor(HubMessage{"game_started"}.WithQuizName("Quiz"), false));
-    EXPECT_EQ(unchanged, presenter.ScreenFor(HubMessage{"game_started"}.WithQuestionCount(12), false));
+    EXPECT_EQ(unchanged, ScreenOf(presenter, HubMessage{"game_started"}, false));
+    EXPECT_EQ(unchanged, ScreenOf(presenter, HubMessage{"game_started"}.WithQuizName("Quiz"), false));
+    EXPECT_EQ(unchanged, ScreenOf(presenter, HubMessage{"game_started"}.WithQuestionCount(12), false));
 }
 
 // Le buzzer armé (MCQ non répondu, SPEED non buzzé) ou non, D5 est le même (US-FW-019 CA-4) : seul le désarmement dépend du mode. Né vert.
@@ -861,8 +868,8 @@ TEST(ScreenPresenterGameStartedTest, PresentsTheGameIntroWhetherOrNotAQuestionIs
     ScreenPresenter presenter;
     const HubMessage message = HubMessage{"game_started"}.WithQuizName("Quiz").WithQuestionCount(10);
 
-    EXPECT_EQ(presenter.ScreenFor(message, false), presenter.ScreenFor(message, true));
-    EXPECT_TRUE(std::holds_alternative<GameIntroScreen>(presenter.ScreenFor(message, true)));
+    EXPECT_EQ(ScreenOf(presenter, message, false), ScreenOf(presenter, message, true));
+    EXPECT_TRUE(std::holds_alternative<GameIntroScreen>(ScreenOf(presenter, message, true)));
 }
 
 // Seul `game_started` produit D5 : un autre message qui porterait les mêmes champs n'en produit pas. Né vert.
@@ -870,7 +877,7 @@ TEST(ScreenPresenterGameStartedTest, AMessageOfAnotherTypeCarryingTheSameFieldsD
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenFor(HubMessage{"timer_tick"}.WithQuizName("Quiz").WithQuestionCount(10), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_tick"}.WithQuizName("Quiz").WithQuestionCount(10), false);
 
     EXPECT_FALSE(std::holds_alternative<GameIntroScreen>(screen));
 }
