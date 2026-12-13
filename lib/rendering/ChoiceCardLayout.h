@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include "GfxFonts.h"
 #include "TextLayout.h"
 #include "TextArea.h"
 #include "TextMeasurer.h"
@@ -30,7 +31,7 @@ public:
     static constexpr int BadgeTextGap = 20;
     // Les polices de `GfxScreen` (indices de `ThreeRealFonts`) : la lettre de la pastille en 38 px à partir de 56 px de diamètre, en 30 px en dessous.
     static constexpr int LargeLetterFontSize = 1;
-    static constexpr int SmallLetterFontSize = 2;
+    static constexpr int SmallLetterFontSize = GfxFonts::Oswald30;
     static constexpr int LargeLetterMinBadge = 56;
 
 private:
