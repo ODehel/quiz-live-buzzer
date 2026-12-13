@@ -74,6 +74,20 @@ TEST(StereoFramesTest, WritesTheSamplesInChunksInOrder)
     }
 }
 
+// CA-10 : la sortie pleine au milieu d'un paquet arrête l'écriture : aucun nouvel appel, les échantillons restants sont à rendre
+// au prochain tour.
+TEST(StereoFramesTest, StopsAtTheFirstChunkTheSinkDoesNotTakeWhole)
+{
+    FakeStereoSink sink;
+    sink.capacity = StereoChunkSamples + 2;
+    std::vector<int16_t> samples(StereoChunkSamples * 3);
+
+    const size_t taken = WriteOnBothChannels(samples.data(), samples.size(), sink);
+
+    EXPECT_EQ(taken, StereoChunkSamples + 2);
+    EXPECT_EQ(sink.callSizes, (std::vector<size_t>{StereoChunkSamples, StereoChunkSamples}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
