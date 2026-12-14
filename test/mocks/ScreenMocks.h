@@ -9,6 +9,7 @@ class MockScreen : public Screen
 {
 public:
     MOCK_METHOD(void, Display, (const TopBar &topBar, const ScreenModel &screenModel), (override));
+    MOCK_METHOD(void, RedrawHighlightedZone, (const MarkedZonesScreen &screenModel, BlinkPhase phase), (override));
 };
 
 // Le dernier écran affiché, que le test pose à la main (en production : `RetainingScreen`).

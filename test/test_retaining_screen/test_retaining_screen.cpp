@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <limits>
 #include <string>
 #include <vector>
 #include "../mocks/ScreenMocks.h"
@@ -735,6 +736,70 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
     EXPECT_FALSE(DimmedAnswer("Paris") == DimmedAnswer("Lyon"));
     EXPECT_FALSE(DimmedAnswer("Paris") == DimmedScreen{});
     EXPECT_EQ(DimmedAnswer("Paris"), DimmedAnswer("Paris"));
+}
+
+
+// US-FW-016 : le clignotement de la zone en évidence. `RetainingScreen` est l'animateur (CA-3) : `Animate` reçoit l'heure du tour, lue une fois par `BuzzerLoop` (CA-1, CA-2).
+class BlinkingZoneTest : public RetainingScreenTest
+{
+protected:
+    static constexpr unsigned long Start = 10000;
+    // Le résultat MCQ tel qu'il part vers l'écran : les propositions retenues, la bonne réponse (B) en évidence.
+    const MarkedZonesScreen shownResult{"Bonne réponse : B", FourZones, 1};
+
+    void ShowTheResultAt(unsigned long now)
+    {
+        screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+        screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1});
+        screen.Animate(now);
+    }
+};
+
+// CA-4 : 500 ms allumé (l'écran tel qu'il vient d'être dessiné), puis 500 ms éteint, en boucle ; CA-2 : rien n'est redessiné tant que la phase ne change pas.
+TEST_F(BlinkingZoneTest, TheZoneInEvidenceGoesOffAfter500MillisecondsAndLitAgainAfter1000)
+{
+    ShowTheResultAt(Start);
+    ::testing::InSequence sequence;
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Lit)).Times(1);
+
+    screen.Animate(Start + 499);
+    screen.Animate(Start + 500);
+    screen.Animate(Start + 999);
+    screen.Animate(Start + 1000);
+}
+
+// CA-2 : un second tour à la même heure ne redessine rien de plus.
+TEST_F(BlinkingZoneTest, ASecondTurnAtTheSameTimeRedrawsNothingMore)
+{
+    ShowTheResultAt(Start);
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(1);
+
+    screen.Animate(Start + 500);
+    screen.Animate(Start + 500);
+}
+
+// CA-4 : la phase se calcule sur l'heure ; un tour long saute une phase au lieu de décaler les suivantes.
+TEST_F(BlinkingZoneTest, ALongTurnSkipsAPhaseInsteadOfShiftingTheNextOnes)
+{
+    ShowTheResultAt(Start);
+    ::testing::InSequence sequence;
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Lit)).Times(1);
+
+    screen.Animate(Start + 1600);
+    screen.Animate(Start + 2000);
+}
+
+// CA-1 : une durée se calcule par différence non signée, exacte quand le compteur déborde (32 bits sur l'ESP32, la largeur d'`unsigned long` ici).
+TEST_F(BlinkingZoneTest, TheBlinkKeepsItsPaceWhenTheMillisecondCounterOverflows)
+{
+    const unsigned long beforeOverflow = std::numeric_limits<unsigned long>::max() - 99;
+    ShowTheResultAt(beforeOverflow);
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(beforeOverflow + 499);
+    screen.Animate(beforeOverflow + 500);
 }
 
 int main(int argc, char **argv)
