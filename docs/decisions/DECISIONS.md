@@ -4161,3 +4161,22 @@ Alternatives écartées :
 - **Mutant** : `Basic.height = 481` fait échouer les deux tests de géométrie de `test_screen_presenter` ; les cinq sites de `test_text_layout` y survivent (ajustements de bande qui ne dépendent pas de la valeur exacte), comme `PanelWidth` avant eux : pas de test ajouté, un test qui relirait la même source ne tuerait rien (leçon de #204).
 
 **Points à challenger** — (1) `ZoneGrid(800, 0, 480)` des tests garde ses littéraux : à trancher si on veut aussi les lier à la dalle ; (2) banc g++/googletest hors dépôt (pio inaccessible), la CI fait foi.
+
+## #207 — feat(rendering): blink the highlighted zone of a multiple-choice question
+
+**Date** : 2026-12-14. **Contexte** : première tranche de US-FW-016 (animer l'écran), choisie par Olivier parmi trois cibles (feat clignotement, dette Sonar `compile_commands.json`, README vide). Le port `Clock` existe depuis #203. Visés : CA-1 à CA-4, CA-6, CA-8 ; CA-5 et CA-9 pour la zone en évidence. Hors tranche : les bandeaux « À toi ! » et « Validé », le chrono (CA-7). Smoke : oui, sur le Basic avec le faux hub.
+
+**Choix d'Olivier (cartes, 2026-12-14)** —
+- **Q1, zones** : la bonne réponse d'un résultat MCQ **et** la zone choisie (appui local, puis `answer_received`), qui passent par le même modèle (`MarkedZonesScreen`). Écarté : la bonne réponse seule (un drapeau de plus pour retirer un comportement que CA-5 demande).
+- **Q2, phase éteinte** : la zone est une **carte blanche vive**, comme une proposition d'une question ouverte, distincte de ses voisines estompées. Écarté : estompée comme ses voisines (rien ne la distinguerait). CA-9 disait « l'aspect d'une zone non en évidence », ambigu sous une mise en évidence ; le constat « Teintes du clignotement » (`#4a27d6` éteint) vaut pour les bandeaux.
+
+**Décision (réalisation)** —
+- `BuzzerLoop` lit `Clock` une fois au début du tour et donne l'heure à un `ScreenAnimator` après le réseau et les deux `Poll()` (CA-1, CA-2). Rien quand le démarrage ou le réseau est arrêté.
+- `RetainingScreen` est l'animateur (CA-3) : il retient le dernier `MarkedZonesScreen` transmis s'il a une zone en évidence ; tout autre écran transmis (coupure comprise, CA-6) met fin au clignotement ; `ScreenUnchanged` n'a aucun effet. Le départ est l'heure du premier `Animate` qui suit l'affichage, donc celle du tour où l'écran est affiché. Phase = (temps écoulé / 500 ms) pair : allumé, impair : éteint, par différence non signée (CA-1, CA-4) ; un redessin seulement quand la phase change (CA-2).
+- `Screen::RedrawHighlightedZone(modèle, phase)` est le redessin d'une région (CA-8) : `TappableZonesScreen` le transmet sans toucher aux zones tactiles (CA-4), `GfxScreen` repeint la cellule de la zone du fond puis sa carte (`DrawZone`, extrait de `DrawZones`), sans `fillScreen`. Le fond est repeint d'abord pour que les bords lissés ne se mélangent pas à la phase d'avant.
+- `ZoneStyle::For` prend la phase (`BlinkPhase`, par défaut allumée : l'écran statique reste l'état allumé de #128 Q6).
+- Choix non observable : le modèle ne porte pas de champ « clignote » (CA-5 parlait de `test_screen_presenter`) ; c'est `RetainingScreen` qui décide d'après la zone en évidence. Nommé en dette.
+
+**Fichiers** : `lib/rendering/{BlinkPhase,ScreenAnimator,Screen,ZoneStyle,RetainingScreen,TappableZonesScreen}.h`, `lib/startup/BuzzerLoop.h`, `src/GfxScreen.h`, `src/main.cpp`, tests `test_zone_style`, `test_retaining_screen`, `test_tappable_zones`, `test_startup`, mocks, `DEBTS.md`, US-FW-016, index des specs.
+
+**Points à challenger** — (1) départ du clignotement pris au `Animate` qui suit l'affichage plutôt qu'une heure passée au `Display` ; (2) l'anti-rebond (#203) lit encore l'horloge lui-même : deux lectures par tour (dette) ; (3) adaptateur `GfxScreen` et câblage sans test natif, build `esp32` non exécuté ici (pio inaccessible) : la CI et le smoke font foi ; (4) le clignotement de la zone choisie repart allumé à `answer_received` (nouvel écran, CA-4), un saut de phase possible à l'œil.
