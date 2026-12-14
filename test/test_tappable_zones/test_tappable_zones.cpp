@@ -407,6 +407,15 @@ TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)
     EXPECT_EQ(TouchedAt(100, 120), ButtonInput::A);
 }
 
+// US-FW-016 CA-8 : le redessin de la zone en évidence passe la couture tel quel.
+TEST_F(TappableZonesScreenTest, ForwardsTheRedrawOfTheZoneInEvidence)
+{
+    const MarkedZonesScreen shown{"Bonne réponse : B", {"un", "deux", "trois", "quatre"}, 1};
+    EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
+
+    screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
