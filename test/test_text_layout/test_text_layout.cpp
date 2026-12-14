@@ -17,6 +17,7 @@
 #include "TextLayout.h"
 #include "TopBar.h"
 #include "TopBarName.h"
+#include "BoardPanel.h"
 #include "../mocks/RealFonts.h"
 
 using Lines = std::vector<std::string>;
@@ -649,9 +650,9 @@ TEST(TextLayoutRealFontTest, EmojiInATextShouldTakeTheRoomOfItsQuestionMarksWhen
 }
 
 // Le nom du bandeau du haut (US-FW-009 CA-5, décision #83) : largeurs réelles d'Oswald 30 px, la police du bandeau
-// (`GfxFonts::Oswald30`, comme `GfxScreen`), dalle de 800 px. « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 = 330 px.
+// (`GfxFonts::Oswald30`, comme `GfxScreen`), dalle de 800 px (`BoardPanel`). « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 = 330 px.
 static const int TopBarFontSize = GfxFonts::Oswald30;
-static const int PanelWidth = 800;
+static const int PanelWidth = BoardPanel.width;
 
 static std::string FitTheTopBarName(const std::string &name, int panelWidth = PanelWidth)
 {

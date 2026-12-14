@@ -3,6 +3,7 @@
 #include <set>
 #include <vector>
 #include "RgbPanelProfile.h"
+#include "BoardPanel.h"
 
 // Le brochage actuel du `LGFX` de `src/main.cpp` (CrowPanel Basic 5.0), caractérisé avant son déplacement : B0-B4, G0-G5, R0-R4 dans l'ordre de `pin_d0` à `pin_d15`.
 TEST(RgbPanelProfileTest, TheBasicWiringIsTheCurrentOneOfTheBuzzer)
@@ -104,6 +105,12 @@ TEST(RgbPanelProfileTest, TheAdvanceBusKeepsTheI2cAndI2sPinsFree)
 
     for (const int taken : {15, 16, 4, 5, 6})
         EXPECT_EQ(std::count(pins.begin(), pins.end(), taken), 0) << "GPIO " << taken;
+}
+
+// La dalle de la carte (`BoardPanel`, `lib/rendering/BoardPanel.h`) : le Basic, sauf quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`. Les tests natifs ne le définissent pas.
+TEST(BoardPanelTest, TheBoardPanelIsTheBasicOneWithoutTheAdvanceFlag)
+{
+    EXPECT_EQ(&BoardPanel, &RgbPanelProfiles::Basic);
 }
 
 int main(int argc, char **argv)

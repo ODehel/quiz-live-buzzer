@@ -4134,3 +4134,19 @@ Alternatives écartées :
 **Points à challenger** — (1) le nom `ContentBand` et ses champs `SideMargin`/`Width`, et sa place dans `ScreenModel.h` ; (2) `PanelWidth` dans la struct alors qu'il ne vient pas de la dalle réelle ; (3) les survivants du littéral réécrit ; (4) tests natifs lancés par un banc g++ 13 hors dépôt (googletest 1.14.0, ArduinoJson 7.4.3), pas par `pio test -e native` (registre PlatformIO injoignable) ; `test_connection` et `test_deserialization` n'ont pas lié sur le banc ; build `esp32` non exécuté : la CI fait foi ; (5) numéro #204 : à renuméroter si une autre PR l'a pris.
 
 **Condition de réouverture** : la marge latérale ou la largeur de dalle change, ou un troisième écran prend la même bande.
+
+## #205 — refactor(rendering): read the panel width from the board profile
+
+**Date** : 2026-12-14. **Contexte** : la dette « Largeur de dalle 800 écrite à plusieurs endroits » (#204) : `ContentBand::PanelWidth`, `Gt911TouchReader` (`{800, 480}` en deux endroits) et deux tests recopiaient la largeur des profils de dalle. Comportement inchangé : pas de smoke.
+
+**Décision** (choix d'Olivier sur carte de décision, option A) —
+- **`BoardPanel`** déplacé de `src/Lgfx.h` vers `lib/rendering/BoardPanel.h` (Advance si `BOARD_CROWPANEL_ADVANCE`, Basic sinon et en test natif). `Lgfx.h` l'inclut ; `lib/rendering` peut désormais le lire sans passer par `src/`.
+- `ContentBand::PanelWidth = BoardPanel.width` ; `Gt911TouchReader` lit `BoardPanel.width` et `BoardPanel.height` (projection et construction de `TAMC_GT911`) ; `PanelWidth` de `test_text_layout` et `BandWidth` de `test_question_title_layout` aussi.
+- Restent des littéraux voulus : les profils (la source), `test_rgb_panel_profile` (épingle la spec), `ContentBandTest` (800/12/776 de la spec), et les `800, 480` passés en entrée aux tests de `TouchProjection` et de `TappableZonesScreen` (valeurs d'essai, non la dalle).
+- **Test** : `BoardPanelTest.TheBoardPanelIsTheBasicOneWithoutTheAdvanceFlag` (rouge : `BoardPanel.h` absent). **Mutant** tué : `ContentBand::PanelWidth = 801` fait échouer `ContentBandTest`.
+
+**Écartés** — `ContentBand` lisant `RgbPanelProfiles::Basic` en dur ; constante de largeur dans chaque profil.
+
+**Fichiers** : `lib/rendering/BoardPanel.h`, `lib/rendering/ScreenModel.h`, `src/Lgfx.h`, `src/Gt911TouchReader.{h,cpp}`, deux tests de mise en page, `test/test_rgb_panel_profile`, `DEBTS.md`.
+
+**Points à challenger** — (1) `Gt911TouchReader` dépend de `BoardPanel` plutôt que de recevoir la taille ; (2) build `esp32` et `esp32-advance` non exécutés ici (pio inaccessible) : la CI fait foi ; (3) tests lancés par un banc g++/googletest hors dépôt.

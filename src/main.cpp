@@ -60,7 +60,7 @@ constexpr int PanelHeight = BoardPanel.height;
 
 LGFX lcd;
 
-// Le tactile de la carte : celui de l'Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `src/Lgfx.h`).
+// Le tactile de la carte : celui de l'Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `lib/rendering/BoardPanel.h`).
 #ifdef BOARD_CROWPANEL_ADVANCE
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Advance;
 // Le contrôleur de la carte (0x30) et son rétro-éclairage : le bus I²C qu'il ouvre est celui du tactile, ses broches sont écrites une seule fois, dans le profil.

@@ -6,6 +6,7 @@
 #include "TouchPoint.h"
 #include "TouchProjection.h"
 #include "TouchPanelProfile.h"
+#include "BoardPanel.h"
 
 // Le GT911 de la carte, lu par TAMC_GT911 : le câblage (bus, adresse, remise à zéro) vient du profil de la carte (`TouchPanelProfile`).
 class Gt911TouchReader : public TouchPointReader
@@ -15,7 +16,7 @@ private:
     enum class PinMode { Input, Output };
     enum class PinState { Low, High };
     TAMC_GT911 ts;
-    TouchProjection projection{{0, 0}, {800, 480}};
+    TouchProjection projection{{0, 0}, {BoardPanel.width, BoardPanel.height}};
     void WriteReg(uint8_t reg, uint8_t value);
     uint8_t ReadReg(uint8_t reg);
     void SetMode(uint8_t pin, PinMode mode);

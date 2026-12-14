@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <string>
+#include "BoardPanel.h"
 #include "GfxFonts.h"
 #include "QuestionTitleLayout.h"
 #include "TextLayout.h"
@@ -8,7 +9,7 @@
 namespace
 {
 // La dalle sous le bandeau du haut : 800 x 420 px, les polices réelles de `GfxScreen`.
-constexpr int BandWidth = 800;
+constexpr int BandWidth = BoardPanel.width;
 constexpr int BandHeight = 420;
 constexpr int TitleAreaWidth = BandWidth - 2 * TextArea::Margin;                                                                  // 780 px
 constexpr int TitleAreaHeight = BandHeight - 2 * TextArea::Margin - QuestionTitleLayout::PillHeight - QuestionTitleLayout::PillTitleGap; // 326 px
