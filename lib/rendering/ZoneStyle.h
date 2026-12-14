@@ -25,8 +25,9 @@ struct ZoneStyle
     static ZoneStyle For(size_t zone, std::optional<size_t> highlighted, std::optional<size_t> player, bool dimmedScreen, BlinkPhase phase = BlinkPhase::Lit)
     {
         const char letter = static_cast<char>('A' + zone);
+        // Éteinte, la zone en évidence est peinte comme si aucune zone ne l'était.
         if (highlighted == zone && phase == BlinkPhase::Off)
-            return {Palette::White, Palette::Ink, LetterColor(zone), Palette::Ink, letter, false};
+            return For(zone, std::nullopt, player, dimmedScreen);
         // La maquette inverse la pastille de la carte en évidence (`.card.hit .badge` : fond encre, lettre or).
         if (highlighted == zone)
             return {Palette::DimmedIf(Palette::Gold, dimmedScreen), Palette::DimmedIf(Palette::Ink, dimmedScreen), Palette::DimmedIf(Palette::Ink, dimmedScreen),
