@@ -362,6 +362,17 @@ TEST_F(StartupAndLoopTest, TheLoopReadsTheTimeOnceAndGivesItToTheAnimatorAfterTh
     buzzerLoop.Tick();
 }
 
+// US-FW-016 CA-6 : un réseau arrêté pendant le tour (élimination, `401` au renouvellement, dont l'écran de refus vient d'être dessiné) n'est plus animé, dès ce tour.
+TEST_F(StartupAndLoopTest, TheLoopDoesNotAnimateTheScreenOnceTheNetworkIsHaltedDuringTheTurn)
+{
+    EXPECT_CALL(mockClock, NowMilliseconds()).WillOnce(Return(1234ul));
+    EXPECT_CALL(mockConnectionCloser, Close()).Times(1);
+    EXPECT_CALL(mockNetworkLoop, Loop()).WillOnce([this] { networkHalt.Halt(); });
+    EXPECT_CALL(mockScreenAnimator, Animate(::testing::_)).Times(0);
+
+    buzzerLoop.Tick();
+}
+
 TEST_F(StartupAndLoopTest, ThePressOfEachReaderReachesTheTranslatorWhenNothingIsHalted)
 {
     EXPECT_CALL(mockNetworkLoop, Loop()).Times(1);
