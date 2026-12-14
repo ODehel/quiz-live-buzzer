@@ -107,14 +107,14 @@ TEST(RgbPanelProfileTest, TheAdvanceBusKeepsTheI2cAndI2sPinsFree)
         EXPECT_EQ(std::count(pins.begin(), pins.end(), taken), 0) << "GPIO " << taken;
 }
 
-int main(int argc, char **argv)
-{
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
-}
-
 // La dalle de la carte (`BoardPanel`, `lib/rendering/BoardPanel.h`) : le Basic, sauf quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`. Les tests natifs ne le définissent pas.
 TEST(BoardPanelTest, TheBoardPanelIsTheBasicOneWithoutTheAdvanceFlag)
 {
     EXPECT_EQ(&BoardPanel, &RgbPanelProfiles::Basic);
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }
