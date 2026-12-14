@@ -100,7 +100,7 @@ Table de migration : le CDC n'est supprimé que lorsque chaque ligne est couvert
 |---|---|
 | §0 Note de passation | Supprimée (périmée, dette « CDC §0 et §11 périmés ») |
 | §1 Principe directeur, §2 Matériel | Ce fichier |
-| §3 Mécanique d'appui | ✅ US-FW-001 (détection, famille et valeur) ; appui d'une famille non armée ignoré : ✅ US-FW-002 (MCQ, Inerte, Éliminé), ✅ US-FW-003 (SPEED) ; zones tactiles actives seulement sur l'écran des propositions : ✅ US-FW-011 (CA-13) ; message non reconnu, invalide ou `error` ignoré : ✅ US-FW-004 (CA-6, CA-7) ; anti-rebond : spécifié, US-FW-001 CA-9 (décision #202), à coder (`DEBTS.md`) |
+| §3 Mécanique d'appui | ✅ US-FW-001 (détection, famille et valeur) ; appui d'une famille non armée ignoré : ✅ US-FW-002 (MCQ, Inerte, Éliminé), ✅ US-FW-003 (SPEED) ; zones tactiles actives seulement sur l'écran des propositions : ✅ US-FW-011 (CA-13) ; message non reconnu, invalide ou `error` ignoré : ✅ US-FW-004 (CA-6, CA-7) ; anti-rebond du bouton rouge : ✅ US-FW-001 CA-9 (décision #202) |
 | §4.1 Mode Inerte | ✅ US-FW-002 (CA-8, appuis ignorés, tous modes) ; appui du bouton rouge en Inerte : ✅ US-FW-003 |
 | §4.2 Modes armés MCQ | ✅ US-FW-002 |
 | §4.3 Modes armés SPEED (dont ré-armement) | ✅ US-FW-003 |
