@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include "BlinkPhase.h"
 #include "Palette.h"
 #include "ZoneGrid.h"
 
@@ -19,10 +20,14 @@ struct ZoneStyle
     bool wrongFrame;    // le cadre rouge de 6 px de la réponse fausse du joueur, à l'intérieur de la carte
 
     // `highlighted` : la zone en évidence (la zone choisie, ou la bonne réponse) ; `player` : la zone de la réponse fausse du joueur. `dimmedScreen` : l'écran de coupure,
-    // où tout est estompé à 40 % (US-FW-015 CA-11) et où le cadre rouge n'est pas redessiné.
-    static ZoneStyle For(size_t zone, std::optional<size_t> highlighted, std::optional<size_t> player, bool dimmedScreen)
+    // où tout est estompé à 40 % (US-FW-015 CA-11) et où le cadre rouge n'est pas redessiné. `phase` : celle du clignotement de la zone en évidence (US-FW-016 CA-9) ; à la phase
+    // éteinte, elle est une carte blanche vive, comme une proposition d'une question ouverte (choix d'Olivier du 2026-12-14). L'écran statique est l'état allumé.
+    static ZoneStyle For(size_t zone, std::optional<size_t> highlighted, std::optional<size_t> player, bool dimmedScreen, BlinkPhase phase = BlinkPhase::Lit)
     {
         const char letter = static_cast<char>('A' + zone);
+        // Éteinte, la zone en évidence est peinte comme si aucune zone ne l'était.
+        if (highlighted == zone && phase == BlinkPhase::Off)
+            return For(zone, std::nullopt, player, dimmedScreen);
         // La maquette inverse la pastille de la carte en évidence (`.card.hit .badge` : fond encre, lettre or).
         if (highlighted == zone)
             return {Palette::DimmedIf(Palette::Gold, dimmedScreen), Palette::DimmedIf(Palette::Ink, dimmedScreen), Palette::DimmedIf(Palette::Ink, dimmedScreen),

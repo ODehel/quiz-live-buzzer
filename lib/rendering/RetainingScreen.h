@@ -9,12 +9,14 @@
 #include "Overloaded.h"
 #include "RetainedZonesEraser.h"
 #include "Screen.h"
+#include "ScreenAnimator.h"
 
 // Décorateur de `Screen` partagé par les deux producteurs d'écran (`LcdRenderer` et `ScreenLocalFeedback`) : il retient le dernier écran
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
 // propositions, leur en-tête et la zone en évidence (la dernière zone choisie ou la bonne réponse d'un résultat), et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde
 // plus aucun état. Elles sont effacées quand `LcdRenderer` le demande (`RetainedZonesEraser`, US-FW-013 CA-6) : un résultat MCQ sans propositions retenues est alors un texte plein écran.
-class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser
+// C'est aussi l'animateur de US-FW-016 (CA-3) : il retient le dernier écran qui clignote et sa phase, que `Animate` fait avancer à chaque tour.
+class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser, public ScreenAnimator
 {
 private:
     Screen &screen;
@@ -24,6 +26,14 @@ private:
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
+    // Le dernier écran affiché s'il clignote (la zone en évidence, US-FW-016 CA-5), son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
+    // donc celle du tour où l'écran est affiché (CA-3).
+    std::optional<MarkedZonesScreen> blinkingScreen;
+    bool blinkStartPending = false;
+    unsigned long blinkStart = 0;
+    BlinkPhase drawnPhase = BlinkPhase::Lit;
+
+    static constexpr unsigned long BlinkHalfPeriodMilliseconds = 500;
 
 public:
     RetainingScreen(Screen &screen) : screen(screen)
@@ -83,7 +93,10 @@ public:
                                chosenZone = markedZonesScreen.highlightedZone;
                            const ColoredText header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           Forward(topBar, MarkedZonesScreen{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones});
+                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones};
+                           Forward(topBar, completed);
+                           if (completed.highlightedZone)
+                               StartBlinking(completed);
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
@@ -154,7 +167,37 @@ public:
                    screenModel);
     }
 
+    // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase.
+    void Animate(unsigned long nowMilliseconds) override
+    {
+        if (!blinkingScreen)
+            return;
+        if (blinkStartPending)
+        {
+            blinkStart = nowMilliseconds;
+            blinkStartPending = false;
+        }
+        const unsigned long elapsed = nowMilliseconds - blinkStart;
+        const BlinkPhase phase = (elapsed / BlinkHalfPeriodMilliseconds) % 2 == 0 ? BlinkPhase::Lit : BlinkPhase::Off;
+        if (phase == drawnPhase)
+            return;
+        drawnPhase = phase;
+        screen.RedrawHighlightedZone(*blinkingScreen, phase);
+    }
+
+    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
+    {
+        screen.RedrawHighlightedZone(screenModel, phase);
+    }
+
 private:
+    void StartBlinking(const MarkedZonesScreen &shown)
+    {
+        blinkingScreen = shown;
+        blinkStartPending = true;
+        drawnPhase = BlinkPhase::Lit;
+    }
+
     // Un écran de rapidité (ouverture, « À toi ! », « X a buzzé ») n'est atténué que par son titre retenu, dans la zone de 800 x 280 px (US-FW-015 CA-2, décision #115) :
     // ni bandeau, ni pied, ni ce que l'écran d'avant aurait atténué.
     void DimTitleOnly(const std::string &title)
@@ -164,9 +207,11 @@ private:
     }
 
     // Tout écran transmis est retenu tel qu'il part, complété (US-FW-002 CA-10 : l'écran d'avant un appui est restitué à l'identique).
+    // Un écran transmis met fin au clignotement de l'écran d'avant (US-FW-016 CA-4, CA-6) ; celui qui clignote le relance après coup (`StartBlinking`).
     void Forward(const TopBar &topBar, const ScreenModel &screenModel)
     {
         lastScreen = screenModel;
+        blinkingScreen.reset();
         screen.Display(topBar, screenModel);
     }
 };

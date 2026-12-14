@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 #include "../mocks/ScreenMocks.h"
@@ -735,6 +737,166 @@ TEST(DimmedScreenEqualityTest, ScreensThatDifferByTheAnswerAreNotEqual)
     EXPECT_FALSE(DimmedAnswer("Paris") == DimmedAnswer("Lyon"));
     EXPECT_FALSE(DimmedAnswer("Paris") == DimmedScreen{});
     EXPECT_EQ(DimmedAnswer("Paris"), DimmedAnswer("Paris"));
+}
+
+
+// US-FW-016 : le clignotement de la zone en évidence. `RetainingScreen` est l'animateur (CA-3) : `Animate` reçoit l'heure du tour, lue une fois par `BuzzerLoop` (CA-1, CA-2).
+class BlinkingZoneTest : public RetainingScreenTest
+{
+protected:
+    static constexpr unsigned long Start = 10000;
+    // Le résultat MCQ tel qu'il part vers l'écran : les propositions retenues, la bonne réponse (B) en évidence.
+    const MarkedZonesScreen shownResult{"Bonne réponse : B", FourZones, 1};
+
+    // L'affichage dessine l'écran allumé : le tour où il est affiché ne redessine rien (CA-3).
+    void ShowTheResultAt(unsigned long now)
+    {
+        screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+        screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1});
+        AnimateExpecting(now, std::nullopt);
+    }
+
+    // Un tour à l'heure `now` : un seul redessin de la zone dans la phase `redrawn`, ou aucun.
+    void AnimateExpecting(unsigned long now, std::optional<BlinkPhase> redrawn)
+    {
+        if (redrawn)
+            EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, *redrawn)).Times(1);
+        else
+            EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+        screen.Animate(now);
+        ::testing::Mock::VerifyAndClearExpectations(&inner);
+    }
+};
+
+// CA-4 : 500 ms allumé (l'écran tel qu'il vient d'être dessiné), puis 500 ms éteint, en boucle ; CA-2 : rien n'est redessiné tant que la phase ne change pas.
+TEST_F(BlinkingZoneTest, TheZoneInEvidenceGoesOffAfter500MillisecondsAndLitAgainAfter1000)
+{
+    ShowTheResultAt(Start);
+
+    AnimateExpecting(Start + 499, std::nullopt);
+    AnimateExpecting(Start + 500, BlinkPhase::Off);
+    AnimateExpecting(Start + 999, std::nullopt);
+    AnimateExpecting(Start + 1000, BlinkPhase::Lit);
+}
+
+// CA-2 : un second tour à la même heure ne redessine rien de plus.
+TEST_F(BlinkingZoneTest, ASecondTurnAtTheSameTimeRedrawsNothingMore)
+{
+    ShowTheResultAt(Start);
+    AnimateExpecting(Start + 500, BlinkPhase::Off);
+
+    AnimateExpecting(Start + 500, std::nullopt);
+}
+
+// CA-4 : la phase se calcule sur l'heure ; un tour long saute une phase au lieu de décaler les suivantes.
+TEST_F(BlinkingZoneTest, ALongTurnSkipsAPhaseInsteadOfShiftingTheNextOnes)
+{
+    ShowTheResultAt(Start);
+
+    AnimateExpecting(Start + 1600, BlinkPhase::Off);
+    AnimateExpecting(Start + 1999, std::nullopt);
+    AnimateExpecting(Start + 2000, BlinkPhase::Lit);
+}
+
+// CA-1 : une durée se calcule par différence non signée, exacte quand le compteur déborde (32 bits sur l'ESP32, la largeur d'`unsigned long` ici).
+TEST_F(BlinkingZoneTest, TheBlinkKeepsItsPaceWhenTheMillisecondCounterOverflows)
+{
+    const unsigned long beforeOverflow = std::numeric_limits<unsigned long>::max() - 99;
+    ShowTheResultAt(beforeOverflow);
+
+    AnimateExpecting(beforeOverflow + 499, std::nullopt);
+    AnimateExpecting(beforeOverflow + 500, BlinkPhase::Off);
+}
+
+// CA-4 : le clignotement dure jusqu'au prochain écran affiché, qui le remplace ; CA-5 : une question sans zone en évidence ne clignote pas.
+TEST_F(BlinkingZoneTest, TheNextScreenEndsTheBlink)
+{
+    ShowTheResultAt(Start);
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 4"});
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    screen.Animate(Start + 500);
+    screen.Animate(Start + 1000);
+}
+
+// CA-6 : une coupure affichée sur un écran qui clignote fige l'écran atténué : plus aucun redessin de phase, même après 5000 ms.
+TEST_F(BlinkingZoneTest, TheConnectionLostScreenStopsTheBlink)
+{
+    ShowTheResultAt(Start);
+    screen.Display(CutTopBar, LostScreen(1));
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
+        screen.Animate(Start + elapsed);
+}
+
+// CA-5 : seule une zone en évidence clignote ; un accusé sans zone choisie retenue (aucun appui avant lui) n'en a pas.
+TEST_F(BlinkingZoneTest, AnAcknowledgmentWithoutAChosenZoneDoesNotBlink)
+{
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
+    screen.Animate(Start);
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    screen.Animate(Start + 500);
+}
+
+// CA-6 : un résultat MCQ sans propositions retenues est un texte plein écran (US-FW-013 CA-6), sans zone en évidence : il ne clignote pas.
+TEST_F(BlinkingZoneTest, AResultShownAsAFullScreenTextDoesNotBlink)
+{
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1, std::nullopt, "Bonne réponse : B"});
+    screen.Animate(Start);
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    screen.Animate(Start + 500);
+}
+
+// CA-3, CA-4 : un `ScreenUnchanged` ne remplace ni l'écran retenu ni la phase.
+TEST_F(BlinkingZoneTest, AnUnchangedScreenNeitherRestartsNorEndsTheBlink)
+{
+    ShowTheResultAt(Start);
+    screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
+    screen.Animate(Start + 400);
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(Start + 500);
+}
+
+// CA-3, CA-4 : un nouvel écran qui clignote part allumé, avec pour départ l'heure de son tour (exemple de CA-4 : un nouvel écran à 1700 ms).
+TEST_F(BlinkingZoneTest, ANewBlinkingScreenStartsLitFromTheTimeOfItsTurn)
+{
+    ShowTheResultAt(Start);
+    screen.Animate(Start + 1500);
+    // Le nouvel écran est dessiné allumé par son affichage : aucun redessin allumé n'est dû avant sa phase éteinte.
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, BlinkPhase::Lit)).Times(0);
+    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1});
+    screen.Animate(Start + 1700);
+    screen.Animate(Start + 2199);
+    screen.Animate(Start + 2200);
+}
+
+// CA-5 : la zone choisie à l'appui local continue de clignoter sur l'écran de `answer_received`, sous son en-tête « Réponse enregistrée ».
+TEST_F(BlinkingZoneTest, TheChosenZoneKeepsBlinkingOnTheAcknowledgment)
+{
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 2});
+    screen.Animate(Start);
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
+    screen.Animate(Start + 300);
+    EXPECT_CALL(inner, RedrawHighlightedZone(MarkedZonesScreen{"Réponse enregistrée", FourZones, 2}, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(Start + 800);
+}
+
+// CA-8 : le redessin d'une région passe la couture sans être retenu ni changé.
+TEST_F(RetainingScreenTest, ForwardsTheRedrawOfTheZoneInEvidenceAsItIs)
+{
+    const MarkedZonesScreen shown{"Bonne réponse : B", FourZones, 1};
+    EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
+
+    screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
 }
 
 int main(int argc, char **argv)

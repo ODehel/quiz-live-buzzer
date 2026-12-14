@@ -46,6 +46,12 @@ public:
                    screenModel);
     }
 
+    // Le clignotement est visuel seulement (US-FW-016 CA-4) : le redessin passe sans toucher aux zones tactiles.
+    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
+    {
+        screen.RedrawHighlightedZone(screenModel, phase);
+    }
+
 private:
     // Une zone tactile par texte affiché (quatre au plus, comme `GfxScreen`), sur le même découpage que le dessin : sous le bandeau du haut
     // et sous l'en-tête, dont aucun point n'est tactile (US-FW-009 CA-7, US-FW-011 CA-4).

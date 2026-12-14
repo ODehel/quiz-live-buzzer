@@ -152,6 +152,22 @@ public:
                    screenModel);
     }
 
+    // Le redessin d'une région (US-FW-016 CA-8) : la seule cellule de la zone en évidence, sous l'en-tête, repeinte du fond puis de sa carte dans la phase `phase` (`ZoneStyle`, CA-9).
+    // Ni `fillScreen`, ni le bandeau, ni l'en-tête, ni les autres cartes : la dalle n'a qu'un tampon d'image, un écran noir entier y passerait. Le fond est repeint d'abord pour que les bords
+    // lissés de la carte ne se mélangent pas à ceux de la phase d'avant.
+    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
+    {
+        const size_t shown = std::min(screenModel.zoneTexts.size(), zoneCount);
+        if (!screenModel.highlightedZone || *screenModel.highlightedZone >= shown)
+            return;
+        const size_t zone = *screenModel.highlightedZone;
+        const ZoneGrid grid = ZonesUnderHeader();
+        const ZoneRect cell = grid.At(zone);
+        lcd.fillRect(cell.x, cell.y, cell.width, cell.height, Palette::Background);
+        DrawZone(grid, PlaceChoiceCards(grid, screenModel.zoneTexts, shown), screenModel.zoneTexts[zone],
+                 ZoneStyle::For(zone, screenModel.highlightedZone, screenModel.playerZone, false, phase), zone);
+    }
+
 private:
     // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px) : le VLW lissé (8 bits d'alpha, 233 glyphes, avances du GFXfont, décision #141).
     // `loadFont` relit l'en-tête du tableau en flash et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin
@@ -553,7 +569,7 @@ private:
         else if (dimmed.ranking)
             DrawRankingRows(*dimmed.ranking, true); // les lignes à leur place de l'écran vivant (sous y 128), sous le bandeau rouge qui s'arrête à y 120 : pas de saut
         else if (!dimmed.zoneTexts.empty())
-            DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
+            DrawZones(ZoneGrid(lcd.width(), top, height), dimmed.zoneTexts, dimmed.highlightedZone, std::nullopt, true);
         else if (dimmed.gameIntro)
             DrawGameIntroStack(topBarHeight, *dimmed.gameIntro, true); // D5 à la place de l'écran vivant, centrée sous le bandeau du haut seul, sans recentrage sous le bandeau rouge : pas de saut
         else if (dimmed.waiting)
@@ -765,8 +781,7 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
-        const int areaTop = HeaderBand::Bottom;
-        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
+        DrawZones(ZonesUnderHeader(), zoneTexts, highlightedZone, playerZone);
     }
 
     // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118).
@@ -792,25 +807,40 @@ private:
         }
     }
 
-    // Dessine les cartes dans la bande (top, areaHeight), sans effacer l'écran : la carte de chacune est calculée par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (carte blanche, or pour la zone en évidence,
-    // autres estompées, cadre rouge de la réponse fausse), la pastille et la place du texte par `ChoiceCardLayout` (une seule pastille pour les quatre cartes). `dimmedScreen` : l'écran de coupure, tout estompé.
-    void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone, bool dimmedScreen = false)
+    // Les zones de la question, sous le bandeau du haut et l'en-tête : le même découpage pour le dessin de l'écran et le redessin de la zone qui clignote.
+    ZoneGrid ZonesUnderHeader()
     {
-        const ZoneGrid grid(lcd.width(), top, areaHeight);
+        const int areaTop = HeaderBand::Bottom;
+        return ZoneGrid(lcd.width(), areaTop, lcd.height() - areaTop);
+    }
+
+    // Dessine les cartes de `grid`, sans effacer l'écran : la carte de chacune est calculée par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (carte blanche, or pour la zone en évidence,
+    // autres estompées, cadre rouge de la réponse fausse), la pastille et la place du texte par `ChoiceCardLayout` (une seule pastille pour les quatre cartes). `dimmedScreen` : l'écran de coupure, tout estompé.
+    void DrawZones(const ZoneGrid &grid, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone, bool dimmedScreen = false)
+    {
         const size_t shown = std::min(zoneTexts.size(), zoneCount);
-        const ZoneRect firstZone = grid.At(0);
-        const ChoiceCardPlacement placement = ChoiceCardLayout(measurer, firstZone.width, firstZone.height).Place(std::vector<std::string>(zoneTexts.begin(), zoneTexts.begin() + shown));
+        const ChoiceCardPlacement placement = PlaceChoiceCards(grid, zoneTexts, shown);
         for (size_t i = 0; i < shown; ++i)
-        {
-            const ZoneRect zone = grid.At(i);
-            const ZoneRect frame = grid.FrameAt(i);
-            const ZoneStyle style = ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen);
-            lcd.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
-            if (style.wrongFrame)
-                DrawWrongFrame(grid.WrongFrameAt(i), style.card);
-            DrawBadge(zone, placement, style);
-            DrawTextIn(zoneTexts[i], zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, style.text);
-        }
+            DrawZone(grid, placement, zoneTexts[i], ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen), i);
+    }
+
+    // Une seule taille de pastille pour les cartes affichées : celle que `ChoiceCardLayout` choisit pour l'ensemble de leurs textes.
+    ChoiceCardPlacement PlaceChoiceCards(const ZoneGrid &grid, const std::vector<std::string> &zoneTexts, size_t shown)
+    {
+        const ZoneRect firstZone = grid.At(0);
+        return ChoiceCardLayout(measurer, firstZone.width, firstZone.height).Place(std::vector<std::string>(zoneTexts.begin(), zoneTexts.begin() + shown));
+    }
+
+    // La carte de la zone `index` : son aplat, le cadre rouge s'il y a lieu, la pastille et le texte.
+    void DrawZone(const ZoneGrid &grid, const ChoiceCardPlacement &placement, const std::string &text, const ZoneStyle &style, size_t index)
+    {
+        const ZoneRect zone = grid.At(index);
+        const ZoneRect frame = grid.FrameAt(index);
+        lcd.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
+        if (style.wrongFrame)
+            DrawWrongFrame(grid.WrongFrameAt(index), style.card);
+        DrawBadge(zone, placement, style);
+        DrawTextIn(text, zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, style.text);
     }
 
     // La pastille ronde de la carte de `zone` et sa lettre, centrée, dans la police que `ChoiceCardLayout` a choisie pour la taille de la pastille.

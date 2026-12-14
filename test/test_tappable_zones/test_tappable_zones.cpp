@@ -407,6 +407,25 @@ TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)
     EXPECT_EQ(TouchedAt(100, 120), ButtonInput::A);
 }
 
+// US-FW-016 CA-8 : le redessin de la zone en évidence passe la couture tel quel.
+TEST_F(TappableZonesScreenTest, ForwardsTheRedrawOfTheZoneInEvidence)
+{
+    const MarkedZonesScreen shown{"Bonne réponse : B", {"un", "deux", "trois", "quatre"}, 1};
+    EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
+
+    screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
+}
+
+// US-FW-016 CA-4 : le clignotement est visuel seulement ; une zone en évidence est inactive aux deux phases, même redessinée sur les propositions encore actives.
+TEST_F(TappableZonesScreenTest, TheRedrawOfTheZoneInEvidenceLeavesTheTouchZonesAsTheyAre)
+{
+    ShowTheFourZones();
+
+    screen.RedrawHighlightedZone(MarkedZonesScreen{"Bonne réponse : B", {"un", "deux", "trois", "quatre"}, 1}, BlinkPhase::Off);
+
+    EXPECT_EQ(4u, screen.Zones().size());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

@@ -43,6 +43,21 @@ TEST(ZoneStyleTest, WithNoZoneInEvidenceEveryZoneIsAWhiteCardWithInkTextAndAColo
         ExpectPlainCard(ZoneStyle::For(zone, NoZone, NoZone, false), zone, false);
 }
 
+// US-FW-016 CA-9, choix d'Olivier du 2026-12-14 : à la phase éteinte du clignotement, la zone en évidence est une carte blanche vive, comme une proposition d'une question ouverte,
+// donc distincte de ses voisines estompées ; sans cadre rouge (la zone en évidence n'est jamais celle de la réponse fausse).
+TEST(ZoneStyleTest, TheZoneInEvidenceInTheOffPhaseIsAPlainCardLikeAChoiceOfAnOpenQuestion)
+{
+    for (size_t zone = 0; zone < 4; ++zone)
+        ExpectPlainCard(ZoneStyle::For(zone, zone, NoZone, false, BlinkPhase::Off), zone, false);
+}
+
+// La phase éteinte ne change que la zone en évidence : les autres restent estompées, la zone du joueur garde son cadre rouge.
+TEST(ZoneStyleTest, TheOffPhaseLeavesTheOtherZonesDimmedAndTheRedFrameOfThePlayer)
+{
+    EXPECT_EQ(ZoneStyle::For(0, 1, NoZone, false, BlinkPhase::Off).card, Palette::DimmedIf(Palette::White, true));
+    EXPECT_TRUE(ZoneStyle::For(2, 1, 2, false, BlinkPhase::Off).wrongFrame);
+}
+
 // US-FW-011 CA-10, décision #128 Q6 : or plein, état allumé, texte en encre (S9) ; la pastille s'inverse comme la maquette (`.card.hit .badge` : fond encre, lettre or), quelle que soit la lettre.
 TEST(ZoneStyleTest, TheZoneInEvidenceIsAGoldCardWithAnInkBadgeAndAGoldLetter)
 {
