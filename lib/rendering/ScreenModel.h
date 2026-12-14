@@ -6,6 +6,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include "BoardPanel.h"
 #include "ColoredText.h"
 #include "SpeedVerdict.h"
 #include "TopBar.h"
@@ -41,10 +42,10 @@ struct HeaderBand
 };
 
 // La bande latérale des écrans de listes (le podium et le classement intermédiaire) : la dalle de 800 px moins une marge de 12 px de chaque côté, soit 776 px à partir de x 12.
-// Une seule définition ; `PodiumLayout::BandX` et `BandWidth`, `RankingLayout::RowX` et `RowWidth` en sont les alias. `PanelWidth` est la largeur de dalle de `RgbPanelProfiles` (`RgbPanelProfile.h`) : elle n'y est pas lue, voir DEBTS.md.
+// Une seule définition ; `PodiumLayout::BandX` et `BandWidth`, `RankingLayout::RowX` et `RowWidth` en sont les alias. `PanelWidth` est la largeur de la dalle de la carte (`BoardPanel`, `BoardPanel.h`).
 struct ContentBand
 {
-    static constexpr int PanelWidth = 800;
+    static constexpr int PanelWidth = BoardPanel.width;
     static constexpr int SideMargin = 12;
     static constexpr int Width = PanelWidth - 2 * SideMargin;
 };
