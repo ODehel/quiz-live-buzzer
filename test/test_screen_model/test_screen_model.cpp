@@ -3,6 +3,14 @@
 
 // Nés verts (contrat) : l'égalité de chaque modèle d'écran lit tous ses champs ; les tests du présentateur et de `RetainingScreen` comparent des modèles par `==`, donc un champ oublié les laisserait verts.
 // Un test par champ, qui ne change que ce champ entre les deux modèles. Chacun a été muté (la clause du champ retirée de l'`operator==`).
+// La bande latérale partagée (podium et classement) : marge de 12 px de chaque côté d'une dalle de 800 px, soit 776 px utiles. Les trois littéraux sont ceux de la spec (US-FW-017 et US-FW-018, géométrie).
+TEST(ContentBandTest, TheBandIs776PixelsWideBetweenTwoMarginsOf12PixelsOnAPanelOf800)
+{
+    EXPECT_EQ(800, ContentBand::PanelWidth);
+    EXPECT_EQ(12, ContentBand::SideMargin);
+    EXPECT_EQ(776, ContentBand::Width);
+}
+
 TEST(SpeedResultScreenEqualityTest, TwoScreensWithTheSameThreeFieldsAreEqual)
 {
     EXPECT_EQ((SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}), (SpeedResultScreen{"Validé", "Bonne réponse", "Paris"}));
