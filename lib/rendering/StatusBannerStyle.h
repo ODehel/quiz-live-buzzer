@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include "BannerStyle.h"
+#include "BlinkPhase.h"
 #include "Palette.h"
 #include "ScreenModel.h"
 
@@ -16,10 +17,11 @@ struct StatusBannerStyle
     uint32_t title;  // la couleur du titre retenu
     uint32_t footer; // la couleur du pied (« À toi ! » seul en a un)
 
-    static StatusBannerStyle For(const StatusBannerScreen &screen)
+    // `phase` : celle du clignotement de « À toi ! » (US-FW-016 CA-9) ; seul son bandeau change, « X a buzzé » ne clignote pas (CA-5).
+    static StatusBannerStyle For(const StatusBannerScreen &screen, BlinkPhase phase = BlinkPhase::Lit)
     {
-        if (screen.name.empty())
-            return {BannerStyle::YourTurn(), Palette::Ink, Palette::White, Palette::Lavender};
+        if (screen.IsYourTurn())
+            return {BannerStyle::YourTurn(phase), Palette::Ink, Palette::White, Palette::Lavender};
         return {BannerStyle::Calm(), Palette::Gold, Palette::DimmedWhite, Palette::White};
     }
 };
