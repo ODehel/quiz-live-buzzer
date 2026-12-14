@@ -40,6 +40,15 @@ struct HeaderBand
     static constexpr int Bottom = TopBar::Height + Height;
 };
 
+// La bande latérale des écrans de listes (le podium et le classement intermédiaire) : la dalle de 800 px moins une marge de 12 px de chaque côté, soit 776 px à partir de x 12.
+// Une seule définition ; `PodiumLayout::BandX` et `BandWidth`, `RankingLayout::RowX` et `RowWidth` en sont les alias. `PanelWidth` est la largeur de dalle de `RgbPanelProfiles` (`RgbPanelProfile.h`) : elle n'y est pas lue, voir DEBTS.md.
+struct ContentBand
+{
+    static constexpr int PanelWidth = 800;
+    static constexpr int SideMargin = 12;
+    static constexpr int Width = PanelWidth - 2 * SideMargin;
+};
+
 // L'écran du titre d'une question (US-FW-011 CA-1, US-FW-008 CA-6, décision #129 S6) : la pastille `label` (« Question N »), séparée du titre `title`, qui est dessiné dessous.
 // Les deux sont centrés ensemble dans la dalle sous le bandeau du haut (`QuestionTitleLayout`). Ni zones, ni tactile.
 struct QuestionTitleScreen

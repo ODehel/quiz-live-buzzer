@@ -33,8 +33,8 @@ class PodiumLayout
 {
 public:
     // La bande du podium (776 px de large à x 12) coupée en trois colonnes de 250 px, écart de 12 px (le reste, 2 px, tombe à droite).
-    static constexpr int BandX = 12;
-    static constexpr int BandWidth = 776;
+    static constexpr int BandX = ContentBand::SideMargin;
+    static constexpr int BandWidth = ContentBand::Width;
     static constexpr int ColumnGap = 12;
     static constexpr int ColumnCount = static_cast<int>(Palette::PlaceCount);
     static constexpr int ColumnWidth = (BandWidth - (ColumnCount - 1) * ColumnGap) / ColumnCount;
