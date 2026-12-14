@@ -146,6 +146,12 @@ struct StatusBannerScreen
     std::string title;
     std::string footerText; // vide : pas de pied (« X a buzzé » laisse les 80 px du bas vides)
 
+    // Un nom vide est « À toi ! », un nom est celui de qui a buzzé : seul « À toi ! » clignote (US-FW-016 CA-5).
+    bool IsYourTurn() const
+    {
+        return name.empty();
+    }
+
     bool operator==(const StatusBannerScreen &other) const
     {
         return name == other.name && text == other.text && title == other.title && footerText == other.footerText;
