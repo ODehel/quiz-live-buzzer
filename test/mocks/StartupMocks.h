@@ -2,6 +2,7 @@
 #define STARTUP_MOCKS_H
 
 #include <gmock/gmock.h>
+#include "Clock.h"
 #include "TokenFetcher.h"
 #include "Sleeper.h"
 #include "HttpPoster.h"
@@ -23,4 +24,10 @@ class MockSleeper : public Sleeper
 public:
     MOCK_METHOD(void, Sleep, (unsigned long), (override));
 };
+class MockClock : public Clock
+{
+public:
+    MOCK_METHOD(unsigned long, NowMilliseconds, (), (override));
+};
+
 #endif

@@ -222,13 +222,17 @@ protected:
     MockButtonPressTranslator mockButtonPressTranslator;
     ButtonPressDetector buttonPressDetector{mockPhysicalButtonReader, mockButtonPressTranslator};
     ButtonPressDetector touchPressDetector{mockTouchButtonReader, mockButtonPressTranslator};
-    BuzzerLoop buzzerLoop{startupSequence, networkHalt, mockNetworkLoop, buttonPressDetector, touchPressDetector};
+    MockClock mockClock;
+    MockScreenAnimator mockScreenAnimator;
+    BuzzerLoop buzzerLoop{startupSequence, networkHalt, mockNetworkLoop, buttonPressDetector, touchPressDetector, mockClock, mockScreenAnimator};
 
     void ExpectNothingIsReadOrPolled()
     {
         EXPECT_CALL(mockNetworkLoop, Loop()).Times(0);
         EXPECT_CALL(mockPhysicalButtonReader, DeduceButton()).Times(0);
         EXPECT_CALL(mockTouchButtonReader, DeduceButton()).Times(0);
+        EXPECT_CALL(mockClock, NowMilliseconds()).Times(0);
+        EXPECT_CALL(mockScreenAnimator, Animate(::testing::_)).Times(0);
     }
 
     void ExpectTheWebSocketIsNotOpened()
@@ -341,6 +345,19 @@ TEST_F(StartupAndLoopTest, TheLoopPollsTheNetworkThenThePhysicalButtonThenTheTou
     EXPECT_CALL(mockNetworkLoop, Loop()).Times(1);
     EXPECT_CALL(mockPhysicalButtonReader, DeduceButton()).WillOnce(Return(ButtonInput::Unknown));
     EXPECT_CALL(mockTouchButtonReader, DeduceButton()).WillOnce(Return(ButtonInput::Unknown));
+
+    buzzerLoop.Tick();
+}
+
+// US-FW-016 CA-1, CA-2 : l'heure est lue une seule fois par tour, au début, et donnée à l'animateur après le réseau et les deux lectures d'appui.
+TEST_F(StartupAndLoopTest, TheLoopReadsTheTimeOnceAndGivesItToTheAnimatorAfterThePolls)
+{
+    ::testing::InSequence sequence;
+    EXPECT_CALL(mockClock, NowMilliseconds()).WillOnce(Return(1234ul));
+    EXPECT_CALL(mockNetworkLoop, Loop()).Times(1);
+    EXPECT_CALL(mockPhysicalButtonReader, DeduceButton()).WillOnce(Return(ButtonInput::Unknown));
+    EXPECT_CALL(mockTouchButtonReader, DeduceButton()).WillOnce(Return(ButtonInput::Unknown));
+    EXPECT_CALL(mockScreenAnimator, Animate(1234ul)).Times(1);
 
     buzzerLoop.Tick();
 }
