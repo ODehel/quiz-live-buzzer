@@ -416,6 +416,16 @@ TEST_F(TappableZonesScreenTest, ForwardsTheRedrawOfTheZoneInEvidence)
     screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
 }
 
+// US-FW-016 CA-4 : le clignotement est visuel seulement ; une zone en évidence est inactive aux deux phases, même redessinée sur les propositions encore actives.
+TEST_F(TappableZonesScreenTest, TheRedrawOfTheZoneInEvidenceLeavesTheTouchZonesAsTheyAre)
+{
+    ShowTheFourZones();
+
+    screen.RedrawHighlightedZone(MarkedZonesScreen{"Bonne réponse : B", {"un", "deux", "trois", "quatre"}, 1}, BlinkPhase::Off);
+
+    EXPECT_EQ(4u, screen.Zones().size());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
