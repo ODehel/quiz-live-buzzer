@@ -9,6 +9,7 @@
 #include "WebSocketPayloadSocketWriter.h"
 #include "WebSocketMessageSender.h"
 #include "PhysicalButtonReader.h"
+#include "DebouncedButtonReader.h"
 #include "BuzzerBehavior.h"
 #include "ScreenLocalFeedback.h"
 #include "VisibleTopBar.h"
@@ -110,12 +111,14 @@ LoginRefusalHalt loginRefusalHalt{loginOutcomeDisplay, networkHalt};
 constexpr unsigned long LOGIN_TIMEOUT_MS = 5000;
 TaskAsyncLogin taskAsyncLogin{httpTokenFetcher};
 ArduinoClock arduinoClock;
+// Le bouton rouge seul est filtré contre les rebonds (US-FW-001 CA-9) ; le tactile ne l'est pas.
+DebouncedButtonReader debouncedPhysicalButtonReader{physicalButtonReader, arduinoClock};
 // Le jeton accepté par le hub (US-FW-021 CA-12, constat 11) : alimenté par le sender (jeton envoyé) et le gestionnaire de connexion (ouverture, `auth_success`).
 AcceptedTokenTracker acceptedTokenTracker;
 TokenSessionMessageSender tokenSessionMessageSender{payloadSocketWriter, MessageSerializer{}, taskAsyncLogin, arduinoClock, LOGIN_TIMEOUT_MS, loginRefusalHalt, acceptedTokenTracker};
 BuzzerButtonPressTranslator buzzerButtonPressTranslator{buzzerBehavior};
 HubMessageDispatcher hubMessageDispatcher{buzzerBehavior};
-ButtonPressDetector buttonPressDetector{physicalButtonReader, buzzerButtonPressTranslator};
+ButtonPressDetector buttonPressDetector{debouncedPhysicalButtonReader, buzzerButtonPressTranslator};
 ButtonPressDetector touchPressDetector{touchButtonReader, buzzerButtonPressTranslator};
 ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker};
 BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};

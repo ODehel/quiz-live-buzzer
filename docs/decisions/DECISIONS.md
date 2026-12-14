@@ -4103,3 +4103,15 @@ Alternatives écartées :
 **Fichiers** : `docs/specs/US-FW-001-detecter-un-appui.md`, `docs/specs/README.md`, `docs/specs/US-FW-016-animer-lecran.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) la fenêtre qui court aussi depuis le relâchement est un ajout de ma part, non demandé par les cartes ; (2) un nouvel appui volontaire < 30 ms après un relâchement est compté avec un retard (fin de fenêtre), jamais perdu s'il est tenu ; (3) 30 ms est une valeur de départ, aucun rebond n'a été mesuré ; (4) comportement actuel du code inchangé : docs seul.
+
+## #203 — feat(input): ignore the bounces of the red button
+
+**Date** : 2026-12-14. **Contexte** : CA-9 d'US-FW-001 (décision #202) était spécifié, non codé. `physicalButtonReader` est câblé dans `loop()` (GPIO 38 du Basic) : le code est atteignable, donc `feat` et non `chore`.
+
+**Décision** (choix d'implémentation, non observable) — un décorateur `DebouncedButtonReader` enveloppe `PhysicalButtonReader` (port `Clock`, `ButtonDebounce::WindowMilliseconds` = 30) ; `ButtonPressDetector` et le chemin tactile restent inchangés, `main.cpp` passe `ArduinoClock` au décorateur du seul bouton rouge. Tests natifs sur `FakeClock` : rebonds à l'appui et au relâchement, appui tenu, nouvel appui après la fenêtre, appui tenu à la fin de la fenêtre, débordement de l'horloge, premier appui juste après la mise sous tension, tactile non filtré. Sans smoke : le bouton n'est pas branché sur le Basic (choix d'Olivier).
+
+**Conséquences** — dette « Anti-rebond du bouton rouge absent » supprimée ; nouvelle dette : fenêtre de 30 ms à constater sur le microrupteur de l'Advance. US-FW-001 : CA-9 implémenté.
+
+**Fichiers** : `lib/input/DebouncedButtonReader.h`, `src/main.cpp`, `test/test_press_detector/test_press_detector.cpp`, `docs/specs/US-FW-001-detecter-un-appui.md`, `docs/specs/US-FW-003-buzzer-sur-une-question-de-rapidite.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) le filtre vit dans un décorateur de `ButtonReader` plutôt que dans `ButtonPressDetector` : le détecteur ne connaît pas le temps, le tactile n'est pas touché ; (2) la fenêtre court depuis le premier changement accepté, y compris le tout premier depuis la mise sous tension ; (3) `main.cpp` n'est pas compilé ici (pas de `pio`), la CI compile l'env `esp32` ; (4) sept tests de la fixture sont nés verts (`spec:`) : mutations tuées (`>=` en `>`, `>= 29`, retrait de `hasAcceptedChange`, différence non signée remplacée, lecture brute rendue) ; survivante équivalente : différence castée en `(long)` (identique tant que la fenêtre est courte).
