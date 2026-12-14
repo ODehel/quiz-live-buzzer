@@ -824,6 +824,17 @@ TEST_F(BlinkingZoneTest, TheConnectionLostScreenStopsTheBlink)
         screen.Animate(Start + elapsed);
 }
 
+// CA-5 : seule une zone en évidence clignote ; un accusé sans zone choisie retenue (aucun appui avant lui) n'en a pas.
+TEST_F(BlinkingZoneTest, AnAcknowledgmentWithoutAChosenZoneDoesNotBlink)
+{
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
+    screen.Animate(Start);
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    screen.Animate(Start + 500);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
