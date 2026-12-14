@@ -63,8 +63,8 @@ ArduinoGpioPinReader pinBuzzReader(38);
 // Le tactile de la carte : celui de l'Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `src/Lgfx.h`).
 #ifdef BOARD_CROWPANEL_ADVANCE
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Advance;
-// Le contrôleur de la carte (0x30) et son rétro-éclairage : le bus I²C 15/16 qu'il ouvre est aussi celui du tactile (dette « Ampli du haut-parleur : bus I²C partagé »).
-WireBoardController boardController;
+// Le contrôleur de la carte (0x30) et son rétro-éclairage : le bus I²C qu'il ouvre est celui du tactile, ses broches sont écrites une seule fois, dans le profil.
+WireBoardController boardController{BoardTouch.sdaPin, BoardTouch.sclPin};
 Backlight backlight{boardController};
 #else
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Basic;
