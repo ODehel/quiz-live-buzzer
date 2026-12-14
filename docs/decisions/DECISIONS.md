@@ -4089,3 +4089,17 @@ Alternatives écartées :
 **Fichiers** : `lib/input/ButtonPin.h`, `test/test_button_pin/test_button_pin.cpp`, `src/main.cpp`, `platformio.ini` (commentaire), `hardware/enclosure/CDC-boitier.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) IO44 peut être relié à la puce USB-série de la carte : appui mal lu avec l'USB branché, à constater ; (2) `pio` indisponible dans l'espace de la session : tests natifs lancés avec g++ et googletest 1.14, la CI fait foi pour les builds.
+
+## #202 — docs(specs): specify the debounce of the red button
+
+**Date** : 2026-12-14. **Contexte** : le CDC §3 cite un anti-rebond pour le GPIO du bouton rouge ; le code n'en a pas (dette « Anti-rebond du bouton rouge absent », constat reporté en #44 sans durée ni sens). Trou de partie jouée (buzzer) : tranché par Olivier, session `docs(specs)` avant le code.
+
+**Décision** (trois cartes d'Olivier, toutes sur la recommandation) — (1) **appui immédiat puis fenêtre d'ignorance** (pas de validation après stabilité : aucune latence ajoutée au buzz) ; (2) **30 ms** ; (3) **bouton physique seulement** (le tactile n'a pas de contact mécanique, CA-6 glissement préservé). Précisé dans US-FW-001 CA-9 : la fenêtre court depuis le dernier changement de lecture accepté, appui comme relâchement (les rebonds au relâchement sont le vrai risque d'un faux appui) ; un changement refusé n'est pas mémorisé, la lecture suivante est comparée à l'état accepté ; le temps vient du port `Clock` (US-FW-016 CA-1).
+
+**Écartés** — validation après X ms stables (latence) ; fenêtre sur le tactile ; 10 ms (marge juste) et 50 ms (ignore un second appui volontaire rapide).
+
+**Conséquences** — US-FW-001 : CA-9 ajouté, statut et constats reportés ; `DEBTS.md` : dette réécrite, ouverte jusqu'au code ; `docs/specs/README.md` et US-FW-016 mis à jour. Code : session suivante `feat(input): ignore the bounces of the red button` (`chore` si câblé en code dormant sur le Basic : à trancher alors, le bouton du Basic est utilisé).
+
+**Fichiers** : `docs/specs/US-FW-001-detecter-un-appui.md`, `docs/specs/README.md`, `docs/specs/US-FW-016-animer-lecran.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) la fenêtre qui court aussi depuis le relâchement est un ajout de ma part, non demandé par les cartes ; (2) un nouvel appui volontaire < 30 ms après un relâchement est compté avec un retard (fin de fenêtre), jamais perdu s'il est tenu ; (3) 30 ms est une valeur de départ, aucun rebond n'a été mesuré ; (4) comportement actuel du code inchangé : docs seul.
