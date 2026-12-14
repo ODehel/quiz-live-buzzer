@@ -5,14 +5,7 @@
 #include <LovyanGFX.hpp>
 #include <lgfx/v1/platforms/esp32s3/Panel_RGB.hpp>
 #include <lgfx/v1/platforms/esp32s3/Bus_RGB.hpp>
-#include "RgbPanelProfile.h"
-
-// La dalle de la carte : le CrowPanel Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon.
-#ifdef BOARD_CROWPANEL_ADVANCE
-inline constexpr const RgbPanelProfile &BoardPanel = RgbPanelProfiles::Advance;
-#else
-inline constexpr const RgbPanelProfile &BoardPanel = RgbPanelProfiles::Basic;
-#endif
+#include "BoardPanel.h"
 
 // Recopie le profil de la dalle dans la configuration de LovyanGFX, sans autre logique.
 class LGFX : public lgfx::LGFX_Device
