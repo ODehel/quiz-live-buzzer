@@ -161,8 +161,7 @@ public:
         if (!screenModel.highlightedZone || *screenModel.highlightedZone >= shown)
             return;
         const size_t zone = *screenModel.highlightedZone;
-        const int areaTop = HeaderBand::Bottom;
-        const ZoneGrid grid(lcd.width(), areaTop, lcd.height() - areaTop);
+        const ZoneGrid grid = ZonesUnderHeader();
         const ZoneRect cell = grid.At(zone);
         lcd.fillRect(cell.x, cell.y, cell.width, cell.height, Palette::Background);
         DrawZone(grid, PlaceChoiceCards(grid, screenModel.zoneTexts, shown), screenModel.zoneTexts[zone],
@@ -570,7 +569,7 @@ private:
         else if (dimmed.ranking)
             DrawRankingRows(*dimmed.ranking, true); // les lignes à leur place de l'écran vivant (sous y 128), sous le bandeau rouge qui s'arrête à y 120 : pas de saut
         else if (!dimmed.zoneTexts.empty())
-            DrawZones(dimmed.zoneTexts, top, height, dimmed.highlightedZone, std::nullopt, true);
+            DrawZones(ZoneGrid(lcd.width(), top, height), dimmed.zoneTexts, dimmed.highlightedZone, std::nullopt, true);
         else if (dimmed.gameIntro)
             DrawGameIntroStack(topBarHeight, *dimmed.gameIntro, true); // D5 à la place de l'écran vivant, centrée sous le bandeau du haut seul, sans recentrage sous le bandeau rouge : pas de saut
         else if (dimmed.waiting)
@@ -782,8 +781,7 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawQuestionHeader(headerText, headerTop);
-        const int areaTop = HeaderBand::Bottom;
-        DrawZones(zoneTexts, areaTop, lcd.height() - areaTop, highlightedZone, playerZone);
+        DrawZones(ZonesUnderHeader(), zoneTexts, highlightedZone, playerZone);
     }
 
     // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118).
@@ -809,11 +807,17 @@ private:
         }
     }
 
-    // Dessine les cartes dans la bande (top, areaHeight), sans effacer l'écran : la carte de chacune est calculée par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (carte blanche, or pour la zone en évidence,
-    // autres estompées, cadre rouge de la réponse fausse), la pastille et la place du texte par `ChoiceCardLayout` (une seule pastille pour les quatre cartes). `dimmedScreen` : l'écran de coupure, tout estompé.
-    void DrawZones(const std::vector<std::string> &zoneTexts, int top, int areaHeight, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone, bool dimmedScreen = false)
+    // Les zones de la question, sous le bandeau du haut et l'en-tête : le même découpage pour le dessin de l'écran et le redessin de la zone qui clignote.
+    ZoneGrid ZonesUnderHeader()
     {
-        const ZoneGrid grid(lcd.width(), top, areaHeight);
+        const int areaTop = HeaderBand::Bottom;
+        return ZoneGrid(lcd.width(), areaTop, lcd.height() - areaTop);
+    }
+
+    // Dessine les cartes de `grid`, sans effacer l'écran : la carte de chacune est calculée par `ZoneGrid` (retrait de 2 px), sa peinture par `ZoneStyle` (carte blanche, or pour la zone en évidence,
+    // autres estompées, cadre rouge de la réponse fausse), la pastille et la place du texte par `ChoiceCardLayout` (une seule pastille pour les quatre cartes). `dimmedScreen` : l'écran de coupure, tout estompé.
+    void DrawZones(const ZoneGrid &grid, const std::vector<std::string> &zoneTexts, std::optional<size_t> highlightedZone, std::optional<size_t> playerZone, bool dimmedScreen = false)
+    {
         const size_t shown = std::min(zoneTexts.size(), zoneCount);
         const ChoiceCardPlacement placement = PlaceChoiceCards(grid, zoneTexts, shown);
         for (size_t i = 0; i < shown; ++i)
