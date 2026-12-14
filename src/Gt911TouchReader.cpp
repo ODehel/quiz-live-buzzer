@@ -62,7 +62,7 @@ void Gt911TouchReader::ResetTouchSequence()
 
 Gt911TouchReader::Gt911TouchReader(const TouchPanelProfile &profile)
     : profile(profile),
-      ts(profile.sdaPin, profile.sclPin, static_cast<uint8_t>(-1), static_cast<uint8_t>(-1), 800, 480)
+      ts(profile.sdaPin, profile.sclPin, static_cast<uint8_t>(-1), static_cast<uint8_t>(-1), BoardPanel.width, BoardPanel.height)
 {
 }
 
