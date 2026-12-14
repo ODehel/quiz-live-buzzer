@@ -4150,3 +4150,14 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/BoardPanel.h`, `lib/rendering/ScreenModel.h`, `src/Lgfx.h`, `src/Gt911TouchReader.{h,cpp}`, deux tests de mise en page, `test/test_rgb_panel_profile`, `DEBTS.md`.
 
 **Points à challenger** — (1) `Gt911TouchReader` dépend de `BoardPanel` plutôt que de recevoir la taille ; (2) build `esp32` et `esp32-advance` non exécutés ici (pio inaccessible) : la CI fait foi ; (3) tests lancés par un banc g++/googletest hors dépôt.
+
+## #206 — refactor(rendering): read the panel height from the board profile
+
+**Date** : 2026-12-14. **Contexte** : suite de #205 (largeur) : la hauteur 480 de la dalle restait écrite en littéral dans sept tests de mise en page (`test_text_layout` : cinq `480 - …`, `test_screen_presenter` : deux `panelHeight = 480`). Comportement inchangé, tests seulement : pas de smoke.
+
+**Décision** —
+- `test_text_layout` : `PanelHeight = BoardPanel.height`, à côté de `PanelWidth` ; `test_screen_presenter` : `panelHeight = BoardPanel.height`. Aucun code de production touché : `main.cpp` et `Gt911TouchReader` lisaient déjà `BoardPanel.height`, et `lib/` n'écrit plus 480.
+- Restent des littéraux voulus (comme #205) : les profils, `test_rgb_panel_profile`, et les `800, 480` d'entrée de `TouchProjection`, `ZoneGrid` et `TappableZonesScreen` (valeurs d'essai, non la dalle).
+- **Mutant** : `Basic.height = 481` fait échouer les deux tests de géométrie de `test_screen_presenter` ; les cinq sites de `test_text_layout` y survivent (ajustements de bande qui ne dépendent pas de la valeur exacte), comme `PanelWidth` avant eux : pas de test ajouté, un test qui relirait la même source ne tuerait rien (leçon de #204).
+
+**Points à challenger** — (1) `ZoneGrid(800, 0, 480)` des tests garde ses littéraux : à trancher si on veut aussi les lier à la dalle ; (2) banc g++/googletest hors dépôt (pio inaccessible), la CI fait foi.
