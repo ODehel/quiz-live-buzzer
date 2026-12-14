@@ -86,9 +86,9 @@ Choix d'Olivier (2026-12-07, #149) : l'interrupteur reste un composant du commer
 - Douille ou tige métallique si le PETG s'use sur le PETG (à juger à l'essai).
 - Course, force, bruit, coincement et tenue de la baïonnette aux coups : **à valider sur prototype** (Q14, Q16).
 
-- **Câblage** : sur le Basic, le bouton est sur IO38. **L'Advance n'expose aucun GPIO libre de ce genre** : seulement des connecteurs HY2.0-4P. Recommandation : **UART1-OUT, broche IO19** (RX), en entrée avec tirage interne, contact vers GND. IO19 est l'horloge du micro I²S (une entrée du micro, pilotée par l'ESP32), donc lisible comme entrée tant que le micro n'est pas utilisé (micro hors jalon, #144). **IO20 est à éviter** : c'est la sortie de données du micro. **À vérifier sur le schéma Elecrow** (Q3). Repli : I2C-OUT (IO15/IO16) avec un petit extenseur d'E/S.
-- Conséquence firmware : la broche du bouton devient une **constante par carte** (IO38 Basic, IO19 Advance), à faire dans la tranche F0 (`chore(rendering): add the CrowPanel Advanced build environment`).
-- Câble : un câble HY2.0-4P vers cosses 4,8 mm (ou Dupont), à fabriquer ou acheter.
+- **Câblage** : sur le Basic, le bouton est sur IO38. **L'Advance n'expose aucun GPIO libre de ce genre** : seulement des connecteurs. **Choix d'Olivier du 2026-12-09 : IO44**, RX de l'UART0, par la prise **UART0-IN (XH2.54-4P)** : microrupteur COM vers GND, NO vers IO44, tirage interne. Le port série du firmware ne reçoit plus rien (il ne reçoit rien aujourd'hui), il continue d'émettre sur IO43. **IO19 est écarté** : le haut-parleur exige le sélecteur S1/S0 sur MIC&SPK, position où IO19/IO20 vont au micro, et UART1-OUT n'est relié qu'en position « module sans fil » (wiki Elecrow). Repli : un extenseur d'E/S (PCF8574) sur I2C-OUT (IO15/IO16, le bus du tactile). **À valider à réception** (Q3) : l'ordre des broches de la prise et l'effet de la liaison USB sur IO44.
+- Conséquence firmware : la broche du bouton est une **constante par carte** (`ButtonPins` de `lib/input/ButtonPin.h` : IO38 Basic, IO44 Advance), décision #201.
+- Câble : un câble XH2.54-4P vers le microrupteur, à fabriquer ou acheter.
 
 ### 3.4 Autres pièces
 
@@ -257,7 +257,7 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 |---|---|---|
 | Q1 | ~~Imprimante ou service ?~~ | **Tranché** (2026-12-07) : fabrication par une entreprise (B1) ; volume d'impression à confirmer au devis |
 | Q2 | ~~Bouton 60 mm d'arcade ou 100 mm champignon ?~~ | **Tranché** (2026-12-07, #149) : interrupteur Ø 22 mm + coupole imprimée Ø 60 mm (B4, §3.3) |
-| Q3 | IO19 est-il libre et lisible avec le sélecteur sur MIC&SPK ? | À lire sur le schéma Elecrow ; repli I2C-OUT + extenseur |
+| Q3 | IO44 (RX de l'UART0, prise UART0-IN) est-il lisible avec l'USB branché, et dans quel ordre sont les broches de la prise ? | **IO44 retenu** (2026-12-09, #201) ; à constater à réception, repli PCF8574 sur I2C-OUT |
 | Q4 | Version de la carte reçue (v1.0, v1.1, v1.2) | À relever ; change le sélecteur et le rétroéclairage |
 | Q5 | Masse de lest suffisante ? | 250 g, ajusté à l'essai |
 | Q6 | USB-C direct ou rallonge à traversée de cloison ? | Rallonge : tolère l'imprécision des mesures |
