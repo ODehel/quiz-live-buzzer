@@ -206,9 +206,11 @@ private:
     }
 
     // Tout écran transmis est retenu tel qu'il part, complété (US-FW-002 CA-10 : l'écran d'avant un appui est restitué à l'identique).
+    // Un écran transmis met fin au clignotement de l'écran d'avant (US-FW-016 CA-4, CA-6) ; celui qui clignote le relance après coup (`StartBlinking`).
     void Forward(const TopBar &topBar, const ScreenModel &screenModel)
     {
         lastScreen = screenModel;
+        blinkingScreen.reset();
         screen.Display(topBar, screenModel);
     }
 };
