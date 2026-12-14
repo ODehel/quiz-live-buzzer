@@ -4115,3 +4115,22 @@ Alternatives écartées :
 **Fichiers** : `lib/input/DebouncedButtonReader.h`, `src/main.cpp`, `test/test_press_detector/test_press_detector.cpp`, `docs/specs/US-FW-001-detecter-un-appui.md`, `docs/specs/US-FW-003-buzzer-sur-une-question-de-rapidite.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
 
 **Points à challenger** — (1) le filtre vit dans un décorateur de `ButtonReader` plutôt que dans `ButtonPressDetector` : le détecteur ne connaît pas le temps, le tactile n'est pas touché ; (2) la fenêtre court depuis le premier changement accepté, y compris le tout premier depuis la mise sous tension ; (3) `main.cpp` n'est pas compilé ici (pas de `pio`), la CI compile l'env `esp32` ; (4) sept tests de la fixture sont nés verts (`spec:`) : mutations tuées (`>=` en `>`, `>= 29`, retrait de `hasAcceptedChange`, différence non signée remplacée, lecture brute rendue) ; survivante équivalente : différence castée en `(long)` (identique tant que la fenêtre est courte).
+
+## #204 — refactor(rendering): write the side band of the screens once
+
+**Date** : 2026-12-14. **Contexte** : la bande latérale (marge de 12 px, 776 px sur une dalle de 800) était écrite deux fois : `PodiumLayout` (`BandX = 12`, `BandWidth = 776`) et `RankingLayout` (`RowX = 12`, `PanelWidth = 800`, `RowWidth = PanelWidth - 2 * RowX`). Rendu inchangé : pas de smoke.
+
+**Décision** (choix de session, non dicté par le CDC) —
+- **`ContentBand`** dans `ScreenModel.h`, à côté de `HeaderBand` : `PanelWidth = 800`, `SideMargin = 12`, `Width = PanelWidth - 2 * SideMargin` (776). `PodiumLayout::BandX`/`BandWidth` et `RankingLayout::RowX`/`RowWidth` gardent leurs noms et en sont les alias ; `RankingLayout::PanelWidth` (sans lecteur) disparaît. Valeurs, colonne de 250 px du podium et colonne du nom de 566 px inchangées.
+- **Largeur de dalle** : pas de source existante utilisable depuis `lib/rendering` sans passer par `src/` (`RgbPanelProfile.h` porte 800 en littéral dans chaque profil, sans constante) : `ContentBand::PanelWidth` est la seule lecture de la mise en page, les autres 800 sont nommés en dette (« Largeur de dalle 800 écrite à plusieurs endroits »).
+- **Autres recopies de 12/776** : aucune dans `src/` (les 12 de `GfxScreen` sont d'autres grandeurs : écart de la coche, rayon des marches, coins) ni dans le reste de `lib/` ; les tests gardent les littéraux de la spec. Aucune dette de la bande n'existait dans `DEBTS.md` : rien à retirer.
+- **Tests** : `ContentBandTest.TheBandIs776PixelsWideBetweenTwoMarginsOf12PixelsOnAPanelOf800` (rouge : `ContentBand` absent, erreur de compilation ; vert : la struct) ; `PodiumBandGeometryTest.TheBandIsTheSharedSideBandOfTheScreens` et `RankingBandGeometryTest.TheRowsAreTheSharedSideBandOfTheScreens`, nés verts (`spec:`), puis deux `refactor:` qui font lire la bande.
+- **Mutants** (à la main, production restaurée) — tués : `SideMargin` 13 (les trois tests de bande), `PanelWidth` 801 (tests de largeur, de colonne et de nom), `BandX = 11`, `RowWidth = 775` (écrits en dur à une autre valeur). Survivants inévitables : **le littéral réécrit à la même valeur** (`BandX = 12`, `BandWidth = 776`, `RowX = 12`, `RowWidth = 776`) : indiscernable de la lecture par une valeur ; seule la lecture du code la garantit, comme #171.
+
+**Écartés** — dériver `PanelWidth` de `RgbPanelProfile.h` (littéral dans deux profils, et `lib/rendering` ne lit pas `src/`) ; faire lire la largeur de dalle aux autres sites (hors périmètre, dette) ; `static_assert` dans `lib/` (tautologique).
+
+**Fichiers** : `lib/rendering/ScreenModel.h`, `lib/rendering/PodiumLayout.h`, `lib/rendering/RankingLayout.h`, `test/test_screen_model/test_screen_model.cpp`, `test/test_podium_layout/test_podium_layout.cpp`, `test/test_ranking_layout/test_ranking_layout.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) le nom `ContentBand` et ses champs `SideMargin`/`Width`, et sa place dans `ScreenModel.h` ; (2) `PanelWidth` dans la struct alors qu'il ne vient pas de la dalle réelle ; (3) les survivants du littéral réécrit ; (4) tests natifs lancés par un banc g++ 13 hors dépôt (googletest 1.14.0, ArduinoJson 7.4.3), pas par `pio test -e native` (registre PlatformIO injoignable) ; `test_connection` et `test_deserialization` n'ont pas lié sur le banc ; build `esp32` non exécuté : la CI fait foi ; (5) numéro #204 : à renuméroter si une autre PR l'a pris.
+
+**Condition de réouverture** : la marge latérale ou la largeur de dalle change, ou un troisième écran prend la même bande.
