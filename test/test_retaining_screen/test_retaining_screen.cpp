@@ -8,6 +8,7 @@
 #include "RetainingScreen.h"
 
 using ::testing::_;
+using ::testing::An;
 using ::testing::NiceMock;
 
 namespace
@@ -897,6 +898,118 @@ TEST_F(RetainingScreenTest, ForwardsTheRedrawOfTheZoneInEvidenceAsItIs)
     EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
 
     screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
+}
+
+
+// US-FW-016 : le clignotement des bandeaux « À toi ! » et « Validé » (CA-5, CA-9), même mécanisme que la zone (CA-3, CA-4).
+class BlinkingBannerTest : public RetainingScreenTest
+{
+protected:
+    static constexpr unsigned long Start = 10000;
+    const StatusBannerScreen yourTurn{"", "À toi !", "Quel est le plus long fleuve ?", "Réponds à voix haute"};
+    const StatusBannerScreen someoneBuzzed{"Julien", " a buzzé", "Quel est le plus long fleuve ?", ""};
+    const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated};
+
+    void ShowAt(const ScreenModel &model, unsigned long now)
+    {
+        screen.Display(TopBar::ForPlayer(""), model);
+        screen.Animate(now);
+    }
+};
+
+TEST_F(BlinkingBannerTest, TheYourTurnBannerGoesOffAfter500MillisecondsAndLitAgainAfter1000)
+{
+    ShowAt(yourTurn, Start);
+    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Lit)).Times(1);
+
+    screen.Animate(Start + 499);
+    screen.Animate(Start + 500);
+    screen.Animate(Start + 999);
+    screen.Animate(Start + 1000);
+}
+
+TEST_F(BlinkingBannerTest, TheValidatedBannerBlinksLikeTheYourTurnBanner)
+{
+    ShowAt(validated, Start);
+    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(Start + 499);
+    screen.Animate(Start + 500);
+    screen.Animate(Start + 500);
+}
+
+TEST_F(BlinkingBannerTest, TheBannersThatAreNotInEvidenceDoNotBlink)
+{
+    EXPECT_CALL(inner, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
+    EXPECT_CALL(inner, RedrawBanner(An<const SpeedResultScreen &>(), _)).Times(0);
+
+    ShowAt(someoneBuzzed, Start);
+    screen.Animate(Start + 500);
+    ShowAt(SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}, Start + 600);
+    screen.Animate(Start + 1100);
+    ShowAt(SpeedResultScreen{"Question terminée", "Bonne réponse", "La Loire", SpeedVerdict::Over}, Start + 1200);
+    screen.Animate(Start + 1700);
+}
+
+TEST_F(BlinkingBannerTest, TheNextScreenEndsTheBannerBlink)
+{
+    ShowAt(yourTurn, Start);
+    screen.Display(TopBar::ForPlayer(""), someoneBuzzed);
+    EXPECT_CALL(inner, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
+
+    screen.Animate(Start + 500);
+}
+
+TEST_F(BlinkingBannerTest, TheConnectionLostScreenStopsTheBannerBlink)
+{
+    ShowAt(yourTurn, Start);
+    screen.Display(CutTopBar, LostScreen(1));
+    EXPECT_CALL(inner, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
+
+    for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
+        screen.Animate(Start + elapsed);
+}
+
+TEST_F(BlinkingBannerTest, ANewBannerStartsLitFromTheTimeOfItsTurn)
+{
+    ShowAt(yourTurn, Start);
+    screen.Animate(Start + 1500);
+    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Off)).Times(1);
+
+    ShowAt(validated, Start + 1700);
+    screen.Animate(Start + 2199);
+    screen.Animate(Start + 2200);
+}
+
+TEST_F(BlinkingBannerTest, ABannerReplacesTheBlinkOfTheZoneBeforeIt)
+{
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+    ShowAt(MarkedZonesScreen{"Bonne réponse : B", {}, 1}, Start);
+    ShowAt(yourTurn, Start + 100);
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    screen.Animate(Start + 600);
+}
+
+TEST_F(BlinkingBannerTest, AnUnchangedScreenNeitherRestartsNorEndsTheBannerBlink)
+{
+    ShowAt(yourTurn, Start);
+    screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
+    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(Start + 500);
+}
+
+TEST_F(RetainingScreenTest, ForwardsTheRedrawOfABannerAsItIs)
+{
+    const StatusBannerScreen yourTurn{"", "À toi !", "Question", ""};
+    const SpeedResultScreen validated{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated};
+    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Lit)).Times(1);
+
+    screen.RedrawBanner(yourTurn, BlinkPhase::Off);
+    screen.RedrawBanner(validated, BlinkPhase::Lit);
 }
 
 int main(int argc, char **argv)

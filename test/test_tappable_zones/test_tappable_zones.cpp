@@ -426,6 +426,21 @@ TEST_F(TappableZonesScreenTest, TheRedrawOfTheZoneInEvidenceLeavesTheTouchZonesA
     EXPECT_EQ(4u, screen.Zones().size());
 }
 
+// US-FW-016 CA-8 : le redessin d'un bandeau (« À toi ! », « Validé ») passe la couture tel quel et laisse les zones tactiles comme elles sont.
+TEST_F(TappableZonesScreenTest, ForwardsTheRedrawOfABanner)
+{
+    const StatusBannerScreen yourTurn{"", "À toi !", "Question", "Réponds à voix haute"};
+    const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "Paris", SpeedVerdict::Validated};
+    ShowTheFourZones();
+    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Lit)).Times(1);
+
+    screen.RedrawBanner(yourTurn, BlinkPhase::Off);
+    screen.RedrawBanner(validated, BlinkPhase::Lit);
+
+    EXPECT_EQ(4u, screen.Zones().size());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
