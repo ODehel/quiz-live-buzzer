@@ -32,13 +32,21 @@ public:
 
     void Tick()
     {
-        if (startupSequence.IsHalted() || networkHalt.IsHalted())
+        if (IsHalted())
             return;
         const unsigned long now = clock.NowMilliseconds();
         networkLoop.Loop();
         buttonPressDetector.Poll();
         touchPressDetector.Poll();
-        screenAnimator.Animate(now);
+        // Le réseau a pu s'arrêter pendant ce tour (élimination, `401`) : l'écran qu'il vient de dessiner n'est plus animé (US-FW-016 CA-6).
+        if (!IsHalted())
+            screenAnimator.Animate(now);
+    }
+
+private:
+    bool IsHalted() const
+    {
+        return startupSequence.IsHalted() || networkHalt.IsHalted();
     }
 };
 
