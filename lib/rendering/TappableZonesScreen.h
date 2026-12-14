@@ -46,6 +46,10 @@ public:
                    screenModel);
     }
 
+    void RedrawHighlightedZone(const MarkedZonesScreen &, BlinkPhase) override
+    {
+    }
+
 private:
     // Une zone tactile par texte affiché (quatre au plus, comme `GfxScreen`), sur le même découpage que le dessin : sous le bandeau du haut
     // et sous l'en-tête, dont aucun point n'est tactile (US-FW-009 CA-7, US-FW-011 CA-4).
