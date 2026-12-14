@@ -95,7 +95,8 @@ public:
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
                            const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones};
                            Forward(topBar, completed);
-                           StartBlinking(completed);
+                           if (completed.highlightedZone)
+                               StartBlinking(completed);
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
