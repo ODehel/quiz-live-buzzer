@@ -134,7 +134,8 @@ TokenAcquisition tokenAcquisition{httpTokenFetcher, arduinoSleeper, LOGIN_RETRY_
 WebSocketConnectionOpener webSocketConnectionOpener{client, "192.168.1.183", 3000, "/ws"};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS};
-BuzzerLoop buzzerLoop{startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector};
+// L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
+BuzzerLoop buzzerLoop{startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
 
 void setup()
 {

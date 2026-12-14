@@ -152,6 +152,23 @@ public:
                    screenModel);
     }
 
+    // Le redessin d'une région (US-FW-016 CA-8) : la seule cellule de la zone en évidence, sous l'en-tête, repeinte du fond puis de sa carte dans la phase `phase` (`ZoneStyle`, CA-9).
+    // Ni `fillScreen`, ni le bandeau, ni l'en-tête, ni les autres cartes : la dalle n'a qu'un tampon d'image, un écran noir entier y passerait. Le fond est repeint d'abord pour que les bords
+    // lissés de la carte ne se mélangent pas à ceux de la phase d'avant.
+    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
+    {
+        const size_t shown = std::min(screenModel.zoneTexts.size(), zoneCount);
+        if (!screenModel.highlightedZone || *screenModel.highlightedZone >= shown)
+            return;
+        const size_t zone = *screenModel.highlightedZone;
+        const int areaTop = HeaderBand::Bottom;
+        const ZoneGrid grid(lcd.width(), areaTop, lcd.height() - areaTop);
+        const ZoneRect cell = grid.At(zone);
+        lcd.fillRect(cell.x, cell.y, cell.width, cell.height, Palette::Background);
+        DrawZone(grid, PlaceChoiceCards(grid, screenModel.zoneTexts, shown), screenModel.zoneTexts[zone],
+                 ZoneStyle::For(zone, screenModel.highlightedZone, screenModel.playerZone, false, phase), zone);
+    }
+
 private:
     // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px) : le VLW lissé (8 bits d'alpha, 233 glyphes, avances du GFXfont, décision #141).
     // `loadFont` relit l'en-tête du tableau en flash et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin
