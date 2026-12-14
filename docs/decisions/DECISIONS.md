@@ -4182,3 +4182,21 @@ Alternatives écartées :
 **Points à challenger** — (1) départ du clignotement pris au `Animate` qui suit l'affichage plutôt qu'une heure passée au `Display` ; (2) l'anti-rebond (#203) lit encore l'horloge lui-même : deux lectures par tour (dette) ; (3) adaptateur `GfxScreen` et câblage sans test natif, build `esp32` non exécuté ici (pio inaccessible) : la CI et le smoke font foi ; (4) le clignotement de la zone choisie repart allumé à `answer_received` (nouvel écran, CA-4), un saut de phase possible à l'œil.
 
 **Après la revue indépendante (même session)** — (1) `BuzzerLoop` n'anime plus l'écran quand le réseau s'est arrêté pendant le tour : l'écran de refus d'un `401` au renouvellement, dessiné hors de `RetainingScreen`, aurait pu être recouvert par la carte d'une phase (CA-6) ; (2) la phase éteinte se peint comme une zone hors évidence (`ZoneStyle`) et la grille des zones est partagée entre le dessin et le redessin (`GfxScreen::ZonesUnderHeader`) : DRY ; (3) CA-9 réécrit avec le choix d'Olivier.
+
+## #208 — feat(rendering): blink the your-turn and validated banners
+
+**Date** : 2026-12-14. **Contexte** : suite de #207 (US-FW-016 : reste de CA-5 et CA-9). Les bandeaux « À toi ! » (`buzz_accepted`) et « Validé » (résultat SPEED) clignotaient fixes, à l'état allumé. Smoke sur le Basic, à jouer au retour d'Olivier.
+
+**Choix d'Olivier (carte, 2026-12-14)** —
+- **Coche de « Validé » éteint** : blanche, comme le texte (bandeau `#4a27d6`). Écartés : coche masquée (le texte saute à chaque phase), coche en encre (peu lisible sur violet).
+- **Smoke** : un nouveau script dédié aux bandeaux ; le script de #264 reste à jouer tel quel.
+
+**Décision (réalisation)** —
+- `BannerStyle::YourTurn(phase)` et `BannerStyle::For(verdict, phase)` : allumé, inchangé ; éteint, fond `#4a27d6`, texte blanc (la coche de « Validé » aussi). « Raté » et « Question terminée » ignorent la phase (CA-5). `StatusBannerStyle::For(screen, phase)` ne change que le bandeau : titre et pied restent fixes.
+- `Screen::RedrawBanner` (deux surcharges : `StatusBannerScreen`, `SpeedResultScreen`) est le redessin de la région du bandeau (CA-8) ; `TappableZonesScreen` et `RetainingScreen` le transmettent, `GfxScreen` repeint le fond puis le texte du bandeau de 800 × 60 px sous le bandeau du haut, sans `fillScreen`.
+- `RetainingScreen` retient un `std::variant<MarkedZonesScreen, StatusBannerScreen, SpeedResultScreen>` : un seul écran clignote à la fois, le dernier transmis remplace le précédent (CA-4). « À toi ! » est reconnu par `StatusBannerScreen::IsYourTurn()` (nom vide), « Validé » par le verdict `Validated`. Même phase sur l'heure (500 ms), même coupure qui fige (CA-6) que la zone.
+- Choix non observable : pas de champ « clignote » dans les modèles (comme #207).
+
+**Fichiers** : `lib/rendering/{BannerStyle,StatusBannerStyle,ScreenModel,Screen,RetainingScreen,TappableZonesScreen}.h`, `src/GfxScreen.h`, tests `test_banner_style`, `test_status_banner_style`, `test_retaining_screen`, `test_tappable_zones`, mocks, `DEBTS.md`, US-FW-016, index des specs.
+
+**Points à challenger** — (1) l'adaptateur `GfxScreen` n'a pas de test natif et n'a pas été compilé ici (pas de `pio` : la CI fait foi) ; (2) tests lancés par un banc g++/googletest hors dépôt, quatre dossiers (`test_connection`, `test_deserialization`, `test_http_token_fetcher`, `test_login_deserialization`) non compilables dans ce banc (ArduinoJson et sources `.cpp`) ; (3) le texte du bandeau est repeint sur un fond plein, mais le rendu partiel sur tampon unique n'est pas vu sur la dalle (smoke).
