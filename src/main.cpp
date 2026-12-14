@@ -30,6 +30,7 @@
 #include "RetainingScreen.h"
 #include "Gt911TouchReader.h"
 #include "TouchPanelProfile.h"
+#include "ButtonPin.h"
 #ifdef BOARD_CROWPANEL_ADVANCE
 #include "Backlight.h"
 #include "WireBoardController.h"
@@ -58,17 +59,19 @@ constexpr int PanelHeight = BoardPanel.height;
 
 LGFX lcd;
 
-ArduinoGpioPinReader pinBuzzReader(38);
-
 // Le tactile de la carte : celui de l'Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `src/Lgfx.h`).
 #ifdef BOARD_CROWPANEL_ADVANCE
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Advance;
 // Le contrôleur de la carte (0x30) et son rétro-éclairage : le bus I²C qu'il ouvre est celui du tactile, ses broches sont écrites une seule fois, dans le profil.
 WireBoardController boardController{BoardTouch.sdaPin, BoardTouch.sclPin};
 Backlight backlight{boardController};
+// Le bouton rouge sur le GPIO 44 (RX de l'UART0) : `pinBuzzReader.Begin()`, après `Serial.begin`, reprend la broche ; le port série ne fait plus qu'émettre.
+constexpr int BoardButtonPin = ButtonPins::Advance;
 #else
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Basic;
+constexpr int BoardButtonPin = ButtonPins::Basic;
 #endif
+ArduinoGpioPinReader pinBuzzReader(BoardButtonPin);
 Gt911TouchReader gt911{BoardTouch};
 GfxScreen gfxScreen{lcd};
 // Les zones tactiles suivent l'affichage : actives seulement quand les propositions A–D sont à l'écran (CDC §8.2).

@@ -4074,3 +4074,18 @@ Alternatives écartées :
 
 **Points à challenger** — (1) `Wire.begin(15, 16)` est appelé deux fois sur l'Advance (contrôleur puis `TAMC_GT911::begin`) : sans effet d'après `Wire.cpp` 2.0.17 (avertissement `Bus already started`), à constater sur la carte ; (2) les broches 15/16 sont écrites dans `WireBoardController.cpp` et dans le profil ; (3) sur l'Advance le bouton du GPIO 38 est toujours construit et lu (`pinBuzzReader.Begin()` avant `lcd.init()`, qui reprend la broche pour le bus RGB) ; (4) `Gt911TouchReader` n'a pas de test : le `if (profile.resetThroughExpander)` n'est vu qu'au build.
 
+## #201 — chore(input): read the button of the Advance on GPIO 44
+
+**Date** : 2026-12-14. **Contexte** : sur l'Advance, `main.cpp` lisait encore le bouton du Basic, GPIO 38, qui y est B4 du bus RGB de la dalle (dette « Env `esp32-advance` », point 1, reportée par #200). Le CDC du boîtier (§3.3, Q3) recommandait IO19 (UART1-OUT) ; le 2026-12-09, Olivier a retenu IO44 (RX de l'UART0, prise UART0-IN) parce que le haut-parleur exige le sélecteur sur MIC&SPK, où IO19/IO20 vont au micro. Ce choix n'avait jamais été reporté dans le dépôt.
+
+**Décision** (choix d'Olivier du 2026-12-14, carte « GPIO 44 + CDC réaligné ») — la broche du bouton devient une constante par carte, `ButtonPins` (`lib/input/ButtonPin.h` : `Basic` 38, `Advance` 44), testée en natif (`test_button_pin`). `main.cpp` construit `pinBuzzReader` avec `BoardButtonPin`, choisie par `BOARD_CROWPANEL_ADVANCE` comme `BoardTouch`. `pinBuzzReader.Begin()` (tirage interne) reste après `Serial.begin` : le port série n'émet plus que sur IO43, il ne recevait déjà rien. Le CDC du boîtier (§3.3, Q3) est réaligné sur IO44.
+
+**Écartés** — IO19 (micro, incompatible avec le haut-parleur) ; un champ du bouton dans `TouchPanelProfile` (le bouton n'est pas le tactile) ; un profil « carte » qui regrouperait dalle, tactile et bouton (YAGNI tant que rien d'autre ne le lit).
+
+**Tests** — `test_button_pin` (`red:` : en-tête absent ; `green:`). Le câblage de `main.cpp` n'est pas testable en natif : le build `esp32` (inchangé : 38) et `esp32-advance` de la CI fait foi. Pas de smoke test : la carte n'est pas là.
+
+**Conséquences** — `DEBTS.md` : « Env `esp32-advance` » réécrite (le bouton du GPIO 44 est à constater sur la carte). Comportement du Basic inchangé.
+
+**Fichiers** : `lib/input/ButtonPin.h`, `test/test_button_pin/test_button_pin.cpp`, `src/main.cpp`, `platformio.ini` (commentaire), `hardware/enclosure/CDC-boitier.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+**Points à challenger** — (1) IO44 peut être relié à la puce USB-série de la carte : appui mal lu avec l'USB branché, à constater ; (2) `pio` indisponible dans l'espace de la session : tests natifs lancés avec g++ et googletest 1.14, la CI fait foi pour les builds.
