@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include "ButtonPin.h"
 
-// CrowPanel Basic 5.0 : le bouton rouge est sur le GPIO 38, le câblage du buzzer avant ce profil (`ArduinoGpioPinReader pinBuzzReader(38)`).
+// CrowPanel Basic 5.0 : le bouton rouge est sur le GPIO 38, la broche lue par le buzzer avant `ButtonPins`.
 TEST(ButtonPinTest, TheBasicButtonIsOnGpio38)
 {
     EXPECT_EQ(ButtonPins::Basic, 38);
