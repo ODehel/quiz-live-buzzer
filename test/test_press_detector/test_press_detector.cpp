@@ -184,3 +184,79 @@ TEST_F(DebouncedButtonFixture, BouncesOnReleaseAddNoPress)
     PollAt(1115, true);
     PollAt(1200, false);
 }
+
+TEST_F(DebouncedButtonFixture, HeldPressCountsOnceWhateverTheWindow)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(1);
+
+    PollAt(1000, true);
+    PollAt(1030, true);
+    PollAt(5000, true);
+}
+
+TEST_F(DebouncedButtonFixture, NewPressAfterTheWindowCountsAgain)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(2);
+
+    PollAt(1000, true);
+    PollAt(1100, false);
+    PollAt(1130, true);
+}
+
+TEST_F(DebouncedButtonFixture, PressStillHeldWhenTheWindowEndsIsCountedAtItsEnd)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(2);
+
+    PollAt(1000, true);
+    PollAt(1100, false);
+    PollAt(1110, true);
+    PollAt(1120, true);
+    PollAt(1130, true);
+}
+
+TEST_F(DebouncedButtonFixture, BounceJustBeforeClockOverflowIsIgnored)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(1);
+
+    PollAt(ULONG_MAX - 10, true);
+    PollAt(ULONG_MAX - 5, false);
+    PollAt(ULONG_MAX - 2, true);
+}
+
+TEST_F(DebouncedButtonFixture, WindowIsMeasuredAcrossClockOverflow)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(2);
+
+    PollAt(ULONG_MAX - 10, true);
+    PollAt(ULONG_MAX - 5, false);
+    PollAt(10, false);
+    PollAt(25, false);
+    PollAt(70, true);
+}
+
+TEST_F(DebouncedButtonFixture, FirstPressRightAfterPowerOnIsTakenWithoutWaiting)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(1);
+
+    PollAt(5, true);
+}
+
+TEST(TouchPressDetectorTest, TouchIsNotDebounced)
+{
+    MockButtonPressTranslator translator;
+    MockTouchPointReader touchPointReader;
+    std::vector<TouchZone> zones{{0, 0, 100, 100, ButtonInput::A}};
+    TouchZoneReader touchZoneReader{zones};
+    TouchButtonReader touchButtonReader{touchPointReader, touchZoneReader};
+    ButtonPressDetector detector{touchButtonReader, translator};
+
+    EXPECT_CALL(touchPointReader, Read())
+        .WillOnce(testing::Return(TouchPoint{10, 10}))
+        .WillOnce(testing::Return(TouchPoint::NoContact()))
+        .WillOnce(testing::Return(TouchPoint{10, 10}));
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::A)).Times(2);
+
+    detector.Poll();
+    detector.Poll();
+    detector.Poll();
+}
