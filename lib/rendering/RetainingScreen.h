@@ -26,9 +26,10 @@ private:
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
-    // Le dernier écran affiché s'il clignote (la zone en évidence, US-FW-016 CA-5), son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
+    // Le dernier écran affiché s'il clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5), son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
     // donc celle du tour où l'écran est affiché (CA-3).
-    std::optional<MarkedZonesScreen> blinkingScreen;
+    using BlinkingScreen = std::variant<MarkedZonesScreen, StatusBannerScreen, SpeedResultScreen>;
+    std::optional<BlinkingScreen> blinkingScreen;
     bool blinkStartPending = false;
     unsigned long blinkStart = 0;
     BlinkPhase drawnPhase = BlinkPhase::Lit;
@@ -114,6 +115,8 @@ public:
                        {
                            DimTitleOnly(statusBannerScreen.title);
                            Forward(topBar, statusBannerScreen);
+                           if (statusBannerScreen.IsYourTurn())
+                               StartBlinking(statusBannerScreen);
                        },
                        [this, &topBar](const BuzzSentScreen &buzzSentScreen)
                        {
@@ -127,6 +130,8 @@ public:
                            dimmed = DimmedScreen{};
                            dimmed.answer = speedResultScreen.answer;
                            Forward(topBar, speedResultScreen);
+                           if (speedResultScreen.verdict == SpeedVerdict::Validated)
+                               StartBlinking(speedResultScreen);
                        },
                        [this, &topBar](const TimeUpScreen &timeUpScreen)
                        {
@@ -182,7 +187,9 @@ public:
         if (phase == drawnPhase)
             return;
         drawnPhase = phase;
-        screen.RedrawHighlightedZone(*blinkingScreen, phase);
+        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { screen.RedrawHighlightedZone(zones, phase); },
+                              [this, phase](const auto &banner) { screen.RedrawBanner(banner, phase); }},
+                   *blinkingScreen);
     }
 
     void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
@@ -190,8 +197,18 @@ public:
         screen.RedrawHighlightedZone(screenModel, phase);
     }
 
+    void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) override
+    {
+        screen.RedrawBanner(screenModel, phase);
+    }
+
+    void RedrawBanner(const SpeedResultScreen &screenModel, BlinkPhase phase) override
+    {
+        screen.RedrawBanner(screenModel, phase);
+    }
+
 private:
-    void StartBlinking(const MarkedZonesScreen &shown)
+    void StartBlinking(const BlinkingScreen &shown)
     {
         blinkingScreen = shown;
         blinkStartPending = true;
