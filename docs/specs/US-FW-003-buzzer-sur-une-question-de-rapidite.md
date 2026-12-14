@@ -48,7 +48,7 @@ Tous les CA sont de la couche **logique** : le rendu est dans US-FW-012. « Preu
 
 Rien de ce qui suit n'est un CA : ce sont des constats consignés dans `DEBTS.md`, à rouvrir comme indiqué.
 
-- **Bouton rouge non branché** : GPIO 38, `INPUT_PULLUP`, appui = niveau bas (`ArduinoGpioPinReader`, `PhysicalButtonReader`). L'appui SPEED (« Buzz envoyé ») n'a jamais été constaté sur la dalle. Preuve attendue : smoke test d'Olivier, hors session de spécification. Dette existante « Appui SPEED jamais testé ».
+- **Bouton rouge non branché** : GPIO 38 (Basic ; Advance : 44, décision #201), `INPUT_PULLUP`, appui = niveau bas (`ArduinoGpioPinReader`, `PhysicalButtonReader`). L'appui SPEED (« Buzz envoyé ») n'a jamais été constaté sur la dalle. Preuve attendue : smoke test d'Olivier, hors session de spécification. Dette existante « Appui SPEED jamais testé ».
 - **Anti-rebond du bouton rouge** : constat reporté en #44 ; le lock-first n'envoie de toute façon qu'un `buzz` par armement (CA-5).
 - **Appui pendant une coupure** : tranché. Pendant une coupure détectée, les appuis sont ignorés et le mode conservé (US-FW-015 CA-4 et CA-7, décision #58). Hors coupure détectée, un `buzz` qui n'est pas parti réarme le buzzer et rétablit l'écran sans rien afficher d'autre (CA-11, décision #91, implémenté). À rouvrir avec US-FW-006 et US-021 pour le mode armé après la reconnexion.
 - **Perdant de la course** : un buzzer qui appuie en même temps qu'un autre passe en Inerte et affiche « Buzz envoyé » jusqu'à son `buzz_locked`. Comportement voulu (le lock-first précède l'arbitrage du hub) ; le rendu du `buzz_locked` qui corrige l'écran est dans US-FW-012.
