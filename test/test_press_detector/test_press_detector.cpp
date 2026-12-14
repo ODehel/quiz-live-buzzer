@@ -203,6 +203,15 @@ TEST_F(DebouncedButtonFixture, NewPressAfterTheWindowCountsAgain)
     PollAt(1130, true);
 }
 
+TEST_F(DebouncedButtonFixture, ChangeOneMillisecondBeforeTheWindowEndsIsRefused)
+{
+    EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(1);
+
+    PollAt(1000, true);
+    PollAt(1100, false);
+    PollAt(1129, true);
+}
+
 TEST_F(DebouncedButtonFixture, PressStillHeldWhenTheWindowEndsIsCountedAtItsEnd)
 {
     EXPECT_CALL(translator, TranslateButtonPress(ButtonInput::Buzz)).Times(2);
