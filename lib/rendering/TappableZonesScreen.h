@@ -46,8 +46,10 @@ public:
                    screenModel);
     }
 
-    void RedrawHighlightedZone(const MarkedZonesScreen &, BlinkPhase) override
+    // Le clignotement est visuel seulement (US-FW-016 CA-4) : le redessin passe sans toucher aux zones tactiles.
+    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
     {
+        screen.RedrawHighlightedZone(screenModel, phase);
     }
 
 private:
