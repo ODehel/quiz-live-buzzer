@@ -168,6 +168,18 @@ public:
                  ZoneStyle::For(zone, screenModel.highlightedZone, screenModel.playerZone, false, phase), zone);
     }
 
+    // Le redessin du bandeau d'état de 800 × 60 px, sous le bandeau du haut (US-FW-016 CA-8, CA-9) : le fond de la phase, puis le texte (et la coche de « Validé ») ; ni `fillScreen`, ni le titre, ni le pied.
+    // Le `fillRect` du fond couvre tout le bandeau : le texte de la phase d'avant n'y survit pas.
+    void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) override
+    {
+        DrawStatusBannerOf(screenModel, topBarHeight, StatusBannerStyle::For(screenModel, phase));
+    }
+
+    void RedrawBanner(const SpeedResultScreen &screenModel, BlinkPhase phase) override
+    {
+        DrawResultBanner(screenModel, topBarHeight, phase);
+    }
+
 private:
     // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px) : le VLW lissé (8 bits d'alpha, 233 glyphes, avances du GFXfont, décision #141).
     // `loadFont` relit l'en-tête du tableau en flash et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin
@@ -691,11 +703,24 @@ private:
     {
         const StatusBannerStyle style = StatusBannerStyle::For(screen);
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width(), style.name, style.banner.text), bannerTop, style.banner);
+        DrawStatusBannerOf(screen, bannerTop, style);
         const int titleTop = bannerTop + StatusBannerScreen::BannerHeight;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), StatusBannerScreen::TitleZoneHeight, style.title);
         if (!screen.footerText.empty())
             DrawStatusFooter(screen.footerText, titleTop + StatusBannerScreen::TitleZoneHeight, style.footer);
+    }
+
+    // Le bandeau de « À toi ! » ou de « X a buzzé » dans le style `style` (sa phase comprise) : le nom tronqué, puis la partie fixe.
+    void DrawStatusBannerOf(const StatusBannerScreen &screen, int top, const StatusBannerStyle &style)
+    {
+        DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width(), style.name, style.banner.text), top, style.banner);
+    }
+
+    // Le bandeau d'un résultat de rapidité peint selon le verdict et la phase de son clignotement.
+    void DrawResultBanner(const SpeedResultScreen &screen, int top, BlinkPhase phase)
+    {
+        const BannerStyle bannerStyle = BannerStyle::For(screen.verdict, phase);
+        DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, top, bannerStyle);
     }
 
     // Le bandeau d'état de 60 px qui commence à `top` : le fond est celui de `style` (`BannerStyle`), le texte, dont chaque segment porte sa couleur, est centré en 30 px sur une ligne ; avec une coche (« Validé »),
@@ -726,8 +751,7 @@ private:
     void ShowSpeedResult(const TopBar &topBar, const SpeedResultScreen &screen)
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
-        const BannerStyle bannerStyle = BannerStyle::For(screen.verdict);
-        DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, bannerTop, bannerStyle);
+        DrawResultBanner(screen, bannerTop, BlinkPhase::Lit);
         const int labelTop = SpeedResultScreen::AnswerTop - SpeedResultScreen::LabelHeight;
         DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
         DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), lcd.height() - SpeedResultScreen::AnswerTop); // y 180, la zone que garde la réponse atténuée à la coupure
