@@ -802,6 +802,28 @@ TEST_F(BlinkingZoneTest, TheBlinkKeepsItsPaceWhenTheMillisecondCounterOverflows)
     screen.Animate(beforeOverflow + 500);
 }
 
+// CA-4 : le clignotement dure jusqu'au prochain écran affiché, qui le remplace ; CA-5 : une question sans zone en évidence ne clignote pas.
+TEST_F(BlinkingZoneTest, TheNextScreenEndsTheBlink)
+{
+    ShowTheResultAt(Start);
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 4"});
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    screen.Animate(Start + 500);
+    screen.Animate(Start + 1000);
+}
+
+// CA-6 : une coupure affichée sur un écran qui clignote fige l'écran atténué : plus aucun redessin de phase, même après 5000 ms.
+TEST_F(BlinkingZoneTest, TheConnectionLostScreenStopsTheBlink)
+{
+    ShowTheResultAt(Start);
+    screen.Display(CutTopBar, LostScreen(1));
+    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+
+    for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
+        screen.Animate(Start + elapsed);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
