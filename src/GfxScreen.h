@@ -798,19 +798,28 @@ private:
     {
         const ZoneGrid grid(lcd.width(), top, areaHeight);
         const size_t shown = std::min(zoneTexts.size(), zoneCount);
-        const ZoneRect firstZone = grid.At(0);
-        const ChoiceCardPlacement placement = ChoiceCardLayout(measurer, firstZone.width, firstZone.height).Place(std::vector<std::string>(zoneTexts.begin(), zoneTexts.begin() + shown));
+        const ChoiceCardPlacement placement = PlaceChoiceCards(grid, zoneTexts, shown);
         for (size_t i = 0; i < shown; ++i)
-        {
-            const ZoneRect zone = grid.At(i);
-            const ZoneRect frame = grid.FrameAt(i);
-            const ZoneStyle style = ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen);
-            lcd.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
-            if (style.wrongFrame)
-                DrawWrongFrame(grid.WrongFrameAt(i), style.card);
-            DrawBadge(zone, placement, style);
-            DrawTextIn(zoneTexts[i], zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, style.text);
-        }
+            DrawZone(grid, placement, zoneTexts[i], ZoneStyle::For(i, highlightedZone, playerZone, dimmedScreen), i);
+    }
+
+    // Une seule taille de pastille pour les cartes affichées : celle que `ChoiceCardLayout` choisit pour l'ensemble de leurs textes.
+    ChoiceCardPlacement PlaceChoiceCards(const ZoneGrid &grid, const std::vector<std::string> &zoneTexts, size_t shown)
+    {
+        const ZoneRect firstZone = grid.At(0);
+        return ChoiceCardLayout(measurer, firstZone.width, firstZone.height).Place(std::vector<std::string>(zoneTexts.begin(), zoneTexts.begin() + shown));
+    }
+
+    // La carte de la zone `index` : son aplat, le cadre rouge s'il y a lieu, la pastille et le texte.
+    void DrawZone(const ZoneGrid &grid, const ChoiceCardPlacement &placement, const std::string &text, const ZoneStyle &style, size_t index)
+    {
+        const ZoneRect zone = grid.At(index);
+        const ZoneRect frame = grid.FrameAt(index);
+        lcd.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
+        if (style.wrongFrame)
+            DrawWrongFrame(grid.WrongFrameAt(index), style.card);
+        DrawBadge(zone, placement, style);
+        DrawTextIn(text, zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, style.text);
     }
 
     // La pastille ronde de la carte de `zone` et sa lettre, centrée, dans la police que `ChoiceCardLayout` a choisie pour la taille de la pastille.
