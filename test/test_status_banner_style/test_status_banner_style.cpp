@@ -38,6 +38,26 @@ TEST(StatusBannerStyleTest, SomeoneBuzzedIsTheCalmBannerWithAGoldNameAndADimmedT
     EXPECT_EQ(style.title, 0x977EE5u); // le blanc à 40 % sur `#5228d4`
 }
 
+// US-FW-016 CA-9 : « À toi ! » éteint : le bandeau passe à `#4a27d6` et blanc ; le titre retenu et le pied ne clignotent pas.
+TEST(StatusBannerStyleTest, YourTurnOffChangesOnlyTheBanner)
+{
+    const StatusBannerStyle style = StatusBannerStyle::For(YourTurn(), BlinkPhase::Off);
+
+    EXPECT_EQ(style.banner.background, Palette::Header);
+    EXPECT_EQ(style.banner.text, Palette::White);
+    EXPECT_EQ(style.title, Palette::White);
+    EXPECT_EQ(style.footer, Palette::Lavender);
+}
+
+// US-FW-016 CA-5 : « X a buzzé » ne clignote pas, sa phase est sans effet.
+TEST(StatusBannerStyleTest, SomeoneBuzzedIgnoresThePhase)
+{
+    const StatusBannerStyle off = StatusBannerStyle::For(SomeoneBuzzed(), BlinkPhase::Off);
+
+    EXPECT_EQ(off.banner.background, StatusBannerStyle::For(SomeoneBuzzed()).banner.background);
+    EXPECT_EQ(off.name, Palette::Gold);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
