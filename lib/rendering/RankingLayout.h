@@ -33,9 +33,8 @@ class RankingLayout
 {
 public:
     // La ligne de la maquette (`.rows`, `.row`, à 8 px l'unité) : marges latérales de 12 px, 50 px de haut, remplissage de 16 px, cercle de rang de 34 px, écart de 16 px.
-    static constexpr int PanelWidth = 800;
-    static constexpr int RowX = 12;
-    static constexpr int RowWidth = PanelWidth - 2 * RowX;
+    static constexpr int RowX = ContentBand::SideMargin;
+    static constexpr int RowWidth = ContentBand::Width;
     static constexpr int HeaderGap = 8;                           // l'écart entre le bas de l'en-tête (y 120) et la première ligne : déduit (128 − 120), la spec ne donne que la bande « à partir de y 128 »
     static constexpr int BandTop = HeaderBand::Bottom + HeaderGap; // y 128 (16 u) : sous le bandeau du haut (60 px) et l'en-tête (60 px)
     static constexpr int RowHeight = 50;
