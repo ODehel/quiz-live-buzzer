@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <tuple>
+#include "BoardPanel.h"
 #include "ScreenPresenter.h"
 #include "../mocks/ExpectedTexts.h"
 
@@ -455,7 +456,7 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessShowsALinkedTopBar)
 // sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
 TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
 {
-    const int panelHeight = 480;
+    const int panelHeight = BoardPanel.height;
 
     EXPECT_EQ(panelHeight, TopBar::Height + SpeedOpeningScreen::HeaderHeight + SpeedOpeningScreen::TitleZoneHeight + SpeedOpeningScreen::FooterHeight);
 }
@@ -542,7 +543,7 @@ TEST(StatusBannerPresenterTest, WhoBuzzedLeavesTheScreenUnchangedWithoutAPartici
 // et le pied de 80 px remplissent la dalle de 800 x 480 px.
 TEST(StatusBannerGeometryTest, TheBannerTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
 {
-    const int panelHeight = 480;
+    const int panelHeight = BoardPanel.height;
 
     EXPECT_EQ(panelHeight, TopBar::Height + StatusBannerScreen::BannerHeight + StatusBannerScreen::TitleZoneHeight + StatusBannerScreen::FooterHeight);
 }

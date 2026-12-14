@@ -653,6 +653,7 @@ TEST(TextLayoutRealFontTest, EmojiInATextShouldTakeTheRoomOfItsQuestionMarksWhen
 // (`GfxFonts::Oswald30`, comme `GfxScreen`), dalle de 800 px (`BoardPanel`). « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 = 330 px.
 static const int TopBarFontSize = GfxFonts::Oswald30;
 static const int PanelWidth = BoardPanel.width;
+static const int PanelHeight = BoardPanel.height;
 
 static std::string FitTheTopBarName(const std::string &name, int panelWidth = PanelWidth)
 {
@@ -877,7 +878,7 @@ TEST(StatusBannerLayoutTest, TheWidestTruncatedBannerIsOnOneLineAt30Pixels)
 // la réponse attendue est centrée dans le reste de la bande (800 × 300 px sous le bandeau du haut, soit 780 × 280 px utiles), la plus grande taille qui tient.
 static TextLines PlaceTheSpeedResultAnswer(const std::string &answer)
 {
-    return PlaceInAFullWidthBand(answer, 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight);
+    return PlaceInAFullWidthBand(answer, PanelHeight - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight);
 }
 
 class SpeedResultBannerLayoutTest : public ::testing::TestWithParam<std::string>
@@ -923,7 +924,7 @@ TEST(SpeedResultLayoutTest, FortyWideLettersFitTheAnswerZoneOnTwoLines)
     const TextLines placed = PlaceTheSpeedResultAnswer(std::string(40, 'W'));
 
     EXPECT_EQ(2u, placed.lines.size());
-    EXPECT_LE(HeightOf(placed, measurer), 480 - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * TextArea::Margin);
+    EXPECT_LE(HeightOf(placed, measurer), PanelHeight - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * TextArea::Margin);
 }
 
 // L'écran d'élimination (US-FW-012 CA-10, décision #118) : un texte plein écran sous le bandeau du haut, soit 780 x 400 px utiles (la dalle de 800 x 480 px moins le bandeau de 60 px et les
@@ -931,7 +932,7 @@ TEST(SpeedResultLayoutTest, FortyWideLettersFitTheAnswerZoneOnTwoLines)
 TEST(EliminationLayoutTest, TheEliminationScreenIsTwoLinesOfTheSameSizeAt48Pixels)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const TextLayout layout(measurer, PanelWidth - 2 * TextArea::Margin, 480 - TopBar::Height - 2 * TextArea::Margin);
+    const TextLayout layout(measurer, PanelWidth - 2 * TextArea::Margin, PanelHeight - TopBar::Height - 2 * TextArea::Margin);
 
     const TextLines placed = layout.Compute(DisplayState{}.LcdTextFor(HubMessage{"buzz_invalidated"}).Plain());
 
@@ -956,7 +957,7 @@ TEST(BuzzSentLayoutTest, TheWaitingLabelFitsOnOneLineAt38Pixels)
 TEST(BuzzSentLayoutTest, TheDiscTheGapAndTheLabelFitInTheBandUnderTheHeader)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    const int bandHeight = 480 - TopBar::Height - HeaderBand::Height;
+    const int bandHeight = PanelHeight - TopBar::Height - HeaderBand::Height;
 
     const int groupHeight = BuzzSentScreen::DiscDiameter + BuzzSentScreen::DiscLabelGap + measurer.LineHeight(BuzzSentScreen::LabelFontSize);
 
@@ -1003,7 +1004,7 @@ TEST(WaitingScreenLayoutTest, TheTitlesFitOnOneLineAt48PixelsAndTheSubtitlesAt38
 TEST(GameIntroLayoutTest, TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestionCountFitsOnOneLineAt38Pixels)
 {
     const int usableWidth = PanelWidth - 2 * TextArea::Margin;
-    const int bandHeight = 480 - TopBar::Height;
+    const int bandHeight = PanelHeight - TopBar::Height;
     const int stackGap = 24;      // `GfxScreen::stackGap`
     const int lineBoxHeight = 50; // `GfxScreen::lineBoxHeight`, une ligne en 38 px
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
