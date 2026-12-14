@@ -218,6 +218,13 @@ TEST(PodiumBandGeometryTest, TheBandStartsAtY124FourPixelsBelowTheHeaderThatEnds
     EXPECT_EQ(4, PodiumLayout::HeaderGap);
 }
 
+// Né vert (contrat) : la bande du podium est la bande latérale partagée (`ContentBand`), pas une copie de ses valeurs. Muté : `ContentBand::SideMargin` à 13 rougit ce test.
+TEST(PodiumBandGeometryTest, TheBandIsTheSharedSideBandOfTheScreens)
+{
+    EXPECT_EQ(ContentBand::SideMargin, PodiumLayout::BandX);
+    EXPECT_EQ(ContentBand::Width, PodiumLayout::BandWidth);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

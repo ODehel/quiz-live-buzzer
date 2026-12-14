@@ -191,6 +191,13 @@ TEST(RankingBandGeometryTest, TheBandStartsAtY128EightPixelsBelowTheHeaderThatEn
     EXPECT_EQ(8, RankingLayout::HeaderGap);
 }
 
+// Né vert (contrat) : la ligne du classement est la bande latérale partagée (`ContentBand`), pas une copie de ses valeurs. Muté : `ContentBand::SideMargin` à 13 rougit ce test.
+TEST(RankingBandGeometryTest, TheRowsAreTheSharedSideBandOfTheScreens)
+{
+    EXPECT_EQ(ContentBand::SideMargin, RankingLayout::RowX);
+    EXPECT_EQ(ContentBand::Width, RankingLayout::RowWidth);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
