@@ -59,21 +59,28 @@ public:
     std::vector<std::string> Wrap(const std::string &text, int size) const
     {
         std::vector<std::string> lines;
-        size_t start = 0;
-        while (true)
-        {
-            const size_t feed = text.find('\n', start);
-            const std::string paragraph = text.substr(start, feed == std::string::npos ? std::string::npos : feed - start);
+        for (const std::string &paragraph : Paragraphs(text))
             for (const std::string &line : WrapParagraph(paragraph, size))
                 lines.push_back(line);
-            if (feed == std::string::npos)
-                break;
-            start = feed + 1;
-        }
         return lines;
     }
 
 private:
+    // Les parties du texte séparées par un saut de ligne (`\n`), dans l'ordre ; une partie peut être vide.
+    static std::vector<std::string> Paragraphs(const std::string &text)
+    {
+        std::vector<std::string> paragraphs;
+        size_t start = 0;
+        while (true)
+        {
+            const size_t feed = text.find('\n', start);
+            paragraphs.push_back(text.substr(start, feed == std::string::npos ? std::string::npos : feed - start));
+            if (feed == std::string::npos)
+                return paragraphs;
+            start = feed + 1;
+        }
+    }
+
     // Coupe aux espaces, ligne par ligne, sans dépasser la largeur de la zone ; un mot plus large
     // qu'une ligne est coupé (au moins un caractère par ligne). Un caractère UTF-8 n'est jamais coupé en deux.
     // Un signe de ponctuation haute ou un symbole de nombre (« ? ! : ; » ) % € … ») ne commence pas une ligne : il emmène avec lui le mot qui
@@ -84,14 +91,9 @@ private:
         std::vector<std::string> lines;
         std::string line;
         size_t anchor = 0; // début, dans `line`, du dernier mot qui n'est pas un signe (0 : aucun mot avant lui)
-        size_t position = 0;
+        size_t position = StartOfWord(text, 0);
         while (position < text.size())
         {
-            if (text[position] == ' ')
-            {
-                ++position;
-                continue;
-            }
             const size_t end = EndOfWord(text, position);
             std::string word = text.substr(position, end - position);
             position = end;
@@ -132,10 +134,19 @@ private:
                     anchor = line.size();
                 line += word;
             }
+            position = StartOfWord(text, position);
         }
         if (!line.empty())
             lines.push_back(line);
         return lines;
+    }
+
+    // Un mot d'une partie (voir `Paragraphs`) commence au premier caractère qui n'est pas une espace et finit à l'espace suivante.
+    static size_t StartOfWord(const std::string &text, size_t from)
+    {
+        while (from < text.size() && text[from] == ' ')
+            ++from;
+        return from;
     }
 
     static size_t EndOfWord(const std::string &text, size_t from)
@@ -154,9 +165,7 @@ private:
     // ensemble sur une ligne (il garde alors la place d'un mot ordinaire).
     void JoinWithTheNextWord(const std::string &text, int size, std::string &word, size_t &position) const
     {
-        size_t start = position;
-        while (start < text.size() && text[start] == ' ')
-            ++start;
+        const size_t start = StartOfWord(text, position);
         if (start == text.size())
             return;
         const size_t end = EndOfWord(text, start);
@@ -200,19 +209,21 @@ private:
         return !word.empty();
     }
 
-    // Chaque mot, séparé par une espace ou un saut de ligne, tient sur une ligne : `WrapParagraph` n'en coupe aucun à la lettre.
+    // Chaque mot de chaque partie (les mots que `WrapParagraph` place) tient sur une ligne : aucun n'est coupé à la lettre.
     bool EveryWordFits(const std::string &text, int size) const
     {
-        size_t start = 0;
-        while (true)
+        for (const std::string &paragraph : Paragraphs(text))
         {
-            const size_t end = text.find_first_of(" \n", start);
-            if (!Fits(text.substr(start, end == std::string::npos ? std::string::npos : end - start), size))
-                return false;
-            if (end == std::string::npos)
-                return true;
-            start = end + 1;
+            size_t start = StartOfWord(paragraph, 0);
+            while (start < paragraph.size())
+            {
+                const size_t end = EndOfWord(paragraph, start);
+                if (!Fits(paragraph.substr(start, end - start), size))
+                    return false;
+                start = StartOfWord(paragraph, end);
+            }
         }
+        return true;
     }
 
     bool Fits(const std::string &text, int size) const
