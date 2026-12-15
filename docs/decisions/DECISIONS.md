@@ -4267,3 +4267,13 @@ Alternatives écartées :
 **Conséquences** — un résultat MCQ qui suit un `question_title` sans `question_choices` rendue s'affiche sans zones (texte plein écran, CA-6). La dette est supprimée de DEBTS.md. Preuve en natif seulement (`test_lcd_renderer`, `test_connection`). **Smoke : aucun**, choix d'Olivier : le vrai hub n'envoie jamais un titre sans propositions et aucun dessin ne change.
 
 **Fichiers** : `lib/rendering/{LcdRenderer,RetainingScreen,RetainedZonesEraser}.h`, tests `test_lcd_renderer`, `test_connection`, `DEBTS.md`, US-FW-013.
+
+## #213 — refactor(rendering): list the messages that clear the previous question
+
+**Date** : 2026-12-15. **Contexte** : la dette « Effacement des propositions retenues : une chaîne `if`/`else if` sur le type du message » : `LcdRenderer::Apply` appliquait l'effacement de l'état de la question (`auth_success`, `question_open`, `question_title`, décision #212) par une chaîne `if`/`else if` sur `message.Type()` ; un déclencheur de plus allongeait la chaîne (principe O).
+
+**Décision (réalisation)** — `LcdRenderer` porte une table `clearingMessages` : par type de message, trois effets (oublier la question retenue, oublier que le buzzer a buzzé, effacer les propositions retenues), toujours appliqués dans cet ordre, après `Display` et après le retour sur `ScreenUnchanged`. Un déclencheur de plus est une ligne de la table. `ForgetThePreviousQuestionState` disparaît (ses deux effets sont des colonnes). Écartés : une table de fonctions ou de rappels (abstraction sans second besoin) ; garder la chaîne (la dette).
+
+**Conséquences** — comportement inchangé, aucun écran touché. Les tests existants de `test_lcd_renderer` prouvent chaque effet de chaque ligne : les sept mutants (un drapeau retourné par ligne) sont tués. Preuve en natif seulement, compilée à la main avec g++ ; build esp32 non exécuté. La dette est supprimée de DEBTS.md. **Smoke : aucun.**
+
+**Fichiers** : `lib/rendering/LcdRenderer.h`, `DEBTS.md`.
