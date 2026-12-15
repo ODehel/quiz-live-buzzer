@@ -27,9 +27,11 @@ public:
         for (int y = 0; y < height; ++y)
             lines[y] = &pixels[static_cast<size_t>(y) * width * bytesPerPixel];
         _lines_buffer = lines.data();
-        _write_depth = lgfx::rgb565_2Byte;
-        _read_depth = lgfx::rgb565_2Byte;
     }
+
+    // `lines` pointe dans `pixels` : une copie pointerait dans le tampon de l'original.
+    MemoryPanel(const MemoryPanel &) = delete;
+    MemoryPanel &operator=(const MemoryPanel &) = delete;
 };
 
 // Le `LGFX_Device` que `GfxScreen` reçoit, posé sur la dalle en mémoire.
@@ -43,6 +45,10 @@ public:
     {
         setPanel(&panel);
     }
+
+    // `setPanel` garde l'adresse de `panel` : une copie dessinerait dans la dalle de l'original.
+    MemoryDevice(const MemoryDevice &) = delete;
+    MemoryDevice &operator=(const MemoryDevice &) = delete;
 };
 
 #endif
