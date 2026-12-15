@@ -70,6 +70,13 @@ class CompareScreensTest(unittest.TestCase):
         self.write_png(self.references, "init")
         self.assertEqual(["podium : référence manquante (rendu en trop)"], self.compare())
 
+    def test_a_render_of_another_size_fails_with_both_sizes(self):
+        for size in [(8, 5), (9, 4), (4, 2)]:
+            with self.subTest(size=size):
+                self.write_png(self.renders, "init", size=size)
+                self.write_png(self.references, "init")
+                self.assertEqual([f"init : taille {size[0]}×{size[1]}, la référence fait 8×4"], self.compare())
+
 
 if __name__ == "__main__":
     unittest.main()
