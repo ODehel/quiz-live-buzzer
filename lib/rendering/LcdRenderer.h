@@ -51,16 +51,7 @@ public:
         if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
             retainedOpening = *opening;
         RetainQuestionHeader(screenModel);
-        if (message.Type() == "question_open")
-            ForgetThePreviousQuestionState();
-        // Le titre rendu d'une question MCQ efface les propositions de la question d'avant, pas l'état « a buzzé » ni la question retenue (US-FW-013 CA-6, décision #212).
-        else if (message.Type() == "question_title")
-            retainedZonesEraser.EraseRetainedZones();
-        else if (message.Type() == "auth_success")
-        {
-            ForgetTheRetainedQuestion();
-            ForgetThePreviousQuestionState();
-        }
+        ClearThePreviousQuestionFor(message.Type());
     }
 
     // « Hors jeu » est terminal (US-FW-015 CA-8) : le bandeau cesse d'être redessiné, donc l'état partagé n'a pas à retenir la coupure.
@@ -85,12 +76,39 @@ private:
         retainedQuestionHeader.clear();
     }
 
-    // Chaque `question_open` rendu ouvre une question : le buzzer n'y a pas encore buzzé et les propositions retenues sont celles de la question d'avant ; l'`auth_success`
-    // d'une connexion ou d'une reconnexion efface aussi l'état (US-FW-012 CA-7, limite de la décision #26) et les propositions (US-FW-013 CA-6).
-    void ForgetThePreviousQuestionState()
+    // Ce que remet à zéro un message rendu qui ouvre ou réinitialise une question : un déclencheur de plus est une ligne de `clearingMessages`.
+    // Les effets s'appliquent toujours dans cet ordre : la question retenue, l'état « a buzzé », les propositions retenues.
+    struct QuestionClearing
     {
-        buzzedState.Reset();
-        retainedZonesEraser.EraseRetainedZones();
+        const char *messageType;
+        bool forgetsTheRetainedQuestion;
+        bool forgetsThatTheBuzzerBuzzed;
+        bool erasesTheRetainedZones;
+    };
+
+    // `question_open` : le buzzer n'y a pas encore buzzé et les propositions retenues sont celles de la question d'avant ; il remplace la question retenue par l'écran qu'il rend.
+    // `question_title` : le titre rendu d'une question MCQ efface les propositions de la question d'avant, pas l'état « a buzzé » ni la question retenue (US-FW-013 CA-6, décision #212).
+    // `auth_success` : une connexion ou une reconnexion efface la question retenue et l'état (US-FW-012 CA-7, limite de la décision #26) et les propositions (US-FW-013 CA-6).
+    static constexpr QuestionClearing clearingMessages[] = {
+        {"question_open", false, true, true},
+        {"question_title", false, false, true},
+        {"auth_success", true, true, true},
+    };
+
+    void ClearThePreviousQuestionFor(const std::string &messageType)
+    {
+        for (const QuestionClearing &clearing : clearingMessages)
+        {
+            if (messageType != clearing.messageType)
+                continue;
+            if (clearing.forgetsTheRetainedQuestion)
+                ForgetTheRetainedQuestion();
+            if (clearing.forgetsThatTheBuzzerBuzzed)
+                buzzedState.Reset();
+            if (clearing.erasesTheRetainedZones)
+                retainedZonesEraser.EraseRetainedZones();
+            return;
+        }
     }
 
     // L'écran d'une question (l'ouverture SPEED, le titre MCQ, les propositions) donne son en-tête ; tout autre écran ne touche pas l'en-tête retenu.
