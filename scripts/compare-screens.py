@@ -32,6 +32,22 @@ def screen_names(folder):
     return {file_name[:-len(".png")] for file_name in os.listdir(folder) if file_name.endswith(".png")}
 
 
+def compare_screen(name, renders, references, diffs):
+    render_path, reference_path = os.path.join(renders, name + ".png"), os.path.join(references, name + ".png")
+    try:
+        with Image.open(render_path) as render, Image.open(reference_path) as reference:
+            if render.size != reference.size:
+                return f"{name} : taille {render.width}×{render.height}, la référence fait {reference.width}×{reference.height}"
+            mask = changed_pixels(render.convert("RGBA"), reference.convert("RGBA"))
+    except OSError as error:
+        return f"{name} : PNG illisible ({error})"
+    count = mask.histogram()[255]
+    if not count:
+        return None
+    write_differences(diffs, name, render_path, reference_path, reference, mask)
+    return f"{name} : {count} pixel(s) différent(s)"
+
+
 def compare(renders, references, diffs):
     problems = []
     rendered, referenced = screen_names(renders), screen_names(references)
@@ -42,14 +58,7 @@ def compare(renders, references, diffs):
         if name not in referenced:
             problems.append(f"{name} : référence manquante (rendu en trop)")
             continue
-        render_path, reference_path = os.path.join(renders, name + ".png"), os.path.join(references, name + ".png")
-        with Image.open(render_path) as render, Image.open(reference_path) as reference:
-            if render.size != reference.size:
-                problems.append(f"{name} : taille {render.width}×{render.height}, la référence fait {reference.width}×{reference.height}")
-                continue
-            mask = changed_pixels(render.convert("RGBA"), reference.convert("RGBA"))
-            count = mask.histogram()[255]
-            if count:
-                problems.append(f"{name} : {count} pixel(s) différent(s)")
-                write_differences(diffs, name, render_path, reference_path, reference, mask)
+        problem = compare_screen(name, renders, references, diffs)
+        if problem:
+            problems.append(problem)
     return problems
