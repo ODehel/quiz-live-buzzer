@@ -204,3 +204,23 @@ jobs:
           name: buzzer-screens
           path: screens/*.png
           if-no-files-found: error
+
+  # Garde du protocole : la copie docs/protocol/messages.json doit être celle du hub (quiz-live-server, dépôt public, branche main).
+  # Job à part : une panne réseau ne rend pas rouges les tests natifs. Une dérive du hub rend ce job rouge jusqu'à la mise à jour de la copie
+  # (docs/protocol/README.md) ; les tests natifs de test/test_protocol font ensuite passer chaque message par MessageDeserializer et MessageSerializer.
+  protocol-drift:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare the protocol copy with the hub
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/hub-messages.json" \
+            https://raw.githubusercontent.com/ODehel/quiz-live-server/main/docs/protocol/messages.json
+          jq -S . "$RUNNER_TEMP/hub-messages.json" > "$RUNNER_TEMP/hub-sorted.json"
+          jq -S . docs/protocol/messages.json > "$RUNNER_TEMP/copy-sorted.json"
+          if ! diff -u "$RUNNER_TEMP/copy-sorted.json" "$RUNNER_TEMP/hub-sorted.json"; then
+            echo "::error::docs/protocol/messages.json diffère de celui du hub (main) : voir docs/protocol/README.md pour mettre la copie à jour."
+            exit 1
+          fi
