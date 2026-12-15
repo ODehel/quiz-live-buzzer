@@ -47,7 +47,8 @@ def compare_screen(name, renders, references, diffs):
     count = mask.histogram()[255]
     if not count:
         return None
-    write_differences(diffs, name, render_path, reference_path, reference, mask)
+    if diffs is not None:
+        write_differences(diffs, name, render_path, reference_path, reference, mask)
     return f"{name} : {count} pixel(s) différent(s)"
 
 
@@ -67,12 +68,36 @@ def compare(renders, references, diffs):
     return problems
 
 
+def update(renders, references):
+    """Recopie chaque rendu différent de sa référence (ou sans référence) et supprime les références sans rendu."""
+    changes = []
+    rendered, referenced = screen_names(renders), screen_names(references)
+    for name in sorted(rendered | referenced):
+        reference_path = os.path.join(references, name + ".png")
+        if name not in rendered:
+            os.remove(reference_path)
+            changes.append(f"{name} : référence supprimée")
+        elif name not in referenced:
+            shutil.copyfile(os.path.join(renders, name + ".png"), reference_path)
+            changes.append(f"{name} : référence ajoutée")
+        elif compare_screen(name, renders, references, None):
+            shutil.copyfile(os.path.join(renders, name + ".png"), reference_path)
+            changes.append(f"{name} : référence mise à jour")
+    return changes
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("renders", help="dossier des PNG rendus par .pio/build/screen-render/program")
     parser.add_argument("--references", default=os.path.join(ROOT, "tools", "screen-render", "references"))
     parser.add_argument("--diffs", default="screens-diff", help="dossier écrit pour chaque écran différent (rendu, référence, différences)")
+    parser.add_argument("--update", action="store_true", help="recopie les rendus dans les références (mise à jour volontaire)")
     args = parser.parse_args(argv)
+    if args.update:
+        for change in update(args.renders, args.references):
+            print(change)
+        print(f"{len(screen_names(args.references))} référence(s) à jour")
+        return 0
     problems = compare(args.renders, args.references, args.diffs)
     for problem in problems:
         print(problem, file=sys.stderr)
