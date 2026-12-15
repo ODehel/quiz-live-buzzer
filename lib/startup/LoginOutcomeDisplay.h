@@ -5,7 +5,7 @@
 #include "Screen.h"
 #include "ScreenPresenter.h"
 
-// Dit au joueur pourquoi le buzzer ne se connecte pas : seul un login refusé (`401`) a un écran (CDC §8.2), sous le bandeau de l'init (US-FW-015 CA-9 et CA-10).
+// Dit au joueur pourquoi le buzzer ne se connecte pas : seul un login qui arrête le démarrage (`401` ou `400`, `StopsTheStartup`) a un écran (CDC §8.2), sous le bandeau de l'init (US-FW-015 CA-9 et CA-10).
 class LoginOutcomeDisplay
 {
 private:
@@ -19,7 +19,7 @@ public:
 
     void Show(const LoginResult &login)
     {
-        if (login.status == LoginStatus::InvalidCredentials || login.status == LoginStatus::Rejected)
+        if (StopsTheStartup(login))
             screen.Display(presenter.TopBarForInit(), presenter.ScreenForLoginRefused());
     }
 };
