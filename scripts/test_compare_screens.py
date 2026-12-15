@@ -58,6 +58,18 @@ class CompareScreensTest(unittest.TestCase):
         self.write_png(self.references, "ranking", pixels=[((7, 3), (0, 0, 0))])
         self.assertEqual(["ranking : 2 pixel(s) différent(s)"], self.compare())
 
+    def test_a_reference_without_its_render_fails_by_name(self):
+        self.write_png(self.renders, "init")
+        self.write_png(self.references, "init")
+        self.write_png(self.references, "podium")
+        self.assertEqual(["podium : rendu manquant (la référence existe)"], self.compare())
+
+    def test_a_render_without_its_reference_fails_by_name(self):
+        self.write_png(self.renders, "init")
+        self.write_png(self.renders, "podium")
+        self.write_png(self.references, "init")
+        self.assertEqual(["podium : référence manquante (rendu en trop)"], self.compare())
+
 
 if __name__ == "__main__":
     unittest.main()
