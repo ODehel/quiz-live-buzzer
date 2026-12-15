@@ -53,6 +53,8 @@ public:
         RetainQuestionHeader(screenModel);
         if (message.Type() == "question_open")
             ForgetThePreviousQuestionState();
+        else if (message.Type() == "question_title")
+            retainedZonesEraser.EraseRetainedZones();
         else if (message.Type() == "auth_success")
         {
             ForgetTheRetainedQuestion();
