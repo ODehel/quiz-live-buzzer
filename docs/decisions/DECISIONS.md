@@ -4324,3 +4324,24 @@ Alternatives écartées :
 **Conséquences** — cinq PNG changent par rapport à `main` (`mcq-choices`, `mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `connection-lost-choices` : « Pierre-Auguste / Renoir » en 38 px) ; les autres sont identiques à l'octet ; `game-intro-one-word` s'ajoute (25 PNG). La dette est supprimée de DEBTS.md. Le dessin reste non constaté sur la dalle ; le build `esp32` n'est prouvé que par la CI.
 
 **Fichiers** : `lib/rendering/{TextLayout,GameIntroLayout}.h`, `src/GfxScreen.h`, tests `test_text_layout`, `test_choice_card_layout`, `test_game_intro_layout` (nouvelle suite), `tools/screen-render/main.cpp`, `.github/workflows/ci.yml`, `DEBTS.md`, US-FW-008, US-FW-019.
+
+## #216 — test(protocol): compare the buzzer messages with the hub protocol
+
+**Date** : 2026-12-15. **Contexte** : le hub publie `docs/protocol/messages.json` (PR #390 du hub, décision #241) : les messages exacts qu'il envoie et accepte, 84 entrées dont 31 adressées à un buzzer et 5 envoyées par un buzzer. Rien dans le firmware ne comparait ses messages à cette référence : une dérive du protocole ne se voyait qu'au smoke test.
+
+**Choix d'Olivier (2026-12-15, porte 1)** — copie locale dans le dépôt, à `docs/protocol/messages.json` (même chemin que le hub) ; une garde CI qui compare la copie au fichier de main du hub, dans un **job séparé** (`protocol-drift`, `curl` du raw main, JSON aux clés triées) pour qu'une panne réseau ne rende pas rouges les tests natifs ; tests natifs sur **tous** les messages du buzzer, par une table explicite (lu, ignoré ou non envoyé).
+
+**Décision (réalisation)** —
+- **`test/test_protocol`** (googletest) lit la copie (`PROTOCOL_MESSAGES_PATH`, par défaut le chemin relatif à la racine, où `pio test` s'exécute) et fait passer chaque message `hub → buzzer` par `MessageDeserializer::Parse` : un type absent des tables `ReadTypes` et `IgnoredTypes` fait échouer le test, de même qu'un champ de premier niveau absent de `ReadKeys`, des champs propres à un type et d'`IgnoredKeys` ; pour un type lu, les champs requis doivent exister et chaque champ lu doit retrouver la valeur de l'exemple dans le `HubMessage`. Chaque type des tables doit aussi figurer dans le fichier (table périmée).
+- **Sens inverse** : `auth`, `auth_refresh`, `answer` et `buzz` du fichier sont comparés (JSON, ordre des clés indifférent) à ce que produit `MessageSerializer` ; `request_game_state` est déclaré non envoyé (aucun code du firmware ne l'envoie).
+- **Hors périmètre** : les messages adressés à l'admin, dont `buzzer_connected` (le défaut du hub, B1 de la PR #390, ne concerne pas le buzzer).
+- **Mise à jour** : `docs/protocol/README.md` (copier le fichier, lancer `pio test -e native -f test_protocol`).
+
+**Écartés** —
+- **Une étape dans `native-tests`** : une panne de `raw.githubusercontent.com` rendrait les tests rouges.
+- **Un clone épars du hub** : plus lourd pour un seul fichier.
+- **Ne couvrir que les types lus** : un type ajouté par le hub passerait inaperçu.
+
+**Conséquences** — comportement du buzzer inchangé, aucun code de production touché. Les 6 tests passent sur la copie actuelle ; 5 mutations de la copie (champ renommé, type renommé, champ du buzzer renommé, type d'un champ changé, champ nouveau) font échouer le test attendu. Les tests n'ont pas été lancés par `pio` (indisponible dans la session) mais compilés avec g++ contre googletest 1.17 et ArduinoJson 7.4.3 ; la CI fait foi.
+
+**Fichiers** : `docs/protocol/{messages.json,README.md}`, `test/test_protocol/test_protocol.cpp`, `.github/workflows/ci.yml`, `DEBTS.md`.
