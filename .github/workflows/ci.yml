@@ -44,10 +44,11 @@ jobs:
           echo "0d9980da817ee71ad9c34bb46950fcf15dd53e928031f39d2e11ae19178ab826  $RUNNER_TEMP/Oswald-Regular.ttf" | sha256sum --check
           echo "OSWALD_TTF=$RUNNER_TEMP/Oswald-Regular.ttf" >> "$GITHUB_ENV"
 
-      # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée).
-      - name: Install freetype-py
+      # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée) ;
+      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow (décision #217). Versions à changer avec celle du job screen-render.
+      - name: Install freetype-py and Pillow
         run: |
-          pip install --only-binary :all: freetype-py==2.5.1
+          pip install --only-binary :all: freetype-py==2.5.1 pillow==13.0.0
 
       # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
       # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
@@ -155,7 +156,7 @@ jobs:
         run: pio run -e esp32-advance
 
   # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
-  # publiés en artefact pour être regardés à l'œil. Aucune comparaison à des images de référence : l'étape ne vérifie que la présence de chaque PNG.
+  # comparés au pixel exact aux références de tools/screen-render/references (décision #217) et publiés en artefact.
   screen-render:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -178,32 +179,39 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
 
+      # Même version que dans native-tests (tests de compare-screens.py).
+      - name: Install Pillow
+        run: |
+          pip install --only-binary :all: pillow==13.0.0
+
       - name: Build the screen-render environment
         run: pio run -e screen-render
 
-      # La liste répète les noms de `tools/screen-render/main.cpp` à dessein : un écran retiré du programme, ou un PNG vide, rend l'étape rouge.
       - name: Draw the screens as PNG images
         run: |
           .pio/build/screen-render/program screens
-          missing=0
-          for name in init waiting-game-master waiting-game-resumed game-intro game-intro-one-word question-title \
-                      mcq-choices mcq-highlighted mcq-answer-received mcq-result \
-                      speed-opening speed-buzz-sent speed-your-turn speed-someone-buzzed speed-eliminated \
-                      speed-result-validated speed-result-missed speed-result-over time-up \
-                      ranking podium connection-lost-choices connection-lost-waiting out-of-game login-refused; do
-            if [ ! -s "screens/$name.png" ]; then
-              echo "::error::PNG absent ou vide : screens/$name.png"
-              missing=1
-            fi
-          done
           echo "$(ls screens/*.png | wc -l) PNG dessinés" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "$missing"
 
+      # Chaque référence doit avoir son rendu et chaque rendu sa référence, de même taille et identique au pixel près (aucune tolérance).
+      # En cas d'écart : nombre de pixels différents par écran, et screens-diff/ (rendu, référence, différences en rouge) publié ci-dessous.
+      # Mise à jour volontaire des références : tools/screen-render/README.md.
+      - name: Compare the screens with the references
+        run: python3 scripts/compare-screens.py screens --diffs screens-diff
+
+      # Publié même si la comparaison échoue : les rendus restent à regarder.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
         with:
           name: buzzer-screens
           path: screens/*.png
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: buzzer-screens-differences
+          path: screens-diff/*.png
+          if-no-files-found: warn
 
   # Garde du protocole : la copie docs/protocol/messages.json doit être celle du hub (quiz-live-server, dépôt public, branche main).
   # Job à part : une panne réseau ne rend pas rouges les tests natifs. Une dérive du hub rend ce job rouge jusqu'à la mise à jour de la copie
