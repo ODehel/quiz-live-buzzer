@@ -150,6 +150,9 @@ bool ReadValueMatches(const HubMessage &message, const std::string &key, JsonVar
             if (line.rank != expected["rank"].as<int>() || line.participantName != expected["participant_name"].as<std::string>() ||
                 line.cumulativeScore != expected["cumulative_score"].as<int>() || line.totalTimeMs != expected["total_time_ms"].as<int>())
                 return false;
+            const bool hasSeat = expected["buzzer_username"].is<const char *>();
+            if (line.buzzerUsername.has_value() != hasSeat || (hasSeat && *line.buzzerUsername != expected["buzzer_username"].as<std::string>()))
+                return false;
         }
         return true;
     }
