@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Compare les écrans rendus par tools/screen-render à leurs références, au pixel exact (décision #217)."""
 
+import argparse
 import os
 import shutil
+import sys
 
 from PIL import Image, ImageChops
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 RED = (255, 0, 0)
 
@@ -62,3 +65,23 @@ def compare(renders, references, diffs):
         if problem:
             problems.append(problem)
     return problems
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("renders", help="dossier des PNG rendus par .pio/build/screen-render/program")
+    parser.add_argument("--references", default=os.path.join(ROOT, "tools", "screen-render", "references"))
+    parser.add_argument("--diffs", default="screens-diff", help="dossier écrit pour chaque écran différent (rendu, référence, différences)")
+    args = parser.parse_args(argv)
+    problems = compare(args.renders, args.references, args.diffs)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems:
+        print(f"{len(problems)} écran(s) en écart avec leur référence (dossier {args.diffs})", file=sys.stderr)
+        return 1
+    print(f"{len(screen_names(args.references))} écran(s) identique(s) à leur référence")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
