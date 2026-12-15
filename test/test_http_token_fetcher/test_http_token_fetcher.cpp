@@ -47,6 +47,18 @@ TEST(HttpTokenFetcherTest, RefusesTheCredentialsWhenTheHubAnswers401)
     EXPECT_EQ(LoginStatus::InvalidCredentials, result.status);
 }
 
+TEST(HttpTokenFetcherTest, RejectsTheRequestWhenTheHubAnswers400EvenWithATokenInTheBody)
+{
+    MockHttpPoster mockHttpPoster;
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{400, BodyWithToken}));
+
+    LoginResult result = httpTokenFetcher.Fetch();
+
+    EXPECT_EQ(LoginStatus::Rejected, result.status);
+    EXPECT_EQ("", result.token);
+}
+
 struct HttpStatus
 {
     const char *name;
@@ -77,7 +89,9 @@ INSTANTIATE_TEST_SUITE_P(
     HttpStatuses,
     LoginAnsweredWithAnyOtherStatusTest,
     ::testing::Values(
-        HttpStatus{"BadRequest400", 400},
+        HttpStatus{"Forbidden403", 403},
+        HttpStatus{"NotFound404", 404},
+        HttpStatus{"RequestTimeout408", 408},
         HttpStatus{"TooManyRequests429", 429},
         HttpStatus{"InternalServerError500", 500},
         HttpStatus{"ServiceUnavailable503", 503},
@@ -136,6 +150,21 @@ TEST(HttpTokenFetcherTest, AcquisitionRetriesAfterAnyOtherStatusUntilTheLoginSuc
 
     EXPECT_EQ(LoginStatus::Success, result.status);
     EXPECT_EQ("any-token", result.token);
+}
+
+TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers400)
+{
+    MockHttpPoster mockHttpPoster;
+    MockSleeper mockSleeper;
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
+
+    EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{400, ""}));
+    EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);
+
+    LoginResult result = tokenAcquisition.Acquire();
+
+    EXPECT_EQ(LoginStatus::Rejected, result.status);
 }
 
 TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers401)
