@@ -156,5 +156,31 @@ class MainTest(ScreensTestCase):
         self.assertIn("podium : rendu manquant (la référence existe)", output)
 
 
+class UpdateTest(ScreensTestCase):
+    def test_update_copies_every_render_over_its_reference_and_removes_the_references_without_render(self):
+        changed = self.write_png(self.renders, "init", pixels=[((0, 0), (0, 0, 0))])
+        added = self.write_png(self.renders, "podium")
+        self.write_png(self.references, "init")
+        self.write_png(self.references, "ranking")
+        status, output = self.run_main("--update")
+        self.assertEqual(0, status)
+        self.assertEqual(["init.png", "podium.png"], sorted(os.listdir(self.references)))
+        for path in [changed, added]:
+            with open(path, "rb") as render, open(os.path.join(self.references, os.path.basename(path)), "rb") as reference:
+                self.assertEqual(render.read(), reference.read())
+        self.assertEqual([], self.compare())
+        for line in ["init : référence mise à jour", "podium : référence ajoutée", "ranking : référence supprimée"]:
+            self.assertIn(line, output)
+
+    def test_update_leaves_an_identical_reference_untouched_and_silent(self):
+        self.write_png(self.renders, "init")
+        reference = self.write_png(self.references, "init")
+        os.utime(reference, (0, 0))
+        status, output = self.run_main("--update")
+        self.assertEqual(0, status)
+        self.assertEqual(0, os.stat(reference).st_mtime)
+        self.assertNotIn("init", output)
+
+
 if __name__ == "__main__":
     unittest.main()
