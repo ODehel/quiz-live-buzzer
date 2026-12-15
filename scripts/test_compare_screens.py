@@ -79,6 +79,19 @@ class CompareScreensTest(ScreensTestCase):
                 self.write_png(self.references, "init")
                 self.assertEqual([f"init : taille {size[0]}×{size[1]}, la référence fait 8×4"], self.compare())
 
+    def test_an_empty_or_unreadable_png_fails_by_name_and_the_other_screens_are_still_compared(self):
+        for content in [b"", b"not a png"]:
+            with self.subTest(content=content):
+                with open(os.path.join(self.renders, "init.png"), "wb") as f:
+                    f.write(content)
+                self.write_png(self.references, "init")
+                self.write_png(self.renders, "podium", pixels=[((0, 0), (0, 0, 0))])
+                self.write_png(self.references, "podium")
+                problems = self.compare()
+                self.assertEqual(2, len(problems), problems)
+                self.assertTrue(problems[0].startswith("init : PNG illisible"), problems[0])
+                self.assertEqual("podium : 1 pixel(s) différent(s)", problems[1])
+
 
 class DifferencesTest(ScreensTestCase):
     def test_the_differing_pixels_are_red_on_the_dimmed_reference(self):
