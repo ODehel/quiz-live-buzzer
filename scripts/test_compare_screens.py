@@ -19,7 +19,7 @@ SPEC.loader.exec_module(COMPARE)
 WHITE = (255, 255, 255)
 
 
-class CompareScreensTest(unittest.TestCase):
+class ScreensTestCase(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
@@ -43,6 +43,8 @@ class CompareScreensTest(unittest.TestCase):
     def compare(self):
         return COMPARE.compare(self.renders, self.references, self.diffs)
 
+
+class CompareScreensTest(ScreensTestCase):
     def test_a_render_identical_to_its_reference_passes(self):
         self.write_png(self.renders, "init")
         self.write_png(self.references, "init")
@@ -76,6 +78,41 @@ class CompareScreensTest(unittest.TestCase):
                 self.write_png(self.renders, "init", size=size)
                 self.write_png(self.references, "init")
                 self.assertEqual([f"init : taille {size[0]}×{size[1]}, la référence fait 8×4"], self.compare())
+
+
+class DifferencesTest(ScreensTestCase):
+    def test_the_differing_pixels_are_red_on_the_dimmed_reference(self):
+        self.write_png(self.renders, "init", pixels=[((3, 2), (0, 0, 0)), ((1, 1), (200, 100, 40))])
+        self.write_png(self.references, "init", pixels=[((1, 1), (200, 100, 40)), ((5, 0), (0, 0, 0))])
+        self.compare()
+        with Image.open(os.path.join(self.diffs, "init-diff.png")) as diff:
+            self.assertEqual((8, 4), diff.size)
+            self.assertEqual((255, 0, 0), diff.getpixel((3, 2)))
+            self.assertEqual((255, 0, 0), diff.getpixel((5, 0)))
+            self.assertEqual((50, 25, 10), diff.getpixel((1, 1)))
+            self.assertEqual((63, 63, 63), diff.getpixel((0, 0)))
+
+    def test_the_render_and_the_reference_are_copied_beside_the_differences(self):
+        render = self.write_png(self.renders, "init", pixels=[((3, 2), (0, 0, 0))])
+        reference = self.write_png(self.references, "init")
+        self.compare()
+        for path, copy in [(render, "init-render.png"), (reference, "init-reference.png")]:
+            with open(path, "rb") as original, open(os.path.join(self.diffs, copy), "rb") as copied:
+                self.assertEqual(original.read(), copied.read(), copy)
+
+    def test_nothing_is_written_for_a_screen_identical_to_its_reference(self):
+        self.write_png(self.renders, "init")
+        self.write_png(self.references, "init")
+        self.write_png(self.renders, "podium", pixels=[((0, 0), (0, 0, 0))])
+        self.write_png(self.references, "podium")
+        self.compare()
+        self.assertEqual(["podium-diff.png", "podium-reference.png", "podium-render.png"], sorted(os.listdir(self.diffs)))
+
+    def test_no_differences_folder_is_created_when_every_screen_matches(self):
+        self.write_png(self.renders, "init")
+        self.write_png(self.references, "init")
+        self.compare()
+        self.assertFalse(os.path.exists(self.diffs))
 
 
 if __name__ == "__main__":
