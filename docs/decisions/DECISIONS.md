@@ -834,6 +834,8 @@ Alternatives écartées :
 
 ## #48 — docs(specs): write US-FW-005, start up and authenticate
 
+> **Remplacée en partie par #210** (2026-12-15) : au démarrage, un `400` arrête le login (statut `Rejected`). Reste valable pour les autres échecs.
+
 **Contexte** — Le démarrage vit dans `src/main.cpp` (`setup()` bloquant), `lib/startup/` (`TokenAcquisition`, `LoginOutcomeDisplay`), `lib/session/` (`TokenSessionMessageSender`) et l'adaptateur `src/HttpTokenFetcher`. Le CDC §9 dit « un token frais à chaque connexion, reconnexions comprises », « un seul essai : le dernier JWT connu sinon », et que le compteur est inactif avant `auth_success`. Le code obtient un premier token dans `setup()`, puis `SendAuth()` en redemande un à l'ouverture du WebSocket : deux logins au démarrage. Sonde de `LoginResponseDeserializer` (hors dépôt, 2026-11-22) : tout corps sans `token` texte donne un échec, un corps tronqué après un token complet est lu quand même. `LoginRequestSerializer` n'échappe pas les identifiants.
 
 **Décision** (cadrage validé par Olivier, 2026-11-22) —
@@ -4214,3 +4216,22 @@ Alternatives écartées :
 - Les versions sont écrites deux fois (`ci.yml`, `platformio.ini`) : duplication assumée, nommée en dette.
 
 **Fichiers** : `.github/workflows/ci.yml`, `sonar-project.properties`, `DEBTS.md`.
+
+## #210 — fix(startup): stop the login retries on a non-401 status that cannot recover
+
+**Date** : 2026-12-15. **Contexte** : au démarrage seul un `401` arrêtait le login (US-FW-005 CA-5) ; tout autre statut était réessayé toutes les 5 s sans fin (CA-4), y compris un `400` (corps de login mal formé) qui ne se corrigera pas en réessayant. Le buzzer restait sur l'écran d'init, sans explication, jusqu'à un redémarrage manuel (dette « Seul `401` arrête le login »).
+
+**Choix d'Olivier (2026-12-15)** —
+- **`400` seul** arrête le login. Écartés : tous les `4xx` sauf `408` et `429` ; `400` et `403`. `403`, `404`, `408`, `429`, `5xx`, transport négatif, `201`, `204`, `302` restent réessayés.
+- **Écran existant réutilisé** : « Connexion refusée » (US-FW-015 CA-9), aucun nouveau dessin.
+- **Démarrage seulement** : le login de reconnexion en jeu ne change pas.
+
+**Décision (réalisation)** —
+- `LoginStatus::Rejected` (`lib/startup/LoginResult.h`) : `HttpTokenFetcher` le rend pour un `400`, avec ou sans token dans le corps (jamais de token).
+- `StopsTheStartup(LoginResult)` (même en-tête) porte la règle « `InvalidCredentials` ou `Rejected` » ; `TokenAcquisition` (aucun `Sleep`), `StartupSequence` (`Halted`, `IsHalted()`, pas d'ouverture du WebSocket) et `LoginOutcomeDisplay` (écran de refus) l'utilisent : une règle, un endroit.
+- `TokenSessionMessageSender` ne change pas : `Rejected` y vaut l'ancien `Failed` (`auth` avec le dernier token, aucun `auth_refresh`), prouvé par `test_session`.
+- `src/main.cpp` : message série « Login refused by the hub (invalid credentials or malformed request). Startup halted. » (non testable en natif).
+
+**Conséquences** — un `400` au démarrage affiche « Connexion refusée » et arrête le buzzer jusqu'au redémarrage. Dettes : la reconnexion réessaie encore un `400` ; les autres `4xx` non classés sont réessayés (la dette « Seul `401` arrête le login » est supprimée).
+
+**Fichiers** : `lib/startup/{LoginResult,HttpTokenFetcher,TokenAcquisition,StartupSequence,LoginOutcomeDisplay}.h`, `src/main.cpp`, tests `test_http_token_fetcher`, `test_startup`, `test_session`, `DEBTS.md`, US-FW-005, US-FW-010, US-FW-015.

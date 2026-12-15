@@ -14,7 +14,7 @@ enum class StartupOutcome
 };
 
 // La séquence de `setup()` une fois le Wi-Fi connecté (US-FW-005) : login, écran de refus ou ouverture du WebSocket.
-// Un login refusé (`401`) arrête le démarrage jusqu'au redémarrage : le WebSocket n'est pas ouvert et `IsHalted()` reste vrai.
+// Un login refusé (`401`) ou rejeté (`400`) arrête le démarrage jusqu'au redémarrage : le WebSocket n'est pas ouvert et `IsHalted()` reste vrai.
 class StartupSequence
 {
 private:
@@ -35,7 +35,7 @@ public:
     {
         LoginResult login = tokenAcquisition.Acquire();
         loginOutcomeDisplay.Show(login);
-        if (login.status == LoginStatus::InvalidCredentials)
+        if (StopsTheStartup(login))
         {
             halted = true;
             return StartupOutcome::Halted;

@@ -24,6 +24,7 @@ static LoginResult AFreshToken(const std::string &token)
 static const LoginResult ALoginThatFailed{LoginStatus::Failed, ""};
 static const LoginResult ALoginWithoutToken{LoginStatus::Success, ""};
 static const LoginResult ARefusedLogin{LoginStatus::InvalidCredentials, ""};
+static const LoginResult ARejectedLogin{LoginStatus::Rejected, ""};
 
 static std::string AuthWith(const std::string &token)
 {
@@ -121,6 +122,19 @@ TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheF
     login.Finish(ALoginWithoutToken);
 
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("any-token"))).Times(1);
+
+    sender.PollLogin();
+}
+
+// Le `400` n'arrête que le démarrage : le login de reconnexion le traite comme un échec (réessayé à la connexion suivante).
+TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenAndReportsNoRefusalWhenTheLoginIsRejected)
+{
+    sender.UpdateToken("any-token");
+    sender.SendAuth();
+    login.Finish(ARejectedLogin);
+
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("any-token"))).Times(1);
+    EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused()).Times(0);
 
     sender.PollLogin();
 }
@@ -394,6 +408,21 @@ TEST_F(TokenSessionMessageSenderTest, SendsNoAuthRefreshWhenTheRenewalLoginRetur
 
     sender.SendAuthRefresh();
     login.Finish(ALoginWithoutToken);
+
+    EXPECT_FALSE(sender.PollLogin());
+}
+
+TEST_F(TokenSessionMessageSenderTest, SendsNoAuthRefreshAndStopsNothingWhenTheRenewalLoginIsRejected)
+{
+    sender.SendAuth();
+    login.Finish(AFreshToken("opening-token"));
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token"))).Times(1);
+    sender.PollLogin();
+
+    sender.SendAuthRefresh();
+    login.Finish(ARejectedLogin);
+
+    EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused()).Times(0);
 
     EXPECT_FALSE(sender.PollLogin());
 }
@@ -759,7 +788,7 @@ TEST_P(RenewalWithoutAuthRefreshTest, SignalsNoToken)
     sender.PollLogin();
 }
 
-INSTANTIATE_TEST_SUITE_P(Renewal, RenewalWithoutAuthRefreshTest, ::testing::Values(ALoginThatFailed, ALoginWithoutToken, ARefusedLogin));
+INSTANTIATE_TEST_SUITE_P(Renewal, RenewalWithoutAuthRefreshTest, ::testing::Values(ALoginThatFailed, ALoginWithoutToken, ARefusedLogin, ARejectedLogin));
 
 TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheRenewalLoginExceedsFiveSeconds)
 {

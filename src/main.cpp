@@ -162,7 +162,7 @@ void setup()
     while (WiFi.status() != WL_CONNECTED)
         delay(500);
     if (startupSequence.Run() == StartupOutcome::Halted)
-        Serial.println("Login refused: invalid credentials, check secrets.h. Startup halted.");
+        Serial.println("Login refused by the hub (invalid credentials or malformed request). Startup halted.");
     else
         Serial.println("Login OK, opening the WebSocket.");
 }

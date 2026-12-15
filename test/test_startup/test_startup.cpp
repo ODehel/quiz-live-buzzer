@@ -98,6 +98,41 @@ TEST(TokenAcquisitionTest, StopsWhenTheCredentialsAreRefusedAfterAFailure)
     EXPECT_EQ(LoginStatus::InvalidCredentials, result.status);
 }
 
+// Le repli `WillRepeatedly` borne la boucle si le code réessayait à tort : le test échoue (le `Sleep` d'une relance est refusé) au lieu de boucler sans fin.
+TEST(TokenAcquisitionTest, StopsAtOnceWhenTheLoginIsRejected)
+{
+    MockTokenFetcher mockTokenFetcher;
+    MockSleeper mockSleeper;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+
+    EXPECT_CALL(mockTokenFetcher, Fetch())
+        .WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}))
+        .WillRepeatedly(Return(LoginResult{LoginStatus::InvalidCredentials, ""}));
+    EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);
+
+    LoginResult result = tokenAcquisition.Acquire();
+
+    EXPECT_EQ(LoginStatus::Rejected, result.status);
+    EXPECT_EQ("", result.token);
+}
+
+TEST(TokenAcquisitionTest, StopsWhenTheLoginIsRejectedAfterAFailure)
+{
+    MockTokenFetcher mockTokenFetcher;
+    MockSleeper mockSleeper;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+
+    EXPECT_CALL(mockTokenFetcher, Fetch())
+        .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
+        .WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}))
+        .WillRepeatedly(Return(LoginResult{LoginStatus::InvalidCredentials, ""}));
+    EXPECT_CALL(mockSleeper, Sleep(5000)).Times(1);
+
+    LoginResult result = tokenAcquisition.Acquire();
+
+    EXPECT_EQ(LoginStatus::Rejected, result.status);
+}
+
 TEST(TokenAcquisitionTest, TreatsASuccessWithoutTokenAsAFailure)
 {
     MockTokenFetcher mockTokenFetcher;
@@ -146,6 +181,16 @@ TEST(LoginOutcomeDisplayTest, ShowsTheRefusalScreenUnderTheInitTopBarWhenTheCred
     EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ScreenPresenter{}.ScreenForLoginRefused()})).Times(1);
 
     loginOutcomeDisplay.Show(LoginResult{LoginStatus::InvalidCredentials, ""});
+}
+
+TEST(LoginOutcomeDisplayTest, ShowsTheSameRefusalScreenWhenTheLoginIsRejected)
+{
+    MockScreen mockScreen;
+    LoginOutcomeDisplay loginOutcomeDisplay{mockScreen};
+
+    EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ScreenPresenter{}.ScreenForLoginRefused()})).Times(1);
+
+    loginOutcomeDisplay.Show(LoginResult{LoginStatus::Rejected, ""});
 }
 
 class LoginOutcomeWithoutRefusalTest : public ::testing::TestWithParam<LoginResult>
@@ -302,6 +347,36 @@ TEST_F(StartupAndLoopTest, ShowsTheRefusalAndDoesNotOpenTheWebSocketWhenTheCrede
         .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
         .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
         .WillOnce(Return(LoginResult{LoginStatus::InvalidCredentials, ""}));
+    EXPECT_CALL(mockSleeper, Sleep(RetryDelayMilliseconds)).Times(2);
+    ExpectTheRefusalScreen();
+    ExpectTheWebSocketIsNotOpened();
+
+    EXPECT_EQ(StartupOutcome::Halted, startupSequence.Run());
+    EXPECT_TRUE(startupSequence.IsHalted());
+}
+
+TEST_F(StartupAndLoopTest, ShowsTheRefusalAndDoesNotOpenTheWebSocketWhenTheLoginIsRejectedAtOnce)
+{
+    EXPECT_CALL(mockTokenFetcher, Fetch())
+        .WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}))
+        .WillRepeatedly(Return(LoginResult{LoginStatus::InvalidCredentials, ""}));
+    EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);
+    ExpectTheRefusalScreen();
+    ExpectTheWebSocketIsNotOpened();
+
+    StartupOutcome outcome = startupSequence.Run();
+
+    EXPECT_EQ(StartupOutcome::Halted, outcome);
+    EXPECT_TRUE(startupSequence.IsHalted());
+}
+
+TEST_F(StartupAndLoopTest, ShowsTheRefusalAndDoesNotOpenTheWebSocketWhenTheLoginIsRejectedAfterFailures)
+{
+    EXPECT_CALL(mockTokenFetcher, Fetch())
+        .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
+        .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
+        .WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}))
+        .WillRepeatedly(Return(LoginResult{LoginStatus::InvalidCredentials, ""}));
     EXPECT_CALL(mockSleeper, Sleep(RetryDelayMilliseconds)).Times(2);
     ExpectTheRefusalScreen();
     ExpectTheWebSocketIsNotOpened();
