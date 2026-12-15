@@ -126,15 +126,14 @@ TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheF
     sender.PollLogin();
 }
 
-// Le `400` n'arrête que le démarrage : le login de reconnexion le traite comme un échec (réessayé à la connexion suivante).
-TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenAndReportsNoRefusalWhenTheLoginIsRejected)
+// Un `400` ne se corrigera pas en réessayant : comme le `401`, il arrête le buzzer au lieu d'envoyer `auth` avec le dernier token.
+TEST_F(TokenSessionMessageSenderTest, SendsNoAuthAndReportsTheRefusalWhenTheLoginIsRejected)
 {
     sender.UpdateToken("any-token");
     sender.SendAuth();
     login.Finish(ARejectedLogin);
 
-    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("any-token"))).Times(1);
-    EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused()).Times(0);
+    EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused()).Times(1);
 
     sender.PollLogin();
 }

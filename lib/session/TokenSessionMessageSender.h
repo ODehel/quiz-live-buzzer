@@ -8,6 +8,7 @@
 #include "MessageSerializer.h"
 #include "AsyncLogin.h"
 #include "Clock.h"
+#include "LoginResult.h"
 #include "TokenUpdater.h"
 #include "LoginRefusalListener.h"
 #include "TokenSentListener.h"
@@ -55,7 +56,7 @@ private:
             return false;
         if (purpose == LoginPurpose::Opening)
         {
-            if (result.status == LoginStatus::InvalidCredentials)
+            if (StopsTheStartup(result))
             {
                 loginRefusalListener.OnLoginRefused();
                 return false;
@@ -64,7 +65,7 @@ private:
             tokenSentListener.OnTokenSent(token);
             return false;
         }
-        // Échec, `200` sans token, `401` ou délai dépassé : aucun `auth_refresh`, rien ne relance et rien ne s'arrête (CA-3, CA-4). Pas de repli sur
+        // Échec, `200` sans token, `401`, `400` ou délai dépassé : aucun `auth_refresh`, rien ne relance et rien ne s'arrête (CA-3, CA-4). Pas de repli sur
         // le dernier token, contrairement à `auth` : un ancien token ne renouvellerait rien.
         if (!hasFreshToken)
             return false;
