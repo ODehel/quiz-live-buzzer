@@ -45,10 +45,10 @@ jobs:
           echo "OSWALD_TTF=$RUNNER_TEMP/Oswald-Regular.ttf" >> "$GITHUB_ENV"
 
       # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée) ;
-      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow (décision #217). Versions à changer avec celle du job screen-render.
+      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217).
       - name: Install freetype-py and Pillow
         run: |
-          pip install --only-binary :all: freetype-py==2.5.1 pillow==13.0.0
+          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-compare-screens.txt
 
       # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
       # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
@@ -179,10 +179,10 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
 
-      # Même version que dans native-tests (tests de compare-screens.py).
+      # Même fichier que native-tests (tests de compare-screens.py) : une seule version de Pillow.
       - name: Install Pillow
         run: |
-          pip install --only-binary :all: pillow==13.0.0
+          pip install --only-binary :all: -r scripts/requirements-compare-screens.txt
 
       - name: Build the screen-render environment
         run: pio run -e screen-render

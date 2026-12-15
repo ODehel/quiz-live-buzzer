@@ -25,7 +25,7 @@ En CI, le job `screen-render` fait la même chose, compare les PNG aux référen
 au pixel exact, images décodées (pas les octets du fichier), sans tolérance :
 
 ```sh
-pip install --only-binary :all: pillow==13.0.0
+pip install --only-binary :all: -r scripts/requirements-compare-screens.txt
 python3 scripts/compare-screens.py screens --diffs screens-diff
 ```
 
