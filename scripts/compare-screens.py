@@ -22,9 +22,9 @@ def changed_pixels(render, reference):
     return changed.point(lambda value: 255 if value else 0)
 
 
-def write_differences(diffs, name, render_path, reference_path, reference, mask):
+def write_differences(diffs, name, render_path, reference_path, dimmed, mask):
+    """Écrit les différences (pixels différents en rouge sur la référence atténuée `dimmed`), le rendu et la référence."""
     os.makedirs(diffs, exist_ok=True)
-    dimmed = reference.convert("RGB").point(lambda value: value // 4)
     dimmed.paste(RED, mask=mask)
     dimmed.save(os.path.join(diffs, name + "-diff.png"))
     shutil.copyfile(render_path, os.path.join(diffs, name + "-render.png"))
@@ -48,13 +48,14 @@ def compare_screen(name, renders, references, diffs):
             if render.size != reference.size:
                 return f"{name} : taille {render.width}×{render.height}, la référence fait {reference.width}×{reference.height}"
             mask = changed_pixels(render.convert("RGBA"), reference.convert("RGBA"))
+            dimmed = reference.convert("RGB").point(lambda value: value // 4)
     except OSError as error:
         return f"{name} : PNG illisible ({error})"
     count = mask.histogram()[255]
     if not count:
         return None
     if diffs is not None:
-        write_differences(diffs, name, render_path, reference_path, reference, mask)
+        write_differences(diffs, name, render_path, reference_path, dimmed, mask)
     return f"{name} : {count} pixel(s) différent(s)"
 
 
