@@ -834,6 +834,8 @@ Alternatives écartées :
 
 ## #48 — docs(specs): write US-FW-005, start up and authenticate
 
+> **Remplacée en partie par #210** (2026-12-15) : au démarrage, un `400` arrête le login (statut `Rejected`). Reste valable pour les autres échecs.
+
 **Contexte** — Le démarrage vit dans `src/main.cpp` (`setup()` bloquant), `lib/startup/` (`TokenAcquisition`, `LoginOutcomeDisplay`), `lib/session/` (`TokenSessionMessageSender`) et l'adaptateur `src/HttpTokenFetcher`. Le CDC §9 dit « un token frais à chaque connexion, reconnexions comprises », « un seul essai : le dernier JWT connu sinon », et que le compteur est inactif avant `auth_success`. Le code obtient un premier token dans `setup()`, puis `SendAuth()` en redemande un à l'ouverture du WebSocket : deux logins au démarrage. Sonde de `LoginResponseDeserializer` (hors dépôt, 2026-11-22) : tout corps sans `token` texte donne un échec, un corps tronqué après un token complet est lu quand même. `LoginRequestSerializer` n'échappe pas les identifiants.
 
 **Décision** (cadrage validé par Olivier, 2026-11-22) —

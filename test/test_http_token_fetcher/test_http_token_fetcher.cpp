@@ -159,7 +159,9 @@ TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers400)
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
     TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
 
-    EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{400, ""}));
+    EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
+        .WillOnce(Return(HttpResponse{400, ""}))
+        .WillRepeatedly(Return(HttpResponse{401, ""}));
     EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);
 
     LoginResult result = tokenAcquisition.Acquire();
