@@ -834,7 +834,7 @@ Alternatives écartées :
 
 ## #48 — docs(specs): write US-FW-005, start up and authenticate
 
-> **Remplacée en partie par #210** (2026-12-15) : au démarrage, un `400` arrête le login (statut `Rejected`). Reste valable pour les autres échecs.
+> **Remplacée en partie par #210 et #211** (2026-12-15) : au démarrage et à la reconnexion, un `400` arrête le login (statut `Rejected`). Reste valable pour les autres échecs.
 
 **Contexte** — Le démarrage vit dans `src/main.cpp` (`setup()` bloquant), `lib/startup/` (`TokenAcquisition`, `LoginOutcomeDisplay`), `lib/session/` (`TokenSessionMessageSender`) et l'adaptateur `src/HttpTokenFetcher`. Le CDC §9 dit « un token frais à chaque connexion, reconnexions comprises », « un seul essai : le dernier JWT connu sinon », et que le compteur est inactif avant `auth_success`. Le code obtient un premier token dans `setup()`, puis `SendAuth()` en redemande un à l'ouverture du WebSocket : deux logins au démarrage. Sonde de `LoginResponseDeserializer` (hors dépôt, 2026-11-22) : tout corps sans `token` texte donne un échec, un corps tronqué après un token complet est lu quand même. `LoginRequestSerializer` n'échappe pas les identifiants.
 
@@ -4218,6 +4218,8 @@ Alternatives écartées :
 **Fichiers** : `.github/workflows/ci.yml`, `sonar-project.properties`, `DEBTS.md`.
 
 ## #210 — fix(startup): stop the login retries on a non-401 status that cannot recover
+
+> **Remplacée en partie par #211** (2026-12-15) : la reconnexion arrête aussi le login sur un `400` (la dette « la reconnexion réessaie encore un `400` » est soldée).
 
 **Date** : 2026-12-15. **Contexte** : au démarrage seul un `401` arrêtait le login (US-FW-005 CA-5) ; tout autre statut était réessayé toutes les 5 s sans fin (CA-4), y compris un `400` (corps de login mal formé) qui ne se corrigera pas en réessayant. Le buzzer restait sur l'écran d'init, sans explication, jusqu'à un redémarrage manuel (dette « Seul `401` arrête le login »).
 

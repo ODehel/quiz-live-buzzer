@@ -22,7 +22,7 @@ Du premier `auth_success` à la fin de vie du token, sur une connexion ouverte :
 **Hors périmètre** :
 
 - le token frais redemandé à chaque connexion, reconnexions comprises (`auth`) : US-FW-005 CA-9 (décision #48 inchangée), dont le login d'ouverture est lui aussi non bloquant (décision #78) ; le login de `setup()` et le `GET` de la photo (US-FW-020, décision #63) restent bloquants, dette « Login du token : ce que le non-blocage ne couvre pas » ;
-- la fermeture `4002`, son comptage et la reconnexion : US-FW-006 CA-5, CA-6 ; l'arrêt sur `401` à la reconnexion : US-FW-006 CA-11 ;
+- la fermeture `4002`, son comptage et la reconnexion : US-FW-006 CA-5, CA-6 ; l'arrêt sur `401` ou `400` à la reconnexion : US-FW-006 CA-11 ;
 - le silence de l'Éliminé (aucun `auth_refresh`, aucun login) : US-FW-006 CA-9, CA-10 ;
 - le format JSON de `auth_refresh` : US-FW-004 CA-9 ; le rendu d'`auth_success` à la reconnexion (« Connecté », bandeau) : US-FW-010 ;
 - l'émission de `token_expiring_soon`, de `token_expired` et le traitement d'`auth_refresh` : US-021 du hub.
