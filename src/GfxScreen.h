@@ -277,8 +277,8 @@ private:
     }
 
     // Le nom du quiz en blanc, puis, `stackGap` dessous, « N questions » en 38 px lavande dans sa boîte de `lineBoxHeight`, la pile centrée dans la bande qui va de `areaTop` à la fin de la dalle :
-    // `GameIntroLayout` place l'une et l'autre. Le nom est en 48 px sur une ou, au pire (40 « W »), deux lignes, sans rognage (`DrawTextIn` reprend la même mise en page, la boîte étant
-    // juste assez haute pour que la taille 48 px soit gardée).
+    // `GameIntroLayout` place l'une et l'autre. Le nom est dans la plus grande taille qui garde chaque mot entier (US-FW-008 CA-2, CA-3) : 48 px sur une ou, au pire (40 « W », coupés à la lettre), deux lignes,
+    // sans rognage ; un seul mot trop large pour 48 px, en 38 px. `DrawTextIn` reprend la même mise en page : la boîte a la hauteur des lignes de la taille dessinée, l'écart de 24 px est gardé.
     // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire) ne touche pas le bandeau rouge, qui s'arrête à y 120.
     void DrawGameIntroStack(int areaTop, const GameIntroScreen &screen, bool dimmed)
     {

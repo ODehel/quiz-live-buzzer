@@ -67,7 +67,8 @@ TEST(GameIntroLayoutTest, TheWidestNameIsDrawnAt48PixelsOnTwoLinesAndTheCountIs2
     EXPECT_EQ(placement.countCenterY, 109 + 128 + 24 + 50 / 2);
     const TextLines drawn = f.Drawn(placement, widest);
     EXPECT_EQ(drawn.size, 0);
-    EXPECT_EQ(drawn.lines.size(), 2u);
+    ASSERT_EQ(drawn.lines.size(), 2u);
+    EXPECT_EQ(drawn.lines[0] + drawn.lines[1], widest); // coupés à la lettre, aucun caractère rogné
 }
 
 // Un nom en un seul mot trop large pour une ligne en 48 px (798 px pour 780) mais pas en 38 px (623 px) : dessiné entier en 38 px sur une ligne (50 px, US-FW-008 CA-2), la boîte suit
