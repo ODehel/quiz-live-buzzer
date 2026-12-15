@@ -1007,6 +1007,18 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values("buzz_unlocked", "buzz_accepted", "buzz_locked", "buzz_invalidated", "timer_end", "timer_tick", "answer_received", "question_title",
                       "question_choices", "game_resumed", "game_completed"));
 
+// Né vert (contrat, décision #212) : un `question_title` rendu efface les propositions retenues, mais pas l'état « a buzzé » (US-FW-012 CA-7) : seul `question_open` ou l'`auth_success`
+// d'une connexion le remet à faux. La liste ci-dessus n'envoie qu'un `question_title` ignoré.
+TEST_F(SpeedResultVerdictTest, ARenderedQuestionTitleKeepsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
 TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
 {
     testing::StrictMock<MockScreen> mockScreen;
