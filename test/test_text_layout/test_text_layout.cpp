@@ -428,6 +428,46 @@ TEST_F(TextLayoutComputeTest, WordTooWideForALargeSizeShouldShareItsLineOnASmall
     EXPECT_EQ(layout.Wrap("a " + Repeat("x", 28), 1), Lines{"a " + Repeat("x", 28)});
 }
 
+// US-FW-008 CA-2 : la taille retenue est la plus grande où le texte tient en hauteur sans qu'aucun mot soit coupé. Un mot de 26 caractères fait 780 px en échelle 5, la largeur de la zone :
+// il y reste entier ; un de 27 (810 px) serait coupé, il passe en échelle 4 (648 px). Les deux côtés de la borne.
+TEST_F(TextLayoutComputeTest, WordExactlyAsWideAsALineAtTheLargestSizeShouldKeepIt)
+{
+    TextLines result = layout.Compute(Repeat("x", 26));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 5);
+    EXPECT_EQ(result.lines, Lines{Repeat("x", 26)});
+}
+
+TEST_F(TextLayoutComputeTest, WordOneCharacterWiderThanALineAtTheLargestSizeShouldTakeTheNextSizeWhole)
+{
+    TextLines result = layout.Compute(Repeat("x", 27));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 4);
+    EXPECT_EQ(result.lines, Lines{Repeat("x", 27)});
+}
+
+// 35 caractères : 1 050 px en échelle 5, 840 px en échelle 4 (coupé aux deux), 630 px en échelle 3 : la plus petite taille est la seule qui garde le mot entier.
+TEST_F(TextLayoutComputeTest, WordCutAtTheTwoLargerSizesShouldTakeTheSmallestWhole)
+{
+    TextLines result = layout.Compute(Repeat("x", 35));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 3);
+    EXPECT_EQ(result.lines, Lines{Repeat("x", 35)});
+}
+
+// 50 caractères (900 px en échelle 3) : aucune taille ne garde le mot entier. Comportement d'avant inchangé (US-FW-008 CA-3) : la plus grande taille qui tient en hauteur, mot coupé à la lettre.
+TEST_F(TextLayoutComputeTest, WordTooWideForEverySizeShouldKeepTheLargestSizeThatFitsInTheHeight)
+{
+    TextLines result = layout.Compute(Repeat("x", 50));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 5);
+    EXPECT_EQ(result.lines, (Lines{Repeat("x", 26), Repeat("x", 24)}));
+}
+
+// Un saut de ligne sépare deux mots comme une espace : deux mots de 20 caractères (600 px chacun en échelle 5) restent entiers en échelle 5, même si, collés, ils feraient 41 caractères.
+TEST_F(TextLayoutComputeTest, LineFeedShouldSeparateTheWordsJudgedWhole)
+{
+    TextLines result = layout.Compute(Repeat("x", 20) + "\n" + Repeat("x", 20));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 5);
+    EXPECT_EQ(result.lines, (Lines{Repeat("x", 20), Repeat("x", 20)}));
+}
+
 TEST_F(TextLayoutComputeTest, TextBeyondTheSmallestScaleShouldKeepItAndOverflow)
 {
     TextLines result = layout.Compute(Repeat("x", 43 * 19 + 1));
@@ -923,6 +963,7 @@ TEST(SpeedResultLayoutTest, FortyWideLettersFitTheAnswerZoneOnTwoLines)
 
     const TextLines placed = PlaceTheSpeedResultAnswer(std::string(40, 'W'));
 
+    EXPECT_EQ(0, placed.size); // 48 px : aucune taille ne garde ce mot entier, la plus grande qui tient en hauteur reste
     EXPECT_EQ(2u, placed.lines.size());
     EXPECT_LE(HeightOf(placed, measurer), PanelHeight - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * TextArea::Margin);
 }

@@ -38,6 +38,7 @@ namespace
             {"waiting-game-master", player, waitingForGameMaster},
             {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
             {"game-intro", player, GameIntroScreen{"Culture générale : spécial fêtes de fin d’année", "12 questions"}},
+            {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
             {"mcq-choices", player, ZonesScreen{mcqChoices, "Question 3"}},
             {"mcq-highlighted", player, MarkedZonesScreen{"Question 3", mcqChoices, 1}},

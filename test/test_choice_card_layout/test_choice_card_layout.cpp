@@ -50,11 +50,17 @@ struct Fixture
         return layout.Place({text, "Lyon", "Nice", "Lille"});
     }
 
-    // La hauteur du bloc de lignes que `GfxScreen` dessine dans la zone de texte de `placement` (le même `TextLayout`).
-    int BlockHeight(const ChoiceCardPlacement &placement, const std::string &text) const
+    // La taille et les lignes que `GfxScreen` dessine dans la zone de texte de `placement` (le même `TextLayout`).
+    TextLines Placed(const ChoiceCardPlacement &placement, const std::string &text) const
     {
         const TextLayout textLayout(measurer, placement.text.width - 2 * TextArea::Margin, placement.text.height - 2 * TextArea::Margin);
-        const TextLines placed = textLayout.Compute(text);
+        return textLayout.Compute(text);
+    }
+
+    // La hauteur de ce bloc de lignes.
+    int BlockHeight(const ChoiceCardPlacement &placement, const std::string &text) const
+    {
+        const TextLines placed = Placed(placement, text);
         return static_cast<int>(placed.lines.size()) * measurer.LineHeight(placed.size);
     }
 };
@@ -96,6 +102,20 @@ TEST(ChoiceCardLayoutTest, TheLongestRealisticChoicesKeepTheFullBadge)
         EXPECT_EQ(placement.badgeDiameter, 72) << choice;
         EXPECT_LE(f.BlockHeight(placement, choice), UsableTextHeight) << choice;
     }
+}
+
+// Vu dans les PNG de `screen-render` : « Pierre-Auguste » (259 px en 48 px, 207 en 38) ne tient pas dans les 256 px à côté de la pastille de 72 px. Le texte descend en 38 px, où aucun mot n'est coupé,
+// au lieu de rester en 48 px coupé « Pierre-August / e Renoir » (US-FW-008 CA-2).
+TEST(ChoiceCardLayoutTest, APainterNameTooWideAt48PixelsIsDrawnAt38PixelsWithoutCuttingAWord)
+{
+    Fixture f;
+    const ChoiceCardPlacement placement = f.layout.Place({"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"});
+
+    const TextLines placed = f.Placed(placement, "Pierre-Auguste Renoir");
+
+    EXPECT_EQ(placement.badgeDiameter, 72);
+    EXPECT_EQ(placed.size, 1);
+    EXPECT_EQ(placed.lines, (std::vector<std::string>{"Pierre-Auguste", "Renoir"}));
 }
 
 // La pastille est réductible pour que le texte tienne : 40 `¼` font 5 lignes (200 px) à 72, 64 et 56 px de pastille, 4 lignes (160 px) à 48 px. Les deux côtés de la borne.

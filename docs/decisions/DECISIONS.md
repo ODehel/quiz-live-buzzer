@@ -4299,3 +4299,28 @@ Alternatives écartées :
 **Conséquences** — `GfxScreen` compile et dessine en natif sous Linux, sans assertion : les dettes « D3 et D4 » et « Adaptateurs validés par smoke test seulement » sont mises à jour, pas soldées ; nouvelle dette « `screen-render` : données recopiées, liste des PNG répétée ». Sous Windows, l'env ne se construit pas (WSL ou l'artefact). Aucune ligne de `lib/` ni de `src/` ne change : couverture et garde Sonar inchangées (`tools/` hors de `sonar.sources`). Build PlatformIO non exécuté dans la session (registre injoignable) : vérifié à la main avec g++ 13, la CI de la PR fait foi. **Smoke : aucun.**
 
 **Fichiers** : `tools/screen-render/{MemoryPanel.h,main.cpp,README.md}`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.
+
+## #215 — fix(rendering): keep a word whole when a smaller font fits it
+
+**Date** : 2026-12-15. **Contexte** : la dette « Mot plus large que la carte QCM coupé au milieu », vue dans les PNG de `tools/screen-render` (décision #214) : « Pierre-Auguste Renoir » s'affichait « Pierre-August / e Renoir » dans les cartes QCM. `TextLayout::Compute` gardait la plus grande taille qui tenait en hauteur et coupait à la lettre un mot plus large qu'une ligne, même quand une taille plus petite l'aurait gardé entier (« Pierre-Auguste » : 259 px en 48 px, 207 px en 38 px, pour 256 px). Sur D5, la boîte du nom du quiz était calculée par `Wrap` en 48 px alors que le nom est dessiné par `DrawTextIn`, donc par `Compute`.
+
+**Choix d'Olivier (2026-12-15)** —
+1. **Taille** : `TextLayout::Compute` retient la plus grande taille pour laquelle le texte tient en hauteur **et** aucun mot n'est coupé à la lettre (US-FW-008 CA-2).
+2. **Repli** : si aucune taille ne garde tous les mots entiers en tenant en hauteur, le comportement d'avant : la plus grande taille qui tient en hauteur, sinon la plus petite, mot coupé à la lettre sans trait d'union (US-FW-008 CA-3). 40 « W » restent en 48 px sur deux lignes (US-FW-019 CA-3, US-FW-013 CA-11).
+3. **D5** : la pile suit la taille réellement dessinée, l'écart de 24 px avant « N questions » est conservé. `CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR` (798 px en 48 px, 623 px en 38 px) est dessiné en 38 px sur une ligne, boîte de 50 px, pile de 124 px (US-FW-019 CA-3, CA-8). Les noms réalistes et les 40 « W » ne changent pas.
+4. **Preuve** : un écran de présentation au nom en un seul long mot ajouté à `tools/screen-render` (`game-intro-one-word`), outillage dans la même PR ; **smoke : aucun**, les PNG de la CI sont à regarder.
+
+**Écartés** —
+- **Couper au trait d'union** (« Pierre- / Auguste ») : garde le 48 px mais coupe encore un mot ; ne règle pas un mot sans trait d'union.
+- **Points de suspension** : un texte tronqué perd une partie du texte, contraire à la décision #7 (tronquer avec « ... » y est écarté).
+- **Descendre en 30 px un mot qui ne tient entier à aucune taille** : le mot serait coupé quand même, dans une taille plus petite ; le repli garde la plus grande taille.
+- **Figer le nom du quiz à 48 px sur D5** : il serait coupé à la lettre alors que 38 px le garde entier, à l'inverse de la règle 1.
+- **Garder la boîte de `Wrap` en 48 px sur D5** : un nom en 38 px sur une ligne, centré dans une boîte de deux lignes de 48 px, laisse environ 63 px avant « N questions » au lieu de 24.
+
+**Décision (réalisation)** —
+- `TextLayout::Compute` parcourt les tailles une fois : il rend la première où les lignes tiennent en hauteur et où chaque mot (séparé par une espace ou un saut de ligne) tient sur une ligne, et retient la première qui tient seulement en hauteur comme repli.
+- `GameIntroLayout` (`lib/rendering/`, sur le modèle de `QuestionTitleLayout`) place la pile de D5 : le nom mis en page par `Compute` dans la bande moins les marges, l'écart et la ligne « N questions » (326 px sous le bandeau), la boîte du nom à la hauteur des lignes de la taille retenue, « N questions » 24 px dessous, la pile centrée. `GfxScreen::DrawGameIntroStack` dessine à ces places ; un `static_assert` lie l'écart et la boîte de ligne à `stackGap` et `lineBoxHeight`. `DrawTextIn` rend la même taille et les mêmes lignes dans cette boîte : toute taille plus grande y est trop haute ou coupe un mot.
+
+**Conséquences** — cinq PNG changent par rapport à `main` (`mcq-choices`, `mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `connection-lost-choices` : « Pierre-Auguste / Renoir » en 38 px) ; les autres sont identiques à l'octet ; `game-intro-one-word` s'ajoute (25 PNG). La dette est supprimée de DEBTS.md. Le dessin reste non constaté sur la dalle ; le build `esp32` n'est prouvé que par la CI.
+
+**Fichiers** : `lib/rendering/{TextLayout,GameIntroLayout}.h`, `src/GfxScreen.h`, tests `test_text_layout`, `test_choice_card_layout`, `test_game_intro_layout` (nouvelle suite), `tools/screen-render/main.cpp`, `.github/workflows/ci.yml`, `DEBTS.md`, US-FW-008, US-FW-019.
