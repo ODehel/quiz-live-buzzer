@@ -29,7 +29,7 @@ pip install --only-binary :all: -r scripts/requirements-compare-screens.txt
 python3 scripts/compare-screens.py screens --diffs screens-diff
 ```
 
-Échecs, chacun nommé par l'écran : une référence sans rendu, un rendu sans référence, une taille différente, un PNG illisible ou vide,
+Un dossier de rendus absent ou sans PNG est refusé (code 1, aucune référence touchée, `--update` compris). Échecs, chacun nommé par l'écran : une référence sans rendu, un rendu sans référence, une taille différente, un PNG illisible ou vide,
 ou des pixels différents (le nombre est imprimé par écran). Pour chaque écran aux pixels différents, `screens-diff/` reçoit
 `<écran>-render.png`, `<écran>-reference.png` et `<écran>-diff.png` (la référence assombrie, les pixels différents en rouge).
 En CI, ce dossier est publié dans l'artefact `buzzer-screens-differences` quand le job échoue.
