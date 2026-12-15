@@ -13,3 +13,6 @@ Thumbs.db
 src/secrets.h
 # Sons système générés par scripts/generate-system-sounds.py (décision #144)
 /data/
+# Rendus de tools/screen-render et différences de scripts/compare-screens.py (décision #217)
+/screens/
+/screens-diff/

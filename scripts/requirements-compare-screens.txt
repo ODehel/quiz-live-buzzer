@@ -1,0 +1,2 @@
+# Dépendance de scripts/compare-screens.py et de ses tests (décision #217), installée par les jobs native-tests et screen-render de la CI.
+pillow==13.0.0
