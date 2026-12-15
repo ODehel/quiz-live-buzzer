@@ -30,6 +30,9 @@ def compare(renders, references, diffs):
             continue
         file_name = name + ".png"
         with Image.open(os.path.join(renders, file_name)) as render, Image.open(os.path.join(references, file_name)) as reference:
+            if render.size != reference.size:
+                problems.append(f"{name} : taille {render.width}×{render.height}, la référence fait {reference.width}×{reference.height}")
+                continue
             count = count_different_pixels(render.convert("RGBA"), reference.convert("RGBA"))
         if count:
             problems.append(f"{name} : {count} pixel(s) différent(s)")
