@@ -7,6 +7,7 @@ enum class LoginStatus
 {
     Success,
     InvalidCredentials,
+    Rejected,
     Failed
 };
 

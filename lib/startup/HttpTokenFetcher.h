@@ -33,6 +33,8 @@ public:
         }
         if (response.status == 401)
             return LoginResult{LoginStatus::InvalidCredentials, ""};
+        if (response.status == 400)
+            return LoginResult{LoginStatus::Rejected, ""};
         return LoginResult{LoginStatus::Failed, ""};
     }
 };
