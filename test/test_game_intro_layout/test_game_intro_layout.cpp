@@ -70,6 +70,23 @@ TEST(GameIntroLayoutTest, TheWidestNameIsDrawnAt48PixelsOnTwoLinesAndTheCountIs2
     EXPECT_EQ(drawn.lines.size(), 2u);
 }
 
+// Un nom en un seul mot trop large pour une ligne en 48 px (798 px pour 780) mais pas en 38 px (623 px) : dessiné entier en 38 px sur une ligne (50 px, US-FW-008 CA-2), la boîte suit
+// cette taille et « N questions » reste 24 px sous le nom (pile de 124 px centrée), au lieu d'une boîte de deux lignes de 48 px vides à moitié (US-FW-019 CA-8, choix d'Olivier du 2026-12-15).
+TEST(GameIntroLayoutTest, ANameInOneWordTooWideAt48PixelsIsDrawnWholeAt38PixelsAndTheCountIs24PixelsBelow)
+{
+    Fixture f;
+    const std::string name = "CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR";
+
+    const GameIntroPlacement placement = f.layout.Place(name);
+
+    EXPECT_EQ(placement.name.y + TextArea::Margin, 148);
+    EXPECT_EQ(placement.name.height - 2 * TextArea::Margin, 50);
+    EXPECT_EQ(placement.countCenterY, 148 + 50 + 24 + 50 / 2);
+    const TextLines drawn = f.Drawn(placement, name);
+    EXPECT_EQ(drawn.size, 1);
+    EXPECT_EQ(drawn.lines, std::vector<std::string>{name});
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
