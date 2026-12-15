@@ -46,7 +46,8 @@ public:
         return lastScreen;
     }
 
-    // Les propositions retenues sont celles de la question en cours : l'`auth_success` d'une connexion et chaque `question_open` les effacent (US-FW-013 CA-6).
+    // Les propositions retenues sont celles de la question en cours : l'`auth_success` d'une connexion, chaque `question_open` et chaque `question_title` rendus les effacent
+    // (US-FW-013 CA-6, décision #212).
     void EraseRetainedZones() override
     {
         zoneTexts.clear();

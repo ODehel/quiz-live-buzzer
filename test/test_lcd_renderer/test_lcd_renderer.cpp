@@ -70,7 +70,36 @@ TEST(LcdRendererTest, QuestionOpenErasesTheRetainedZones)
     lcdRenderer.Apply(HubMessage{"question_open"}.WithTitle("Quelle est la capitale du Portugal ?"));
 }
 
-// Né vert (contrat, US-FW-013 CA-6) : aucun autre message n'efface les propositions retenues ; le résultat les lit, l'accusé et `question_choices` les gardent ou les remplacent (`RetainingScreen`).
+// US-FW-013 CA-6 (décision #212) : chaque `question_title` rendu efface les propositions retenues, celles de la question d'avant ; une `question_choices` manquante
+// ne laisse donc plus les propositions d'avant sous le résultat MCQ suivant.
+TEST(LcdRendererTest, QuestionTitleErasesTheRetainedZones)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    EXPECT_CALL(retainedZonesEraser, EraseRetainedZones()).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
+}
+
+// Né vert (contrat, US-FW-013 CA-6, décision #212) : un `question_title` ignoré (sans numéro de question) n'efface pas les propositions retenues ; seul le titre rendu les efface.
+TEST(LcdRendererTest, IgnoredQuestionTitleKeepsTheRetainedZones)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithTitle("Quel fleuve traverse Lisbonne ?"));
+}
+
+// Né vert (contrat, US-FW-013 CA-6) : hors `auth_success`, `question_open` et `question_title` rendus, aucun message n'efface les propositions retenues ; le résultat les lit, l'accusé et `question_choices` les gardent ou les remplacent (`RetainingScreen`).
 class MessageThatKeepsTheRetainedZonesTest : public ::testing::TestWithParam<std::string>
 {
 };
@@ -90,7 +119,7 @@ TEST_P(MessageThatKeepsTheRetainedZonesTest, DoesNotEraseThem)
 INSTANTIATE_TEST_SUITE_P(
     EveryOtherMessage,
     MessageThatKeepsTheRetainedZonesTest,
-    ::testing::Values("question_title", "question_choices", "answer_received", "question_result", "timer_end", "timer_tick", "game_resumed", "buzz_accepted", "buzz_locked", "buzz_unlocked",
+    ::testing::Values("question_choices", "answer_received", "question_result", "timer_end", "timer_tick", "game_resumed", "buzz_accepted", "buzz_locked", "buzz_unlocked",
                       "buzz_invalidated", "game_completed"));
 
 TEST(LcdRendererTest, GameResumedMessageShowsTheWaitForAQuestionOnScreenUnderTheTopBarOfTheAuthSuccess)
@@ -977,6 +1006,18 @@ INSTANTIATE_TEST_SUITE_P(
     MessageThatKeepsTheBuzzedStateTest,
     ::testing::Values("buzz_unlocked", "buzz_accepted", "buzz_locked", "buzz_invalidated", "timer_end", "timer_tick", "answer_received", "question_title",
                       "question_choices", "game_resumed", "game_completed"));
+
+// Né vert (contrat, décision #212) : un `question_title` rendu efface les propositions retenues, mais pas l'état « a buzzé » (US-FW-012 CA-7) : seul `question_open` ou l'`auth_success`
+// d'une connexion le remet à faux. La liste ci-dessus n'envoie qu'un `question_title` ignoré.
+TEST_F(SpeedResultVerdictTest, ARenderedQuestionTitleKeepsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Raté", "Bonne réponse", "Paris", SpeedVerdict::Missed}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
 
 TEST(LcdRendererTest, QuestionChoicesWithoutChoicesLeavesTheScreenUnchanged)
 {

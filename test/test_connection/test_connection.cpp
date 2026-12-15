@@ -2953,6 +2953,16 @@ TEST_F(RetainedZonesWiringTest, TheResultAfterTheNextQuestionOpenShowsNoZoneOfTh
     handler.OnMessageReceived(mcqResult);
 }
 
+// Décision #212 : une `question_choices` manquante après le titre de la question suivante ne laisse pas les propositions d'avant sous son résultat.
+TEST_F(RetainedZonesWiringTest, TheResultAfterTheNextQuestionTitleWithoutChoicesShowsNoZoneOfTheQuestionBefore)
+{
+    handler.OnMessageReceived("{\"type\":\"question_title\",\"question_index\":1,\"title\":\"Quel fleuve ?\"}");
+
+    EXPECT_CALL(mockScreen, Display(topBar, ResultWithoutZones())).Times(1);
+
+    handler.OnMessageReceived(mcqResult);
+}
+
 // Les zones tactiles sont inactives sous le repli plein écran comme sous le résultat à zones (US-FW-013 CA-12) : seul un `ZonesScreen` les active.
 TEST_F(RetainedZonesWiringTest, TheTouchZonesAreInactiveUnderTheResultWhetherOrNotItHasZones)
 {

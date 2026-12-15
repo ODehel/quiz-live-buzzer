@@ -4251,3 +4251,19 @@ Alternatives écartées :
 **Conséquences** — un `400` au login d'une reconnexion affiche « Connexion refusée » et arrête le buzzer jusqu'au redémarrage. La dette « Login de reconnexion : un `400` est réessayé » est supprimée. Preuve natif seulement (`test_session`) ; pas de smoke.
 
 **Fichiers** : `lib/session/TokenSessionMessageSender.h`, `lib/startup/LoginResult.h`, test `test_session`, `DEBTS.md`, US-FW-005, US-FW-006 CA-11, US-FW-015.
+
+## #212 — fix(rendering): erase the retained choices at each question title
+
+**Date** : 2026-12-15. **Contexte** : la dette « Propositions retenues non effacées si `question_choices` manque » : l'effacement des propositions retenues (US-FW-013 CA-6, décision #121) n'avait que deux déclencheurs, l'`auth_success` d'une connexion et le `question_open` rendu. Or `question_open` n'existe qu'en SPEED ; en MCQ le hub envoie `question_title` puis `question_choices` (il n'émet `question_title` qu'en MCQ, `src/games/default-game-pilot.ts` du hub). Une `question_choices` manquante ou ignorée laissait donc les propositions de la question d'avant sous le résultat MCQ suivant.
+
+**Choix d'Olivier (2026-12-15)** —
+- **Effacer aussi à chaque `question_title` rendu.** Trois déclencheurs : l'`auth_success` d'une connexion ou d'une reconnexion (pas celui qui répond à un `auth_refresh`), le `question_open` rendu, le `question_title` rendu.
+- **`question_open` gardé** : il couvre une réponse SPEED d'une lettre lue comme MCQ (constat A6, dette « Réponse SPEED d'un seul caractère de A à D prise pour un MCQ »).
+- **Périmètre** : ni l'état « a buzzé » (`BuzzedState`) ni la question retenue ne changent au `question_title`.
+- Écartés : **dette close sans code** (le hub garantit quatre propositions) ; **laisser la dette ouverte**.
+
+**Décision (réalisation)** — `LcdRenderer::Apply` appelle `RetainedZonesEraser::EraseRetainedZones` pour un `question_title` rendu (après le retour sur `ScreenUnchanged`, comme les deux autres déclencheurs) ; `ForgetThePreviousQuestionState` n'est pas appelé, il remettrait aussi l'état « a buzzé » à faux. Le port et `RetainingScreen` sont inchangés (commentaires seulement).
+
+**Conséquences** — un résultat MCQ qui suit un `question_title` sans `question_choices` rendue s'affiche sans zones (texte plein écran, CA-6). La dette est supprimée de DEBTS.md. Preuve en natif seulement (`test_lcd_renderer`, `test_connection`). **Smoke : aucun**, choix d'Olivier : le vrai hub n'envoie jamais un titre sans propositions et aucun dessin ne change.
+
+**Fichiers** : `lib/rendering/{LcdRenderer,RetainingScreen,RetainedZonesEraser}.h`, tests `test_lcd_renderer`, `test_connection`, `DEBTS.md`, US-FW-013.
