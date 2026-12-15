@@ -14,10 +14,21 @@ def count_different_pixels(render, reference):
     return difference.size[0] * difference.size[1] - changed.histogram()[0]
 
 
+def screen_names(folder):
+    return {file_name[:-len(".png")] for file_name in os.listdir(folder) if file_name.endswith(".png")}
+
+
 def compare(renders, references, diffs):
     problems = []
-    for file_name in sorted(os.listdir(references)):
-        name = file_name[:-len(".png")]
+    rendered, referenced = screen_names(renders), screen_names(references)
+    for name in sorted(rendered | referenced):
+        if name not in rendered:
+            problems.append(f"{name} : rendu manquant (la référence existe)")
+            continue
+        if name not in referenced:
+            problems.append(f"{name} : référence manquante (rendu en trop)")
+            continue
+        file_name = name + ".png"
         with Image.open(os.path.join(renders, file_name)) as render, Image.open(os.path.join(references, file_name)) as reference:
             count = count_different_pixels(render.convert("RGBA"), reference.convert("RGBA"))
         if count:
