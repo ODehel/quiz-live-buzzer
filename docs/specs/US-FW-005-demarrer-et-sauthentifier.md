@@ -20,7 +20,7 @@ Séquence d'initialisation linéaire, de la mise sous tension à `auth_success` 
 4. à l'ouverture, un second login (token frais), puis `auth` avec ce token ; ce login ne bloque pas la réception et dure 5 s au plus, de l'envoi du `POST` à la fin de lecture de la réponse (CA-8, CA-9, CA-12) ;
 5. `auth_success` met fin à l'init.
 
-Le login de l'étape 2 (dans `setup()`) reste bloquant : init statique, décision #53. Un `401` ou un `400` au login arrête le buzzer jusqu'au redémarrage. Tout autre échec est réessayé sans fin. Le login de reconnexion (CA-9) est inchangé : un `400` y est un échec, comme avant (`test_session` : `SendsAuthCarryingTheLastKnownTokenAndReportsNoRefusalWhenTheLoginIsRejected`, `SendsNoAuthRefreshAndStopsNothingWhenTheRenewalLoginIsRejected`). Pendant l'init, un appui est sans effet. Le compteur d'élimination est inactif pendant toute cette phase.
+Le login de l'étape 2 (dans `setup()`) reste bloquant : init statique, décision #53. Un `401` ou un `400` au login arrête le buzzer jusqu'au redémarrage. Tout autre échec est réessayé sans fin. Le login de reconnexion arrête le buzzer sur un `400` comme sur un `401` (US-FW-006 CA-11, décision #211) ; le login de renouvellement ne change pas : un `400` y est un échec (`test_session` : `SendsNoAuthRefreshAndStopsNothingWhenTheRenewalLoginIsRejected`). Pendant l'init, un appui est sans effet. Le compteur d'élimination est inactif pendant toute cette phase.
 
 **Hors périmètre** :
 

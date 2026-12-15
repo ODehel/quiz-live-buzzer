@@ -17,7 +17,7 @@ Trois écrans nés d'événements réseau, tous avec les zones tactiles masquée
 
 1. la **coupure** : à la perte de la connexion établie, le dernier écran reste visible, atténué, sous un bandeau rouge « Connexion perdue · Tentative N/3 » ; les appuis sont ignorés (CA-1 à CA-7) ;
 2. **« Hors jeu »** : au 3ᵉ échec de reconnexion, un écran terminal (CA-8) ;
-3. **« Connexion refusée »** : au `401` du login, au démarrage ou pendant une reconnexion, et au `400` du login du démarrage (décision #210), un écran terminal (CA-9, CA-10).
+3. **« Connexion refusée »** : au `401` ou au `400` du login, au démarrage (décision #210) ou pendant une reconnexion (décision #211), un écran terminal (CA-9, CA-10).
 
 Le dessin des trois est CA-11 à CA-13.
 

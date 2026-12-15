@@ -4235,3 +4235,17 @@ Alternatives écartées :
 **Conséquences** — un `400` au démarrage affiche « Connexion refusée » et arrête le buzzer jusqu'au redémarrage. Dettes : la reconnexion réessaie encore un `400` ; les autres `4xx` non classés sont réessayés (la dette « Seul `401` arrête le login » est supprimée).
 
 **Fichiers** : `lib/startup/{LoginResult,HttpTokenFetcher,TokenAcquisition,StartupSequence,LoginOutcomeDisplay}.h`, `src/main.cpp`, tests `test_http_token_fetcher`, `test_startup`, `test_session`, `DEBTS.md`, US-FW-005, US-FW-010, US-FW-015.
+
+## #211 — fix(reconnection): stop the login retries on a rejected login
+
+**Date** : 2026-12-15. **Contexte** : la dette laissée par #210 : le login d'une reconnexion traitait `Rejected` (`400`) comme l'ancien `Failed` (`auth` avec le dernier token, tentatives réessayées jusqu'à l'élimination), alors que le démarrage s'arrêtait.
+
+**Choix d'Olivier (2026-12-15)** —
+- **Arrêt comme le `401`** : écran « Connexion refusée » existant, réseau arrêté, plus de tentative ni d'élimination. Écartés : écran distinct pour le `400` ; garder les réessais.
+- **Login de renouvellement inchangé** : un `400` n'y envoie aucun `auth_refresh` et n'arrête rien (US-FW-007 CA-3).
+
+**Décision (réalisation)** — `TokenSessionMessageSender::Complete` prévient `LoginRefusalListener` pour `StopsTheStartup(result)` (`InvalidCredentials` ou `Rejected`) au lieu de `InvalidCredentials` seul : la règle reste écrite à un seul endroit. `LoginRefusalHalt` est inchangé. Le nom `StopsTheStartup` couvre maintenant aussi la reconnexion (dette de nommage).
+
+**Conséquences** — un `400` au login d'une reconnexion affiche « Connexion refusée » et arrête le buzzer jusqu'au redémarrage. La dette « Login de reconnexion : un `400` est réessayé » est supprimée. Preuve natif seulement (`test_session`) ; pas de smoke.
+
+**Fichiers** : `lib/session/TokenSessionMessageSender.h`, `lib/startup/LoginResult.h`, test `test_session`, `DEBTS.md`, US-FW-005, US-FW-006 CA-11, US-FW-015.
