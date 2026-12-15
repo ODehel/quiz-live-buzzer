@@ -99,7 +99,7 @@ TEST(LcdRendererTest, IgnoredQuestionTitleKeepsTheRetainedZones)
     lcdRenderer.Apply(HubMessage{"question_title"}.WithTitle("Quel fleuve traverse Lisbonne ?"));
 }
 
-// Né vert (contrat, US-FW-013 CA-6) : aucun autre message n'efface les propositions retenues ; le résultat les lit, l'accusé et `question_choices` les gardent ou les remplacent (`RetainingScreen`).
+// Né vert (contrat, US-FW-013 CA-6) : hors `auth_success`, `question_open` et `question_title` rendus, aucun message n'efface les propositions retenues ; le résultat les lit, l'accusé et `question_choices` les gardent ou les remplacent (`RetainingScreen`).
 class MessageThatKeepsTheRetainedZonesTest : public ::testing::TestWithParam<std::string>
 {
 };

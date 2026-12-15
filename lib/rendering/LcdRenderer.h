@@ -53,6 +53,7 @@ public:
         RetainQuestionHeader(screenModel);
         if (message.Type() == "question_open")
             ForgetThePreviousQuestionState();
+        // Le titre rendu d'une question MCQ efface les propositions de la question d'avant, pas l'état « a buzzé » ni la question retenue (US-FW-013 CA-6, décision #212).
         else if (message.Type() == "question_title")
             retainedZonesEraser.EraseRetainedZones();
         else if (message.Type() == "auth_success")
