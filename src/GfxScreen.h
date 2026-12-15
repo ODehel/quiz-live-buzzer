@@ -279,7 +279,8 @@ private:
     // Le nom du quiz en blanc, puis, `stackGap` dessous, « N questions » en 38 px lavande dans sa boîte de `lineBoxHeight`, la pile centrée dans la bande qui va de `areaTop` à la fin de la dalle :
     // `GameIntroLayout` place l'une et l'autre. Le nom est dans la plus grande taille qui garde chaque mot entier (US-FW-008 CA-2, CA-3) : 48 px sur une ou, au pire (40 « W », coupés à la lettre), deux lignes,
     // sans rognage ; un seul mot trop large pour 48 px, en 38 px. `DrawTextIn` reprend la même mise en page : la boîte a la hauteur des lignes de la taille dessinée, l'écart de 24 px est gardé.
-    // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire) ne touche pas le bandeau rouge, qui s'arrête à y 120.
+    // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire pour les 40 caractères que le hub envoie, US-008 CA-3 : 40 « W ») ne touche pas le bandeau rouge, qui s'arrête à y 120.
+    // La borne laissée au nom par `GameIntroLayout` est plus haute (326 px, pile de 400 px) : seul un nom au-delà de ces 40 caractères, d'une pile de plus de 300 px, passerait sous ce bandeau.
     void DrawGameIntroStack(int areaTop, const GameIntroScreen &screen, bool dimmed)
     {
         static_assert(GameIntroLayout::NameCountGap == stackGap && GameIntroLayout::CountBoxHeight == lineBoxHeight, "D5 reprend l'écart et la boîte de ligne de la pile de D4");
