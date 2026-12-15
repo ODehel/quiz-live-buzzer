@@ -4,7 +4,9 @@
 Usage : python3 scripts/test_compare_screens.py   (dépendance : Pillow)
 Les tests écrivent des PNG temporaires : le script prend ses dossiers en paramètre.
 """
+import contextlib
 import importlib.util
+import io
 import os
 import tempfile
 import unittest
@@ -42,6 +44,12 @@ class ScreensTestCase(unittest.TestCase):
 
     def compare(self):
         return COMPARE.compare(self.renders, self.references, self.diffs)
+
+    def run_main(self, *options):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = COMPARE.main([self.renders, "--references", self.references, "--diffs", self.diffs, *options])
+        return status, output.getvalue()
 
 
 class CompareScreensTest(ScreensTestCase):
@@ -126,6 +134,26 @@ class DifferencesTest(ScreensTestCase):
         self.write_png(self.references, "init")
         self.compare()
         self.assertFalse(os.path.exists(self.diffs))
+
+
+class MainTest(ScreensTestCase):
+    def test_matching_screens_exit_with_0_and_say_how_many_were_compared(self):
+        self.write_png(self.renders, "init")
+        self.write_png(self.references, "init")
+        self.write_png(self.renders, "podium")
+        self.write_png(self.references, "podium")
+        status, output = self.run_main()
+        self.assertEqual(0, status)
+        self.assertIn("2 écran(s) identique(s) à leur référence", output)
+
+    def test_a_difference_exits_with_1_and_prints_each_problem(self):
+        self.write_png(self.renders, "init", pixels=[((0, 0), (0, 0, 0))])
+        self.write_png(self.references, "init")
+        self.write_png(self.references, "podium")
+        status, output = self.run_main()
+        self.assertEqual(1, status)
+        self.assertIn("init : 1 pixel(s) différent(s)", output)
+        self.assertIn("podium : rendu manquant (la référence existe)", output)
 
 
 if __name__ == "__main__":
