@@ -923,6 +923,7 @@ TEST(SpeedResultLayoutTest, FortyWideLettersFitTheAnswerZoneOnTwoLines)
 
     const TextLines placed = PlaceTheSpeedResultAnswer(std::string(40, 'W'));
 
+    EXPECT_EQ(0, placed.size); // 48 px : aucune taille ne garde ce mot entier, la plus grande qui tient en hauteur reste
     EXPECT_EQ(2u, placed.lines.size());
     EXPECT_LE(HeightOf(placed, measurer), PanelHeight - TopBar::Height - SpeedResultScreen::BannerHeight - SpeedResultScreen::LabelHeight - 2 * TextArea::Margin);
 }
@@ -1036,4 +1037,20 @@ TEST(GameIntroLayoutTest, TheQuizNameWrapsOnOneOrTwoLinesAt48PixelsAndTheQuestio
     const int worstStack = static_cast<int>(widestLines.size()) * measurer.LineHeight(0) + stackGap + lineBoxHeight;
     EXPECT_EQ(202, worstStack);
     EXPECT_LE(worstStack, bandHeight);
+}
+
+// D5 (US-FW-019 CA-3, CA-8) : `DrawGameIntroStack` dessine le nom avec `DrawTextIn` dans une boîte de la hauteur des lignes de `Wrap` en 48 px (marge en plus). Né vert (contrat) : 40 « W », un mot qu'aucune
+// taille ne garde entier (1 400, 1 120 et 880 px pour 780), restent en 48 px sur les deux lignes de `Wrap` ; `Compute` ne descend pas en 38 px pour eux (US-FW-008 CA-2).
+TEST(GameIntroLayoutTest, TheWidestQuizNameIsDrawnAt48PixelsOnTheTwoLinesOfItsBox)
+{
+    const int usableWidth = PanelWidth - 2 * TextArea::Margin;
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+    const std::string widest = Repeat("W", 40);
+    const Lines wrapped = TextLayout(measurer, usableWidth, PanelHeight - TopBar::Height).Wrap(widest, 0);
+    const TextLayout box(measurer, usableWidth, static_cast<int>(wrapped.size()) * measurer.LineHeight(0));
+
+    const TextLines placed = box.Compute(widest);
+
+    EXPECT_EQ(0, placed.size);
+    EXPECT_EQ(wrapped, placed.lines);
 }
