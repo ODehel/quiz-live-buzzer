@@ -48,6 +48,16 @@ class CompareScreensTest(unittest.TestCase):
         self.write_png(self.references, "init")
         self.assertEqual([], self.compare())
 
+    def test_a_render_that_differs_by_one_pixel_fails_with_the_count(self):
+        self.write_png(self.renders, "init", pixels=[((3, 2), (255, 255, 254))])
+        self.write_png(self.references, "init")
+        self.assertEqual(["init : 1 pixel(s) différent(s)"], self.compare())
+
+    def test_every_differing_pixel_is_counted(self):
+        self.write_png(self.renders, "ranking", pixels=[((0, 0), (0, 0, 0)), ((7, 3), (0, 0, 0)), ((4, 1), (0, 0, 0))])
+        self.write_png(self.references, "ranking", pixels=[((7, 3), (0, 0, 0))])
+        self.assertEqual(["ranking : 2 pixel(s) différent(s)"], self.compare())
+
 
 if __name__ == "__main__":
     unittest.main()
