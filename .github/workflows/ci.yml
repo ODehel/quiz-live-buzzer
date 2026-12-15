@@ -186,7 +186,7 @@ jobs:
         run: |
           .pio/build/screen-render/program screens
           missing=0
-          for name in init waiting-game-master waiting-game-resumed game-intro question-title \
+          for name in init waiting-game-master waiting-game-resumed game-intro game-intro-one-word question-title \
                       mcq-choices mcq-highlighted mcq-answer-received mcq-result \
                       speed-opening speed-buzz-sent speed-your-turn speed-someone-buzzed speed-eliminated \
                       speed-result-validated speed-result-missed speed-result-over time-up \
