@@ -444,6 +444,14 @@ TEST_F(TextLayoutComputeTest, WordOneCharacterWiderThanALineAtTheLargestSizeShou
     EXPECT_EQ(result.lines, Lines{Repeat("x", 27)});
 }
 
+// Chaque mot est jugé, pas seulement le premier : « a » tient, le mot de 27 caractères qui le suit (810 px en échelle 5) serait coupé, le texte passe en échelle 4, sur une ligne (696 px).
+TEST_F(TextLayoutComputeTest, WordTooWideAfterAShortOneShouldAlsoTakeTheNextSizeWhole)
+{
+    TextLines result = layout.Compute("a " + Repeat("x", 27));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 4);
+    EXPECT_EQ(result.lines, Lines{"a " + Repeat("x", 27)});
+}
+
 // 35 caractères : 1 050 px en échelle 5, 840 px en échelle 4 (coupé aux deux), 630 px en échelle 3 : la plus petite taille est la seule qui garde le mot entier.
 TEST_F(TextLayoutComputeTest, WordCutAtTheTwoLargerSizesShouldTakeTheSmallestWhole)
 {
