@@ -35,6 +35,12 @@ def screen_names(folder):
     return {file_name[:-len(".png")] for file_name in os.listdir(folder) if file_name.endswith(".png")}
 
 
+def paired_screens(renders, references):
+    """Chaque écran des deux dossiers, trié : (nom, a un rendu, a une référence)."""
+    rendered, referenced = screen_names(renders), screen_names(references)
+    return [(name, name in rendered, name in referenced) for name in sorted(rendered | referenced)]
+
+
 def compare_screen(name, renders, references, diffs):
     render_path, reference_path = os.path.join(renders, name + ".png"), os.path.join(references, name + ".png")
     try:
@@ -54,30 +60,27 @@ def compare_screen(name, renders, references, diffs):
 
 def compare(renders, references, diffs):
     problems = []
-    rendered, referenced = screen_names(renders), screen_names(references)
-    for name in sorted(rendered | referenced):
-        if name not in rendered:
+    for name, rendered, referenced in paired_screens(renders, references):
+        if not rendered:
             problems.append(f"{name} : rendu manquant (la référence existe)")
-            continue
-        if name not in referenced:
+        elif not referenced:
             problems.append(f"{name} : référence manquante (rendu en trop)")
-            continue
-        problem = compare_screen(name, renders, references, diffs)
-        if problem:
-            problems.append(problem)
+        else:
+            problem = compare_screen(name, renders, references, diffs)
+            if problem:
+                problems.append(problem)
     return problems
 
 
 def update(renders, references):
     """Recopie chaque rendu différent de sa référence (ou sans référence) et supprime les références sans rendu."""
     changes = []
-    rendered, referenced = screen_names(renders), screen_names(references)
-    for name in sorted(rendered | referenced):
+    for name, rendered, referenced in paired_screens(renders, references):
         reference_path = os.path.join(references, name + ".png")
-        if name not in rendered:
+        if not rendered:
             os.remove(reference_path)
             changes.append(f"{name} : référence supprimée")
-        elif name not in referenced:
+        elif not referenced:
             shutil.copyfile(os.path.join(renders, name + ".png"), reference_path)
             changes.append(f"{name} : référence ajoutée")
         elif compare_screen(name, renders, references, None):
