@@ -4200,3 +4200,17 @@ Alternatives écartées :
 **Fichiers** : `lib/rendering/{BannerStyle,StatusBannerStyle,ScreenModel,Screen,RetainingScreen,TappableZonesScreen}.h`, `src/GfxScreen.h`, tests `test_banner_style`, `test_status_banner_style`, `test_retaining_screen`, `test_tappable_zones`, mocks, `DEBTS.md`, US-FW-016, index des specs.
 
 **Points à challenger** — (1) l'adaptateur `GfxScreen` n'a pas de test natif et n'a pas été compilé ici (pas de `pio` : la CI fait foi) ; (2) tests lancés par un banc g++/googletest hors dépôt, quatre dossiers (`test_connection`, `test_deserialization`, `test_http_token_fetcher`, `test_login_deserialization`) non compilables dans ce banc (ArduinoJson et sources `.cpp`) ; (3) le texte du bandeau est repeint sur un fond plein, mais le rendu partiel sur tampon unique n'est pas vu sur la dalle (smoke).
+
+## #209 — chore(ci): resolve the library includes in the Sonar analysis
+
+**Date** : 2026-12-15. **Contexte** : l'analyse CFamily de `main` (AutoConfig, run 49417132076) laissait 28 des 525 directives `#include` non résolues (score C/C++ 88,6/100), LovyanGFX et WebSockets en tête.
+
+**Choix d'Olivier** : bibliothèques seules plus `customIncludes` ; `compile_commands.json` (framework Arduino) écarté pour cette session.
+
+**Décision (réalisation)** —
+- Étape de `native-tests` avant l'analyse : `pio pkg install -e esp32 --skip-dependencies --no-save --library …` télécharge WebSockets 2.7.3 et LovyanGFX 1.3.0 dans `.pio/libdeps/esp32/` sans la plateforme ni la toolchain espressif32 (une vingtaine de secondes au run de la PR). `--no-save` : sans lui, PlatformIO réécrit `platformio.ini`.
+- `sonar-project.properties` : `customCIncludes` et `customCppIncludes`, chemins relatifs entre guillemets séparés par une virgule (doc SonarQube Cloud) ; le scanner les résout depuis la racine du projet (journal du run). La garde Sonar (#175) est inchangée : aucune exclusion touchée.
+- Pas de cache : les deux paquets pèsent peu, et `.pio/libdeps` n'est pas dans `~/.platformio`.
+- Les versions sont écrites deux fois (`ci.yml`, `platformio.ini`) : duplication assumée, nommée en dette.
+
+**Fichiers** : `.github/workflows/ci.yml`, `sonar-project.properties`, `DEBTS.md`.
