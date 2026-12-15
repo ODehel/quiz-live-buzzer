@@ -1,6 +1,7 @@
 #ifndef TEXT_LAYOUT_H
 #define TEXT_LAYOUT_H
 
+#include <optional>
 #include <string>
 #include <vector>
 #include "GlyphFilter.h"
@@ -14,7 +15,9 @@ struct TextLines
 };
 
 // Place un texte sur une zone d'écran : choisit la plus grande taille de police pour laquelle
-// le texte, coupé aux espaces, tient en hauteur, puis rend les lignes à dessiner.
+// le texte, coupé aux espaces, tient en hauteur sans qu'aucun mot soit coupé à la lettre, puis rend les lignes à dessiner.
+// Si aucune taille ne garde tous les mots entiers en tenant en hauteur, la plus grande qui tient en hauteur est gardée,
+// mot coupé à la lettre (US-FW-008 CA-2 et CA-3).
 // Les largeurs et hauteurs sont celles du TextMeasurer, en pixels.
 // Au-delà de ce que la plus petite taille peut contenir, le texte garde cette taille et déborde.
 // Les codes que la police n'a pas sont remplacés par un `?` avant la mise en page (voir `GlyphFilter`) : les lignes rendues
@@ -36,19 +39,18 @@ public:
     {
         const std::string text = GlyphFilter::ReplaceCodesWithoutGlyph(rawText);
         const int smallest = measurer.SizeCount() - 1;
+        std::optional<TextLines> largestThatFitsInHeight;
         for (int size = 0; size <= smallest; ++size)
         {
             std::vector<std::string> lines = Wrap(text, size);
-            if (static_cast<int>(lines.size()) * measurer.LineHeight(size) <= areaHeight && EveryWordFits(text, size))
+            if (static_cast<int>(lines.size()) * measurer.LineHeight(size) > areaHeight)
+                continue;
+            if (EveryWordFits(text, size))
                 return TextLines{size, lines};
+            if (!largestThatFitsInHeight)
+                largestThatFitsInHeight = TextLines{size, lines};
         }
-        for (int size = 0; size < smallest; ++size)
-        {
-            std::vector<std::string> lines = Wrap(text, size);
-            if (static_cast<int>(lines.size()) * measurer.LineHeight(size) <= areaHeight)
-                return TextLines{size, lines};
-        }
-        return TextLines{smallest, Wrap(text, smallest)};
+        return largestThatFitsInHeight ? *largestThatFitsInHeight : TextLines{smallest, Wrap(text, smallest)};
     }
 
     // Un saut de ligne (`\n`) termine la ligne en cours ; chaque partie qu'il sépare est ensuite coupée
@@ -198,6 +200,7 @@ private:
         return !word.empty();
     }
 
+    // Chaque mot, séparé par une espace ou un saut de ligne, tient sur une ligne : `WrapParagraph` n'en coupe aucun à la lettre.
     bool EveryWordFits(const std::string &text, int size) const
     {
         size_t start = 0;
