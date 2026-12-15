@@ -36,6 +36,12 @@ public:
     {
         const std::string text = GlyphFilter::ReplaceCodesWithoutGlyph(rawText);
         const int smallest = measurer.SizeCount() - 1;
+        for (int size = 0; size <= smallest; ++size)
+        {
+            std::vector<std::string> lines = Wrap(text, size);
+            if (static_cast<int>(lines.size()) * measurer.LineHeight(size) <= areaHeight && EveryWordFits(text, size))
+                return TextLines{size, lines};
+        }
         for (int size = 0; size < smallest; ++size)
         {
             std::vector<std::string> lines = Wrap(text, size);
@@ -190,6 +196,20 @@ private:
                 return false;
         }
         return !word.empty();
+    }
+
+    bool EveryWordFits(const std::string &text, int size) const
+    {
+        size_t start = 0;
+        while (true)
+        {
+            const size_t end = text.find_first_of(" \n", start);
+            if (!Fits(text.substr(start, end == std::string::npos ? std::string::npos : end - start), size))
+                return false;
+            if (end == std::string::npos)
+                return true;
+            start = end + 1;
+        }
     }
 
     bool Fits(const std::string &text, int size) const
