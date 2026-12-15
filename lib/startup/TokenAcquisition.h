@@ -23,7 +23,7 @@ public:
         while (true)
         {
             LoginResult result = tokenFetcher.Fetch();
-            if (result.status == LoginStatus::InvalidCredentials)
+            if (result.status == LoginStatus::InvalidCredentials || result.status == LoginStatus::Rejected)
                 return result;
             if (result.status == LoginStatus::Success && !result.token.empty())
                 return result;

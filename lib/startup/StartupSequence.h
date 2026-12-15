@@ -35,7 +35,7 @@ public:
     {
         LoginResult login = tokenAcquisition.Acquire();
         loginOutcomeDisplay.Show(login);
-        if (login.status == LoginStatus::InvalidCredentials)
+        if (login.status == LoginStatus::InvalidCredentials || login.status == LoginStatus::Rejected)
         {
             halted = true;
             return StartupOutcome::Halted;

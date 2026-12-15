@@ -19,7 +19,7 @@ public:
 
     void Show(const LoginResult &login)
     {
-        if (login.status == LoginStatus::InvalidCredentials)
+        if (login.status == LoginStatus::InvalidCredentials || login.status == LoginStatus::Rejected)
             screen.Display(presenter.TopBarForInit(), presenter.ScreenForLoginRefused());
     }
 };
