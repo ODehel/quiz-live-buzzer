@@ -87,6 +87,25 @@ TEST(GameIntroLayoutTest, ANameInOneWordTooWideAt48PixelsIsDrawnWholeAt38PixelsA
     EXPECT_EQ(drawn.lines, std::vector<std::string>{name});
 }
 
+// Borne de la hauteur du nom (au-delà des 40 caractères que le hub envoie, US-008 CA-3) : le nom dispose des 326 px que laissent les marges, l'écart et la ligne « N questions » (420 - 20 - 24 - 50).
+// 45 mots « WW » font 5 lignes en 48 px (320 px) et gardent 48 px ; 46 en font 6 (384 px) et passent en 38 px (4 lignes, 200 px) : la pile ne sort pas de la dalle.
+TEST(GameIntroLayoutTest, TheNameKeeps48PixelsWhileItFitsAboveTheCountAndTakes38PixelsBeyond)
+{
+    Fixture f;
+    std::string fiveLines = "WW";
+    for (int word = 1; word < 45; ++word)
+        fiveLines += " WW";
+    const std::string sixLines = fiveLines + " WW";
+
+    const GameIntroPlacement atTheBound = f.layout.Place(fiveLines);
+    const GameIntroPlacement beyond = f.layout.Place(sixLines);
+
+    EXPECT_EQ(atTheBound.name.height - 2 * TextArea::Margin, 5 * 64);
+    EXPECT_EQ(f.Drawn(atTheBound, fiveLines).size, 0);
+    EXPECT_EQ(beyond.name.height - 2 * TextArea::Margin, 4 * 50);
+    EXPECT_EQ(f.Drawn(beyond, sixLines).size, 1);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
