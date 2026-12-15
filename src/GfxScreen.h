@@ -4,6 +4,7 @@
 #include "BannerStyle.h"
 #include "ChoiceCardLayout.h"
 #include "ColoredText.h"
+#include "GameIntroLayout.h"
 #include "GfxFontMetrics.h"
 #include "GfxFonts.h"
 #include "Overloaded.h"
@@ -275,23 +276,21 @@ private:
         DrawGameIntroStack(ClearAndDrawTopBar(topBar), screen, false);
     }
 
-    // Le nom du quiz en 48 px blanc, sur une ou, au pire (40 « W »), deux lignes, sans rognage (`TextLayout::Wrap` coupe aux espaces et, faute d'espace, dans le mot : `DrawTextIn` reprend la même mise en page, la boîte étant
-    // juste assez haute pour que la taille 48 px soit gardée), puis, `stackGap` dessous, « N questions » en 38 px lavande dans sa boîte de `lineBoxHeight`. La pile est centrée dans la bande qui va de `areaTop` à la fin de la dalle.
+    // Le nom du quiz en blanc, puis, `stackGap` dessous, « N questions » en 38 px lavande dans sa boîte de `lineBoxHeight`, la pile centrée dans la bande qui va de `areaTop` à la fin de la dalle :
+    // `GameIntroLayout` place l'une et l'autre. Le nom est en 48 px sur une ou, au pire (40 « W »), deux lignes, sans rognage (`DrawTextIn` reprend la même mise en page, la boîte étant
+    // juste assez haute pour que la taille 48 px soit gardée).
     // `dimmed` : la coupure, chaque teinte estompée, à la même place que l'écran vivant (pas de saut) ; la pile (202 px au pire) ne touche pas le bandeau rouge, qui s'arrête à y 120.
     void DrawGameIntroStack(int areaTop, const GameIntroScreen &screen, bool dimmed)
     {
-        const TextLayout layout(measurer, lcd.width() - 2 * TextArea::Margin, lcd.height() - areaTop - 2 * TextArea::Margin);
-        const int nameLineCount = static_cast<int>(layout.Wrap(GlyphFilter::ReplaceCodesWithoutGlyph(screen.quizName), 0).size());
-        const int nameHeight = nameLineCount * measurer.LineHeight(0);
-        const int stackHeight = nameHeight + stackGap + lineBoxHeight;
-        const int stackTop = areaTop + (lcd.height() - areaTop - stackHeight) / 2;
-        DrawTextIn(screen.quizName, 0, stackTop - TextArea::Margin, lcd.width(), nameHeight + 2 * TextArea::Margin, Palette::DimmedIf(Palette::White, dimmed));
+        static_assert(GameIntroLayout::NameCountGap == stackGap && GameIntroLayout::CountBoxHeight == lineBoxHeight, "D5 reprend l'écart et la boîte de ligne de la pile de D4");
+        const GameIntroPlacement placement = GameIntroLayout(measurer, lcd.width(), lcd.height() - areaTop).Place(screen.quizName);
+        DrawTextIn(screen.quizName, placement.name.x, areaTop + placement.name.y, placement.name.width, placement.name.height, Palette::DimmedIf(Palette::White, dimmed));
 
         UseFont(1);
         lcd.setTextSize(1);
         lcd.setTextDatum(middle_center);
         lcd.setTextColor(Palette::DimmedIf(Palette::Lavender, dimmed));
-        lcd.drawString(screen.questionCountLabel.c_str(), lcd.width() / 2, stackTop + nameHeight + stackGap + lineBoxHeight / 2);
+        lcd.drawString(screen.questionCountLabel.c_str(), lcd.width() / 2, areaTop + placement.countCenterY);
     }
 
     // Fond violet, bandeau du haut, puis la pile centrée dans le reste de la dalle (`DrawCenteredStack`) : l'anneau vide de la couleur `ringColor`, le titre en 48 px blanc, puis une ligne en 38 px lavande (décision #128 Q5)
