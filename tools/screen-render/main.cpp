@@ -1,0 +1,110 @@
+// Dessine les écrans du buzzer en PNG sur un PC (Linux) : `GfxScreen`, inchangé, dessine sur une dalle en mémoire (`MemoryPanel.h`).
+// Usage : `screen-render <dossier de sortie>` ; un PNG de 800 × 480 par écran, nommé d'après l'écran. Code de sortie 1 si un PNG n'a pas pu être écrit.
+// Les textes sont ceux des producteurs (`DisplayState`, `ScreenPresenter`) quand ils sont fixes ; le reste (questions, noms, scores) est une donnée plausible de partie.
+#include "GfxScreen.h"
+#include "MemoryPanel.h"
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace
+{
+    struct ScreenCase
+    {
+        std::string name;
+        TopBar topBar;
+        ScreenModel model;
+    };
+
+    const std::vector<std::string> mcqChoices{"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"};
+    const std::string speedTitle = "Quel fleuve traverse Orléans, Tours et Nantes avant de rejoindre l’océan Atlantique ?";
+
+    std::vector<ScreenCase> ScreenCases()
+    {
+        const TopBar player = TopBar::ForPlayer("Léa");
+        const TopBar playerLinkCut = player.WithLinkCut();
+        const TopBar init = TopBar::ForPlayer("").WithLinkCut();
+
+        const WaitingScreen waitingForGameMaster{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
+        ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Tentative 2/3", 2, 3};
+        connectionLostOverChoices.dimmed = DimmedScreen{"", mcqChoices, 1};
+        ConnectionLostScreen connectionLostOverWaiting{"Connexion perdue", "Tentative 1/3", 1, 3};
+        connectionLostOverWaiting.dimmed.waiting = waitingForGameMaster;
+
+        return {
+            {"init", init, TextScreen{"Buzz’\nO’Live\nConnexion…"}},
+            {"waiting-game-master", player, waitingForGameMaster},
+            {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
+            {"game-intro", player, GameIntroScreen{"Culture générale : spécial fêtes de fin d’année", "12 questions"}},
+            {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
+            {"mcq-choices", player, ZonesScreen{mcqChoices, "Question 3"}},
+            {"mcq-highlighted", player, MarkedZonesScreen{"Question 3", mcqChoices, 1}},
+            {"mcq-answer-received", player, MarkedZonesScreen{"Réponse enregistrée", mcqChoices, 1}},
+            {"mcq-result", player,
+             MarkedZonesScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}},
+                               mcqChoices, 0, 1}},
+            {"speed-opening", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge"}},
+            {"speed-buzz-sent", player, BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}},
+            {"speed-your-turn", player, StatusBannerScreen{"", "À toi !", speedTitle, "Réponds à voix haute"}},
+            {"speed-someone-buzzed", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, ""}},
+            {"speed-eliminated", player, TextScreen{ColoredText{{"Raté…\n", Palette::Pink}, {"Éliminé pour cette question", Palette::Lavender}}}},
+            {"speed-result-validated", player, SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated}},
+            {"speed-result-missed", player, SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}},
+            {"speed-result-over", player, SpeedResultScreen{"Question terminée", "Bonne réponse", "La Loire", SpeedVerdict::Over}},
+            {"time-up", player, TimeUpScreen{"Question 4"}},
+            {"ranking", player, RankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}}, RankingRow{6, "Léa", 40}}},
+            {"podium", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}, {2, "Jérôme", 130}, {3, "Maëlle", 110}}}},
+            {"connection-lost-choices", playerLinkCut, connectionLostOverChoices},
+            {"connection-lost-waiting", playerLinkCut, connectionLostOverWaiting},
+            {"out-of-game", playerLinkCut, OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"}},
+            {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},
+        };
+    }
+
+    bool WritePng(MemoryDevice &lcd, const std::filesystem::path &path)
+    {
+        size_t length = 0;
+        void *png = lcd.createPng(&length, 0, 0, lcd.width(), lcd.height());
+        if (png == nullptr)
+            return false;
+        FILE *file = std::fopen(path.string().c_str(), "wb");
+        bool written = file != nullptr && std::fwrite(png, 1, length, file) == length;
+        if (file != nullptr && std::fclose(file) != 0)
+            written = false;
+        std::free(png); // `createPng` alloue le PNG avec `malloc` (miniz)
+        return written;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 2)
+    {
+        std::fprintf(stderr, "Usage : %s <dossier de sortie>\n", argv[0]);
+        return 1;
+    }
+    const std::filesystem::path outputDirectory = argv[1];
+    std::filesystem::create_directories(outputDirectory);
+
+    MemoryDevice lcd(BoardPanel.width, BoardPanel.height);
+    lcd.init();
+    int failures = 0;
+    for (const ScreenCase &screenCase : ScreenCases())
+    {
+        GfxScreen screen(lcd); // un écran neuf par image : aucune police chargée ne passe d'une image à l'autre
+        screen.Display(screenCase.topBar, screenCase.model);
+        const std::filesystem::path path = outputDirectory / (screenCase.name + ".png");
+        if (WritePng(lcd, path))
+            std::printf("%s\n", path.string().c_str());
+        else
+        {
+            std::fprintf(stderr, "Échec de l'écriture de %s\n", path.string().c_str());
+            ++failures;
+        }
+        // La police VLW chargée par `GfxScreen` doit être libérée avant la destruction de la dalle : sinon `~VLWfont` appelle une méthode virtuelle pure (constaté à -O0).
+        lcd.unloadFont();
+    }
+    return failures == 0 ? 0 : 1;
+}
