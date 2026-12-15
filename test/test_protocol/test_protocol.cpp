@@ -213,6 +213,12 @@ TEST(ProtocolTest, EveryMessageToABuzzerThatTheFirmwareReadsIsParsedWithItsField
         EXPECT_EQ(message->Type(), entry->type);
         for (const std::string &needed : read->second)
             EXPECT_TRUE(entry->example[needed].is<JsonVariantConst>() && !entry->example[needed].isNull()) << "champ « " << needed << " » absent : " << Describe(*entry);
+        // Chaque ligne du classement intermédiaire porte le compte du buzzer (texte ou `null`) : sans lui, le buzzer ne reconnaît pas sa ligne (US-FW-017 CA-1).
+        if (entry->type == "intermediate_ranking")
+        {
+            for (JsonVariantConst line : entry->example["ranking"].as<JsonArrayConst>())
+                EXPECT_TRUE(line["buzzer_username"].is<JsonVariantConst>()) << "buzzer_username absent d'une ligne : " << Describe(*entry);
+        }
         for (JsonPairConst field : entry->example.as<JsonObjectConst>())
         {
             const std::string key = field.key().c_str();
