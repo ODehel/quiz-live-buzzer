@@ -96,6 +96,9 @@ def main(argv=None):
     parser.add_argument("--diffs", default="screens-diff", help="dossier écrit pour chaque écran différent (rendu, référence, différences)")
     parser.add_argument("--update", action="store_true", help="recopie les rendus dans les références (mise à jour volontaire)")
     args = parser.parse_args(argv)
+    if not os.path.isdir(args.renders) or not screen_names(args.renders):
+        print(f"aucun PNG rendu dans {args.renders} : rien n'est comparé ni mis à jour", file=sys.stderr)
+        return 1
     if args.update:
         for change in update(args.renders, args.references):
             print(change)
