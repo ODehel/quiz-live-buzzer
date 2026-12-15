@@ -266,3 +266,9 @@ TEST(ProtocolTest, TheMessagesTheBuzzerSendsEqualTheReferenceOnes)
         EXPECT_TRUE(actual.as<JsonVariantConst>() == entry->example.as<JsonVariantConst>()) << "le buzzer envoie " << produced[type] << ", la référence est " << entry->text;
     }
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
