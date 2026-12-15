@@ -16,13 +16,52 @@ pio run -e screen-render
 
 Les PNG sont écrits dans `screens/` (créé au besoin) ; le programme rend 1 si un PNG n'a pas pu être écrit.
 
-En CI, le job `screen-render` fait la même chose et publie les PNG dans l'artefact `buzzer-screens` du run (onglet *Summary* du run GitHub Actions).
-Il échoue si l'un des PNG attendus manque ou est vide.
+En CI, le job `screen-render` fait la même chose, compare les PNG aux références et les publie dans l'artefact `buzzer-screens` du run
+(onglet *Summary* du run GitHub Actions), que la comparaison passe ou non.
+
+## Comparer aux références
+
+`references/` contient un PNG validé à l'œil par écran (décision #217). `scripts/compare-screens.py` (Pillow) compare chaque rendu à sa référence
+au pixel exact, images décodées (pas les octets du fichier), sans tolérance :
+
+```sh
+pip install --only-binary :all: pillow==13.0.0
+python3 scripts/compare-screens.py screens --diffs screens-diff
+```
+
+Échecs, chacun nommé par l'écran : une référence sans rendu, un rendu sans référence, une taille différente, un PNG illisible ou vide,
+ou des pixels différents (le nombre est imprimé par écran). Pour chaque écran aux pixels différents, `screens-diff/` reçoit
+`<écran>-render.png`, `<écran>-reference.png` et `<écran>-diff.png` (la référence assombrie, les pixels différents en rouge).
+En CI, ce dossier est publié dans l'artefact `buzzer-screens-differences` quand le job échoue.
+
+## Mettre à jour les références
+
+Un changement voulu du dessin fait échouer la comparaison : c'est attendu. Pour l'accepter :
+
+1. Regarder les images de différences (artefact `buzzer-screens-differences` de la CI, ou `screens-diff/` en local) et les rendus.
+2. Rendre les écrans avec le programme de l'env `screen-render` (jamais un autre outil), puis recopier les rendus dans les références :
+
+   ```sh
+   pio run -e screen-render
+   .pio/build/screen-render/program screens
+   python3 scripts/compare-screens.py screens --update
+   ```
+
+   `--update` recopie chaque rendu dont les pixels diffèrent de sa référence (une référence identique au pixel près n'est pas réécrite,
+   même si l'encodage du PNG diffère), ajoute les références des nouveaux écrans et supprime celles des écrans retirés du programme ;
+   il imprime une ligne par changement.
+3. Indexer les références changées fichier par fichier, dans le commit qui change le dessin : la PR montre l'avant et l'après.
+
+Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR dans un dossier, puis
+`python3 scripts/compare-screens.py <dossier> --update`.
 
 ## Limites
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
-- **Pas de comparaison** à des images de référence : les PNG sont à regarder à l'œil. Les figer est une session suivante.
+- **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
+  Les 25 références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md).
+- **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
+  options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
 - **Écrans figés** : un seul état par image, ni clignotement (`RedrawHighlightedZone`, `RedrawBanner`), ni redessin du seul bandeau de coupure (`bannerOnly`).
 - **Données saisies à la main** : les modèles sont construits ici, pas par `ScreenPresenter` à partir de messages du hub. Les libellés fixes sont recopiés de `DisplayState` ; s'ils changent là-bas, cette galerie ne suit pas.
 - **Windows** : l'env ne se construit pas ; passer par WSL ou par l'artefact de la CI.

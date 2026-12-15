@@ -4347,3 +4347,31 @@ Alternatives écartées :
 **Conséquences** — comportement du buzzer inchangé, aucun code de production touché. Les 6 tests passent sur la copie actuelle ; 5 mutations de la copie (champ renommé, type renommé, champ du buzzer renommé, type d'un champ changé, champ nouveau) font échouer le test attendu. Les tests n'ont pas été lancés par `pio` (indisponible dans la session) mais compilés avec g++ contre googletest 1.17 et ArduinoJson 7.4.3 ; la CI fait foi.
 
 **Fichiers** : `docs/protocol/{messages.json,README.md}`, `test/test_protocol/test_protocol.cpp`, `.github/workflows/ci.yml`, `DEBTS.md`.
+
+## #217 — test(rendering): compare the buzzer screens with reference images
+
+**Date** : 2026-12-15. **Contexte** : le job `screen-render` (décision #214) dessine 25 écrans du buzzer en PNG de 800 × 480 et ne vérifiait que leur présence, par une liste de noms recopiée dans le workflow (dette « `screen-render` : données recopiées, liste des PNG répétée »). Le dessin de D3, D4 et de l'atténuation à la coupure n'avait ni test ni mutation (dette « D3 et D4 »). Le rendu est déterministe au pixel.
+
+**Choix d'Olivier (2026-12-15, porte 1)** —
+1. **Références** : les 25 rendus de `main` (après #215), validés à l'œil **tels quels**, copiés dans `tools/screen-render/references/` ; jamais produits par un autre outil que le programme de l'env `screen-render`.
+2. **Comparaison au pixel exact**, images décodées (pas les octets du PNG), aucune tolérance, par `scripts/compare-screens.py` (Pillow), testé par `scripts/test_compare_screens.py` (unittest, lancé par la CI avec les autres scripts ; Pillow épinglé, roue binaire).
+3. **Le dossier des références remplace la liste de noms** du job : chaque référence a son rendu, chaque rendu sa référence ; manquant, en trop ou taille différente : échec nommé.
+4. **Écart** : CI rouge, nombre de pixels différents par écran, une image des différences par écran (pixels différents en rouge sur la référence atténuée) ; l'artefact `buzzer-screens` est gardé, un artefact des différences est publié en cas d'échec.
+5. **`--update`** : recopie les rendus dans les références, mise à jour volontaire documentée dans `tools/screen-render/README.md`.
+6. **Smoke : aucun** ; aucun code de production ne change (type `test`).
+
+**Décision (réalisation)** —
+- **Comparaison** : chaque image est convertie en RVBA, `ImageChops.difference` canal par canal, un pixel compte une fois quel que soit le nombre de ses canaux différents. La taille est comparée **avant** les pixels : `ImageChops.difference` rogne les deux images à leur partie commune, un rendu plus grand ou plus petit passait sans cela (rouge constaté). Un PNG vide ou illisible est un échec nommé, les autres écrans sont comparés quand même.
+- **Différences** : pour chaque écran aux pixels différents, `screens-diff/` reçoit `<écran>-diff.png` (référence au quart de sa luminosité, pixels différents en rouge pur), `<écran>-render.png` et `<écran>-reference.png` ; le dossier n'est créé qu'en cas d'écart.
+- **`--update`** ne recopie un rendu que si ses pixels diffèrent de la référence (un PNG réencodé identique au pixel n'est pas réécrit : pas de bruit dans git), ajoute les références des nouveaux écrans et supprime celles des écrans retirés du programme.
+- **CI** : Pillow 13.0.0 (`--only-binary :all:`) installé dans `native-tests` (tests unittest, garde « aucun test ignoré » inchangée : sans Pillow, le module de test échoue à l'import) et dans `screen-render` ; l'étape de rendu ne vérifie plus de liste ; l'étape « Compare the screens with the references » échoue sur tout écart ; `buzzer-screens` est publié même en cas d'échec (`!cancelled()`), `buzzer-screens-differences` en cas d'échec (`failure()`).
+
+**Écartés** —
+- **Comparer les octets des PNG** (`cmp`, SHA-256) : l'encodage peut changer sans que l'image change ; constaté ici : les 25 références et le rendu local (g++ 13 hors PlatformIO) ont les mêmes pixels mais pas les mêmes octets.
+- **Une tolérance** (pourcentage de pixels, écart de couleur) : le rendu est déterministe ; une tolérance laisserait passer un trait d'un pixel.
+- **Garder la liste de noms dans le workflow** en plus des références : deux listes à tenir à jour pour la même garde.
+- **Un outil de comparaison tiers** (ImageMagick `compare`, action GitHub) : une dépendance système de plus, et un script Python testé suit le style des autres scripts du dépôt.
+
+**Conséquences** — la dette « D3 et D4 : dessin sans test natif ni mutation » est supprimée (PNG validés à l'œil, dessin figé par les références, mutation : l'anneau d'un pixel plus fin dans `GfxScreen::DrawRing` change 348 pixels sur les six écrans à anneau) ; la dette `screen-render` est réécrite (données saisies à la main, Linux seulement, rendu hors dalle). Les références figent aussi les défauts connus (symbole des ondes, traits épais) : la session qui les corrige met à jour les références dans son commit. Rendu PlatformIO non exécuté dans la session (registre injoignable) : rendu local avec g++ 13 identique au pixel aux références, la CI de la PR fait foi.
+
+**Fichiers** : `scripts/{compare-screens.py,test_compare_screens.py}`, `tools/screen-render/references/*.png` (25), `tools/screen-render/README.md`, `.github/workflows/ci.yml`, `DEBTS.md`.
