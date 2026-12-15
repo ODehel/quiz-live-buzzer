@@ -8,6 +8,7 @@
 #include "MessageSerializer.h"
 #include "AsyncLogin.h"
 #include "Clock.h"
+#include "LoginResult.h"
 #include "TokenUpdater.h"
 #include "LoginRefusalListener.h"
 #include "TokenSentListener.h"
@@ -55,7 +56,7 @@ private:
             return false;
         if (purpose == LoginPurpose::Opening)
         {
-            if (result.status == LoginStatus::InvalidCredentials)
+            if (StopsTheStartup(result))
             {
                 loginRefusalListener.OnLoginRefused();
                 return false;
