@@ -90,6 +90,8 @@ jobs:
       # sans la plateforme ni la toolchain espressif32 (`--library` n'installe que ces deux paquets, `--no-save` laisse platformio.ini intact), dans .pio/libdeps/esp32/,
       # que `sonar.cfamily.customCppIncludes` lit. Les versions répètent celles de platformio.ini : à changer ensemble.
       - name: Download the library headers for the Sonar analysis
+        # Informatif comme l'analyse (décision #95) : une panne réseau ne doit pas rendre native-tests rouge.
+        continue-on-error: true
         run: |
           pio pkg install -e esp32 --skip-dependencies --no-save \
             --library "links2004/WebSockets@^2.7.3" \
