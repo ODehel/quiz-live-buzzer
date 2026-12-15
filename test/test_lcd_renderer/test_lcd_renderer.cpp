@@ -86,6 +86,19 @@ TEST(LcdRendererTest, QuestionTitleErasesTheRetainedZones)
     lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve traverse Lisbonne ?"));
 }
 
+// Né vert (contrat, US-FW-013 CA-6, décision #212) : un `question_title` ignoré (sans numéro de question) n'efface pas les propositions retenues ; seul le titre rendu les efface.
+TEST(LcdRendererTest, IgnoredQuestionTitleKeepsTheRetainedZones)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
+
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithTitle("Quel fleuve traverse Lisbonne ?"));
+}
+
 // Né vert (contrat, US-FW-013 CA-6) : aucun autre message n'efface les propositions retenues ; le résultat les lit, l'accusé et `question_choices` les gardent ou les remplacent (`RetainingScreen`).
 class MessageThatKeepsTheRetainedZonesTest : public ::testing::TestWithParam<std::string>
 {
