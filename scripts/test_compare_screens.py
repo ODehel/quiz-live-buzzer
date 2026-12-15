@@ -182,5 +182,22 @@ class UpdateTest(ScreensTestCase):
         self.assertNotIn("init", output)
 
 
+class RendersFolderTest(ScreensTestCase):
+    def test_a_missing_or_empty_renders_folder_fails_by_name_and_leaves_the_references_untouched(self):
+        reference = self.write_png(self.references, "init")
+        with open(os.path.join(self.renders, "notes.txt"), "w") as f:
+            f.write("pas un PNG")
+        for renders in [self.renders, os.path.join(self.dir.name, "absent")]:
+            for options in [(), ("--update",)]:
+                with self.subTest(renders=renders, options=options):
+                    self.renders = renders
+                    status, output = self.run_main(*options)
+                    self.assertEqual(1, status)
+                    self.assertIn(f"aucun PNG rendu dans {renders}", output)
+                    self.assertEqual(["init.png"], os.listdir(self.references))
+                    self.assertTrue(os.path.exists(reference))
+                    self.assertFalse(os.path.exists(self.diffs))
+
+
 if __name__ == "__main__":
     unittest.main()
