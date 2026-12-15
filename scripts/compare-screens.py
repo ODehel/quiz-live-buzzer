@@ -2,16 +2,30 @@
 """Compare les écrans rendus par tools/screen-render à leurs références, au pixel exact (décision #217)."""
 
 import os
+import shutil
 
 from PIL import Image, ImageChops
 
 
-def count_different_pixels(render, reference):
+RED = (255, 0, 0)
+
+
+def changed_pixels(render, reference):
+    """Masque des pixels différents (255) ; les autres valent 0."""
     difference = ImageChops.difference(render, reference)
     changed = Image.new("L", difference.size, 0)
     for channel in difference.split():
         changed = ImageChops.lighter(changed, channel)
-    return difference.size[0] * difference.size[1] - changed.histogram()[0]
+    return changed.point(lambda value: 255 if value else 0)
+
+
+def write_differences(diffs, name, render_path, reference_path, reference, mask):
+    os.makedirs(diffs, exist_ok=True)
+    dimmed = reference.convert("RGB").point(lambda value: value // 4)
+    dimmed.paste(RED, mask=mask)
+    dimmed.save(os.path.join(diffs, name + "-diff.png"))
+    shutil.copyfile(render_path, os.path.join(diffs, name + "-render.png"))
+    shutil.copyfile(reference_path, os.path.join(diffs, name + "-reference.png"))
 
 
 def screen_names(folder):
@@ -28,12 +42,14 @@ def compare(renders, references, diffs):
         if name not in referenced:
             problems.append(f"{name} : référence manquante (rendu en trop)")
             continue
-        file_name = name + ".png"
-        with Image.open(os.path.join(renders, file_name)) as render, Image.open(os.path.join(references, file_name)) as reference:
+        render_path, reference_path = os.path.join(renders, name + ".png"), os.path.join(references, name + ".png")
+        with Image.open(render_path) as render, Image.open(reference_path) as reference:
             if render.size != reference.size:
                 problems.append(f"{name} : taille {render.width}×{render.height}, la référence fait {reference.width}×{reference.height}")
                 continue
-            count = count_different_pixels(render.convert("RGBA"), reference.convert("RGBA"))
-        if count:
-            problems.append(f"{name} : {count} pixel(s) différent(s)")
+            mask = changed_pixels(render.convert("RGBA"), reference.convert("RGBA"))
+            count = mask.histogram()[255]
+            if count:
+                problems.append(f"{name} : {count} pixel(s) différent(s)")
+                write_differences(diffs, name, render_path, reference_path, reference, mask)
     return problems
