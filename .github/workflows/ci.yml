@@ -153,3 +153,54 @@ jobs:
       # Code dormant (la carte n'est pas encore là) : le build prouve seulement que le profil de l'Advance compile.
       - name: Build the esp32-advance environment
         run: pio run -e esp32-advance
+
+  # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
+  # publiés en artefact pour être regardés à l'œil. Aucune comparaison à des images de référence : l'étape ne vérifie que la présence de chaque PNG.
+  screen-render:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: platformio.ini
+
+      # Préfixe propre à ce job, comme esp32-build : la clé de native-tests ne porte pas LovyanGFX.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-screen-render-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-screen-render-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
+
+      - name: Build the screen-render environment
+        run: pio run -e screen-render
+
+      # La liste répète les noms de `tools/screen-render/main.cpp` à dessein : un écran retiré du programme, ou un PNG vide, rend l'étape rouge.
+      - name: Draw the screens as PNG images
+        run: |
+          .pio/build/screen-render/program screens
+          missing=0
+          for name in init waiting-game-master waiting-game-resumed game-intro question-title \
+                      mcq-choices mcq-highlighted mcq-answer-received mcq-result \
+                      speed-opening speed-buzz-sent speed-your-turn speed-someone-buzzed speed-eliminated \
+                      speed-result-validated speed-result-missed speed-result-over time-up \
+                      ranking podium connection-lost-choices connection-lost-waiting out-of-game login-refused; do
+            if [ ! -s "screens/$name.png" ]; then
+              echo "::error::PNG absent ou vide : screens/$name.png"
+              missing=1
+            fi
+          done
+          echo "$(ls screens/*.png | wc -l) PNG dessinés" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$missing"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: buzzer-screens
+          path: screens/*.png
+          if-no-files-found: error

@@ -4277,3 +4277,25 @@ Alternatives écartées :
 **Conséquences** — comportement inchangé, aucun écran touché. Les tests existants de `test_lcd_renderer` prouvent chaque effet de chaque ligne : les sept mutants (un drapeau retourné par ligne) sont tués. Preuve en natif seulement, compilée à la main avec g++ ; build esp32 non exécuté. La dette est supprimée de DEBTS.md. **Smoke : aucun.**
 
 **Fichiers** : `lib/rendering/LcdRenderer.h`, `DEBTS.md`.
+
+## #214 — chore(rendering): draw the buzzer screens as images on a PC
+
+**Date** : 2026-12-15. **Contexte** : le dessin de `src/GfxScreen.h` n'est vu que sur la dalle, au smoke test, ou par des rendus faits hors dépôt (dettes « D3 et D4 : dessin sans test natif ni mutation » et « Adaptateurs validés par smoke test seulement »). Un prototype hors dépôt a montré que LovyanGFX 1.3.0 compile sous Linux avec `LGFX_LINUX_FB` et que `GfxScreen`, inchangé, dessine sur une dalle en mémoire, au pixel près d'un lancement à l'autre.
+
+**Choix d'Olivier (2026-12-15, porte 1)** — un outil `chore`, sans changement du firmware ni smoke test : les écrans rendus en PNG sur PC dans un env PlatformIO dédié, publiés en artefact de la CI ; **pas de comparaison à des images de référence** dans cette session (après validation à l'œil des PNG).
+
+**Décision (réalisation)** —
+- **Dalle en mémoire** (`tools/screen-render/MemoryPanel.h`) : une classe dérivée de `lgfx::Panel_FrameBufferBase`, la base de `Panel_RGB` de l'ESP32-S3, en RVB 565 sur 2 octets, dont les lignes pointent dans un `std::vector` ; un `LGFX_Device` la pose avec `setPanel`. Le dessin passe par le même code de LovyanGFX que sur la carte.
+- **Programme** (`tools/screen-render/main.cpp`) : 24 écrans (chaque type de `ScreenModel` sauf `ScreenUnchanged`, plus les variantes : verdicts de rapidité, D3 et D4, coupure sur des propositions et sur D4), textes français plausibles, libellés fixes recopiés de `DisplayState` ; un `GfxScreen` neuf par image ; PNG par `createPng` (miniz de LovyanGFX) ; `unloadFont()` avant la destruction de la dalle (sinon `~VLWfont` appelle une méthode virtuelle pure, constaté à -O0).
+- **Env `screen-render`** : `platform = native`, LovyanGFX 1.3.0 seul en `lib_deps` (ArduinoJson inutile), `build_src_filter` réduit à `tools/screen-render/`, `-DLGFX_LINUX_FB`, `-lpthread`. `scripts/compiler-warnings.py` inchangé : `tools/` reste hors de sa liste blanche, les en-têtes de LovyanGFX pour Linux lèvent `-Wunused-parameter`.
+- **CI** : un job `screen-render`, parallèle aux deux autres, qui construit l'env, lance le programme, échoue si l'un des 24 PNG attendus manque ou est vide (liste répétée à dessein dans le workflow) et publie l'artefact `buzzer-screens` (`actions/upload-artifact` v7.0.2 épinglé par SHA).
+
+**Écartés** —
+- **SDL** (`LGFX_SDL`) : une fenêtre et une bibliothèque système de plus pour un rendu qu'on veut écrire en fichier ; inutile en CI sans écran.
+- **Le vrai framebuffer Linux** (`Panel_fb`, `/dev/fb0`) : exige un périphérique, absent des runners.
+- **Une sprite** (`LGFX_Sprite`) : `GfxScreen` reçoit un `LGFX_Device`, pas une sprite ; il faudrait changer l'adaptateur.
+- **La comparaison à des images de référence** : reportée, les PNG doivent d'abord être validés à l'œil.
+
+**Conséquences** — `GfxScreen` compile et dessine en natif sous Linux, sans assertion : les dettes « D3 et D4 » et « Adaptateurs validés par smoke test seulement » sont mises à jour, pas soldées ; nouvelle dette « `screen-render` : données recopiées, liste des PNG répétée ». Sous Windows, l'env ne se construit pas (WSL ou l'artefact). Aucune ligne de `lib/` ni de `src/` ne change : couverture et garde Sonar inchangées (`tools/` hors de `sonar.sources`). Build PlatformIO non exécuté dans la session (registre injoignable) : vérifié à la main avec g++ 13, la CI de la PR fait foi. **Smoke : aucun.**
+
+**Fichiers** : `tools/screen-render/{MemoryPanel.h,main.cpp,README.md}`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.
