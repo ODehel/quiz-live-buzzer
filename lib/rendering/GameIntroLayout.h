@@ -2,7 +2,6 @@
 #define GAME_INTRO_LAYOUT_H
 
 #include <string>
-#include "GlyphFilter.h"
 #include "TextArea.h"
 #include "TextLayout.h"
 #include "TextMeasurer.h"
@@ -34,9 +33,9 @@ public:
 
     GameIntroPlacement Place(const std::string &quizName) const
     {
-        const TextLayout layout(measurer, bandWidth - 2 * TextArea::Margin, bandHeight - 2 * TextArea::Margin);
-        const int lineCount = static_cast<int>(layout.Wrap(GlyphFilter::ReplaceCodesWithoutGlyph(quizName), 0).size());
-        const int block = lineCount * measurer.LineHeight(0);
+        const TextLayout layout(measurer, bandWidth - 2 * TextArea::Margin, bandHeight - 2 * TextArea::Margin - NameCountGap - CountBoxHeight);
+        const TextLines placed = layout.Compute(quizName);
+        const int block = static_cast<int>(placed.lines.size()) * measurer.LineHeight(placed.size);
         const int top = (bandHeight - block - NameCountGap - CountBoxHeight) / 2;
         return {{0, top - TextArea::Margin, bandWidth, block + 2 * TextArea::Margin}, top + block + NameCountGap + CountBoxHeight / 2};
     }
