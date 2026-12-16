@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -37,11 +38,37 @@ namespace
         for (int fraction = 0; fraction < 250; ++fraction)
             wideTitle += "¼";
 
+        // Le dernier écran atténué sous la coupure, un contenu de `DimmedScreen` à la fois (US-FW-015 CA-2) : ce que `RetainingScreen` y met pour chaque écran retenu.
+        const std::vector<RankingRow> podiumRows{{1, "Hélène", 160}, {2, "Jérôme", 130}, {3, "Maëlle", 110}};
+        const RankingScreen rankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}}, RankingRow{6, "Léa", 40}};
+        const GameIntroScreen gameIntroScreen{"Culture générale : spécial fêtes de fin d’année", "12 questions"};
+        const auto connectionLostOver = [](DimmedScreen dimmed)
+        {
+            ConnectionLostScreen screen{"Connexion perdue", "Tentative 1/3", 1, 3};
+            screen.dimmed = std::move(dimmed);
+            return screen;
+        };
+        DimmedScreen dimmedElimination;
+        dimmedElimination.text = "Raté…\nÉliminé pour cette question";
+        DimmedScreen dimmedTitle;
+        dimmedTitle.title = speedTitle;
+        DimmedScreen dimmedTimeUp;
+        dimmedTimeUp.text = "Trop tard";
+        dimmedTimeUp.timeUp = true;
+        DimmedScreen dimmedAnswer;
+        dimmedAnswer.answer = "La Loire";
+        DimmedScreen dimmedPodium;
+        dimmedPodium.podium = podiumRows;
+        DimmedScreen dimmedGameIntro;
+        dimmedGameIntro.gameIntro = gameIntroScreen;
+        DimmedScreen dimmedRanking;
+        dimmedRanking.ranking = rankingScreen;
+
         return {
             {"init", init, TextScreen{"Buzz’\nO’Live\nConnexion…"}},
             {"waiting-game-master", player, waitingForGameMaster},
             {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
-            {"game-intro", player, GameIntroScreen{"Culture générale : spécial fêtes de fin d’année", "12 questions"}},
+            {"game-intro", player, gameIntroScreen},
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
             {"question-title-cut", player, QuestionTitleScreen{"Question 3", wideTitle}},
@@ -60,10 +87,17 @@ namespace
             {"speed-result-missed", player, SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}},
             {"speed-result-over", player, SpeedResultScreen{"Question terminée", "Bonne réponse", "La Loire", SpeedVerdict::Over}},
             {"time-up", player, TimeUpScreen{"Question 4"}},
-            {"ranking", player, RankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}}, RankingRow{6, "Léa", 40}}},
-            {"podium", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}, {2, "Jérôme", 130}, {3, "Maëlle", 110}}}},
+            {"ranking", player, rankingScreen},
+            {"podium", player, PodiumScreen{"Classement final", podiumRows}},
             {"connection-lost-choices", playerLinkCut, connectionLostOverChoices},
             {"connection-lost-waiting", playerLinkCut, connectionLostOverWaiting},
+            {"connection-lost-elimination", playerLinkCut, connectionLostOver(dimmedElimination)},
+            {"connection-lost-speed-title", playerLinkCut, connectionLostOver(dimmedTitle)},
+            {"connection-lost-time-up", playerLinkCut, connectionLostOver(dimmedTimeUp)},
+            {"connection-lost-speed-answer", playerLinkCut, connectionLostOver(dimmedAnswer)},
+            {"connection-lost-podium", playerLinkCut, connectionLostOver(dimmedPodium)},
+            {"connection-lost-game-intro", playerLinkCut, connectionLostOver(dimmedGameIntro)},
+            {"connection-lost-ranking", playerLinkCut, connectionLostOver(dimmedRanking)},
             {"out-of-game", playerLinkCut, OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"}},
             {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},
         };

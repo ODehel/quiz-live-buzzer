@@ -4442,7 +4442,19 @@ Alternatives écartées :
 
 **Fichiers** : `tools/screen-render/{overflow-check.cpp,ScreenChecks.h,redraw-check.cpp,README.md}`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`, `docs/specs/US-FW-008-afficher-des-textes-lisibles.md`.
 
-## #223 — fix(rendering): ellipsize a text that does not fit its zone
+## #223 — test(rendering): add reference images for the screens dimmed by a connection loss
+
+**Date** : 2026-12-16. **Contexte** : les 25 cas de `screen-render` avaient chacun leur référence (#217), mais `DimmedScreen` (US-FW-015 CA-2) a neuf contenus et seuls les propositions et D3/D4 étaient rendus : les sept autres (élimination, titre de rapidité, « Trop tard », réponse SPEED, podium, intro de partie, classement) n'avaient aucune image, et leur géométrie a bougé plusieurs fois (#168, #169, #219). Le brief annonçait trois écrans sans image : le compte réel est sept.
+
+**Choix d'Olivier (2026-12-16, carte)** — les sept contenus atténués ; écartées : les trois seuls les plus risqués, et les sept plus des variantes vivantes (classement sans ligne du buzzer, podium à un ou deux joueurs, résultat MCQ sans proposition).
+
+**Décision (réalisation)** — sept cas `connection-lost-*` dans `tools/screen-render/main.cpp` (bandeau « Tentative 1/3 »), 32 références ; les 25 rendus existants restent identiques au pixel (les modèles du classement, du podium et de l'intro sont partagés avec leurs écrans vivants, sans changement de dessin). Les `DimmedScreen` sont construits à la main comme `RetainingScreen` les remplit, pas par lui (même dette que « données saisies à la main », DEBTS.md). Aucun changement de code de production.
+
+**Points à challenger** — références validées à l'œil sur une planche, rendues par g++ 13 hors PlatformIO (la CI fait foi) ; le podium atténué garde la couronne et les marches en teintes mélangées, lisibles sans être jugées « justes ».
+
+**Fichiers** : `tools/screen-render/{main.cpp,README.md,references/connection-lost-*.png}`, `docs/decisions/DECISIONS.md`.
+
+## #224 — fix(rendering): ellipsize a text that does not fit its zone
 
 **Date** : 2026-12-16. **Contexte** : #222 a mesuré en pixels des débordements que le hub laisse passer : il borne le titre à 250 caractères et les propositions, réponses et noms à 40, mais ni la longueur d'un mot ni les sauts de ligne (`default-question-service.ts` : seuls `title.length > 250` et `SHORT_TEXT_MAX_LENGTH = 40`). Un texte comme 250 « ¼ » d'un seul mot, des mots de 9 « W » ou 125 lignes d'une lettre sortait de sa zone, sans rognage (US-FW-008 CA-7, décision #7). Les dettes « Garantie des 250 caractères » (#131) et « Titre de 250 caractères en glyphes larges » (#222) le nommaient.
 
