@@ -1,4 +1,4 @@
-// Vérifie en pixels le redessin partiel du clignotement de `GfxScreen` (US-FW-016 CA-8, CA-9, CA-5), sur la dalle en mémoire de `MemoryPanel.h`.
+// Vérifie en pixels le redessin partiel du clignotement de `GfxScreen` (US-FW-016 CA-8, et le confinement et la phase de CA-9 ; les couleurs de CA-9 et la règle de l'animateur de CA-5 ne sont pas vues ici), sur la dalle en mémoire de `MemoryPanel.h`.
 // Les images de référence (`references/`) ne couvrent que `Display` ; ici on prouve ce qu'elles ne disent pas : le redessin ne touche que sa région, change vraiment la phase,
 // et revenir à la phase allumée redonne exactement l'écran complet. Code de sortie 1 si une vérification échoue (chacune est nommée).
 #include "GfxScreen.h"
