@@ -57,7 +57,7 @@ Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR da
 
 ## Vérifier le redessin du clignotement
 
-Les références montrent `Display` (phase allumée) et, pour quatre cas distincts de ceux qui clignotent (`mcq-highlighted`, `mcq-result`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
+Les références montrent `Display` (phase allumée) et, pour les six écrans qui clignotent (`mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `mcq-result-correct`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
 ne changent aucun pixel hors de leur cellule (ou du bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
 et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
 
