@@ -57,7 +57,7 @@ Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR da
 
 ## Vérifier le redessin du clignotement
 
-Les références ne couvrent que `Display`. `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
+Les références montrent `Display` (phase allumée) et, pour les six écrans qui clignotent (`mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `mcq-result-correct`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
 ne changent aucun pixel hors de leur cellule (ou du bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
 et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
 
@@ -87,7 +87,7 @@ Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premi
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
 - **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
   Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même.
-  Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même.
+  Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225).
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
 - **Écrans figés** : un seul état par image, ni clignotement (`RedrawHighlightedZone`, `RedrawBanner`), ni redessin du seul bandeau de coupure (`bannerOnly`).
