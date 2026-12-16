@@ -13,6 +13,13 @@
 class WavHeaderReader
 {
 public:
+    // Les limites du format accepté, publiées pour que les consommateurs dimensionnent leur trame dessus : bits d'un
+    // échantillon, canaux au plus, octets d'un échantillon et de la plus grande trame (un échantillon par canal).
+    static constexpr uint16_t SupportedBitsPerSample = 16;
+    static constexpr uint16_t MaxChannels = 2;
+    static constexpr size_t BytesPerSample = SupportedBitsPerSample / 8;
+    static constexpr size_t MaxFrameSize = BytesPerSample * MaxChannels;
+
     enum class Verdict
     {
         NeedsMoreBytes,
@@ -76,8 +83,6 @@ private:
     static constexpr size_t chunkHeaderSize = 8;
     static constexpr size_t formatBodySize = 16;
     static constexpr uint16_t pcmFormatCode = 1;
-    static constexpr uint16_t supportedBitsPerSample = 16;
-    static constexpr uint16_t maxChannels = 2;
     static constexpr uint32_t minSampleRate = 8000;
     static constexpr uint32_t maxSampleRate = 48000;
 
@@ -97,7 +102,7 @@ private:
 
     bool IsSupported() const
     {
-        return formatCode == pcmFormatCode && bitsPerSample == supportedBitsPerSample && channels >= 1 && channels <= maxChannels &&
+        return formatCode == pcmFormatCode && bitsPerSample == SupportedBitsPerSample && channels >= 1 && channels <= MaxChannels &&
                sampleRate >= minSampleRate && sampleRate <= maxSampleRate;
     }
 
