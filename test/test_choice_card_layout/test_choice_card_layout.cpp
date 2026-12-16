@@ -144,8 +144,9 @@ TEST(ChoiceCardLayoutTest, TheBadgeShrinksJustEnoughForFortyFractionsToFit)
 
     EXPECT_EQ(placement.badgeDiameter, 48);
     EXPECT_EQ(f.BlockHeight(placement, fractions), UsableTextHeight);
+    EXPECT_FALSE(f.Placed(placement, fractions).cut);
     const ChoiceCardPlacement fullBadge = ChoiceCardLayout(f.measurer, ZoneWidth, ZoneHeight).Place({"Paris"});
-    EXPECT_GT(f.BlockHeight(fullBadge, fractions), UsableTextHeight); // avec la pastille pleine, 200 px : elle débordait
+    EXPECT_TRUE(f.Placed(fullBadge, fractions).cut); // avec la pastille pleine, 200 px : il aurait fallu le couper
 }
 
 // Né vert (contrat) : la pastille se réduit par pas de 8 px. Un mot de 1 100 caractères tient en 4 lignes (160 px) dès que la place du texte a 275 px, soit une pastille de 53 px au plus :
@@ -167,18 +168,20 @@ TEST(ChoiceCardLayoutTest, OneLongChoiceShrinksTheBadgeOfAllFourCards)
     EXPECT_EQ(f.layout.Place({"Paris", "Lyon", "Nice", "Lille"}).badgeDiameter, 72);
 }
 
-// Constat reporté de US-FW-008 CA-9, figé tel que mesuré : 40 tirets cadratins (31 px) ne tiennent pas, même avec la pastille la plus petite de 40 px (5 lignes, 200 px) ;
-// le bloc déborde de 40 px, sans rognage (CA-7). Si la mise en page change, ces valeurs sont à revoir avec la spec, pas à réparer ici.
-TEST(ChoiceCardLayoutPinnedFindingTest, FortyEmDashesOverflowEvenWithTheSmallestBadge)
+// 40 tirets cadratins (31 px) ne tiennent pas, même avec la pastille la plus petite de 40 px (5 lignes, 200 px) : le texte est coupé par « … » aux 4 lignes qui tiennent (US-FW-008 CA-7 ; le débordement de 40 px, constat de CA-9, est soldé).
+TEST(ChoiceCardLayoutTest, FortyEmDashesAreCutWithAnEllipsisWhenEvenTheSmallestBadgeLeavesNoRoom)
 {
     Fixture f;
     const std::string dashes = Repeated("—", 40);
 
     const ChoiceCardPlacement placement = f.PlaceAlone(dashes);
+    const TextLines placed = f.Placed(placement, dashes);
 
     EXPECT_EQ(placement.badgeDiameter, ChoiceCardLayout::MinBadge);
     EXPECT_EQ(ChoiceCardLayout::MinBadge, 40);
-    EXPECT_EQ(f.BlockHeight(placement, dashes) - UsableTextHeight, 40);
+    EXPECT_TRUE(placed.cut);
+    EXPECT_LE(f.BlockHeight(placement, dashes), UsableTextHeight);
+    EXPECT_EQ(placed.lines.back().substr(placed.lines.back().size() - 3), "…");
 }
 
 // Géométrie, relative à l'angle haut gauche de la zone : la carte est en retrait de 2 px (`ZoneGrid::FrameInset`), la pastille à 24 px du bord de la carte (3 u de la maquette),
