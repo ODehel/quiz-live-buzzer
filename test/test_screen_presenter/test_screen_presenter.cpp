@@ -577,6 +577,18 @@ TEST(DimmedScreenGeometryTest, TheDimmedAnswerZoneStartsAtY180LikeTheLiveAnswerZ
     EXPECT_GE(dimmedAnswerTop, ConnectionLostScreen::DimmedTop);
 }
 
+// Le libellé « Bonne réponse » d'un résultat de rapidité se pose juste au-dessus du bloc de lignes de la réponse, comme dans la maquette (speed-06 à 08), pas dans une bande fixe loin d'elle.
+// La réponse reste centrée dans sa zone (y 180 à 480, 300 px) : une ligne de 60 px commence à y 300, le libellé de 60 px à y 240 ; deux lignes de 128 px commencent à y 266, le libellé à y 206.
+TEST(SpeedResultLabelPlacementTest, TheLabelSitsJustAboveAOneLineAnswerCenteredInItsZone)
+{
+    EXPECT_EQ(240, SpeedResultScreen::LabelTop(300, 60));
+}
+
+TEST(SpeedResultLabelPlacementTest, TheLabelSitsJustAboveATwoLineAnswerCenteredInItsZone)
+{
+    EXPECT_EQ(206, SpeedResultScreen::LabelTop(300, 128));
+}
+
 TEST(TopBarTest, ACutLinkKeepsTheName)
 {
     const TopBar cut = TopBar::ForPlayer("Camille").WithLinkCut();
