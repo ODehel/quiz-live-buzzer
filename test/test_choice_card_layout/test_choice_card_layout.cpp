@@ -54,7 +54,7 @@ struct Fixture
     TextLines Placed(const ChoiceCardPlacement &placement, const std::string &text) const
     {
         const TextLayout textLayout(measurer, placement.text.width - 2 * TextArea::Margin, placement.text.height - 2 * TextArea::Margin);
-        return textLayout.Compute(text);
+        return textLayout.Compute(text, LinePreference::FewestLines);
     }
 
     // La hauteur de ce bloc de lignes.
@@ -104,9 +104,9 @@ TEST(ChoiceCardLayoutTest, TheLongestRealisticChoicesKeepTheFullBadge)
     }
 }
 
-// Vu dans les PNG de `screen-render` : « Pierre-Auguste » (259 px en 48 px, 207 en 38) ne tient pas dans les 256 px à côté de la pastille de 72 px. Le texte descend en 38 px, où aucun mot n'est coupé,
-// au lieu de rester en 48 px coupé « Pierre-August / e Renoir » (US-FW-008 CA-2).
-TEST(ChoiceCardLayoutTest, APainterNameTooWideAt48PixelsIsDrawnAt38PixelsWithoutCuttingAWord)
+// Vu dans les PNG de `screen-render` : « Pierre-Auguste » (259 px en 48 px, 207 en 38) ne tient pas dans les 256 px à côté de la pastille de 72 px. Le texte n'est pas coupé en 48 px (« Pierre-August / e Renoir », US-FW-008 CA-2) :
+// il descend en 30 px, où « Pierre-Auguste Renoir » tient entier sur une seule ligne (moins de lignes que les deux de 38 px).
+TEST(ChoiceCardLayoutTest, APainterNameTooWideAt48PixelsIsDrawnWholeOnOneLineAt30Pixels)
 {
     Fixture f;
     const ChoiceCardPlacement placement = f.layout.Place({"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"});
@@ -114,8 +114,8 @@ TEST(ChoiceCardLayoutTest, APainterNameTooWideAt48PixelsIsDrawnAt38PixelsWithout
     const TextLines placed = f.Placed(placement, "Pierre-Auguste Renoir");
 
     EXPECT_EQ(placement.badgeDiameter, 72);
-    EXPECT_EQ(placed.size, 1);
-    EXPECT_EQ(placed.lines, (std::vector<std::string>{"Pierre-Auguste", "Renoir"}));
+    EXPECT_EQ(placed.size, 2);
+    EXPECT_EQ(placed.lines, (std::vector<std::string>{"Pierre-Auguste Renoir"}));
 }
 
 // Vu dans les PNG de `screen-render` : « Claude Monet » tient sur une ligne en 48 px, « Édouard Manet » en tenait deux en 48 px alors qu'une ligne tient en 38 px.

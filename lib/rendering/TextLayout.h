@@ -22,6 +22,14 @@ struct TextLines
 // Au-delà de ce que la plus petite taille peut contenir, le texte garde cette taille et déborde.
 // Les codes que la police n'a pas sont remplacés par un `?` avant la mise en page (voir `GlyphFilter`) : les lignes rendues
 // sont celles que `GfxScreen` dessine, la mesure et le dessin voient donc le même texte.
+// Ce que `Compute` cherche d'abord : la plus grande taille (`LargestSize`, le CA-2) ou, parmi les tailles qui gardent chaque mot entier et tiennent en hauteur, le moins de lignes (`FewestLines`),
+// la plus grande taille départageant deux tailles de même nombre de lignes. Sans taille qui garde les mots entiers, les deux font de même (CA-3).
+enum class LinePreference
+{
+    LargestSize,
+    FewestLines
+};
+
 class TextLayout
 {
 private:
@@ -35,21 +43,29 @@ public:
     {
     }
 
-    TextLines Compute(const std::string &rawText) const
+    TextLines Compute(const std::string &rawText, LinePreference preference = LinePreference::LargestSize) const
     {
         const std::string text = GlyphFilter::ReplaceCodesWithoutGlyph(rawText);
         const int smallest = measurer.SizeCount() - 1;
         std::optional<TextLines> largestThatFitsInHeight;
+        std::optional<TextLines> fewestLinesWithWholeWords;
         for (int size = 0; size <= smallest; ++size)
         {
             std::vector<std::string> lines = Wrap(text, size);
             if (static_cast<int>(lines.size()) * measurer.LineHeight(size) > areaHeight)
                 continue;
             if (EveryWordFits(text, size))
-                return TextLines{size, lines};
-            if (!largestThatFitsInHeight)
+            {
+                if (preference == LinePreference::LargestSize)
+                    return TextLines{size, lines};
+                if (!fewestLinesWithWholeWords || lines.size() < fewestLinesWithWholeWords->lines.size())
+                    fewestLinesWithWholeWords = TextLines{size, lines};
+            }
+            else if (!largestThatFitsInHeight)
                 largestThatFitsInHeight = TextLines{size, lines};
         }
+        if (fewestLinesWithWholeWords)
+            return *fewestLinesWithWholeWords;
         return largestThatFitsInHeight ? *largestThatFitsInHeight : TextLines{smallest, Wrap(text, smallest)};
     }
 
