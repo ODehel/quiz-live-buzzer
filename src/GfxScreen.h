@@ -752,9 +752,10 @@ private:
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
         DrawResultBanner(screen, bannerTop, BlinkPhase::Lit);
-        const int labelTop = SpeedResultScreen::AnswerTop - SpeedResultScreen::LabelHeight;
+        const int answerZoneHeight = lcd.height() - SpeedResultScreen::AnswerTop; // y 180, la zone que garde la réponse atténuée à la coupure
+        const int labelTop = SpeedResultScreen::LabelTop(answerZoneHeight, TextBlockHeight(ColoredText{{screen.answer, Palette::White}}, lcd.width(), answerZoneHeight)); // le libellé juste au-dessus de la réponse
         DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
-        DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), lcd.height() - SpeedResultScreen::AnswerTop); // y 180, la zone que garde la réponse atténuée à la coupure
+        DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), answerZoneHeight);
     }
 
     // Le pied de « À toi ! » : le libellé seul, en lavande (décision #128 Q5), sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
@@ -891,6 +892,20 @@ private:
         lcd.fillSmoothRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
     }
 
+    // Taille et lignes que `DrawTextIn` choisit pour ce texte (déjà filtré des glyphes absents) dans un rectangle de `width` x `height` : le seul calcul, partagé par le dessin et la mesure du bloc.
+    TextLines PlaceText(const ColoredText &drawn, int width, int height, LinePreference preference)
+    {
+        const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
+        return layout.Compute(drawn.Plain(), preference);
+    }
+
+    // La hauteur du bloc de lignes que `DrawTextIn` dessine pour ce texte : le nombre de lignes fois le pas de la police choisie.
+    int TextBlockHeight(const ColoredText &text, int width, int height)
+    {
+        const TextLines placed = PlaceText(text.WithoutMissingGlyphs(), width, height, LinePreference::LargestSize);
+        return measurer.LineHeight(placed.size) * static_cast<int>(placed.lines.size());
+    }
+
     // Dessine un texte d'une seule couleur, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
     void DrawTextIn(const std::string &text, int x, int y, int width, int height, uint32_t color = Palette::White)
     {
@@ -902,8 +917,7 @@ private:
     void DrawTextIn(const ColoredText &text, int x, int y, int width, int height, LinePreference preference = LinePreference::LargestSize)
     {
         const ColoredText drawn = text.WithoutMissingGlyphs(); // les lignes de `TextLayout` sont celles du texte filtré
-        const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
-        const TextLines placed = layout.Compute(drawn.Plain(), preference); // taille et lignes
+        const TextLines placed = PlaceText(drawn, width, height, preference); // taille et lignes
         const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 
         UseFont(placed.size);
