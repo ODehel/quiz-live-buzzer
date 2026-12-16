@@ -468,6 +468,39 @@ TEST_F(TextLayoutComputeTest, WordTooWideForEverySizeShouldKeepTheLargestSizeTha
     EXPECT_EQ(result.lines, (Lines{Repeat("x", 26), Repeat("x", 24)}));
 }
 
+// `LinePreference::FewestLines` (carte de proposition) : deux mots de 14 caractères (29 avec l'espace) font deux lignes en échelle 5 (26 colonnes) et une seule en échelle 4 (32 colonnes). Par défaut, la plus grande taille gagne encore.
+TEST_F(TextLayoutComputeTest, FewestLinesShouldTakeASmallerSizeThatSavesALine)
+{
+    const std::string text = Repeat("x", 14) + " " + Repeat("x", 14);
+
+    TextLines fewest = layout.Compute(text, LinePreference::FewestLines);
+    TextLines largest = layout.Compute(text);
+
+    EXPECT_EQ(measurer.ScaleOf(fewest.size), 4);
+    EXPECT_EQ(fewest.lines, Lines{text});
+    EXPECT_EQ(measurer.ScaleOf(largest.size), 5);
+    EXPECT_EQ(largest.lines.size(), 2u);
+}
+
+// Trois mots de 14 caractères (44 avec les espaces) : trois lignes en échelle 5, deux en échelle 4 (32 colonnes) et deux en échelle 3 (43 colonnes). À nombre de lignes égal, la plus grande taille gagne : l'échelle 4.
+TEST_F(TextLayoutComputeTest, FewestLinesShouldKeepTheLargestSizeAmongTheSizesWithTheFewestLines)
+{
+    const std::string word = Repeat("x", 14);
+    TextLines result = layout.Compute(word + " " + word + " " + word, LinePreference::FewestLines);
+
+    EXPECT_EQ(measurer.ScaleOf(result.size), 4);
+    EXPECT_EQ(result.lines.size(), 2u);
+}
+
+// Quand aucune taille ne garde le mot entier (50 caractères, 43 colonnes au plus), les deux préférences donnent la même chose (CA-3).
+TEST_F(TextLayoutComputeTest, FewestLinesShouldFallBackLikeTheLargestSizeWhenNoSizeKeepsTheWordWhole)
+{
+    TextLines result = layout.Compute(Repeat("x", 50), LinePreference::FewestLines);
+
+    EXPECT_EQ(measurer.ScaleOf(result.size), 5);
+    EXPECT_EQ(result.lines, (Lines{Repeat("x", 26), Repeat("x", 24)}));
+}
+
 // Un saut de ligne sépare deux mots comme une espace : deux mots de 20 caractères (600 px chacun en échelle 5) restent entiers en échelle 5, même si, collés, ils feraient 41 caractères.
 TEST_F(TextLayoutComputeTest, LineFeedShouldSeparateTheWordsJudgedWhole)
 {
