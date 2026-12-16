@@ -1,9 +1,11 @@
 #ifndef TEXT_LAYOUT_H
 #define TEXT_LAYOUT_H
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
+#include "EllipsizedText.h"
 #include "GlyphFilter.h"
 #include "TextMeasurer.h"
 #include "Utf8.h"
@@ -19,7 +21,7 @@ struct TextLines
 // Si aucune taille ne garde tous les mots entiers en tenant en hauteur, la plus grande qui tient en hauteur est gardée,
 // mot coupé à la lettre (US-FW-008 CA-2 et CA-3).
 // Les largeurs et hauteurs sont celles du TextMeasurer, en pixels.
-// Au-delà de ce que la plus petite taille peut contenir, le texte garde cette taille et déborde.
+// Au-delà de ce que la plus petite taille peut contenir, le texte garde cette taille et ses lignes qui tiennent en hauteur ; la dernière finit par « … » (CA-7).
 // Les codes que la police n'a pas sont remplacés par un `?` avant la mise en page (voir `GlyphFilter`) : les lignes rendues
 // sont celles que `GfxScreen` dessine, la mesure et le dessin voient donc le même texte.
 // Ce que `Compute` cherche d'abord : la plus grande taille (`LargestSize`, le CA-2) ou, parmi les tailles qui gardent chaque mot entier et tiennent en hauteur, le moins de lignes (`FewestLines`),
@@ -66,7 +68,7 @@ public:
         }
         if (fewestLinesWithWholeWords)
             return *fewestLinesWithWholeWords;
-        return largestThatFitsInHeight ? *largestThatFitsInHeight : TextLines{smallest, Wrap(text, smallest)};
+        return largestThatFitsInHeight ? *largestThatFitsInHeight : CutToTheHeight(Wrap(text, smallest), smallest);
     }
 
     // Un saut de ligne (`\n`) termine la ligne en cours ; chaque partie qu'il sépare est ensuite coupée
@@ -82,6 +84,18 @@ public:
     }
 
 private:
+    // Le texte ne tient en hauteur à aucune taille : il garde la plus petite et ses premières lignes, celles qui tiennent (une au moins),
+    // et la dernière finit par « … » sans dépasser la largeur (US-FW-008 CA-7).
+    TextLines CutToTheHeight(std::vector<std::string> lines, int size) const
+    {
+        const size_t room = std::max(1, areaHeight / measurer.LineHeight(size));
+        if (lines.size() <= room)
+            return TextLines{size, lines};
+        lines.resize(room);
+        lines.back() = EllipsizedText::Fit(measurer, size, lines.back() + EllipsizedText::Ellipsis, areaWidth);
+        return TextLines{size, lines};
+    }
+
     // Les parties du texte séparées par un saut de ligne (`\n`), dans l'ordre ; une partie peut être vide.
     static std::vector<std::string> Paragraphs(const std::string &text)
     {
