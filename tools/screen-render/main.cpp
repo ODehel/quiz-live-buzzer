@@ -88,9 +88,11 @@ namespace
             {"mcq-highlighted", player, chosenZone},
             {"mcq-highlighted-off", player, chosenZone, true},
             {"mcq-answer-received", player, answerReceived},
+            {"mcq-answer-received-off", player, answerReceived, true},
             {"mcq-result", player, wrongAnswerResult},
             {"mcq-result-off", player, wrongAnswerResult, true},
             {"mcq-result-correct", player, correctAnswerResult}, // le joueur a bon : la bonne zone en or, aucun cadre rouge (US-FW-013 CA-4)
+            {"mcq-result-correct-off", player, correctAnswerResult, true},
             {"mcq-result-no-proposal", player,
              TextScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"B", Palette::Pink}}}}, // aucune proposition retenue : le texte en deux lignes (US-FW-013 CA-6)
             {"speed-opening", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge"}},
