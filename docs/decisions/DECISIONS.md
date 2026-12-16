@@ -4403,3 +4403,15 @@ Alternatives écartées :
 **Conséquence visible** — avec trois lignes seulement (buzzer sans ligne propre), le bas reste libre à partir de y 380 : non traité, le choix d'Olivier est une hauteur fixe. Non constaté sur la dalle ; pas de smoke (preuve : PNG et tests natifs).
 
 **Fichiers** : `lib/rendering/RankingLayout.h`, `src/GfxScreen.h` (commentaire), `test/test_ranking_layout`, `tools/screen-render/references/ranking.png`, `docs/specs/US-FW-017-classement-intermediaire.md`.
+
+## #220 — fix(rendering): keep the speed answer close to its label
+
+**Date** : 2026-12-16. **Contexte** : sur le PNG `speed-result-*` (références de #217), « Bonne réponse » est à y 120-180 et la réponse, centrée dans y 180-480, à y ~330 : ~120 px d'écart, alors que dans les maquettes `speed-06` à `08` le libellé et la réponse forment un groupe serré. Dernier défaut visuel signalé à Olivier le 2026-12-15.
+
+**Choix d'Olivier (2026-12-16, carte)** — option A : **libellé collé à la réponse**. La réponse reste centrée dans sa zone (y 180 à 480) ; le libellé descend juste au-dessus de son bloc de lignes. Écartés : réponse collée au libellé (bas d'écran vide), groupe centré dans la dalle (plus invasif).
+
+**Décision (réalisation)** — `SpeedResultScreen::LabelTop(answerZoneHeight, answerBlockHeight)` (fonction pure de `ScreenModel.h`) ; `GfxScreen::ShowSpeedResult` mesure le bloc de lignes de la réponse (`TextBlockHeight`, même `TextLayout` que `DrawTextIn`) et y pose le libellé. Une ligne de 48 px : libellé à y 240 ; deux lignes : y 206. La réponse atténuée à la coupure ne change pas (y 180, décisions #118 et #169) ; le libellé n'y est pas redessiné. Les références `speed-result-validated`, `speed-result-missed` et `speed-result-over` sont mises à jour par `compare-screens.py --update` ; les 22 autres sont identiques.
+
+**Points à challenger** — `GfxScreen` reste hors des tests natifs : seul le diff PNG de la CI voit une régression du câblage ; `TextBlockHeight` refait le calcul de `TextLayout` de `DrawTextIn` (deux appels, même résultat). Non constaté sur la dalle ; pas de smoke (preuve : PNG et tests natifs).
+
+**Fichiers** : `lib/rendering/ScreenModel.h`, `src/GfxScreen.h`, `test/test_screen_presenter`, `tools/screen-render/references/speed-result-*.png` (3), `docs/specs/US-FW-013-resultat-dune-question.md`.
