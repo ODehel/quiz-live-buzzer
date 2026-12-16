@@ -364,3 +364,27 @@ int main(int argc, char **argv)
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
+
+// Dette « tailles d'échantillon écrites deux fois » : le plus grand nombre de canaux accepté est publié par le lecteur, et
+// c'est bien la limite de son verdict (le consommateur dimensionne sa trame dessus).
+TEST(WavHeaderReaderTest, PublishesTheMostChannelsItAcceptsAndRefusesOneMore)
+{
+    const auto verdictFor = [](uint16_t channels)
+    {
+        const Bytes file = Wav({Chunk("fmt ", FormatBody(1, channels, 16000, 16)), Chunk("data", someAudio)});
+        WavHeaderReader reader;
+        reader.Feed(file.data(), file.size());
+        return reader.GetVerdict();
+    };
+
+    EXPECT_EQ(verdictFor(WavHeaderReader::MaxChannels), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(verdictFor(WavHeaderReader::MaxChannels + 1), WavHeaderReader::Verdict::Refused);
+}
+
+// Dette « tailles d'échantillon écrites deux fois » : les octets d'un échantillon sont ceux des bits que le lecteur accepte, et
+// la plus grande trame est le produit des deux limites.
+TEST(WavHeaderReaderTest, PublishesTheBytesOfASampleAndOfTheLargestFrameItAccepts)
+{
+    EXPECT_EQ(WavHeaderReader::BytesPerSample * 8u, static_cast<size_t>(WavHeaderReader::SupportedBitsPerSample));
+    EXPECT_EQ(WavHeaderReader::MaxFrameSize, WavHeaderReader::BytesPerSample * WavHeaderReader::MaxChannels);
+}
