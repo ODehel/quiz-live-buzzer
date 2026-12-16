@@ -56,7 +56,7 @@ private:
     size_t ReadableBytes() const
     {
         const size_t freeSamples = sampleOutput.FreeSamples();
-        return freeSamples < bufferSize / WavStreamDecoder::bytesPerSample ? freeSamples * WavStreamDecoder::bytesPerSample : bufferSize;
+        return freeSamples < bufferSize / WavHeaderReader::bytesPerSample ? freeSamples * WavHeaderReader::bytesPerSample : bufferSize;
     }
 
     // Lit le morceau disponible et le décode ; termine sur un fichier refusé, à la fin de `data` ou de la réponse.
