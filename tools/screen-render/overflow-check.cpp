@@ -161,7 +161,7 @@ namespace
             checks.Expect(difference.total > 0, name + " : le texte extrême est bien dessiné (l'écran diffère du texte court)");
             if (const char *debt = extreme.DebtFor(screenName))
             {
-                std::printf("DETTE : %s : %d px hors de la zone (%s)\n", name.c_str(), difference.outside, debt);
+                std::printf("%s : %s : %d px hors de la zone (%s)\n", difference.outside == 0 ? "DETTE SOLDÉE ? (le cas tient, le retirer de la dette)" : "DETTE", name.c_str(), difference.outside, debt);
                 return;
             }
             checks.Expect(difference.outside == 0, name + " : aucun pixel hors de la zone de contenu");
@@ -182,6 +182,15 @@ namespace
 
     const TopBar player = TopBar::ForPlayer("Léa");
 
+    // La coupure (bandeau « Connexion perdue · Tentative 2/3 ») sur le dernier écran atténué : le champ `field` de `DimmedScreen` prend `value`.
+    template <typename Field, typename Value>
+    ConnectionLostScreen LostOver(Field DimmedScreen::*field, const Value &value)
+    {
+        ConnectionLostScreen lost{"Connexion perdue", "Tentative 2/3", 2, 3};
+        lost.dimmed.*field = value;
+        return lost;
+    }
+
     // --- Titres de 250 caractères : la zone de texte de l'écran, la marge de 10 px retirée de chaque bord (US-FW-008).
     void CheckTitles(Judge &judge, const MemoryDevice &lcd)
     {
@@ -198,11 +207,7 @@ namespace
             judge.Confined(yourTurnScreen, title, player, StatusBannerScreen{"", "À toi !", shortText, "Réponds à voix haute"}, StatusBannerScreen{"", "À toi !", title.text, "Réponds à voix haute"}, {titleZone});
             judge.Confined(buzzedScreen, title, player, StatusBannerScreen{"Jérôme", " a buzzé", shortText, ""}, StatusBannerScreen{"Jérôme", " a buzzé", title.text, ""}, {titleZone});
 
-            ConnectionLostScreen lostShort{"Connexion perdue", "Tentative 2/3", 2, 3};
-            lostShort.dimmed.title = shortText;
-            ConnectionLostScreen lostExtreme = lostShort;
-            lostExtreme.dimmed.title = title.text;
-            judge.Confined(lostTitleScreen, title, player.WithLinkCut(), lostShort, lostExtreme, {lostTitleZone});
+            judge.Confined(lostTitleScreen, title, player.WithLinkCut(), LostOver(&DimmedScreen::title, shortText), LostOver(&DimmedScreen::title, title.text), {lostTitleZone});
         }
     }
 
@@ -237,11 +242,7 @@ namespace
                 judge.Confined("propositions" + where, choice, player, ZonesScreen{shortChoices, "Question 3"}, ZonesScreen{texts, "Question 3"}, frames);
                 judge.Confined("proposition choisie" + where, choice, player, MarkedZonesScreen{"Réponse enregistrée", shortChoices, position},
                                MarkedZonesScreen{"Réponse enregistrée", texts, position}, frames);
-                ConnectionLostScreen lostShort{"Connexion perdue", "Tentative 2/3", 2, 3};
-                lostShort.dimmed.zoneTexts = shortChoices;
-                ConnectionLostScreen lostExtreme = lostShort;
-                lostExtreme.dimmed.zoneTexts = texts;
-                judge.Confined("coupure sur les propositions" + where, choice, player.WithLinkCut(), lostShort, lostExtreme, lostFrames);
+                judge.Confined("coupure sur les propositions" + where, choice, player.WithLinkCut(), LostOver(&DimmedScreen::zoneTexts, shortChoices), LostOver(&DimmedScreen::zoneTexts, texts), lostFrames);
             }
             const std::vector<std::string> allExtreme(ZoneGrid::ZoneCount, choice.text);
             judge.Confined("propositions (quatre cartes)", choice, player, ZonesScreen{shortChoices, "Question 3"}, ZonesScreen{allExtreme, "Question 3"}, frames);
@@ -258,13 +259,10 @@ namespace
         {
             judge.Confined("résultat de rapidité", answer, player, SpeedResultScreen{"Question terminée", "Bonne réponse", shortText, SpeedVerdict::Over},
                            SpeedResultScreen{"Question terminée", "Bonne réponse", answer.text, SpeedVerdict::Over}, {answerBand});
-            ConnectionLostScreen lostShort{"Connexion perdue", "Tentative 2/3", 2, 3};
-            lostShort.dimmed.answer = shortText;
-            ConnectionLostScreen lostExtreme = lostShort;
-            lostExtreme.dimmed.answer = answer.text;
-            judge.Confined("coupure sur un résultat de rapidité", answer, player.WithLinkCut(), lostShort, lostExtreme, {lostAnswerZone});
+            judge.Confined("coupure sur un résultat de rapidité", answer, player.WithLinkCut(), LostOver(&DimmedScreen::answer, shortText), LostOver(&DimmedScreen::answer, answer.text), {lostAnswerZone});
         }
     }
+
     // --- Noms de 40 caractères : le nom du joueur dans le bandeau du haut (sa colonne de gauche), dans le bandeau « X a buzzé », une ligne du classement (sa colonne du nom), une colonne du podium (sa boîte du nom).
     const std::vector<RankingRow> shortRows{{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}};
 
@@ -278,15 +276,22 @@ namespace
     // La colonne du nom d'une ligne du classement (US-FW-017 CA-9) : la ligne de 776 px moins 16 px de marge de chaque côté, le cercle de 34 px, 16 px d'écart de chaque côté et la colonne du score de 112 px.
     // Écrite en pixels, pas lue dans `RankingLayout::NameColumnWidth` que le dessin lit aussi.
     constexpr int rankingNameColumnWidth = 776 - 2 * 16 - 34 - 2 * 16 - 112;
+    // Les lignes : la première à y 128, hauteur 76 px, 12 px entre deux lignes (quatre lignes jusqu'à y 468) ; le nom commence après la marge de la bande (12), celle de la ligne (16), le cercle (34) et l'écart (16).
+    constexpr int rankingBandTop = 128;
+    constexpr int rankingRowHeight = 76;
+    constexpr int rankingRowGap = 12;
+    constexpr int rankingNameLeft = 12 + 16 + 34 + 16;
+    // La bande du podium (US-FW-018 CA-2) : de y 124 à y 380.
+    constexpr int podiumBandTop = 124;
+    constexpr int podiumBandBottom = 380;
 
     void CheckNames(Judge &judge, const MemoryDevice &lcd)
     {
         const ProportionalTextMeasurer measurer = MakeMeasurer();
-        // Le nom reste à gauche de « Buzz’O’Live », centré : la zone s'arrête au bord gauche du titre (et non à `TopBarName::ColumnWidth`, que le dessin lit aussi).
+        // Le nom reste à gauche de « Buzz’O’Live », centré : la zone s'arrête au bord gauche du titre (US-FW-009 CA-5 : la colonne du nom va jusqu'à lui, l'encre du nom s'arrête à moins de 10 px de ce bord ; et non à `TopBarName::ColumnWidth`, que le dessin lit aussi).
         const Region topBarName{0, 0, (lcd.width() - measurer.Width(TopBarName::Title, GfxFonts::Oswald30)) / 2, TopBar::Height};
         const Region banner = Inset({0, TopBar::Height, lcd.width(), StatusBannerScreen::BannerHeight}, TextArea::Margin);
         const WaitingScreen waiting{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
-        const RankingLayout rankingLayout(measurer, GfxFonts::Oswald30);
         const PodiumLayout podiumLayout(measurer, GfxFonts::Oswald30);
         const RankingScreen shortRanking{"Classement provisoire", shortRows, RankingRow{6, "Léa", 40}};
 
@@ -298,7 +303,6 @@ namespace
             judge.Confined("bandeau du haut atténué", name, TopBar::ForPlayer(shortText).WithLinkCut(), lost, TopBar::ForPlayer(name.text).WithLinkCut(), lost, {topBarName});
             judge.Confined(buzzedScreen + " (nom)", name, player, StatusBannerScreen{shortText, " a buzzé", shortText, ""}, StatusBannerScreen{name.text, " a buzzé", shortText, ""}, {banner});
 
-            const std::vector<RankingRowBox> boxes = rankingLayout.Compute(shortRanking);
             for (size_t position = 0; position <= shortRows.size(); ++position)
             {
                 RankingScreen extremeRanking = shortRanking;
@@ -306,30 +310,21 @@ namespace
                     extremeRanking.rows[position].name = name.text;
                 else
                     extremeRanking.buzzerRow->name = name.text;
-                const RankingRowBox &box = boxes[position];
-                const Region nameColumn{box.nameX, box.top, rankingNameColumnWidth, box.height};
+                const Region nameColumn{rankingNameLeft, rankingBandTop + static_cast<int>(position) * (rankingRowHeight + rankingRowGap), rankingNameColumnWidth, rankingRowHeight};
                 const std::string where = " (ligne " + std::to_string(position + 1) + ")";
                 judge.Confined("classement" + where, name, player, shortRanking, extremeRanking, {nameColumn});
-                ConnectionLostScreen lostShort{"Connexion perdue", "Tentative 2/3", 2, 3};
-                lostShort.dimmed.ranking = shortRanking;
-                ConnectionLostScreen lostExtreme = lostShort;
-                lostExtreme.dimmed.ranking = extremeRanking;
-                judge.Confined("coupure sur le classement" + where, name, player.WithLinkCut(), lostShort, lostExtreme, {nameColumn});
+                judge.Confined("coupure sur le classement" + where, name, player.WithLinkCut(), LostOver(&DimmedScreen::ranking, shortRanking), LostOver(&DimmedScreen::ranking, extremeRanking), {nameColumn});
             }
 
             const std::vector<PodiumColumn> columns = podiumLayout.Compute(shortRows);
             for (size_t position = 0; position < shortRows.size(); ++position)
             {
                 const auto column = std::find_if(columns.begin(), columns.end(), [&](const PodiumColumn &candidate) { return candidate.name == shortRows[position].name; });
-                const Region nameBox{column->x + TextArea::Margin, column->nameTop, column->width - 2 * TextArea::Margin, PodiumLayout::NameBoxHeight};
+                const Region nameBox{column->x + TextArea::Margin, podiumBandTop, column->width - 2 * TextArea::Margin, podiumBandBottom - podiumBandTop};
                 const std::vector<RankingRow> extremeRows = RowsWith(position, name.text);
                 const std::string where = " (place " + std::to_string(position + 1) + ")";
                 judge.Confined("podium" + where, name, player, PodiumScreen{"Classement final", shortRows}, PodiumScreen{"Classement final", extremeRows}, {nameBox});
-                ConnectionLostScreen lostShort{"Connexion perdue", "Tentative 2/3", 2, 3};
-                lostShort.dimmed.podium = shortRows;
-                ConnectionLostScreen lostExtreme = lostShort;
-                lostExtreme.dimmed.podium = extremeRows;
-                judge.Confined("coupure sur le podium" + where, name, player.WithLinkCut(), lostShort, lostExtreme, {nameBox});
+                judge.Confined("coupure sur le podium" + where, name, player.WithLinkCut(), LostOver(&DimmedScreen::podium, shortRows), LostOver(&DimmedScreen::podium, extremeRows), {nameBox});
             }
         }
     }
