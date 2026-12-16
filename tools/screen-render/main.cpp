@@ -3,11 +3,13 @@
 // Les textes sont ceux des producteurs (`DisplayState`, `ScreenPresenter`) quand ils sont fixes ; le reste (questions, noms, scores) est une donnée plausible de partie.
 #include "GfxScreen.h"
 #include "MemoryPanel.h"
+#include "Overloaded.h"
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace
@@ -17,6 +19,7 @@ namespace
         std::string name;
         TopBar topBar;
         ScreenModel model;
+        bool blinkOff = false; // l'écran affiché, puis la phase éteinte du clignotement redessinée par-dessus, comme le fait l'animateur (US-FW-016 CA-4, CA-8)
     };
 
     const std::vector<std::string> mcqChoices{"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"};
@@ -64,6 +67,15 @@ namespace
         DimmedScreen dimmedRanking;
         dimmedRanking.ranking = rankingScreen;
 
+        const MarkedZonesScreen chosenZone{"Question 3", mcqChoices, 1};
+        const MarkedZonesScreen answerReceived{"Réponse enregistrée", mcqChoices, 1};
+        const MarkedZonesScreen wrongAnswerResult{
+            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}}, mcqChoices, 0, 1};
+        const MarkedZonesScreen correctAnswerResult{
+            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Pink}}, mcqChoices, 0};
+        const StatusBannerScreen yourTurn{"", "À toi !", speedTitle, "Réponds à voix haute"};
+        const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated};
+
         return {
             {"init", init, TextScreen{"Buzz’\nO’Live\nConnexion…"}},
             {"waiting-game-master", player, waitingForGameMaster},
@@ -73,22 +85,22 @@ namespace
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
             {"question-title-cut", player, QuestionTitleScreen{"Question 3", wideTitle}},
             {"mcq-choices", player, ZonesScreen{mcqChoices, "Question 3"}},
-            {"mcq-highlighted", player, MarkedZonesScreen{"Question 3", mcqChoices, 1}},
-            {"mcq-answer-received", player, MarkedZonesScreen{"Réponse enregistrée", mcqChoices, 1}},
-            {"mcq-result", player,
-             MarkedZonesScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}},
-                               mcqChoices, 0, 1}},
-            {"mcq-result-correct", player,
-             MarkedZonesScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Pink}},
-                               mcqChoices, 0}}, // le joueur a bon : la bonne zone en or, aucun cadre rouge (US-FW-013 CA-4)
+            {"mcq-highlighted", player, chosenZone},
+            {"mcq-highlighted-off", player, chosenZone, true},
+            {"mcq-answer-received", player, answerReceived},
+            {"mcq-result", player, wrongAnswerResult},
+            {"mcq-result-off", player, wrongAnswerResult, true},
+            {"mcq-result-correct", player, correctAnswerResult}, // le joueur a bon : la bonne zone en or, aucun cadre rouge (US-FW-013 CA-4)
             {"mcq-result-no-proposal", player,
              TextScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"B", Palette::Pink}}}}, // aucune proposition retenue : le texte en deux lignes (US-FW-013 CA-6)
             {"speed-opening", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge"}},
             {"speed-buzz-sent", player, BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}},
-            {"speed-your-turn", player, StatusBannerScreen{"", "À toi !", speedTitle, "Réponds à voix haute"}},
+            {"speed-your-turn", player, yourTurn},
+            {"speed-your-turn-off", player, yourTurn, true},
             {"speed-someone-buzzed", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, ""}},
             {"speed-eliminated", player, TextScreen{ColoredText{{"Raté…\n", Palette::Pink}, {"Éliminé pour cette question", Palette::Lavender}}}},
-            {"speed-result-validated", player, SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated}},
+            {"speed-result-validated", player, validated},
+            {"speed-result-validated-off", player, validated, true},
             {"speed-result-missed", player, SpeedResultScreen{"Raté", "Bonne réponse", "La Loire", SpeedVerdict::Missed}},
             {"speed-result-over", player, SpeedResultScreen{"Question terminée", "Bonne réponse", "La Loire", SpeedVerdict::Over}},
             {"time-up", player, TimeUpScreen{"Question 4"}},
@@ -109,6 +121,16 @@ namespace
             {"out-of-game", playerLinkCut, OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"}},
             {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},
         };
+    }
+
+    // La phase éteinte, redessinée par-dessus l'écran affiché : la zone en évidence d'un MCQ ou le bandeau de « À toi ! » et de « Validé » (les quatre écrans qui clignotent, US-FW-016 CA-5).
+    void RedrawOff(GfxScreen &screen, const ScreenModel &model)
+    {
+        std::visit(Overloaded{[&screen](const MarkedZonesScreen &zones) { screen.RedrawHighlightedZone(zones, BlinkPhase::Off); },
+                              [&screen](const StatusBannerScreen &banner) { screen.RedrawBanner(banner, BlinkPhase::Off); },
+                              [&screen](const SpeedResultScreen &result) { screen.RedrawBanner(result, BlinkPhase::Off); },
+                              [](const auto &) {}},
+                   model);
     }
 
     bool WritePng(MemoryDevice &lcd, const std::filesystem::path &path)
@@ -143,6 +165,8 @@ int main(int argc, char **argv)
     {
         GfxScreen screen(lcd); // un écran neuf par image : aucune police chargée ne passe d'une image à l'autre
         screen.Display(screenCase.topBar, screenCase.model);
+        if (screenCase.blinkOff)
+            RedrawOff(screen, screenCase.model);
         const std::filesystem::path path = outputDirectory / (screenCase.name + ".png");
         if (WritePng(lcd, path))
             std::printf("%s\n", path.string().c_str());
