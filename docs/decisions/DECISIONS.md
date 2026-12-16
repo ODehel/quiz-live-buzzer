@@ -4472,7 +4472,7 @@ Alternatives écartées :
 
 **Choix d'Olivier (2026-12-16, carte)** — un `-off` pour chacun des six écrans de référence qui clignotent (US-FW-016 CA-5). Écartées : les quatre cas distincts (sans `mcq-answer-received` ni `mcq-result-correct`) et les trois seuls de la dette. Un premier clic avait choisi les quatre cas, refait à la demande d'Olivier.
 
-**Décision (réalisation)** — `ScreenCase::blinkOff` dans `tools/screen-render/main.cpp` : l'écran est affiché, puis la phase éteinte redessinée par-dessus (`RedrawHighlightedZone` ou `RedrawBanner`), exactement ce que fait l'animateur. Six références `*-off` (38 → 44) : la zone en évidence passe à la carte blanche (zone choisie, bonne réponse, avec le cadre rouge de la réponse fausse conservé), le bandeau « À toi ! » ou « Validé » à son fond sombre sans texte allumé. Les 38 rendus existants restent identiques au pixel. Aucun changement de code de production.
+**Décision (réalisation)** — `ScreenCase::blinkOff` dans `tools/screen-render/main.cpp` : l'écran est affiché, puis la phase éteinte redessinée par-dessus (`RedrawHighlightedZone` ou `RedrawBanner`), exactement ce que fait l'animateur. Six références `*-off` (38 → 44) : la zone en évidence passe à la carte blanche (zone choisie, bonne réponse, avec le cadre rouge de la réponse fausse conservé), le bandeau « À toi ! » ou « Validé » au fond sombre (#4a27d6) avec le texte, et la coche, en blanc au lieu de l'or de la phase allumée. Les 38 rendus existants restent identiques au pixel. Aucun changement de code de production.
 
 **Conséquences** — la dette « phases éteintes sans référence » est supprimée de `DEBTS.md`. Reste : la phase éteinte n'est pas vue sur la dalle (smoke du clignotement #264 reporté).
 

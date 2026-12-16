@@ -125,7 +125,7 @@ namespace
         };
     }
 
-    // La phase éteinte, redessinée par-dessus l'écran affiché : la zone en évidence d'un MCQ ou le bandeau de « À toi ! » et de « Validé » (les quatre écrans qui clignotent, US-FW-016 CA-5).
+    // La phase éteinte, redessinée par-dessus l'écran affiché : la zone en évidence d'un MCQ ou le bandeau de « À toi ! » et de « Validé » (les quatre sortes d'écran qui clignotent, US-FW-016 CA-5 ; tout autre modèle reste inchangé).
     void RedrawOff(GfxScreen &screen, const ScreenModel &model)
     {
         std::visit(Overloaded{[&screen](const MarkedZonesScreen &zones) { screen.RedrawHighlightedZone(zones, BlinkPhase::Off); },
