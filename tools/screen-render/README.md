@@ -79,7 +79,7 @@ pio run -e screen-overflow-check
 .pio/build/screen-overflow-check/program
 ```
 
-Un cas qui déborde déjà et que DEBTS.md nomme est listé `DETTE : <écran>, <texte> : N px hors de la zone` et n'échoue pas ; le retirer de la liste du programme quand la dette est soldée.
+Aucun cas n'est exclu : un texte que la zone ne peut pas contenir est coupé par « … » (US-FW-008 CA-7), et tout pixel hors de la zone fait échouer le programme.
 Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premier pixel hors zone.
 
 ## Limites
