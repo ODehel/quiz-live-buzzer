@@ -549,6 +549,14 @@ TEST_F(TextLayoutComputeTest, LinesMadeOfLineFeedsBeyondTheSmallestScaleShouldBe
 }
 
 // Une zone plus basse qu'une ligne de la plus petite taille garde tout de même une ligne.
+TEST_F(TextLayoutComputeTest, AOneLineTextInAnAreaLowerThanOneLineShouldBeKeptAsItIsNotCut)
+{
+    TextLayout flat{measurer, AreaWidth, 10};
+    TextLines result = flat.Compute("Oui");
+    EXPECT_EQ(result.lines, Lines{"Oui"});
+    EXPECT_FALSE(result.cut);
+}
+
 TEST_F(TextLayoutComputeTest, AnAreaLowerThanOneLineShouldKeepOneEllipsizedLine)
 {
     TextLayout flat{measurer, AreaWidth, 10};
