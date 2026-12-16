@@ -34,7 +34,8 @@ class RetainingScreenTest : public ::testing::Test
 {
 protected:
     NiceMock<MockScreen> inner;
-    RetainingScreen screen{inner};
+    NiceMock<MockRegionRedrawer> redrawer;
+    RetainingScreen screen{inner, redrawer};
 };
 
 TEST_F(RetainingScreenTest, ForwardsAScreenWithItsTopBarAsItIs)

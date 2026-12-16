@@ -1,0 +1,19 @@
+#ifndef REGION_REDRAWER_H
+#define REGION_REDRAWER_H
+
+#include "BlinkPhase.h"
+#include "ScreenModel.h"
+
+// Couture vers le redessin d'une région de l'écran (US-FW-016 CA-8) : seul l'animateur (`RetainingScreen`) la consomme ; les producteurs d'écran n'ont que `Screen`.
+class RegionRedrawer
+{
+public:
+    virtual ~RegionRedrawer() = default;
+    // La seule carte de la zone en évidence de `screenModel`, déjà affiché, dans la phase `phase` ; ni le reste de l'écran, ni les zones tactiles.
+    virtual void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) = 0;
+    // Le bandeau d'état de 800 × 60 px de `screenModel`, déjà affiché, dans la phase `phase` (US-FW-016 CA-8, CA-9) : « À toi ! » ou le bandeau d'un résultat de rapidité ; ni le reste de l'écran.
+    virtual void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) = 0;
+    virtual void RedrawBanner(const SpeedResultScreen &screenModel, BlinkPhase phase) = 0;
+};
+
+#endif

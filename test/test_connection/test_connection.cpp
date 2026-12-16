@@ -1119,7 +1119,8 @@ protected:
     ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
     ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
     ::testing::NiceMock<MockScreen> mockScreen;
-    RetainingScreen retainingScreen{mockScreen};
+    ::testing::NiceMock<MockRegionRedrawer> mockRegionRedrawer;
+    RetainingScreen retainingScreen{mockScreen, mockRegionRedrawer};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
@@ -1355,7 +1356,8 @@ protected:
     ::testing::NiceMock<MockPayloadSocketWriter> mockPayloadSocketWriter;
     ::testing::NiceMock<MockScreen> mockScreen;
     TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
-    RetainingScreen retainingScreen{tappableZonesScreen};
+    ::testing::NiceMock<MockRegionRedrawer> mockRegionRedrawer;
+    RetainingScreen retainingScreen{tappableZonesScreen, mockRegionRedrawer};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
@@ -2081,7 +2083,8 @@ protected:
     ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
     ::testing::NiceMock<MockScreen> mockScreen;
     TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
-    RetainingScreen retainingScreen{tappableZonesScreen};
+    ::testing::NiceMock<MockRegionRedrawer> mockRegionRedrawer;
+    RetainingScreen retainingScreen{tappableZonesScreen, mockRegionRedrawer};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
@@ -2439,7 +2442,8 @@ protected:
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
     ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
     ::testing::NiceMock<MockScreen> mockScreen;
-    RetainingScreen retainingScreen{mockScreen};
+    ::testing::NiceMock<MockRegionRedrawer> mockRegionRedrawer;
+    RetainingScreen retainingScreen{mockScreen, mockRegionRedrawer};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
@@ -2883,7 +2887,8 @@ protected:
     ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
     ::testing::NiceMock<MockScreen> mockScreen;
     TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
-    RetainingScreen retainingScreen{tappableZonesScreen};
+    ::testing::NiceMock<MockRegionRedrawer> mockRegionRedrawer;
+    RetainingScreen retainingScreen{tappableZonesScreen, mockRegionRedrawer};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
