@@ -205,6 +205,13 @@ jobs:
           pio run -e screen-redraw-check
           .pio/build/screen-redraw-check/program
 
+      # Les textes extrêmes du hub (titre de 250 caractères, proposition, réponse et nom de 40) dans leur zone de contenu, prouvés en pixels (décision #222). Les débordements connus sont listés « DETTE » et n'échouent pas.
+      - name: Check the extreme texts stay in their content area
+        if: ${{ !cancelled() }}
+        run: |
+          pio run -e screen-overflow-check
+          .pio/build/screen-overflow-check/program | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Publié même si la comparaison échoue : les rendus restent à regarder.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
