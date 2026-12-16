@@ -4377,3 +4377,17 @@ Alternatives écartées :
 **Revue indépendante (même PR)** — `--update` lancé sur un dossier de rendus vide supprimait toutes les références sans prévenir, et un dossier absent donnait une trace Python : un dossier de rendus absent ou sans PNG est refusé par `main()` (code 1, « aucun PNG rendu dans … », aucune référence touchée), en comparaison comme en `--update`. La référence atténuée est calculée tant que son fichier est ouvert (`write_differences` la lisait après la sortie du `with`). Pillow est épinglé une seule fois, dans `scripts/requirements-compare-screens.txt`, lu par `pip install -r` dans `native-tests` et `screen-render` et cité par le README (la version était écrite trois fois). `screens/` et `screens-diff/` sont ignorés par git. Restent : sans effet, un PNG 16 bits serait ramené à 8 bits par la conversion en RVBA (LovyanGFX écrit du RVB 8 bits) ; pas d'image des différences pour une taille différente, un rendu manquant ou illisible (point à challenger de la PR) ; dette « `compare-screens.py` : deux cas limites non gardés » (`--update` recopie un rendu illisible, `screens-diff/` non vidé).
 
 **Fichiers** : `scripts/{compare-screens.py,test_compare_screens.py}`, `tools/screen-render/references/*.png` (25), `scripts/requirements-compare-screens.txt`, `tools/screen-render/README.md`, `.github/workflows/ci.yml`, `.gitignore`, `DEBTS.md`.
+
+## #218 — fix(rendering): keep a choice on one line when a smaller font fits it
+
+**Date** : 2026-12-16. **Contexte** : dans le PNG `mcq-choices` (références de #217), « Claude Monet » tient sur une ligne en 48 px et « Édouard Manet » en prend deux, la règle du CA-2 étant « la plus grande taille qui tient en hauteur, mots entiers » alors que 38 px tient sur une ligne. Signalé à Olivier le 2026-12-15 (point non tranché de #217).
+
+**Choix d'Olivier (2026-12-16, carte)** — option A : **cartes de proposition seulement** (pas de taille commune aux quatre cartes, pas de règle globale de `TextLayout`).
+
+**Décision (réalisation)** — `TextLayout::Compute` prend une `LinePreference` (`LargestSize` par défaut : comportement inchangé ; `FewestLines`). `FewestLines` garde, parmi les tailles qui tiennent en hauteur et gardent chaque mot entier, celle qui a le moins de lignes, la plus grande à nombre de lignes égal ; sans taille à mots entiers, le repli du CA-3 est le même. `GfxScreen::DrawZone` seul demande `FewestLines`.
+
+**Conséquence visible à relire (pas demandée explicitement)** — « Pierre-Auguste Renoir » tient sur une ligne en 30 px : la carte C passe de deux lignes en 38 px à une ligne en 30 px, plus petite que ses voisines (Monet et Cézanne en 48 px, Manet en 38 px). Le même critère, appliqué sans exception. Les cinq écrans à cartes changent : `mcq-choices`, `mcq-answer-received`, `mcq-highlighted`, `mcq-result`, `connection-lost-choices` (références mises à jour par `--update`, premier usage réel de #217).
+
+**Écartés** — taille commune aux quatre cartes (Monet passait en 38 px) ; règle globale (touche tous les écrans).
+
+**Fichiers** : `lib/rendering/TextLayout.h`, `src/GfxScreen.h`, `test/test_choice_card_layout`, `test/test_text_layout`, `tools/screen-render/references/*.png` (5), `docs/specs/US-FW-008-afficher-des-textes-lisibles.md`. Non constaté sur la dalle ; pas de smoke (preuve : PNG).

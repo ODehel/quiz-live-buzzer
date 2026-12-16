@@ -864,7 +864,7 @@ private:
         if (style.wrongFrame)
             DrawWrongFrame(grid.WrongFrameAt(index), style.card);
         DrawBadge(zone, placement, style);
-        DrawTextIn(text, zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, style.text);
+        DrawTextIn(ColoredText{{text, style.text}}, zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, LinePreference::FewestLines);
     }
 
     // La pastille ronde de la carte de `zone` et sa lettre, centrée, dans la police que `ChoiceCardLayout` a choisie pour la taille de la pastille.
@@ -897,13 +897,13 @@ private:
         DrawTextIn(ColoredText{{text, color}}, x, y, width, height);
     }
 
-    // Dessine le texte, centré dans le rectangle (x, y, width, height), sans effacer l'écran : `TextLayout` choisit la taille et coupe les lignes sur le texte brut, `Split` rend les morceaux
+    // Dessine le texte, centré dans le rectangle (x, y, width, height), sans effacer l'écran : `TextLayout` choisit la taille (la plus grande, ou le moins de lignes pour une carte de proposition) et coupe les lignes sur le texte brut, `Split` rend les morceaux
     // de chaque ligne, dessinés l'un après l'autre à partir du bord gauche de la ligne centrée.
-    void DrawTextIn(const ColoredText &text, int x, int y, int width, int height)
+    void DrawTextIn(const ColoredText &text, int x, int y, int width, int height, LinePreference preference = LinePreference::LargestSize)
     {
         const ColoredText drawn = text.WithoutMissingGlyphs(); // les lignes de `TextLayout` sont celles du texte filtré
         const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
-        const TextLines placed = layout.Compute(drawn.Plain()); // taille et lignes
+        const TextLines placed = layout.Compute(drawn.Plain(), preference); // taille et lignes
         const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 
         UseFont(placed.size);
