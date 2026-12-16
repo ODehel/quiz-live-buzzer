@@ -4391,3 +4391,15 @@ Alternatives écartées :
 **Écartés** — taille commune aux quatre cartes (Monet passait en 38 px) ; règle globale (touche tous les écrans).
 
 **Fichiers** : `lib/rendering/TextLayout.h`, `src/GfxScreen.h`, `test/test_choice_card_layout`, `test/test_text_layout`, `tools/screen-render/references/*.png` (5), `docs/specs/US-FW-008-afficher-des-textes-lisibles.md`. Non constaté sur la dalle ; pas de smoke (preuve : PNG).
+
+## #219 — fix(rendering): fill the bottom of the intermediate ranking
+
+**Date** : 2026-12-16. **Contexte** : le PNG `ranking` (références de #217) montre quatre lignes de 50 px à 6 px d'écart, de y 128 à y 346, et 134 px vides en bas de la dalle de 480 px ; la maquette `rank-01` (lignes de 6,2 u, mais six lignes) remplit la bande jusqu'à 12 px du bord. Signalé à Olivier le 2026-12-15 (point non tranché de #217).
+
+**Choix d'Olivier (2026-12-16, cartes)** — option A : **lignes plus hautes, 76 px (9,5 u) à 12 px d'écart (1,5 u)** ; texte (30 px) et cercle de rang (34 px) **inchangés**. Écartés : bloc centré, cinq premières lignes (contredit #137 D1), hauteur répartie selon le nombre de lignes.
+
+**Décision (réalisation)** — `RankingLayout::RowHeight` 50 → 76 et `RowGap` 6 → 12 : quatre lignes de y 128 à y 468 (12 px de marge, comme la maquette). Aucun autre comportement ne change (noms, scores, colonnes, trois lignes plus celle du buzzer). La référence `ranking.png` est mise à jour par `compare-screens.py --update` ; les 24 autres références sont identiques.
+
+**Conséquence visible** — avec trois lignes seulement (buzzer sans ligne propre), le bas reste libre à partir de y 380 : non traité, le choix d'Olivier est une hauteur fixe. Non constaté sur la dalle ; pas de smoke (preuve : PNG et tests natifs).
+
+**Fichiers** : `lib/rendering/RankingLayout.h`, `src/GfxScreen.h` (commentaire), `test/test_ranking_layout`, `tools/screen-render/references/ranking.png`, `docs/specs/US-FW-017-classement-intermediaire.md`.
