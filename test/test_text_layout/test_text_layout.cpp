@@ -520,6 +520,14 @@ TEST_F(TextLayoutComputeTest, TextBeyondTheSmallestScaleShouldKeepTheLinesThatFi
     EXPECT_LE(measurer.Width(result.lines.back(), result.size), AreaWidth);
 }
 
+// Le résultat dit si le texte a été coupé : les mises en page qui réservent de la place (pastille d'une carte) le savent ainsi sans mesurer la hauteur elles-mêmes.
+TEST_F(TextLayoutComputeTest, TheResultShouldTellWhetherTheTextWasCut)
+{
+    EXPECT_TRUE(layout.Compute(Repeat("x", 43 * 19 + 1)).cut);
+    EXPECT_FALSE(layout.Compute(Repeat("x", 43 * 19)).cut);
+    EXPECT_FALSE(layout.Compute("Connecté").cut);
+}
+
 // La limite est incluse : un texte qui remplit exactement les 19 lignes de la plus petite taille n'est pas coupé.
 TEST_F(TextLayoutComputeTest, TextFillingTheRowsOfTheSmallestScaleShouldNotBeCut)
 {
