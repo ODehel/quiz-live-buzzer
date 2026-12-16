@@ -359,6 +359,22 @@ TEST(WavHeaderReaderTest, ReadsNothingMoreOnceRefused)
     EXPECT_EQ(reader.GetVerdict(), WavHeaderReader::Verdict::Refused);
 }
 
+// Dette « tailles d'échantillon écrites deux fois » : le plus grand nombre de canaux accepté est publié par le lecteur, et
+// c'est bien la limite de son verdict (le consommateur dimensionne sa trame dessus).
+TEST(WavHeaderReaderTest, PublishesTheMostChannelsItAcceptsAndRefusesOneMore)
+{
+    const auto verdictFor = [](uint16_t channels)
+    {
+        const Bytes file = Wav({Chunk("fmt ", FormatBody(1, channels, 16000, 16)), Chunk("data", someAudio)});
+        WavHeaderReader reader;
+        reader.Feed(file.data(), file.size());
+        return reader.GetVerdict();
+    };
+
+    EXPECT_EQ(verdictFor(WavHeaderReader::maxChannels), WavHeaderReader::Verdict::Accepted);
+    EXPECT_EQ(verdictFor(WavHeaderReader::maxChannels + 1), WavHeaderReader::Verdict::Refused);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

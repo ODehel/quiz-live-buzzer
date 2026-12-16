@@ -4499,3 +4499,11 @@ Alternatives écartées :
 **Conséquences** — la copie de `WORKFLOW.md` des dépôts hub et Angular reste à réaligner (elle est censée être identique dans les trois dépôts).
 
 **Fichiers** : `CLAUDE.md`, `docs/method/WORKFLOW.md`, `tools/screen-render/README.md`, `docs/decisions/DECISIONS.md`.
+
+## #228 — refactor(sound): read the sample sizes from the WAV header reader
+
+**Date** : 2026-12-16. **Contexte** : dette « Décodeur de flux WAV : tailles d'échantillon écrites deux fois ». `WavStreamDecoder` écrivait `bytesPerSample = 2` et `maxChannels = 2`, qui redoublaient `supportedBitsPerSample = 16` et `maxChannels` de `WavHeaderReader` ; un lecteur d'en-tête qui accepterait 3 canaux aurait fait déborder le tampon `frame[4]` sans signal.
+
+**Décision (réalisation, comportement inchangé)** — `WavHeaderReader` publie `supportedBitsPerSample`, `maxChannels`, `bytesPerSample` (dérivé des bits) et `maxFrameSize` ; il les lit lui-même pour son verdict. `WavStreamDecoder::bytesPerSample` disparaît (`JingleDownloader` lit `WavHeaderReader::bytesPerSample`) et le tampon de trame a pour taille `maxFrameSize` : la taille suit la limite acceptée par construction. Preuve : un test né rouge (constante absente, compilation) qui lie `maxChannels` à l'acceptation (`maxChannels` accepté, `maxChannels + 1` refusé). Aucun test de `wav_stream_decoder` ne voit un tampon de trame trop petit (mutant `maxFrameSize = bytesPerSample`, vert y compris sous ASan) : dette nommée. Un débordement par un en-tête à 3 canaux n'est pas atteignable par un test de comportement : le lecteur le refuse, c'est la dérivation qui l'empêche.
+
+**Fichiers** : `lib/sound/WavHeaderReader.h`, `lib/sound/WavStreamDecoder.h`, `lib/sound/JingleDownloader.h`, `test/test_wav_header_reader/test_wav_header_reader.cpp`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
