@@ -2,7 +2,7 @@
 
 Dessine les écrans du buzzer en images de 800 × 480 sans la carte (décision #214). `src/GfxScreen.h`, le code qui dessine sur la dalle, est utilisé tel quel :
 il reçoit un `lgfx::LGFX_Device` posé sur une dalle en mémoire (`MemoryPanel.h`, même base que la dalle RGB de l'ESP32-S3 : `Panel_FrameBufferBase`, RVB 565).
-`main.cpp` dessine un écran par type de `ScreenModel` (et ses variantes : verdicts de rapidité, attentes D3 et D4…) avec des textes de partie plausibles, puis
+`main.cpp` dessine un écran par type de `ScreenModel` (et ses variantes : verdicts de rapidité, attentes D3 et D4, chaque contenu atténué sous la coupure…) avec des textes de partie plausibles, puis
 écrit un PNG par écran (encodeur PNG de LovyanGFX).
 
 ## Lancer
@@ -86,7 +86,7 @@ Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premi
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
 - **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
-  Les 25 références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md).
+  Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
 - **Écrans figés** : un seul état par image, ni clignotement (`RedrawHighlightedZone`, `RedrawBanner`), ni redessin du seul bandeau de coupure (`bannerOnly`).
