@@ -2,7 +2,7 @@
 // Les textes sont les bornes du hub : titre de 250 caractères, proposition et réponse de 40, nom de 40 ; en glyphes les plus larges (« W », « ¼ », « — »), d'un seul mot, en mots qui ne tiennent pas deux par ligne,
 // ou en lignes d'une lettre. Pour chaque écran, on dessine le même écran avec un texte court, puis avec le texte extrême : tout pixel qui change doit tomber dans la zone prévue pour ce texte.
 // Les cartes de proposition font exception : la pastille des quatre cartes change avec le texte le plus long, elles sont donc jugées sur leurs cadres (rien ne change entre les cartes, sous le bandeau).
-// Un cas qui déborde et qui est une dette nommée (DEBTS.md) est exclu des échecs et listé « DETTE » avec son nombre de pixels. Code de sortie 1 si une vérification échoue (chacune est nommée).
+// Un texte que la zone ne peut pas contenir est coupé par « … » (US-FW-008 CA-7) : aucun cas n'est exclu. Code de sortie 1 si une vérification échoue (chacune est nommée).
 #include "ScreenChecks.h"
 #include <algorithm>
 #include "fonts/OswaldRegular30.h"
@@ -47,52 +47,31 @@ namespace
         return text;
     }
 
-    // Une dette nommée qui couvre un débordement connu : son libellé (DEBTS.md), et les écrans qu'elle couvre (vide : tous).
-    struct Debt
-    {
-        const char *label;
-        std::vector<std::string> screens = {};
-    };
-
-    // Un texte extrême : son nom, ses caractères, et sa dette quand il déborde déjà (nullptr : il doit tenir).
+    // Un texte extrême : son nom et ses caractères ; il doit tenir dans la zone de contenu (coupé par « … » quand il ne tient pas).
     struct Extreme
     {
         std::string name;
         std::string text;
-        const Debt *debt = nullptr;
-
-        const char *DebtFor(const std::string &screenName) const
-        {
-            if (debt == nullptr)
-                return nullptr;
-            const bool covered = debt->screens.empty() || std::find(debt->screens.begin(), debt->screens.end(), screenName) != debt->screens.end();
-            return covered ? debt->label : nullptr;
-        }
     };
 
-    // Les écrans à titre : leurs noms servent à la fois à l'affichage des échecs et à la portée des dettes.
+    // Les écrans à titre : leurs noms servent à l'affichage des échecs.
     const std::string questionTitleScreen = "titre de question";
     const std::string speedOpeningScreen = "ouverture de rapidité";
     const std::string yourTurnScreen = "« À toi ! »";
     const std::string buzzedScreen = "« X a buzzé »";
     const std::string lostTitleScreen = "coupure sur un titre de rapidité";
 
-    const Debt worstTitleDebt{"dette « Garantie des 250 caractères » (décision #131)"};
-    const Debt wideTitleDebt{"dette « Titre de 250 caractères en glyphes larges » (cette session)"};
-    // Un mot de 250 « W » tient sur le titre plein écran (780 × 400 px) mais pas dans la zone de 280 px des écrans de rapidité.
-    const Debt wideWordInSpeedZoneDebt{wideTitleDebt.label, {speedOpeningScreen, yourTurnScreen, buzzedScreen, lostTitleScreen}};
-
     std::vector<Extreme> Titles()
     {
         return {
-            {"250 « W » d'un seul mot", Repeat("W", titleLimit), &wideWordInSpeedZoneDebt},
-            {"250 « ¼ » d'un seul mot", Repeat("¼", titleLimit), &wideTitleDebt},
+            {"250 « W » d'un seul mot", Repeat("W", titleLimit)},
+            {"250 « ¼ » d'un seul mot", Repeat("¼", titleLimit)},
             {"« W » seuls séparés par des espaces", Words("W", 1, titleLimit)},
-            {"mots de 9 « W »", Words("W", 9, titleLimit), &wideTitleDebt},
+            {"mots de 9 « W »", Words("W", 9, titleLimit)},
             {"majuscules réalistes", "QUEL ÉCRIVAIN FRANÇAIS A PUBLIÉ EN 1862 UN ROMAN FLEUVE SUR LA MISÈRE ET LA RÉDEMPTION, ADAPTÉ DEPUIS AU THÉÂTRE, AU CINÉMA ET EN COMÉDIE MUSICALE, ET DONT LE HÉROS, UN ANCIEN FORÇAT NOMMÉ JEAN VALJEAN, POURSUIVI PAR L’INSPECTEUR JAVERT, TRAVERSE TOUTE UNE ÉPOQUE ?"},
-            {"mots de 18 « W »", Words("W", 18, titleLimit), &worstTitleDebt},
-            {"mots de 14 « ¼ »", Words("¼", 14, titleLimit), &worstTitleDebt},
-            {"125 lignes d'une lettre", Repeat("W\n", titleLimit / 2), &wideTitleDebt},
+            {"mots de 18 « W »", Words("W", 18, titleLimit)},
+            {"mots de 14 « ¼ »", Words("¼", 14, titleLimit)},
+            {"125 lignes d'une lettre", Repeat("W\n", titleLimit / 2)},
         };
     }
 
@@ -159,11 +138,6 @@ namespace
             const std::string name = screenName + ", " + extreme.name;
             const Difference difference = Compare(Render(shortBar, shortModel), Render(extremeBar, extremeModel), lcd.width(), allowed);
             checks.Expect(difference.total > 0, name + " : le texte extrême est bien dessiné (l'écran diffère du texte court)");
-            if (const char *debt = extreme.DebtFor(screenName))
-            {
-                std::printf("%s : %s : %d px hors de la zone (%s)\n", difference.outside == 0 ? "DETTE SOLDÉE ? (le cas tient, le retirer de la dette)" : "DETTE", name.c_str(), difference.outside, debt);
-                return;
-            }
             checks.Expect(difference.outside == 0, name + " : aucun pixel hors de la zone de contenu");
             if (difference.outside != 0)
                 std::fprintf(stderr, "  %d px hors de la zone\n", difference.outside);
