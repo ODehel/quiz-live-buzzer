@@ -33,6 +33,10 @@ namespace
         ConnectionLostScreen connectionLostOverWaiting{"Connexion perdue", "Tentative 1/3", 1, 3};
         connectionLostOverWaiting.dimmed.waiting = waitingForGameMaster;
 
+        std::string wideTitle; // 250 « ¼ » d'un seul mot, la borne du hub dans le glyphe le plus large : coupé par « … » aux lignes qui tiennent (US-FW-008 CA-7)
+        for (int fraction = 0; fraction < 250; ++fraction)
+            wideTitle += "¼";
+
         return {
             {"init", init, TextScreen{"Buzz’\nO’Live\nConnexion…"}},
             {"waiting-game-master", player, waitingForGameMaster},
@@ -40,6 +44,7 @@ namespace
             {"game-intro", player, GameIntroScreen{"Culture générale : spécial fêtes de fin d’année", "12 questions"}},
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
+            {"question-title-cut", player, QuestionTitleScreen{"Question 3", wideTitle}},
             {"mcq-choices", player, ZonesScreen{mcqChoices, "Question 3"}},
             {"mcq-highlighted", player, MarkedZonesScreen{"Question 3", mcqChoices, 1}},
             {"mcq-answer-received", player, MarkedZonesScreen{"Réponse enregistrée", mcqChoices, 1}},
