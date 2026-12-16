@@ -892,11 +892,17 @@ private:
         lcd.fillSmoothRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
     }
 
-    // La hauteur du bloc de lignes que `DrawTextIn` dessine pour ce texte dans un rectangle de `width` x `height` : le nombre de lignes de `TextLayout` fois le pas de la police qu'il choisit.
-    int TextBlockHeight(const ColoredText &text, int width, int height)
+    // Taille et lignes que `DrawTextIn` choisit pour ce texte (déjà filtré des glyphes absents) dans un rectangle de `width` x `height` : le seul calcul, partagé par le dessin et la mesure du bloc.
+    TextLines PlaceText(const ColoredText &drawn, int width, int height, LinePreference preference)
     {
         const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
-        const TextLines placed = layout.Compute(text.WithoutMissingGlyphs().Plain(), LinePreference::LargestSize);
+        return layout.Compute(drawn.Plain(), preference);
+    }
+
+    // La hauteur du bloc de lignes que `DrawTextIn` dessine pour ce texte : le nombre de lignes fois le pas de la police choisie.
+    int TextBlockHeight(const ColoredText &text, int width, int height)
+    {
+        const TextLines placed = PlaceText(text.WithoutMissingGlyphs(), width, height, LinePreference::LargestSize);
         return measurer.LineHeight(placed.size) * static_cast<int>(placed.lines.size());
     }
 
@@ -911,8 +917,7 @@ private:
     void DrawTextIn(const ColoredText &text, int x, int y, int width, int height, LinePreference preference = LinePreference::LargestSize)
     {
         const ColoredText drawn = text.WithoutMissingGlyphs(); // les lignes de `TextLayout` sont celles du texte filtré
-        const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
-        const TextLines placed = layout.Compute(drawn.Plain(), preference); // taille et lignes
+        const TextLines placed = PlaceText(drawn, width, height, preference); // taille et lignes
         const std::vector<std::vector<TextSegment>> pieces = drawn.Split(placed.lines);
 
         UseFont(placed.size);
