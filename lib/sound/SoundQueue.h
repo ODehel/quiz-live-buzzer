@@ -34,7 +34,32 @@ private:
     // Seul un son système peut être l'ambiance : une `url` ne l'est jamais, quel que soit son texte (US-FW-021 CA-4).
     static bool IsAmbience(const QueuedSound &sound)
     {
-        return sound.source == QueuedSound::Source::System && SystemSounds::IsAmbience(sound.value);
+        return MayBeAmbience(sound.source) && SystemSounds::IsAmbience(sound.value);
+    }
+
+    static bool MayBeAmbience(QueuedSound::Source source)
+    {
+        switch (source)
+        {
+        case QueuedSound::Source::System:
+            return true;
+        case QueuedSound::Source::Url:
+            return false;
+        }
+        return false;
+    }
+
+    // Un son préchargé se termine à la perte de liaison ; un son lu en flux est coupé (US-FW-021 CA-6).
+    static bool IsStreamed(QueuedSound::Source source)
+    {
+        switch (source)
+        {
+        case QueuedSound::Source::System:
+            return false;
+        case QueuedSound::Source::Url:
+            return true;
+        }
+        return false;
     }
 
     bool IsAmbiencePlaying() const
@@ -113,7 +138,7 @@ public:
     void OnLinkLost()
     {
         waiting.clear();
-        if (current.source == QueuedSound::Source::Url)
+        if (IsStreamed(current.source))
             soundPlayer.Stop();
     }
 };
