@@ -168,6 +168,13 @@ struct SpeedResultScreen
     static constexpr int LabelHeight = HeaderBand::Height;
     static constexpr int AnswerTop = HeaderBand::Bottom + LabelHeight;
 
+    // Le haut du libellé : juste au-dessus du bloc de lignes de la réponse, qui reste centré dans sa zone de `answerZoneHeight` px à partir de `AnswerTop` (maquettes speed-06 à 08 : le libellé
+    // et la réponse forment un groupe). `answerBlockHeight` : la hauteur du bloc de lignes. Tant que le bloc tient dans la zone (280 px utiles), le libellé reste sous le bandeau d'état (y 130 au plus haut).
+    static constexpr int LabelTop(int answerZoneHeight, int answerBlockHeight)
+    {
+        return AnswerTop + (answerZoneHeight - answerBlockHeight) / 2 - LabelHeight;
+    }
+
     std::string bannerText;
     std::string answerLabel;
     std::string answer;

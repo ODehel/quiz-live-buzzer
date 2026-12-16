@@ -752,9 +752,10 @@ private:
     {
         const int bannerTop = ClearAndDrawTopBar(topBar);
         DrawResultBanner(screen, bannerTop, BlinkPhase::Lit);
-        const int labelTop = SpeedResultScreen::AnswerTop - SpeedResultScreen::LabelHeight;
+        const int answerZoneHeight = lcd.height() - SpeedResultScreen::AnswerTop; // y 180, la zone que garde la réponse atténuée à la coupure
+        const int labelTop = SpeedResultScreen::LabelTop(answerZoneHeight, TextBlockHeight(ColoredText{{screen.answer, Palette::White}}, lcd.width(), answerZoneHeight)); // le libellé juste au-dessus de la réponse
         DrawTextIn(screen.answerLabel, 0, labelTop, lcd.width(), SpeedResultScreen::LabelHeight, Palette::Lavender);
-        DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), lcd.height() - SpeedResultScreen::AnswerTop); // y 180, la zone que garde la réponse atténuée à la coupure
+        DrawTextIn(screen.answer, 0, SpeedResultScreen::AnswerTop, lcd.width(), answerZoneHeight);
     }
 
     // Le pied de « À toi ! » : le libellé seul, en lavande (décision #128 Q5), sans disque, centré sur la largeur de la dalle et sur la hauteur du pied.
@@ -889,6 +890,14 @@ private:
         const int outerRadius = cardRadius - 1; // le rectangle extérieur est celui de la carte, retiré d'un pixel
         lcd.fillSmoothRoundRect(outer.x, outer.y, outer.width, outer.height, outerRadius, Palette::Red);
         lcd.fillSmoothRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
+    }
+
+    // La hauteur du bloc de lignes que `DrawTextIn` dessine pour ce texte dans un rectangle de `width` x `height` : le nombre de lignes de `TextLayout` fois le pas de la police qu'il choisit.
+    int TextBlockHeight(const ColoredText &text, int width, int height)
+    {
+        const TextLayout layout(measurer, width - 2 * TextArea::Margin, height - 2 * TextArea::Margin);
+        const TextLines placed = layout.Compute(text.WithoutMissingGlyphs().Plain(), LinePreference::LargestSize);
+        return measurer.LineHeight(placed.size) * static_cast<int>(placed.lines.size());
     }
 
     // Dessine un texte d'une seule couleur, centré dans le rectangle (x, y, width, height), sans effacer l'écran.
