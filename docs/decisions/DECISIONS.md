@@ -4489,3 +4489,13 @@ Alternatives écartées :
 **Conséquences** — US-FW-013 CA-2 réécrit. Non constaté sur la dalle.
 
 **Fichiers** : `lib/rendering/DisplayState.h`, `test/test_rendering/test_rendering.cpp`, `tools/screen-render/{main.cpp,references/mcq-result-correct*.png}`, `docs/specs/US-FW-013-resultat-dune-question.md`.
+
+## #227 — docs(method): align CLAUDE.md and the screen-render README with the references
+
+**Date** : 2026-12-16. **Contexte** : points relevés à la PR #283. `CLAUDE.md` et `docs/method/WORKFLOW.md` ne listaient pas le type `test`, déjà utilisé par sept PR (#274, #275, #279 à #281, #283, #284). Le README de `tools/screen-render` comptait « 25 + 7 » références alors que le dossier en contient 44.
+
+**Décision (réalisation)** — compte vérifié dans `tools/screen-render/references/` : 25 + 7 `connection-lost-*` + 1 `question-title-cut` (#282, absent du README) + 5 variantes vivantes + 6 phases éteintes = 44. Le README donne le détail et le total. La limite « Écrans figés » est corrigée : les phases éteintes des six écrans qui clignotent ont une image depuis #284 ; restent sans image la suite du clignotement dans le temps et le redessin du seul bandeau de coupure (`bannerOnly`). Type `test` ajouté à `CLAUDE.md` et à `WORKFLOW.md` : tests ou références de test seuls, aucun code de production touché (un commit qui touche du code de production n'est jamais `test`).
+
+**Conséquences** — la copie de `WORKFLOW.md` des dépôts hub et Angular reste à réaligner (elle est censée être identique dans les trois dépôts).
+
+**Fichiers** : `CLAUDE.md`, `docs/method/WORKFLOW.md`, `tools/screen-render/README.md`, `docs/decisions/DECISIONS.md`.
