@@ -190,8 +190,8 @@ public:
         if (phase == drawnPhase)
             return;
         drawnPhase = phase;
-        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { screen.RedrawHighlightedZone(zones, phase); },
-                              [this, phase](const auto &banner) { screen.RedrawBanner(banner, phase); }},
+        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, phase); },
+                              [this, phase](const auto &banner) { regionRedrawer.RedrawBanner(banner, phase); }},
                    *blinkingScreen);
     }
 
