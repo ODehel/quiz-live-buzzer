@@ -25,9 +25,9 @@ protected:
     RankingLayout layout{measurer, 0};
 };
 
-// Géométrie (US-FW-017, `mockup.css` à 8 px l'unité) : la ligne de 776 px à x 12 (marges de 12 px), 50 px de haut, la première à y 128 ; dedans, le remplissage de 16 px, le cercle de 34 px, un écart de 16 px, puis le nom ;
+// Géométrie (US-FW-017, `mockup.css` à 8 px l'unité) : la ligne de 776 px à x 12 (marges de 12 px), 76 px de haut, la première à y 128 ; dedans, le remplissage de 16 px, le cercle de 34 px, un écart de 16 px, puis le nom ;
 // le score est aligné à droite, à 16 px du bord de la ligne.
-TEST_F(RankingLayoutTest, ASingleRowIsTheBoxOf776x50PixelsAtY128WithItsCircleItsNameAndItsScore)
+TEST_F(RankingLayoutTest, ASingleRowIsTheBoxOf776x76PixelsAtY128WithItsCircleItsNameAndItsScore)
 {
     const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}}});
 
@@ -35,9 +35,9 @@ TEST_F(RankingLayoutTest, ASingleRowIsTheBoxOf776x50PixelsAtY128WithItsCircleIts
     EXPECT_EQ(rows[0].x, 12);
     EXPECT_EQ(rows[0].top, 128);
     EXPECT_EQ(rows[0].width, 776);
-    EXPECT_EQ(rows[0].height, 50);
+    EXPECT_EQ(rows[0].height, 76);
     EXPECT_EQ(rows[0].circleCenterX, 45); // 12 + 16 + 17
-    EXPECT_EQ(rows[0].circleCenterY, 153); // 128 + 25
+    EXPECT_EQ(rows[0].circleCenterY, 166); // 128 + 38
     EXPECT_EQ(rows[0].nameX, 78);          // 12 + 16 + 34 + 16
     EXPECT_EQ(rows[0].scoreRight, 772);    // 12 + 776 - 16
     EXPECT_EQ(rows[0].rank, "1");
@@ -45,16 +45,16 @@ TEST_F(RankingLayoutTest, ASingleRowIsTheBoxOf776x50PixelsAtY128WithItsCircleIts
     EXPECT_EQ(rows[0].score, "135 pts");
 }
 
-// Les lignes sont empilées dans l'ordre reçu, à 6 px d'écart (0,8 u) : 128, 184, 240.
-TEST_F(RankingLayoutTest, TheRowsAreStackedInTheOrderReceivedSixPixelsApart)
+// Les lignes sont empilées dans l'ordre reçu, à 12 px d'écart : 128, 216, 304.
+TEST_F(RankingLayoutTest, TheRowsAreStackedInTheOrderReceivedTwelvePixelsApart)
 {
     const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {2, "Bob", 120}, {3, "Chloé", 95}}});
 
     ASSERT_EQ(rows.size(), 3u);
     EXPECT_EQ(rows[0].top, 128);
-    EXPECT_EQ(rows[1].top, 184);
-    EXPECT_EQ(rows[2].top, 240);
-    EXPECT_EQ(rows[1].circleCenterY, 209);
+    EXPECT_EQ(rows[1].top, 216);
+    EXPECT_EQ(rows[2].top, 304);
+    EXPECT_EQ(rows[1].circleCenterY, 254);
     EXPECT_EQ(rows[2].name, "Chloé");
 }
 
@@ -75,14 +75,14 @@ TEST_F(RankingLayoutTest, TheCirclesAreGoldSilverAndOrangeByPlaceNotByRankWithTh
     EXPECT_EQ(rows[2].rank, "3");
 }
 
-// US-FW-017 CA-4 : la ligne du buzzer, sous les trois premières, au même écart de 6 px (296), dans le même style mais au cercle neutre (blanc à 22 % sur le fond, `.pos`), le rang du hub en blanc ; ni or, ni argent, ni orange.
+// US-FW-017 CA-4 : la ligne du buzzer, sous les trois premières, au même écart de 12 px (128 + 3 × 88 = 392), dans le même style mais au cercle neutre (blanc à 22 % sur le fond, `.pos`), le rang du hub en blanc ; ni or, ni argent, ni orange.
 TEST_F(RankingLayoutTest, TheRowOfTheBuzzerComesLastWithANeutralCircle)
 {
     const std::vector<RankingRowBox> rows = layout.Compute(RankingScreen{"Classement provisoire", {{1, "Alice", 135}, {2, "Bob", 120}, {3, "Chloé", 95}}, RankingRow{5, "Emma", 10}});
 
     ASSERT_EQ(rows.size(), 4u);
-    EXPECT_EQ(rows[3].top, 296);
-    EXPECT_EQ(rows[3].circleCenterY, 321);
+    EXPECT_EQ(rows[3].top, 392);
+    EXPECT_EQ(rows[3].circleCenterY, 430);
     EXPECT_EQ(rows[3].rank, "5");
     EXPECT_EQ(rows[3].name, "Emma");
     EXPECT_EQ(rows[3].score, "10 pts");
@@ -126,7 +126,7 @@ TEST_F(RankingLayoutTest, OnlyThreeRowsAreLaidOutPlusTheRowOfTheBuzzer)
     ASSERT_EQ(rows.size(), 4u);
     EXPECT_EQ(rows[2].name, "Chloé");
     EXPECT_EQ(rows[3].name, "Emma");
-    EXPECT_EQ(rows[3].top, 296);
+    EXPECT_EQ(rows[3].top, 392);
 }
 
 // Moins de trois lignes (US-FW-017 CA-7) : autant de boîtes que de lignes, sans boîte vide ; un classement vide n'en pose aucune. Né vert (contrat).
@@ -144,15 +144,15 @@ TEST_F(RankingLayoutTest, AZeroScoreIsWrittenAsZeroPoints)
 }
 
 // Mesures de la géométrie (US-FW-017, « à mesurer avec les avances réelles d'Oswald 30 px ») : les cotes de départ tiennent. Nés verts (mesures).
-// La colonne du nom est de 566 px ; la ligne de 50 px contient la hauteur de ligne d'Oswald 30 px (44 px) ; quatre lignes font 218 px, de y 128 à y 346 sur la dalle de 480 px ;
+// La colonne du nom est de 566 px ; la ligne de 76 px contient la hauteur de ligne d'Oswald 30 px (44 px) ; quatre lignes font 340 px, de y 128 à y 468 sur la dalle de 480 px (12 px de marge, comme la maquette) ;
 // le rang à deux chiffres (« 10 », 27 px) tient dans le cercle de 34 px.
 TEST_F(RankingLayoutTest, TheStartingDimensionsOfTheSpecHold)
 {
     EXPECT_EQ(RankingLayout::NameColumnWidth, 566);
     EXPECT_LE(measurer.LineHeight(0), RankingLayout::RowHeight);
     EXPECT_EQ(measurer.LineHeight(0), 44);
-    EXPECT_EQ(4 * RankingLayout::RowHeight + 3 * RankingLayout::RowGap, 218);
-    EXPECT_EQ(RankingLayout::BandTop + 218, 346);
+    EXPECT_EQ(4 * RankingLayout::RowHeight + 3 * RankingLayout::RowGap, 340);
+    EXPECT_EQ(RankingLayout::BandTop + 340, 468);
     EXPECT_EQ(measurer.Width("10", 0), 27);
     EXPECT_LE(measurer.Width("10", 0), RankingLayout::CircleDiameter);
 }
