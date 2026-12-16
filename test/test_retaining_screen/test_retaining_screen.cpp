@@ -892,6 +892,22 @@ TEST_F(BlinkingZoneTest, TheChosenZoneKeepsBlinkingOnTheAcknowledgment)
     screen.Animate(Start + 800);
 }
 
+// US-FW-016 CA-8 : l'animateur redessine par le `RegionRedrawer` qu'on lui donne, jamais par le `Screen` (décision du 2026-12-16).
+TEST(RetainingScreenRedrawTest, AnimateRedrawsThroughTheRegionRedrawerAndNotThroughTheScreen)
+{
+    ::testing::StrictMock<MockScreen> strictScreen;
+    ::testing::StrictMock<MockRegionRedrawer> strictRedrawer;
+    RetainingScreen retaining{strictScreen, strictRedrawer};
+    const MarkedZonesScreen shown{"Bonne réponse : B", FourZones, 1};
+    EXPECT_CALL(strictScreen, Display(_, _)).Times(2);
+    retaining.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+    retaining.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1});
+    retaining.Animate(10000);
+    EXPECT_CALL(strictRedrawer, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
+
+    retaining.Animate(10500);
+}
+
 // CA-8 : le redessin d'une région passe la couture sans être retenu ni changé.
 TEST_F(RetainingScreenTest, ForwardsTheRedrawOfTheZoneInEvidenceAsItIs)
 {
