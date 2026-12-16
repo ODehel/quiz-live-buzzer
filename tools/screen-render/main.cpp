@@ -78,6 +78,11 @@ namespace
             {"mcq-result", player,
              MarkedZonesScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}},
                                mcqChoices, 0, 1}},
+            {"mcq-result-correct", player,
+             MarkedZonesScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Pink}},
+                               mcqChoices, 0}}, // le joueur a bon : la bonne zone en or, aucun cadre rouge (US-FW-013 CA-4)
+            {"mcq-result-no-proposal", player,
+             TextScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"B", Palette::Pink}}}}, // aucune proposition retenue : le texte en deux lignes (US-FW-013 CA-6)
             {"speed-opening", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge"}},
             {"speed-buzz-sent", player, BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}},
             {"speed-your-turn", player, StatusBannerScreen{"", "À toi !", speedTitle, "Réponds à voix haute"}},
@@ -88,7 +93,10 @@ namespace
             {"speed-result-over", player, SpeedResultScreen{"Question terminée", "Bonne réponse", "La Loire", SpeedVerdict::Over}},
             {"time-up", player, TimeUpScreen{"Question 4"}},
             {"ranking", player, rankingScreen},
+            {"ranking-without-buzzer-row", player, RankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}}}}, // le buzzer est sur le podium ou inconnu : aucune ligne à lui (US-FW-017 CA-4)
             {"podium", player, PodiumScreen{"Classement final", podiumRows}},
+            {"podium-two-players", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}, {2, "Jérôme", 130}}}},
+            {"podium-one-player", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}}}},
             {"connection-lost-choices", playerLinkCut, connectionLostOverChoices},
             {"connection-lost-waiting", playerLinkCut, connectionLostOverWaiting},
             {"connection-lost-elimination", playerLinkCut, connectionLostOver(dimmedElimination)},
