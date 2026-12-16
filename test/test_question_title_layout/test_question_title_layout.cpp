@@ -134,19 +134,18 @@ TEST(QuestionTitleLayoutTest, TheRealisticTitleOf243CharactersIsDrawnInTheMiddle
     EXPECT_EQ(f.BlockHeight(placement, RealisticTitle), 250);
 }
 
-// Constat reporté de US-FW-008 CA-7 (le débordement n'est pas rogné), figé tel que mesuré : 250 tirets cadratins ou `¼` font 10 lignes de 30 px (400 px), qui tenaient dans les 400 px de la dalle
-// avant la pastille et dépassent maintenant de 74 px les 326 px du titre. Le groupe ne remonte pas sous le bandeau du haut (la pastille reste à y 0) : le bas du titre déborde de la dalle.
-// Si la mise en page change, ces valeurs sont à revoir avec la spec, pas à réparer ici.
-TEST(QuestionTitleLayoutPinnedFindingTest, TwoHundredFiftyEmDashesOverflowTheTitleAreaAndTheBottomOfTheBand)
+// 250 tirets cadratins ou `¼` font 10 lignes de 30 px (400 px) : plus que les 326 px du titre sous la pastille. Le titre est coupé par « … » aux lignes qui tiennent (US-FW-008 CA-7) :
+// le groupe pastille et titre reste dans la dalle, la pastille ne sort pas sous le bandeau du haut.
+TEST(QuestionTitleLayoutTest, TwoHundredFiftyEmDashesAreCutToStayInsideTheBand)
 {
     Fixture f;
     const std::string dashes = Repeated("—", 250);
 
     const QuestionTitlePlacement placement = f.layout.Place("Question 3", dashes);
 
-    EXPECT_EQ(f.BlockHeight(placement, dashes), 400);
-    EXPECT_EQ(placement.pill.y, 0);
-    EXPECT_EQ(placement.title.y + TextArea::Margin + 400 - BandHeight, 54); // le bas du bloc, 54 px sous la dalle
+    EXPECT_LE(f.BlockHeight(placement, dashes), 326);
+    EXPECT_GE(placement.pill.y, 0);
+    EXPECT_LE(placement.title.y + TextArea::Margin + f.BlockHeight(placement, dashes), BandHeight);
 }
 
 int main(int argc, char **argv)

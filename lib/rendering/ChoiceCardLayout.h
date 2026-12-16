@@ -49,7 +49,7 @@ public:
         return badgeDiameter >= LargeLetterMinBadge ? LargeLetterFontSize : SmallLetterFontSize;
     }
 
-    // La plus grande pastille avec laquelle les quatre textes tiennent ; `MinBadge` si aucune ne convient (le texte déborde alors, sans rognage : constat reporté de US-FW-008 CA-9).
+    // La plus grande pastille avec laquelle les quatre textes tiennent ; `MinBadge` si aucune ne convient (le texte est alors coupé par « … » : US-FW-008 CA-7).
     ChoiceCardPlacement Place(const std::vector<std::string> &texts) const
     {
         int diameter = MaxBadge;
@@ -72,8 +72,7 @@ private:
         const TextLayout layout(measurer, textWidth, textHeight);
         for (const std::string &text : texts)
         {
-            const TextLines placed = layout.Compute(text);
-            if (static_cast<int>(placed.lines.size()) * measurer.LineHeight(placed.size) > textHeight)
+            if (layout.Compute(text).cut)
                 return false;
         }
         return true;

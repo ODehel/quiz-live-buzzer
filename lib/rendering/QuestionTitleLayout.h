@@ -38,7 +38,7 @@ public:
     }
 
     // Le titre est mis en page dans la place qui reste sous la pastille ; la zone rendue a la hauteur de son bloc, que `DrawTextIn` centre sans changer de taille ni de lignes.
-    // Un titre trop haut pour la place (250 caractères larges : constat reporté de US-FW-008 CA-7) déborde en bas de la dalle : la pastille ne remonte pas sous le bandeau du haut.
+    // Un titre trop haut pour la place (250 caractères larges) est coupé par « … » aux lignes qui tiennent (US-FW-008 CA-7) : le groupe reste dans la dalle.
     QuestionTitlePlacement Place(const std::string &label, const std::string &title) const
     {
         const int titleAreaHeight = bandHeight - 2 * TextArea::Margin - PillHeight - PillTitleGap;

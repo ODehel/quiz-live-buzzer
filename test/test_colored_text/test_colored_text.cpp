@@ -100,6 +100,26 @@ TEST(ColoredTextFilteredTest, TheFilteredPlainTextIsTheOneTheLayoutLaysOut)
     EXPECT_EQ(text.WithoutMissingGlyphs().Plain(), GlyphFilter::ReplaceCodesWithoutGlyph(text.Plain()));
 }
 
+// La mise en page coupe un texte trop haut : sa dernière ligne finit par « … », que le texte n'a pas (US-FW-008 CA-7). Le morceau garde le début de la ligne, avec sa couleur, et le « … » prend celle du dernier morceau.
+TEST(ColoredTextSplitTest, ACutLineKeepsItsBeginningAndItsColorAndEndsWithTheEllipsis)
+{
+    const ColoredText text{{"Premier ", Palette::White}, {"deuxième mot", Palette::Gold}};
+
+    const auto pieces = text.Split({"Premier", "deuxi…"});
+
+    ASSERT_EQ(pieces.size(), 2u);
+    EXPECT_EQ(pieces[0], (std::vector<TextSegment>{{"Premier", Palette::White}}));
+    EXPECT_EQ(pieces[1], (std::vector<TextSegment>{{"deuxi", Palette::Gold}, {"…", Palette::Gold}}));
+}
+
+// Un texte qui finit lui-même par « … » (« Raté… ») n'est pas une ligne coupée : la ligne est retrouvée telle quelle.
+TEST(ColoredTextSplitTest, ALineThatEndsWithAnEllipsisOfTheTextIsFoundAsItIs)
+{
+    const ColoredText text{{"Raté", Palette::Pink}, {"…", Palette::Lavender}};
+
+    EXPECT_EQ(text.Split({"Raté…"})[0], (std::vector<TextSegment>{{"Raté", Palette::Pink}, {"…", Palette::Lavender}}));
+}
+
 // Né vert (contrat) : deux lignes identiques d'un texte, de couleurs différentes, ne se confondent pas : chaque ligne est cherchée après la précédente. Muté : `cursor = end` remplacé par `cursor = begin` -> rouge.
 TEST(ColoredTextSplitTest, TwoIdenticalLinesKeepTheirOwnColor)
 {

@@ -4453,3 +4453,15 @@ Alternatives écartées :
 **Points à challenger** — références validées à l'œil sur une planche, rendues par g++ 13 hors PlatformIO (la CI fait foi) ; le podium atténué garde la couronne et les marches en teintes mélangées, lisibles sans être jugées « justes ».
 
 **Fichiers** : `tools/screen-render/{main.cpp,README.md,references/connection-lost-*.png}`, `docs/decisions/DECISIONS.md`.
+
+## #224 — fix(rendering): ellipsize a text that does not fit its zone
+
+**Date** : 2026-12-16. **Contexte** : #222 a mesuré en pixels des débordements que le hub laisse passer : il borne le titre à 250 caractères et les propositions, réponses et noms à 40, mais ni la longueur d'un mot ni les sauts de ligne (`default-question-service.ts` : seuls `title.length > 250` et `SHORT_TEXT_MAX_LENGTH = 40`). Un texte comme 250 « ¼ » d'un seul mot, des mots de 9 « W » ou 125 lignes d'une lettre sortait de sa zone, sans rognage (US-FW-008 CA-7, décision #7). Les dettes « Garantie des 250 caractères » (#131) et « Titre de 250 caractères en glyphes larges » (#222) le nommaient.
+
+**Choix d'Olivier (2026-12-16, carte)** : tronquer avec « … » côté firmware, plutôt que borner côté hub ou accepter le débordement. Cela remplace la décision #7 (pas de troncature).
+
+**Décision (réalisation)** — Quand aucune taille ne contient le texte en hauteur, `TextLayout::Compute` garde la plus petite taille et ses premières lignes (une au moins) ; la dernière finit par « … » (`EllipsizedText::Fit`) et `TextLines::cut` le dit. `ChoiceCardLayout` réduit la pastille tant qu'un texte est coupé (au lieu de mesurer sa hauteur). `ColoredText::Split` retrouve une ligne coupée (cherchée telle quelle d'abord, puis sans « … », qui prend la couleur du dernier morceau) : sans cela, `GfxScreen` perdait la dernière ligne. `overflow-check.cpp` n'exclut plus aucun cas (la machinerie « dette » est retirée) ; nouvelle référence `question-title-cut`.
+
+**Conséquences** — aucune des 25 références existantes ne change ; les deux dettes de débordement sont retirées de `DEBTS.md`, les constats de CA-9 (40 `¼`/`—`) soldés. Reste : le rendu n'est pas vu sur la dalle ; le hub n'est pas modifié.
+
+**Fichiers** : `lib/rendering/{TextLayout.h,ChoiceCardLayout.h,ColoredText.h}`, `tools/screen-render/{overflow-check.cpp,main.cpp,README.md,references/question-title-cut.png}`, tests `test_text_layout`, `test_colored_text`, `test_choice_card_layout`, `test_question_title_layout`, `DEBTS.md`, `docs/specs/US-FW-008`, `US-FW-011`, `US-FW-012`.
