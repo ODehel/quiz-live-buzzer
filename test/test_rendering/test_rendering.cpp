@@ -210,6 +210,17 @@ TEST(DisplayStateTest, McqQuestionResultWithoutPlayerAnswerShouldDisplayOnlyTheC
     EXPECT_EQ(displayState.LcdTextFor(message), (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}}));
 }
 
+// US-FW-013 CA-2, maquettes qcm-06 et qcm-07 : la lettre du joueur est en or quand il a bon, en rose quand il a faux.
+TEST(DisplayStateTest, TheRightPlayerAnswerIsGoldInTheHeaderAndInTheTextWithoutProposals)
+{
+    DisplayState displayState;
+    HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B");
+    EXPECT_EQ(displayState.McqResultHeaderFor(message),
+              (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Gold}}));
+    EXPECT_EQ(displayState.LcdTextFor(message),
+              (ColoredText{{"Bonne réponse : ", Palette::White}, {"B", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"B", Palette::Gold}}));
+}
+
 // US-FW-013 CA-2 : l'en-tête d'un résultat MCQ tient sur une seule ligne, les deux réponses séparées par « · ».
 TEST(DisplayStateTest, McqResultHeaderShouldPutTheCorrectAndThePlayerAnswerOnOneLine)
 {
