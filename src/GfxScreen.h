@@ -14,6 +14,7 @@
 #include "QuestionTitleLayout.h"
 #include "RankingLayout.h"
 #include "ReliefButton.h"
+#include "RegionRedrawer.h"
 #include "Ring.h"
 #include "Screen.h"
 #include "ScreenModel.h"
@@ -40,7 +41,7 @@
 #include <vector>
 #include <LovyanGFX.hpp>
 
-class GfxScreen : public Screen
+class GfxScreen : public Screen, public RegionRedrawer
 {
 private:
     static constexpr size_t zoneCount = ZoneGrid::ZoneCount; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)

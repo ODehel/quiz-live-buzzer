@@ -80,7 +80,7 @@ TappableZonesScreen tappableZonesScreen{gfxScreen, PanelWidth, PanelHeight};
 // Retient le dernier écran affiché, quel qu'en soit le producteur (message du hub ou feedback local), pour l'atténuer sous l'écran de coupure
 // (US-FW-015 CA-2) ; `LcdRenderer` et `ScreenLocalFeedback` passent par lui, le refus du login (terminal) reste direct. Il retient aussi les propositions de la question,
 // que `LcdRenderer` lui fait effacer (US-FW-013 CA-6).
-RetainingScreen retainingScreen{tappableZonesScreen};
+RetainingScreen retainingScreen{tappableZonesScreen, gfxScreen};
 TouchZoneReader touchZoneReader{tappableZonesScreen.Zones()};
 TouchButtonReader touchButtonReader{gt911, touchZoneReader};
 // Le bandeau du haut visible, partagé : `LcdRenderer` l'écrit, `ScreenLocalFeedback` le lit (US-FW-009 CA-3).

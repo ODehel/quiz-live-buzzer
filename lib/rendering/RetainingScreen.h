@@ -7,6 +7,7 @@
 #include <vector>
 #include "LastScreenReader.h"
 #include "Overloaded.h"
+#include "RegionRedrawer.h"
 #include "RetainedZonesEraser.h"
 #include "Screen.h"
 #include "ScreenAnimator.h"
@@ -20,6 +21,7 @@ class RetainingScreen : public Screen, public LastScreenReader, public RetainedZ
 {
 private:
     Screen &screen;
+    RegionRedrawer &regionRedrawer;
     std::vector<std::string> zoneTexts;
     ColoredText zonesHeader;
     std::optional<size_t> chosenZone;
@@ -37,7 +39,7 @@ private:
     static constexpr unsigned long BlinkHalfPeriodMilliseconds = 500;
 
 public:
-    RetainingScreen(Screen &screen) : screen(screen)
+    RetainingScreen(Screen &screen, RegionRedrawer &regionRedrawer) : screen(screen), regionRedrawer(regionRedrawer)
     {
     }
 
@@ -188,24 +190,9 @@ public:
         if (phase == drawnPhase)
             return;
         drawnPhase = phase;
-        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { screen.RedrawHighlightedZone(zones, phase); },
-                              [this, phase](const auto &banner) { screen.RedrawBanner(banner, phase); }},
+        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, phase); },
+                              [this, phase](const auto &banner) { regionRedrawer.RedrawBanner(banner, phase); }},
                    *blinkingScreen);
-    }
-
-    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
-    {
-        screen.RedrawHighlightedZone(screenModel, phase);
-    }
-
-    void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) override
-    {
-        screen.RedrawBanner(screenModel, phase);
-    }
-
-    void RedrawBanner(const SpeedResultScreen &screenModel, BlinkPhase phase) override
-    {
-        screen.RedrawBanner(screenModel, phase);
     }
 
 private:

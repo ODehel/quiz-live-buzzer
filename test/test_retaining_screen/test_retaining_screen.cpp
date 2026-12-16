@@ -34,7 +34,8 @@ class RetainingScreenTest : public ::testing::Test
 {
 protected:
     NiceMock<MockScreen> inner;
-    RetainingScreen screen{inner};
+    NiceMock<MockRegionRedrawer> redrawer;
+    RetainingScreen screen{inner, redrawer};
 };
 
 TEST_F(RetainingScreenTest, ForwardsAScreenWithItsTopBarAsItIs)
@@ -761,11 +762,11 @@ protected:
     void AnimateExpecting(unsigned long now, std::optional<BlinkPhase> redrawn)
     {
         if (redrawn)
-            EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, *redrawn)).Times(1);
+            EXPECT_CALL(redrawer, RedrawHighlightedZone(shownResult, *redrawn)).Times(1);
         else
-            EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+            EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
         screen.Animate(now);
-        ::testing::Mock::VerifyAndClearExpectations(&inner);
+        ::testing::Mock::VerifyAndClearExpectations(&redrawer);
     }
 };
 
@@ -814,7 +815,7 @@ TEST_F(BlinkingZoneTest, TheNextScreenEndsTheBlink)
 {
     ShowTheResultAt(Start);
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 4"});
-    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     screen.Animate(Start + 500);
     screen.Animate(Start + 1000);
@@ -825,7 +826,7 @@ TEST_F(BlinkingZoneTest, TheConnectionLostScreenStopsTheBlink)
 {
     ShowTheResultAt(Start);
     screen.Display(CutTopBar, LostScreen(1));
-    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
         screen.Animate(Start + elapsed);
@@ -837,7 +838,7 @@ TEST_F(BlinkingZoneTest, AnAcknowledgmentWithoutAChosenZoneDoesNotBlink)
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
     screen.Animate(Start);
-    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     screen.Animate(Start + 500);
 }
@@ -847,7 +848,7 @@ TEST_F(BlinkingZoneTest, AResultShownAsAFullScreenTextDoesNotBlink)
 {
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1, std::nullopt, "Bonne réponse : B"});
     screen.Animate(Start);
-    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     screen.Animate(Start + 500);
 }
@@ -858,7 +859,7 @@ TEST_F(BlinkingZoneTest, AnUnchangedScreenNeitherRestartsNorEndsTheBlink)
     ShowTheResultAt(Start);
     screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
     screen.Animate(Start + 400);
-    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 500);
 }
@@ -869,8 +870,8 @@ TEST_F(BlinkingZoneTest, ANewBlinkingScreenStartsLitFromTheTimeOfItsTurn)
     ShowTheResultAt(Start);
     screen.Animate(Start + 1500);
     // Le nouvel écran est dessiné allumé par son affichage : aucun redessin allumé n'est dû avant sa phase éteinte.
-    EXPECT_CALL(inner, RedrawHighlightedZone(_, BlinkPhase::Lit)).Times(0);
-    EXPECT_CALL(inner, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, BlinkPhase::Lit)).Times(0);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(shownResult, BlinkPhase::Off)).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1});
     screen.Animate(Start + 1700);
@@ -886,20 +887,26 @@ TEST_F(BlinkingZoneTest, TheChosenZoneKeepsBlinkingOnTheAcknowledgment)
     screen.Animate(Start);
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
     screen.Animate(Start + 300);
-    EXPECT_CALL(inner, RedrawHighlightedZone(MarkedZonesScreen{"Réponse enregistrée", FourZones, 2}, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Réponse enregistrée", FourZones, 2}, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 800);
 }
 
-// CA-8 : le redessin d'une région passe la couture sans être retenu ni changé.
-TEST_F(RetainingScreenTest, ForwardsTheRedrawOfTheZoneInEvidenceAsItIs)
+// US-FW-016 CA-8 : l'animateur redessine par le `RegionRedrawer` qu'on lui donne, jamais par le `Screen` (décision du 2026-12-16).
+TEST(RetainingScreenRedrawTest, AnimateRedrawsThroughTheRegionRedrawerAndNotThroughTheScreen)
 {
+    ::testing::StrictMock<MockScreen> strictScreen;
+    ::testing::StrictMock<MockRegionRedrawer> strictRedrawer;
+    RetainingScreen retaining{strictScreen, strictRedrawer};
     const MarkedZonesScreen shown{"Bonne réponse : B", FourZones, 1};
-    EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(strictScreen, Display(_, _)).Times(2);
+    retaining.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
+    retaining.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1});
+    retaining.Animate(10000);
+    EXPECT_CALL(strictRedrawer, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
 
-    screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
+    retaining.Animate(10500);
 }
-
 
 // US-FW-016 : le clignotement des bandeaux « À toi ! » et « Validé » (CA-5, CA-9), même mécanisme que la zone (CA-3, CA-4).
 class BlinkingBannerTest : public RetainingScreenTest
@@ -920,8 +927,8 @@ protected:
 TEST_F(BlinkingBannerTest, TheYourTurnBannerGoesOffAfter500MillisecondsAndLitAgainAfter1000)
 {
     ShowAt(yourTurn, Start);
-    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
-    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Lit)).Times(1);
+    EXPECT_CALL(redrawer, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawBanner(yourTurn, BlinkPhase::Lit)).Times(1);
 
     screen.Animate(Start + 499);
     screen.Animate(Start + 500);
@@ -932,7 +939,7 @@ TEST_F(BlinkingBannerTest, TheYourTurnBannerGoesOffAfter500MillisecondsAndLitAga
 TEST_F(BlinkingBannerTest, TheValidatedBannerBlinksLikeTheYourTurnBanner)
 {
     ShowAt(validated, Start);
-    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawBanner(validated, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 499);
     screen.Animate(Start + 500);
@@ -941,8 +948,8 @@ TEST_F(BlinkingBannerTest, TheValidatedBannerBlinksLikeTheYourTurnBanner)
 
 TEST_F(BlinkingBannerTest, TheBannersThatAreNotInEvidenceDoNotBlink)
 {
-    EXPECT_CALL(inner, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
-    EXPECT_CALL(inner, RedrawBanner(An<const SpeedResultScreen &>(), _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawBanner(An<const SpeedResultScreen &>(), _)).Times(0);
 
     ShowAt(someoneBuzzed, Start);
     screen.Animate(Start + 500);
@@ -956,7 +963,7 @@ TEST_F(BlinkingBannerTest, TheNextScreenEndsTheBannerBlink)
 {
     ShowAt(yourTurn, Start);
     screen.Display(TopBar::ForPlayer(""), someoneBuzzed);
-    EXPECT_CALL(inner, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
 
     screen.Animate(Start + 500);
 }
@@ -965,7 +972,7 @@ TEST_F(BlinkingBannerTest, TheConnectionLostScreenStopsTheBannerBlink)
 {
     ShowAt(yourTurn, Start);
     screen.Display(CutTopBar, LostScreen(1));
-    EXPECT_CALL(inner, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
 
     for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
         screen.Animate(Start + elapsed);
@@ -975,7 +982,7 @@ TEST_F(BlinkingBannerTest, ANewBannerStartsLitFromTheTimeOfItsTurn)
 {
     ShowAt(yourTurn, Start);
     screen.Animate(Start + 1500);
-    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawBanner(validated, BlinkPhase::Off)).Times(1);
 
     ShowAt(validated, Start + 1700);
     screen.Animate(Start + 2199);
@@ -987,7 +994,7 @@ TEST_F(BlinkingBannerTest, ABannerReplacesTheBlinkOfTheZoneBeforeIt)
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     ShowAt(MarkedZonesScreen{"Bonne réponse : B", {}, 1}, Start);
     ShowAt(yourTurn, Start + 100);
-    EXPECT_CALL(inner, RedrawHighlightedZone(_, _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     screen.Animate(Start + 600);
 }
@@ -996,20 +1003,9 @@ TEST_F(BlinkingBannerTest, AnUnchangedScreenNeitherRestartsNorEndsTheBannerBlink
 {
     ShowAt(yourTurn, Start);
     screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
-    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 500);
-}
-
-TEST_F(RetainingScreenTest, ForwardsTheRedrawOfABannerAsItIs)
-{
-    const StatusBannerScreen yourTurn{"", "À toi !", "Question", ""};
-    const SpeedResultScreen validated{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated};
-    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
-    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Lit)).Times(1);
-
-    screen.RedrawBanner(yourTurn, BlinkPhase::Off);
-    screen.RedrawBanner(validated, BlinkPhase::Lit);
 }
 
 int main(int argc, char **argv)
