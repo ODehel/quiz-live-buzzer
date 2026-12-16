@@ -86,11 +86,11 @@ Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premi
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
 - **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
-  Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même.
-  Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225).
+  Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même, ainsi que `question-title-cut` (titre coupé par « … », décision #224).
+  Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225). Total : 25 + 7 + 1 + 5 + 6 = 44 références.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
-- **Écrans figés** : un seul état par image, ni clignotement (`RedrawHighlightedZone`, `RedrawBanner`), ni redessin du seul bandeau de coupure (`bannerOnly`).
+- **Écrans figés** : un seul état par image. Les six écrans qui clignotent ont leur phase éteinte (`*-off`), mais ni la suite du clignotement dans le temps, ni le redessin du seul bandeau de coupure (`bannerOnly`) n'ont d'image.
 - **Données saisies à la main** : les modèles sont construits ici, pas par `ScreenPresenter` à partir de messages du hub. Les libellés fixes sont recopiés de `DisplayState` ; s'ils changent là-bas, cette galerie ne suit pas.
 - **Windows** : l'env ne se construit pas ; passer par WSL ou par l'artefact de la CI.
 - **Avertissements** : le dossier `tools/` n'est pas dans la liste blanche de `scripts/compiler-warnings.py` (`-Wall -Wextra -Werror`) : les en-têtes de LovyanGFX pour Linux lèvent `-Wunused-parameter`. Le code de l'outil compile sans avertissement avec `-Wall -Wextra -Wno-unused-parameter`.
