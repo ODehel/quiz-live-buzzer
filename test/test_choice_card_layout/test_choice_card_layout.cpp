@@ -118,6 +118,22 @@ TEST(ChoiceCardLayoutTest, APainterNameTooWideAt48PixelsIsDrawnAt38PixelsWithout
     EXPECT_EQ(placed.lines, (std::vector<std::string>{"Pierre-Auguste", "Renoir"}));
 }
 
+// Vu dans les PNG de `screen-render` : « Claude Monet » tient sur une ligne en 48 px, « Édouard Manet » en tenait deux en 48 px alors qu'une ligne tient en 38 px.
+// Une carte préfère le moins de lignes, puis la plus grande taille : Manet passe en 38 px sur une ligne, Monet garde ses 48 px.
+TEST(ChoiceCardLayoutTest, AChoiceThatFitsOnOneLineAtASmallerSizeIsNotSplitOverTwoLinesAtALargerOne)
+{
+    Fixture f;
+    const ChoiceCardPlacement placement = f.layout.Place({"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"});
+
+    const TextLines monet = f.Placed(placement, "Claude Monet");
+    const TextLines manet = f.Placed(placement, "Édouard Manet");
+
+    EXPECT_EQ(monet.size, 0);
+    EXPECT_EQ(monet.lines, (std::vector<std::string>{"Claude Monet"}));
+    EXPECT_EQ(manet.size, 1);
+    EXPECT_EQ(manet.lines, (std::vector<std::string>{"Édouard Manet"}));
+}
+
 // La pastille est réductible pour que le texte tienne : 40 `¼` font 5 lignes (200 px) à 72, 64 et 56 px de pastille, 4 lignes (160 px) à 48 px. Les deux côtés de la borne.
 TEST(ChoiceCardLayoutTest, TheBadgeShrinksJustEnoughForFortyFractionsToFit)
 {
