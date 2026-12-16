@@ -55,6 +55,17 @@ Un changement voulu du dessin fait échouer la comparaison : c'est attendu. Pour
 Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR dans un dossier, puis
 `python3 scripts/compare-screens.py <dossier> --update`.
 
+## Vérifier le redessin du clignotement
+
+Les références ne couvrent que `Display`. `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
+ne changent aucun pixel hors de leur cellule (ou du bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
+et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
+
+```sh
+pio run -e screen-redraw-check
+.pio/build/screen-redraw-check/program
+```
+
 ## Limites
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.

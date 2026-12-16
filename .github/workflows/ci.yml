@@ -198,6 +198,13 @@ jobs:
       - name: Compare the screens with the references
         run: python3 scripts/compare-screens.py screens --diffs screens-diff
 
+      # Le redessin partiel du clignotement (US-FW-016 CA-8), prouvé en pixels : ce que les images de référence ne disent pas (décision #221).
+      - name: Check the blink redraws with assertions
+        if: ${{ !cancelled() }} # tourne même si la comparaison des images a échoué : un échec ne masque pas l'autre
+        run: |
+          pio run -e screen-redraw-check
+          .pio/build/screen-redraw-check/program
+
       # Publié même si la comparaison échoue : les rendus restent à regarder.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

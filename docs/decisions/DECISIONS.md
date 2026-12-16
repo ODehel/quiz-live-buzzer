@@ -4415,3 +4415,15 @@ Alternatives écartées :
 **Points à challenger** — `GfxScreen` reste hors des tests natifs : seul le diff PNG de la CI voit une régression du câblage ; `TextBlockHeight` et `DrawTextIn` partagent `PlaceText` (revue : la première version dupliquait le calcul, corrigé par le commit `refactor:`, rendu identique au pixel sur les 25 écrans) ; une réponse vide (0 ligne) laisse le libellé à y 270, au milieu de la zone : non produite (US-FW-013 CA-10), non testée. Non constaté sur la dalle ; pas de smoke (preuve : PNG et tests natifs).
 
 **Fichiers** : `lib/rendering/ScreenModel.h`, `src/GfxScreen.h`, `test/test_screen_presenter`, `tools/screen-render/references/speed-result-*.png` (3), `docs/specs/US-FW-013-resultat-dune-question.md`.
+
+## #221 — test(rendering): prove the blink redraws only touch their own region
+
+**Date** : 2026-12-16. **Contexte** : US-FW-016 CA-8 (« ni `fillScreen`, ni redessin du reste de l'écran ») était « implémenté, non testé » : les 25 images de référence (#217) ne couvrent que `Display`, et `RedrawHighlightedZone` et `RedrawBanner` n'étaient éprouvés qu'avec des mocks (`test_retaining_screen`, `test_tappable_zones`), jamais en pixels. Le smoke du clignotement (#264) est reporté.
+
+**Choix d'Olivier (2026-12-16, cartes)** — cible : le redessin partiel du clignotement ; emplacement : un second programme de l'outil `screen-render` (assertions sur la dalle en mémoire), pas l'env `native` ni de nouvelles images.
+
+**Décision (réalisation)** — `tools/screen-render/redraw-check.cpp`, env `screen-redraw-check` (hérite de `screen-render`, une seule source), lancé par le job CI `screen-render` après la comparaison des images. 49 vérifications : zone en évidence (4 zones choisies, bonne réponse avec réponse fausse) : phase allumée = écran affiché, phase éteinte différente et confinée à la cellule, deux redessins éteints identiques, retour à l'allumé = écran affiché ; aucune zone ou zone hors du texte : aucun pixel ne change ; bandeaux (« À toi ! », « Validé » clignotent ; « X a buzzé », « Raté », « Question terminée » non) : confinés au bandeau de 800 × 60 px. Aucun code de production modifié ; le filtre de `screen-render` nomme désormais `main.cpp`.
+
+**Points à challenger** — preuve par mutation sur `GfxScreen` (g++ 13, local) : `fillScreen` dans le redessin de zone (15 échecs), phase ignorée par le bandeau « À toi ! » (1), bandeau SPEED décalé de 10 px (11), fond de cellule non repeint (15), phase forcée allumée dans la zone (5). Le fond de cellule non repeint n'échoue que sur le cas à cadre rouge : sur une carte seule, la carte recouvre tout. Build PlatformIO non exécuté dans la session (registre injoignable) : la CI fait foi pour l'env. Reste à constater sur la dalle : le clignotement vu à l'œil (smoke de #264).
+
+**Fichiers** : `tools/screen-render/{redraw-check.cpp,README.md}`, `platformio.ini`, `.github/workflows/ci.yml`, `docs/specs/US-FW-016-animer-lecran.md`.
