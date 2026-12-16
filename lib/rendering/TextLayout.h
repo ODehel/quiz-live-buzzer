@@ -14,6 +14,7 @@ struct TextLines
 {
     int size;
     std::vector<std::string> lines;
+    bool cut = false; // le texte ne tenait pas à la plus petite taille : les lignes sont les premières, la dernière finit par « … »
 };
 
 // Place un texte sur une zone d'écran : choisit la plus grande taille de police pour laquelle
@@ -93,7 +94,7 @@ private:
             return TextLines{size, lines};
         lines.resize(room);
         lines.back() = EllipsizedText::Fit(measurer, size, lines.back() + EllipsizedText::Ellipsis, areaWidth);
-        return TextLines{size, lines};
+        return TextLines{size, lines, true};
     }
 
     // Les parties du texte séparées par un saut de ligne (`\n`), dans l'ordre ; une partie peut être vide.
