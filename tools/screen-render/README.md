@@ -66,6 +66,22 @@ pio run -e screen-redraw-check
 .pio/build/screen-redraw-check/program
 ```
 
+## Vérifier que les textes extrêmes restent dans leur zone
+
+`overflow-check.cpp` (env `screen-overflow-check`) prouve en pixels qu'un texte aux bornes du hub (titre de 250 caractères, proposition, réponse et nom de 40) ne sort pas de sa zone de contenu.
+Pour chaque écran, il dessine le même écran avec un texte court (« Oui »), puis avec le texte extrême (« W » et « ¼ » les plus larges, un seul mot, des mots qui ne tiennent pas deux par ligne, des lignes d'une lettre) :
+tout pixel qui change doit tomber dans la zone prévue pour ce texte (la zone de texte moins la marge de 10 px, une carte, la colonne du nom d'une ligne ou d'une marche, la colonne de gauche du bandeau du haut).
+Les cartes de proposition sont jugées sur leurs cadres : la pastille des quatre cartes suit le texte le plus long.
+Les zones sont écrites en pixels (spec) et non lues dans le code qui dessine, sinon un décalage de ce code déplacerait aussi la zone jugée.
+
+```sh
+pio run -e screen-overflow-check
+.pio/build/screen-overflow-check/program
+```
+
+Un cas qui déborde déjà et que DEBTS.md nomme est listé `DETTE : <écran>, <texte> : N px hors de la zone` et n'échoue pas ; le retirer de la liste du programme quand la dette est soldée.
+Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premier pixel hors zone.
+
 ## Limites
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
