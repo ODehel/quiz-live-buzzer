@@ -195,21 +195,6 @@ public:
                    *blinkingScreen);
     }
 
-    void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
-    {
-        screen.RedrawHighlightedZone(screenModel, phase);
-    }
-
-    void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) override
-    {
-        screen.RedrawBanner(screenModel, phase);
-    }
-
-    void RedrawBanner(const SpeedResultScreen &screenModel, BlinkPhase phase) override
-    {
-        screen.RedrawBanner(screenModel, phase);
-    }
-
 private:
     void StartBlinking(const BlinkingScreen &shown)
     {

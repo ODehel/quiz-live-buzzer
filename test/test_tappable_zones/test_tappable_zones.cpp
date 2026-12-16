@@ -407,40 +407,6 @@ TEST_F(TappableZonesScreenTest, ACutLinkTopBarCoversTheSameHeightAsALinkedOne)
     EXPECT_EQ(TouchedAt(100, 120), ButtonInput::A);
 }
 
-// US-FW-016 CA-8 : le redessin de la zone en évidence passe la couture tel quel.
-TEST_F(TappableZonesScreenTest, ForwardsTheRedrawOfTheZoneInEvidence)
-{
-    const MarkedZonesScreen shown{"Bonne réponse : B", {"un", "deux", "trois", "quatre"}, 1};
-    EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
-
-    screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
-}
-
-// US-FW-016 CA-4 : le clignotement est visuel seulement ; une zone en évidence est inactive aux deux phases, même redessinée sur les propositions encore actives.
-TEST_F(TappableZonesScreenTest, TheRedrawOfTheZoneInEvidenceLeavesTheTouchZonesAsTheyAre)
-{
-    ShowTheFourZones();
-
-    screen.RedrawHighlightedZone(MarkedZonesScreen{"Bonne réponse : B", {"un", "deux", "trois", "quatre"}, 1}, BlinkPhase::Off);
-
-    EXPECT_EQ(4u, screen.Zones().size());
-}
-
-// US-FW-016 CA-8 : le redessin d'un bandeau (« À toi ! », « Validé ») passe la couture tel quel et laisse les zones tactiles comme elles sont.
-TEST_F(TappableZonesScreenTest, ForwardsTheRedrawOfABanner)
-{
-    const StatusBannerScreen yourTurn{"", "À toi !", "Question", "Réponds à voix haute"};
-    const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "Paris", SpeedVerdict::Validated};
-    ShowTheFourZones();
-    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
-    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Lit)).Times(1);
-
-    screen.RedrawBanner(yourTurn, BlinkPhase::Off);
-    screen.RedrawBanner(validated, BlinkPhase::Lit);
-
-    EXPECT_EQ(4u, screen.Zones().size());
-}
-
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

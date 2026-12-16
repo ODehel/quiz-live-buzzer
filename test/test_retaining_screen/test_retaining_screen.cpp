@@ -908,16 +908,6 @@ TEST(RetainingScreenRedrawTest, AnimateRedrawsThroughTheRegionRedrawerAndNotThro
     retaining.Animate(10500);
 }
 
-// CA-8 : le redessin d'une région passe la couture sans être retenu ni changé.
-TEST_F(RetainingScreenTest, ForwardsTheRedrawOfTheZoneInEvidenceAsItIs)
-{
-    const MarkedZonesScreen shown{"Bonne réponse : B", FourZones, 1};
-    EXPECT_CALL(inner, RedrawHighlightedZone(shown, BlinkPhase::Off)).Times(1);
-
-    screen.RedrawHighlightedZone(shown, BlinkPhase::Off);
-}
-
-
 // US-FW-016 : le clignotement des bandeaux « À toi ! » et « Validé » (CA-5, CA-9), même mécanisme que la zone (CA-3, CA-4).
 class BlinkingBannerTest : public RetainingScreenTest
 {
@@ -1016,17 +1006,6 @@ TEST_F(BlinkingBannerTest, AnUnchangedScreenNeitherRestartsNorEndsTheBannerBlink
     EXPECT_CALL(redrawer, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 500);
-}
-
-TEST_F(RetainingScreenTest, ForwardsTheRedrawOfABannerAsItIs)
-{
-    const StatusBannerScreen yourTurn{"", "À toi !", "Question", ""};
-    const SpeedResultScreen validated{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated};
-    EXPECT_CALL(inner, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
-    EXPECT_CALL(inner, RedrawBanner(validated, BlinkPhase::Lit)).Times(1);
-
-    screen.RedrawBanner(yourTurn, BlinkPhase::Off);
-    screen.RedrawBanner(validated, BlinkPhase::Lit);
 }
 
 int main(int argc, char **argv)
