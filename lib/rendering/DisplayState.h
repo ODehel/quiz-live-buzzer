@@ -312,14 +312,15 @@ private:
     }
 
     // Les deux libellés d'un résultat MCQ, joints par `separator` : « · » sur une ligne pour l'en-tête (CA-2), un saut de ligne pour le repli sans propositions (CA-6).
-    // La bonne réponse est en or (l'état allumé), celle du joueur en rose (`--wrong-soft`), le reste en blanc (décision #129 S3).
+    // La bonne réponse est en or (l'état allumé), celle du joueur en or quand elle est juste (maquette qcm-07), en rose (`--wrong-soft`) quand elle est fausse (qcm-06), le reste en blanc (décision #129 S3).
     static ColoredText McqResultText(const HubMessage &message, const std::string &separator)
     {
         std::vector<TextSegment> segments{{AnswerLabel() + " : ", Palette::White}, {message.CorrectAnswer(), Palette::Gold}};
         if (message.HasPlayerAnswer())
         {
             segments.push_back({separator + "Votre réponse : ", Palette::White});
-            segments.push_back({message.PlayerAnswer(), Palette::Pink});
+            const bool playerWasRight = message.PlayerAnswer() == message.CorrectAnswer();
+            segments.push_back({message.PlayerAnswer(), playerWasRight ? Palette::Gold : Palette::Pink});
         }
         return ColoredText{std::move(segments)};
     }

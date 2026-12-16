@@ -72,7 +72,7 @@ namespace
         const MarkedZonesScreen wrongAnswerResult{
             ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}}, mcqChoices, 0, 1};
         const MarkedZonesScreen correctAnswerResult{
-            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Pink}}, mcqChoices, 0};
+            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Gold}}, mcqChoices, 0};
         const StatusBannerScreen yourTurn{"", "À toi !", speedTitle, "Réponds à voix haute"};
         const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated};
 
