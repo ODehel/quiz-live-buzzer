@@ -4477,3 +4477,15 @@ Alternatives écartées :
 **Conséquences** — la dette « phases éteintes sans référence » est supprimée de `DEBTS.md`. Reste : la phase éteinte n'est pas vue sur la dalle (smoke du clignotement #264 reporté).
 
 **Fichiers** : `tools/screen-render/{main.cpp,README.md,references/*-off.png}`, `DEBTS.md`.
+
+## #226 — fix(rendering): color the right player answer in gold
+
+**Date** : 2026-12-16. **Contexte** : à la PR #283, « Votre réponse : A » s'affichait en rose alors que le joueur avait bon : `McqResultText` colorait toujours la lettre du joueur en rose. La maquette `qcm-07-result-right.html` met les deux lettres en or, `qcm-06-result-wrong.html` la lettre fausse en rose ; US-FW-013 CA-2 (#129 S3) ne disait que « celle du joueur en rose ».
+
+**Choix d'Olivier (2026-12-16, carte)** — or si le joueur a bon, rose s'il a faux. Écartées : blanc si juste ; rose toujours (statu quo).
+
+**Décision (réalisation)** — `DisplayState::McqResultText` colore la lettre du joueur en or quand elle égale `correct_answer`, en rose sinon (lettre hors A à D comprise). La règle vaut pour l'en-tête sur une ligne et pour le repli sans propositions. Test : `DisplayStateTest.TheRightPlayerAnswerIsGoldInTheHeaderAndInTheTextWithoutProposals`. Les références `mcq-result-correct` et `mcq-result-correct-off` sont mises à jour (`tools/screen-render/main.cpp` construisait la lettre en rose) et contrôlées à l'œil ; les 42 autres sont identiques au pixel.
+
+**Conséquences** — US-FW-013 CA-2 réécrit. Non constaté sur la dalle.
+
+**Fichiers** : `lib/rendering/DisplayState.h`, `test/test_rendering/test_rendering.cpp`, `tools/screen-render/{main.cpp,references/mcq-result-correct*.png}`, `docs/specs/US-FW-013-resultat-dune-question.md`.
