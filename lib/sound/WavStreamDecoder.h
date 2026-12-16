@@ -16,7 +16,7 @@ public:
     using Verdict = WavHeaderReader::Verdict;
 
     // Les octets d'un échantillon d'un canal : le décodeur rend au plus un échantillon pour ce nombre d'octets reçus.
-    static constexpr size_t bytesPerSample = 2;
+    static constexpr size_t bytesPerSample = WavHeaderReader::BytesPerSample;
 
     template <typename Sink> void Feed(const uint8_t *bytes, size_t length, Sink &&sink)
     {
@@ -63,8 +63,6 @@ public:
     }
 
 private:
-    static constexpr size_t maxChannels = 2;
-
     // La moyenne des canaux d'une trame, calculée sur 32 bits : la somme de deux échantillons 16 bits ne déborde pas.
     static int16_t MixedSampleAt(const uint8_t *frameBytes, uint16_t channels)
     {
@@ -75,7 +73,7 @@ private:
     }
 
     WavHeaderReader header;
-    uint8_t frame[bytesPerSample * maxChannels] = {};
+    uint8_t frame[WavHeaderReader::MaxFrameSize] = {};
     size_t frameFilled = 0;
     uint32_t dataRead = 0;
     bool ended = false;
