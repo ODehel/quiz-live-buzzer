@@ -4465,3 +4465,15 @@ Alternatives écartées :
 **Conséquences** — aucune des 25 références existantes ne change ; les deux dettes de débordement sont retirées de `DEBTS.md`, les constats de CA-9 (40 `¼`/`—`) soldés. Reste : le rendu n'est pas vu sur la dalle ; le hub n'est pas modifié.
 
 **Fichiers** : `lib/rendering/{TextLayout.h,ChoiceCardLayout.h,ColoredText.h}`, `tools/screen-render/{overflow-check.cpp,main.cpp,README.md,references/question-title-cut.png}`, tests `test_text_layout`, `test_colored_text`, `test_choice_card_layout`, `test_question_title_layout`, `DEBTS.md`, `docs/specs/US-FW-008`, `US-FW-011`, `US-FW-012`.
+
+## #225 — test(rendering): add reference images for the off phases of the blink
+
+**Date** : 2026-12-16. **Contexte** : les références (#217) ne montraient que `Display`, la phase allumée ; la phase éteinte de `RedrawHighlightedZone` et de `RedrawBanner` n'était prouvée que par `redraw-check` (pixels hors cellule inchangés, phase différente), pas par une image validée à l'œil. Dette nommée à la PR #283.
+
+**Choix d'Olivier (2026-12-16, carte)** — les quatre cas distincts (carte, 2026-12-16 15h34 UTC) : zone choisie, bonne réponse d'un MCQ, « À toi ! », « Validé ». Écartées (recommandation d'un `-off` par écran qui clignote, soit six) : `mcq-answer-received` ne diffère de `mcq-highlighted` que par le titre, et `mcq-result-correct` de `mcq-result` que par l'absence du cadre rouge, deux dessins hors de la cellule qui clignote ; et les trois seuls de la dette.
+
+**Décision (réalisation)** — `ScreenCase::blinkOff` dans `tools/screen-render/main.cpp` : l'écran est affiché, puis la phase éteinte redessinée par-dessus (`RedrawHighlightedZone` ou `RedrawBanner`), exactement ce que fait l'animateur. Quatre références `*-off` (38 → 42) : la zone en évidence passe à la carte blanche (zone choisie, bonne réponse, avec le cadre rouge de la réponse fausse conservé), le bandeau « À toi ! » ou « Validé » à son fond sombre sans texte allumé. Les 38 rendus existants restent identiques au pixel. Aucun changement de code de production.
+
+**Conséquences** — la dette « phases éteintes sans référence » est supprimée de `DEBTS.md`. Reste : la phase éteinte n'est pas vue sur la dalle (smoke du clignotement #264 reporté).
+
+**Fichiers** : `tools/screen-render/{main.cpp,README.md,references/*-off.png}`, `DEBTS.md`.
