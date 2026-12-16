@@ -509,11 +509,44 @@ TEST_F(TextLayoutComputeTest, LineFeedShouldSeparateTheWordsJudgedWhole)
     EXPECT_EQ(result.lines, (Lines{Repeat("x", 20), Repeat("x", 20)}));
 }
 
-TEST_F(TextLayoutComputeTest, TextBeyondTheSmallestScaleShouldKeepItAndOverflow)
+// Un texte qui ne tient pas dans la zone à la plus petite taille est coupé : on garde les lignes qui tiennent en hauteur,
+// et la dernière finit par « … » sans dépasser la largeur (US-FW-008 CA-7).
+TEST_F(TextLayoutComputeTest, TextBeyondTheSmallestScaleShouldKeepTheLinesThatFitAndEndWithAnEllipsis)
 {
     TextLines result = layout.Compute(Repeat("x", 43 * 19 + 1));
     EXPECT_EQ(measurer.ScaleOf(result.size), 3);
-    EXPECT_EQ(result.lines.size(), 20u);
+    ASSERT_EQ(result.lines.size(), 19u);
+    EXPECT_EQ(result.lines.back(), Repeat("x", 42) + "…");
+    EXPECT_LE(measurer.Width(result.lines.back(), result.size), AreaWidth);
+}
+
+// La limite est incluse : un texte qui remplit exactement les 19 lignes de la plus petite taille n'est pas coupé.
+TEST_F(TextLayoutComputeTest, TextFillingTheRowsOfTheSmallestScaleShouldNotBeCut)
+{
+    TextLines result = layout.Compute(Repeat("x", 43 * 19));
+    EXPECT_EQ(measurer.ScaleOf(result.size), 3);
+    EXPECT_EQ(result.lines.size(), 19u);
+    EXPECT_EQ(result.lines.back(), Repeat("x", 43));
+}
+
+// Des lignes séparées par des sauts de ligne (CA-5) sont coupées de même : la dernière ligne gardée porte le « … ».
+TEST_F(TextLayoutComputeTest, LinesMadeOfLineFeedsBeyondTheSmallestScaleShouldBeCutWithAnEllipsis)
+{
+    std::string text;
+    for (int line = 0; line < 30; ++line)
+        text += (line ? "\n" : "") + std::string("a");
+    TextLines result = layout.Compute(text);
+    ASSERT_EQ(result.lines.size(), 19u);
+    EXPECT_EQ(result.lines.back(), "a…");
+}
+
+// Une zone plus basse qu'une ligne de la plus petite taille garde tout de même une ligne.
+TEST_F(TextLayoutComputeTest, AnAreaLowerThanOneLineShouldKeepOneEllipsizedLine)
+{
+    TextLayout flat{measurer, AreaWidth, 10};
+    TextLines result = flat.Compute(Repeat("x", 100));
+    ASSERT_EQ(result.lines.size(), 1u);
+    EXPECT_EQ(result.lines.front(), Repeat("x", 42) + "…");
 }
 
 // Contrat de la fonctionnalité : un titre de question (250 caractères au plus, US-005 CA-4)
