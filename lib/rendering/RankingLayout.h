@@ -32,13 +32,13 @@ struct RankingRowBox
 class RankingLayout
 {
 public:
-    // La ligne de la maquette (`.rows`, `.row`, à 8 px l'unité) : marges latérales de 12 px, 50 px de haut, remplissage de 16 px, cercle de rang de 34 px, écart de 16 px.
+    // La ligne de la maquette (`.rows`, `.row`, à 8 px l'unité) : marges latérales de 12 px, 76 px de haut, remplissage de 16 px, cercle de rang de 34 px, écart de 16 px.
     static constexpr int RowX = ContentBand::SideMargin;
     static constexpr int RowWidth = ContentBand::Width;
     static constexpr int HeaderGap = 8;                           // l'écart entre le bas de l'en-tête (y 120) et la première ligne : déduit (128 − 120), la spec ne donne que la bande « à partir de y 128 »
     static constexpr int BandTop = HeaderBand::Bottom + HeaderGap; // y 128 (16 u) : sous le bandeau du haut (60 px) et l'en-tête (60 px)
-    static constexpr int RowHeight = 50;
-    static constexpr int RowGap = 6; // 0,8 u
+    static constexpr int RowHeight = 76; // 9,5 u : quatre lignes remplissent la bande jusqu'à y 468, 12 px au-dessus du bord comme la maquette (`.rows`, `inset` de 1,5 u en bas)
+    static constexpr int RowGap = 12;    // 1,5 u
     static constexpr int RowPadding = 16;
     static constexpr int CircleDiameter = 34;
     static constexpr int ElementGap = 16;

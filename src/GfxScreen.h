@@ -99,7 +99,7 @@ private:
     static const int podiumHeaderHeight = HeaderBand::Height;
     static const int podiumNameFontSize = GfxFonts::Oswald30; // Oswald 30 px, la taille mesurée par `PodiumLayout` (comme `barFontSize`)
     static const int podiumRankFontSize = 1;
-    // Le classement intermédiaire (US-FW-017 CA-9) : l'en-tête de 60 px comme celui du podium, puis les lignes de `RankingLayout` (50 px de haut, coins de 16 px), tout en 30 px (Oswald, la plus petite police).
+    // Le classement intermédiaire (US-FW-017 CA-9) : l'en-tête de 60 px comme celui du podium, puis les lignes de `RankingLayout` (76 px de haut, coins de 16 px), tout en 30 px (Oswald, la plus petite police).
     static const int rankingFontSize = GfxFonts::Oswald30;
     static const int rankingRowRadius = 16; // 2 u de la maquette (`.row`)
     static const int stepCornerRadius = 12;
