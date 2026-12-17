@@ -511,6 +511,17 @@ TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimitAcrossChunks)
     EXPECT_EQ(buffer.Text().size(), 1025u);
 }
 
+// Au-delà de 1 024 octets annoncés, la page refuse sans lire (CA-15) : rien du corps n'est gardé, le serveur le vide sans le conserver.
+TEST(FormBodyBufferTest, KeepsNothingWhenTheAnnouncedSizeIsBeyondTheFormLimit)
+{
+    FormBodyBuffer buffer;
+
+    buffer.Start(1025);
+    buffer.Append("ab", 2);
+
+    EXPECT_EQ(buffer.Text(), "");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
