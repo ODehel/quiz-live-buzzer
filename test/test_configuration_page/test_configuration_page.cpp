@@ -253,6 +253,77 @@ INSTANTIATE_TEST_SUITE_P(
     [](const ::testing::TestParamInfo<InvalidFieldCase> &info)
     { return std::string(info.param.name); });
 
+struct TypedPort
+{
+    const char *name;
+    std::string typed;
+};
+
+std::ostream &operator<<(std::ostream &out, const TypedPort &typedPort)
+{
+    return out << typedPort.name;
+}
+
+class UnreadablePortTest : public ConfigurationPageTest, public ::testing::WithParamInterface<TypedPort>
+{
+};
+
+// Le port n'est lu que fait de chiffres décimaux : ni signe, ni espace, ni autre caractère, et pas au-delà de 65535.
+// Les valeurs sont écrites encodées, telles qu'un navigateur les envoie (%2B : « + », %20 : espace).
+TEST_P(UnreadablePortTest, IsInvalidAndSavesNothing)
+{
+    ConfigurationForm form = ValidForm();
+    form.hubPort = GetParam().typed;
+
+    const std::string html = Post(BodyOf(form)).html;
+
+    EXPECT_EQ(storage.writeCount, 0);
+    EXPECT_THAT(FieldBlock(html, "hubPort"), HasSubstr("class=\"error\""));
+}
+
+INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
+                         UnreadablePortTest,
+                         ::testing::Values(TypedPort{"Empty", ""}, TypedPort{"Letters", "abc"}, TypedPort{"DigitsThenLetter", "3000x"},
+                                           TypedPort{"PlusSign", "%2B80"}, TypedPort{"MinusSign", "-80"}, TypedPort{"LeadingSpace", "%2080"},
+                                           TypedPort{"TrailingSpace", "80%20"}, TypedPort{"JustAboveTheMaximum", "65536"},
+                                           TypedPort{"BeyondAnInteger", "99999999999"}),
+                         [](const ::testing::TestParamInfo<TypedPort> &info)
+                         { return std::string(info.param.name); });
+
+struct ReadablePort
+{
+    const char *name;
+    std::string typed;
+    int port;
+};
+
+std::ostream &operator<<(std::ostream &out, const ReadablePort &readablePort)
+{
+    return out << readablePort.name;
+}
+
+class ReadablePortTest : public ConfigurationPageTest, public ::testing::WithParamInterface<ReadablePort>
+{
+};
+
+TEST_P(ReadablePortTest, IsSavedAsItsNumber)
+{
+    ConfigurationForm form = ValidForm();
+    form.hubPort = GetParam().typed;
+
+    Post(BodyOf(form));
+
+    ASSERT_TRUE(store.Load().has_value());
+    EXPECT_EQ(store.Load()->hubPort, GetParam().port);
+}
+
+INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
+                         ReadablePortTest,
+                         ::testing::Values(ReadablePort{"Minimum", "1", 1}, ReadablePort{"Maximum", "65535", 65535},
+                                           ReadablePort{"LeadingZeros", "000080", 80}),
+                         [](const ::testing::TestParamInfo<ReadablePort> &info)
+                         { return std::string(info.param.name); });
+
 // Un mot de passe et l'identifiant qui va avec : le SSID pour le Wi-Fi, le nom pour le compte (CA-15).
 struct PasswordCase
 {
