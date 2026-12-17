@@ -5,6 +5,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include "ConfigurationForm.h"
 #include "ConfigurationStore.h"
 
 // Une réponse de la page de configuration : le statut HTTP et la page HTML.
@@ -83,8 +84,10 @@ public:
     PageResponse Post(size_t contentLength, const std::function<std::string()> &readBody)
     {
         (void)contentLength;
-        (void)readBody;
-        return {};
+        const ConfigurationForm form = DecodedForm(readBody());
+        store.Save(BuzzerConfiguration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword});
+        return {200, "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                     "<title>Configuration</title></head><body><h1>Configuration</h1><p>Enregistré, le buzzer redémarre</p></body></html>"};
     }
 };
 
