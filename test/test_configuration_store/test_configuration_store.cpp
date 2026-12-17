@@ -93,10 +93,23 @@ TEST_F(ConfigurationStoreTest, NoSavedBlockIsAbsent)
     EXPECT_FALSE(store.Load().has_value());
 }
 
+// Le bloc valide relu en document, changé, puis réécrit : un seul défaut par cas, le reste du bloc valide intact.
+// Les clés sont écrites en clair : elles figent le format du bloc déjà enregistré dans les buzzers.
+template <typename Change>
+std::string Changed(const std::string &validBlock, Change change)
+{
+    JsonDocument document;
+    deserializeJson(document, validBlock);
+    change(document);
+    std::string block;
+    serializeJson(document, block);
+    return block;
+}
+
 struct UnusableBlock
 {
     const char *name;
-    const char *block;
+    std::string (*fromValidBlock)(const std::string &validBlock);
 };
 
 std::ostream &operator<<(std::ostream &out, const UnusableBlock &unusableBlock)
@@ -110,29 +123,42 @@ class UnusableSavedBlockTest : public ConfigurationStoreTest, public ::testing::
 
 TEST_P(UnusableSavedBlockTest, IsAbsent)
 {
-    storage.block = GetParam().block;
+    store.Save(ValidConfiguration());
+    storage.block = GetParam().fromValidBlock(*storage.block);
 
     EXPECT_FALSE(store.Load().has_value());
 }
 
-// Chaque bloc ne diffère du bloc valide que par ce que dit son nom.
 INSTANTIATE_TEST_SUITE_P(
     ConfigurationStoreTest,
     UnusableSavedBlockTest,
     ::testing::Values(
-        UnusableBlock{"EmptyText", ""},
-        UnusableBlock{"NotJson", "not json at all"},
-        UnusableBlock{"Array", "[\"Maison\",\"wifi-secret\",\"192.168.1.183\",3000,\"quiz_buzzer_01\",\"account-secret\"]"},
+        UnusableBlock{"EmptyText", [](const std::string &) { return std::string(); }},
+        UnusableBlock{"NotJson", [](const std::string &) { return std::string("not json at all"); }},
+        UnusableBlock{"Array",
+                      [](const std::string &validBlock)
+                      {
+                          return Changed(validBlock,
+                                         [](JsonDocument &document)
+                                         {
+                                             JsonDocument values;
+                                             for (JsonPair pair : document.as<JsonObject>())
+                                                 values.add(pair.value());
+                                             document = values;
+                                         });
+                      }},
         UnusableBlock{"AccountPasswordMissing",
-                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000,\"accountName\":\"quiz_buzzer_01\"}"},
+                      [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document.remove("accountPassword"); }); }},
         UnusableBlock{"HubPortAsText",
-                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":\"3000\",\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":\"account-secret\"}"},
+                      [](const std::string &validBlock)
+                      { return Changed(validBlock, [](JsonDocument &document) { document["hubPort"] = document["hubPort"].as<std::string>(); }); }},
         UnusableBlock{"HubPortWithDecimals",
-                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000.5,\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":\"account-secret\"}"},
+                      [](const std::string &validBlock)
+                      { return Changed(validBlock, [](JsonDocument &document) { document["hubPort"] = document["hubPort"].as<double>() + 0.5; }); }},
         UnusableBlock{"WifiSsidAsNumber",
-                      "{\"wifiSsid\":12345,\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000,\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":\"account-secret\"}"},
+                      [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document["wifiSsid"] = 12345; }); }},
         UnusableBlock{"AccountPasswordNull",
-                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000,\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":null}"}),
+                      [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document["accountPassword"] = nullptr; }); }}),
     [](const ::testing::TestParamInfo<UnusableBlock> &info)
     { return std::string(info.param.name); });
 
