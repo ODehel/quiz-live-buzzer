@@ -59,5 +59,24 @@ class ReadQrCodesTest(ReadQrCodesTestCase):
         self.write_screen("configuration", WIFI)
         self.assertEqual(["configuration : QR de version 3, attendu 4"], self.check({"configuration": (WIFI, 4)}))
 
+    def test_a_screen_without_a_qr_where_one_is_expected_fails(self):
+        self.write_screen("configuration")
+        self.assertEqual(["configuration : aucun QR lu, attendu un"], self.check({"configuration": (WIFI, 3)}))
+
+    def test_a_missing_render_fails_by_name_and_the_other_screens_are_still_read(self):
+        self.write_screen("configuration-321-bytes", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4q;;")
+        problems = self.check({"configuration": (WIFI, 3), "configuration-321-bytes": (WIFI, 3)})
+        self.assertEqual(2, len(problems), problems)
+        self.assertEqual("configuration : rendu absent", problems[0])
+        self.assertTrue(problems[1].startswith("configuration-321-bytes : le QR porte"), problems[1])
+
+    def test_a_screen_expected_without_a_qr_passes_when_none_is_drawn(self):
+        self.write_screen("configuration-without-card")
+        self.assertEqual([], self.check({"configuration-without-card": None}))
+
+    def test_a_screen_expected_without_a_qr_fails_when_one_is_drawn(self):
+        self.write_screen("configuration-without-card", WIFI)
+        self.assertEqual(["configuration-without-card : 1 QR lu, attendu aucun"], self.check({"configuration-without-card": None}))
+
 if __name__ == "__main__":
     unittest.main()
