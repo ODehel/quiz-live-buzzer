@@ -388,6 +388,7 @@ struct PasswordCase
     const char *name;
     std::string ConfigurationForm::*password;
     std::string ConfigurationForm::*identifier;
+    std::string BuzzerConfiguration::*savedPassword;
 };
 
 std::ostream &operator<<(std::ostream &out, const PasswordCase &passwordCase)
@@ -425,6 +426,21 @@ TEST_P(EmptyPasswordTest, IsInvalidWhenItsIdentifierChanged)
     EXPECT_THAT(FieldBlock(html, GetParam().name), HasSubstr("class=\"error\""));
 }
 
+// Constat 15 : le mot de passe gardé est validé comme un saisi ; enregistré hors bornes, il reste fautif.
+TEST_P(EmptyPasswordTest, KeepsASavedOneOutOfItsBoundsInvalid)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.*GetParam().savedPassword = "short";
+    store.Save(configuration);
+    ConfigurationForm form = ValidForm();
+    form.*GetParam().password = "";
+
+    const std::string html = Post(BodyOf(form)).html;
+
+    EXPECT_EQ(storage.writeCount, 1);
+    EXPECT_THAT(FieldBlock(html, GetParam().name), HasSubstr("class=\"error\""));
+}
+
 // Sans configuration enregistrée, il n'y a rien à garder : le champ vide est fautif, rien n'est enregistré.
 TEST_P(EmptyPasswordTest, IsInvalidWithoutASavedConfiguration)
 {
@@ -439,8 +455,9 @@ TEST_P(EmptyPasswordTest, IsInvalidWithoutASavedConfiguration)
 
 INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                          EmptyPasswordTest,
-                         ::testing::Values(PasswordCase{"wifiPassword", &ConfigurationForm::wifiPassword, &ConfigurationForm::wifiSsid},
-                                           PasswordCase{"accountPassword", &ConfigurationForm::accountPassword, &ConfigurationForm::accountName}),
+                         ::testing::Values(PasswordCase{"wifiPassword", &ConfigurationForm::wifiPassword, &ConfigurationForm::wifiSsid, &BuzzerConfiguration::wifiPassword},
+                                           PasswordCase{"accountPassword", &ConfigurationForm::accountPassword, &ConfigurationForm::accountName,
+                                                        &BuzzerConfiguration::accountPassword}),
                          [](const ::testing::TestParamInfo<PasswordCase> &info)
                          { return std::string(info.param.name); });
 
