@@ -30,7 +30,7 @@ private:
     // Le moment de l'enregistrement ; sans valeur tant que rien n'est enregistré.
     std::optional<unsigned long> savedAt;
 
-    // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16). Choisi, non mesuré (US-FW-022 constat 4).
+    // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16). Confirmé par Olivier, non mesuré (US-FW-022 constat 4).
     static constexpr unsigned long RestartDelayMilliseconds = 2000;
 
     // Le port pré-rempli sans configuration enregistrée (CA-14) : celui du hub par défaut.
