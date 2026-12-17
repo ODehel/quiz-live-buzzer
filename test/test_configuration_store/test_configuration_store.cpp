@@ -48,6 +48,15 @@ TEST_F(ConfigurationStoreTest, LoadsTheSavedConfigurationUnchanged)
     EXPECT_EQ(*loaded, ValidConfiguration());
 }
 
+TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.hubPort = 0;
+    store.Save(configuration);
+
+    EXPECT_FALSE(store.Load().has_value());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
