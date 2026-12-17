@@ -18,9 +18,39 @@ class ConfigurationPage
 private:
     ConfigurationStore &store;
 
+    // Les cinq caractères qui changent le sens d'une valeur d'attribut ou d'un texte HTML (CA-14) ; tout autre octet passe tel quel.
+    static std::string HtmlEscaped(const std::string &value)
+    {
+        std::string escaped;
+        for (const char character : value)
+        {
+            switch (character)
+            {
+            case '&':
+                escaped += "&amp;";
+                break;
+            case '<':
+                escaped += "&lt;";
+                break;
+            case '>':
+                escaped += "&gt;";
+                break;
+            case '"':
+                escaped += "&quot;";
+                break;
+            case '\'':
+                escaped += "&#39;";
+                break;
+            default:
+                escaped += character;
+            }
+        }
+        return escaped;
+    }
+
     static std::string TextField(const char *name, const char *label, const std::string &value)
     {
-        return std::string("<p><label for=\"") + name + "\">" + label + "</label><br><input type=\"text\" id=\"" + name + "\" name=\"" + name + "\" value=\"" + value +
+        return std::string("<p><label for=\"") + name + "\">" + label + "</label><br><input type=\"text\" id=\"" + name + "\" name=\"" + name + "\" value=\"" + HtmlEscaped(value) +
                "\"></p>";
     }
 
