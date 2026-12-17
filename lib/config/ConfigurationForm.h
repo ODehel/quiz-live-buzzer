@@ -37,6 +37,37 @@ inline const FormField FormFields[] = {
     {ConfigurationField::AccountPassword, "accountPassword", "Mot de passe du compte", true, &ConfigurationForm::accountPassword},
 };
 
+// La valeur d'un chiffre hexadécimal, majuscule ou minuscule ; -1 pour tout autre caractère.
+inline int HexadecimalDigit(char character)
+{
+    if (character >= '0' && character <= '9')
+        return character - '0';
+    if (character >= 'A' && character <= 'F')
+        return character - 'A' + 10;
+    if (character >= 'a' && character <= 'f')
+        return character - 'a' + 10;
+    return -1;
+}
+
+// Une valeur décodée : « + » devient une espace, « %XX » l'octet XX. Les octets sont gardés tels quels, sans contrôle de l'UTF-8.
+inline std::string DecodedValue(const std::string &encoded)
+{
+    std::string decoded;
+    for (size_t index = 0; index < encoded.size(); ++index)
+    {
+        if (encoded[index] == '+')
+            decoded += ' ';
+        else if (encoded[index] == '%')
+        {
+            decoded += static_cast<char>(HexadecimalDigit(encoded[index + 1]) * 16 + HexadecimalDigit(encoded[index + 2]));
+            index += 2;
+        }
+        else
+            decoded += encoded[index];
+    }
+    return decoded;
+}
+
 // Les champs d'un corps `application/x-www-form-urlencoded`, par leur nom.
 inline ConfigurationForm DecodedForm(const std::string &body)
 {
@@ -48,7 +79,7 @@ inline ConfigurationForm DecodedForm(const std::string &body)
         const std::string pair = body.substr(start, end - start);
         const size_t equals = pair.find('=');
         const std::string name = pair.substr(0, equals);
-        const std::string value = equals == std::string::npos ? "" : pair.substr(equals + 1);
+        const std::string value = equals == std::string::npos ? "" : DecodedValue(pair.substr(equals + 1));
         for (const FormField &formField : FormFields)
             if (name == formField.name)
                 form.*formField.value = value;
