@@ -9,8 +9,7 @@
 
 using ::testing::Return;
 
-const ServerCredentials AnyCredentials{"buzzer01", "secret"};
-const char *const AnyHubUrl = "http://hub.local:3000";
+const BuzzerConfiguration AnyConfiguration{"Maison", "wifi-secret", "hub.local", 3000, "buzzer01", "secret"};
 const char *const BodyWithToken = "{\"token\":\"any-token\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
 
 // US-FW-022 CA-8 : le login part vers l'hôte et le port enregistrés, avec le compte enregistré ; `setup()` remplit la configuration après la construction.
@@ -30,7 +29,7 @@ TEST(HttpTokenFetcherTest, PostsTheSavedAccountToTheLoginRouteOfTheSavedHubReadA
 TEST(HttpTokenFetcherTest, PostsTheSerializedCredentialsToTheLoginRoute)
 {
     MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
 
     EXPECT_CALL(mockHttpPoster, PostJson("http://hub.local:3000/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
         .WillOnce(Return(HttpResponse{200, BodyWithToken}));
@@ -41,7 +40,7 @@ TEST(HttpTokenFetcherTest, PostsTheSerializedCredentialsToTheLoginRoute)
 TEST(HttpTokenFetcherTest, SucceedsWithTheTokenOfTheBodyWhenTheHubAnswers200)
 {
     MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{200, BodyWithToken}));
 
     LoginResult result = httpTokenFetcher.Fetch();
@@ -53,7 +52,7 @@ TEST(HttpTokenFetcherTest, SucceedsWithTheTokenOfTheBodyWhenTheHubAnswers200)
 TEST(HttpTokenFetcherTest, RefusesTheCredentialsWhenTheHubAnswers401)
 {
     MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{401, ""}));
 
     LoginResult result = httpTokenFetcher.Fetch();
@@ -64,7 +63,7 @@ TEST(HttpTokenFetcherTest, RefusesTheCredentialsWhenTheHubAnswers401)
 TEST(HttpTokenFetcherTest, RejectsTheRequestWhenTheHubAnswers400EvenWithATokenInTheBody)
 {
     MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{400, BodyWithToken}));
 
     LoginResult result = httpTokenFetcher.Fetch();
@@ -91,7 +90,7 @@ class LoginAnsweredWithAnyOtherStatusTest : public ::testing::TestWithParam<Http
 TEST_P(LoginAnsweredWithAnyOtherStatusTest, FailsEvenWhenTheBodyCarriesAToken)
 {
     MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{GetParam().status, BodyWithToken}));
 
     LoginResult result = httpTokenFetcher.Fetch();
@@ -120,7 +119,7 @@ INSTANTIATE_TEST_SUITE_P(
 TEST(HttpTokenFetcherTest, SucceedsWithAnEmptyTokenWhenTheHubAnswers200WithoutToken)
 {
     MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{200, "{}"}));
 
     LoginResult result = httpTokenFetcher.Fetch();
@@ -133,7 +132,7 @@ TEST(HttpTokenFetcherTest, AcquisitionRetriesAfterAnAnswer200WithoutToken)
 {
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
@@ -150,7 +149,7 @@ TEST(HttpTokenFetcherTest, AcquisitionRetriesAfterAnyOtherStatusUntilTheLoginSuc
 {
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
@@ -170,7 +169,7 @@ TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers400)
 {
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
@@ -187,7 +186,7 @@ TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers401)
 {
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyHubUrl, AnyCredentials};
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
     TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{401, ""}));

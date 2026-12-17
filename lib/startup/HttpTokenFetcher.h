@@ -2,29 +2,31 @@
 #define HTTP_TOKEN_FETCHER_H
 
 #include <string>
+#include "BuzzerConfiguration.h"
 #include "TokenFetcher.h"
 #include "HttpPoster.h"
 #include "ServerCredentials.h"
 #include "LoginRequestSerializer.h"
 #include "LoginResponseDeserializer.h"
 
+// Le login du buzzer (US-FW-005 CA-3) : `POST http://<hôte>:<port>/api/v1/token` avec le compte, tous lus dans la configuration enregistrée (US-FW-022 CA-8).
+// La configuration est lue à chaque login : `setup()` la remplit après la construction des objets globaux, et elle ne change plus ensuite.
 class HttpTokenFetcher : public TokenFetcher
 {
 private:
     HttpPoster &httpPoster;
-    const std::string hubUrl;
-    const ServerCredentials credentials;
+    const BuzzerConfiguration &configuration;
 
 public:
-    HttpTokenFetcher(HttpPoster &httpPoster, const std::string &hubUrl, const ServerCredentials &credentials)
-        : httpPoster(httpPoster), hubUrl(hubUrl), credentials(credentials)
+    HttpTokenFetcher(HttpPoster &httpPoster, const BuzzerConfiguration &configuration) : httpPoster(httpPoster), configuration(configuration)
     {
     }
 
     LoginResult Fetch() override
     {
         LoginRequestSerializer loginRequestSerializer;
-        HttpResponse response = httpPoster.PostJson(hubUrl + "/api/v1/token", loginRequestSerializer.SerializeLogin(credentials));
+        const std::string url = "http://" + configuration.hubHost + ":" + std::to_string(configuration.hubPort) + "/api/v1/token";
+        HttpResponse response = httpPoster.PostJson(url, loginRequestSerializer.SerializeLogin(ServerCredentials{configuration.accountName, configuration.accountPassword}));
 
         if (response.status == 200)
         {
