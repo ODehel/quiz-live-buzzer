@@ -397,6 +397,64 @@ TEST(ScreenPresenterStartupTest, TheInitScreenPresentsTheLogoAndTheConnectionLab
     EXPECT_EQ(ScreenModel{TextScreen{"Buzz’\nO’Live\nConnexion…"}}, screen);
 }
 
+// D6 (US-FW-022 CA-1) : le titre et la chaîne du QR telle que reçue, octet pour octet, sans consigne. En production, la chaîne `WIFI:` du point d'accès (CA-12, 44 octets).
+TEST(ScreenPresenterStartupTest, TheConfigurationScreenCarriesItsTitleAndTheQrTextAsReceived)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenForConfiguration("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
+
+    EXPECT_EQ((ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}}), screen);
+}
+
+// US-FW-022 CA-1, CA-2 : une chaîne de 1 à 321 octets sans octet nul est dessinée en QR (321 : la version 11, borne choisie et non prouvée sûre : 2 541 octets d'`alloca` cumulés par `qrcode` jusqu'à cette version, pile de `loopTask` non lue, US-FW-022 constat 7) ;
+// vide, de 322 octets ou avec un octet nul (LovyanGFX lit une chaîne C), le titre seul, sans carte. Chaque borne des deux côtés.
+struct ConfigurationQrCase
+{
+    std::string name;
+    std::string qrText;
+};
+
+void PrintTo(const ConfigurationQrCase &qrCase, std::ostream *os)
+{
+    *os << qrCase.name << " (" << qrCase.qrText.size() << " octets)";
+}
+
+class DrawableQrTextTest : public ::testing::TestWithParam<ConfigurationQrCase>
+{
+};
+
+TEST_P(DrawableQrTextTest, KeepsTheCardWithTheTextAsReceived)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenForConfiguration(GetParam().qrText);
+
+    EXPECT_EQ((ScreenModel{ConfigurationScreen{"Configuration", GetParam().qrText}}), screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(ScreenPresenterStartupTest, DrawableQrTextTest,
+                         ::testing::Values(ConfigurationQrCase{"OneByte", "W"}, ConfigurationQrCase{"ThreeHundredTwentyOneBytes", std::string(321, 'w')}),
+                         [](const ::testing::TestParamInfo<ConfigurationQrCase> &info) { return info.param.name; });
+
+class UndrawableQrTextTest : public ::testing::TestWithParam<ConfigurationQrCase>
+{
+};
+
+TEST_P(UndrawableQrTextTest, ShowsTheTitleAloneWithoutACard)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenForConfiguration(GetParam().qrText);
+
+    EXPECT_EQ((ScreenModel{ConfigurationScreen{"Configuration", std::nullopt}}), screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(ScreenPresenterStartupTest, UndrawableQrTextTest,
+                         ::testing::Values(ConfigurationQrCase{"Empty", ""}, ConfigurationQrCase{"ThreeHundredTwentyTwoBytes", std::string(322, 'w')},
+                                           ConfigurationQrCase{"NullByteInTheMiddle", std::string("WIFI:T:WPA;") + '\0' + "S:BuzzOLive-7A3F;;"}),
+                         [](const ::testing::TestParamInfo<ConfigurationQrCase> &info) { return info.param.name; });
+
 TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 {
     ScreenPresenter presenter;

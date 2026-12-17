@@ -73,6 +73,14 @@ namespace
             ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}}, mcqChoices, 0, 1};
         const MarkedZonesScreen correctAnswerResult{
             ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Gold}}, mcqChoices, 0};
+        // D6 (US-FW-022) : la chaîne `WIFI:` du point d'accès (CA-12, 44 octets, version 3), la plus longue chaîne dessinée (CA-1, 321 octets, version 11), le titre seul (CA-2).
+        // `scripts/read-qr-codes.py` relit ces QR contre sa propre table : les chaînes y sont écrites une seconde fois, exprès.
+        constexpr std::size_t LongestQrTextBytes = 321;
+        std::string longestQrText;
+        while (longestQrText.size() < LongestQrTextBytes)
+            longestQrText += "abcdefghijklmnopqrstuvwxyz0123456789";
+        longestQrText.resize(LongestQrTextBytes);
+
         const StatusBannerScreen yourTurn{"", "À toi !", speedTitle, "Réponds à voix haute"};
         const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated};
 
@@ -122,6 +130,9 @@ namespace
             {"connection-lost-ranking", playerLinkCut, connectionLostOver(dimmedRanking)},
             {"out-of-game", playerLinkCut, OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"}},
             {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},
+            {"configuration", init, ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}},
+            {"configuration-321-bytes", init, ConfigurationScreen{"Configuration", longestQrText}},
+            {"configuration-without-card", init, ConfigurationScreen{"Configuration", std::nullopt}},
         };
     }
 

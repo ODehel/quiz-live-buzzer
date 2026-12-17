@@ -195,6 +195,16 @@ TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
     EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Redémarre le buzzer"}));
 }
 
+TEST(ConfigurationScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((ConfigurationScreen{"Configuration", "WIFI:S:a;;"}) == (ConfigurationScreen{"Autre titre", "WIFI:S:a;;"}));
+}
+
+TEST(ConfigurationScreenEqualityTest, ScreensThatDifferByTheQrTextAreNotEqual)
+{
+    EXPECT_FALSE((ConfigurationScreen{"Configuration", "WIFI:S:a;;"}) == (ConfigurationScreen{"Configuration", std::nullopt}));
+}
+
 TEST(RankingRowEqualityTest, ScreensThatDifferByTheRankAreNotEqual)
 {
     EXPECT_FALSE((RankingRow{1, "Ana", 30}) == (RankingRow{2, "Ana", 30}));

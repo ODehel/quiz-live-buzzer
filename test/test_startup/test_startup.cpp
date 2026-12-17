@@ -7,6 +7,7 @@
 #include "ButtonPressDetector.h"
 #include "ConnectionOpener.h"
 #include "InitScreenDisplay.h"
+#include "ConfigurationScreenDisplay.h"
 #include "LoginOutcomeDisplay.h"
 #include "NetworkHalt.h"
 #include "NetworkLoop.h"
@@ -169,6 +170,32 @@ TEST(InitScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZon
     ASSERT_FALSE(tappableZonesScreen.Zones().empty());
 
     initScreenDisplay.Show();
+
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+}
+
+// US-FW-022 CA-1 : D6 remplace l'écran courant, sous le bandeau de l'init (nom vide, liaison coupée), avec la chaîne du QR telle que reçue.
+TEST(ConfigurationScreenDisplayTest, ShowsTheTitleAndTheQrTextUnderAnEmptyTopBarWithTheLinkCut)
+{
+    MockScreen mockScreen;
+    ConfigurationScreenDisplay configurationScreenDisplay{mockScreen};
+
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}})).Times(1);
+
+    configurationScreenDisplay.Show("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
+}
+
+// US-FW-022 CA-3 : à travers `TappableZonesScreen`, D6 désactive les quatre zones tactiles, comme l'init et l'écran de refus.
+TEST(ConfigurationScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZonesScreen)
+{
+    MockScreen mockScreen;
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
+    TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
+    ConfigurationScreenDisplay configurationScreenDisplay{tappableZonesScreen};
+    tappableZonesScreen.Display(TopBar::ForPlayer(""), ZonesScreen{{"A", "B", "C", "D"}});
+    ASSERT_EQ(4u, tappableZonesScreen.Zones().size());
+
+    configurationScreenDisplay.Show("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
 
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }

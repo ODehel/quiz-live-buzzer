@@ -1,0 +1,4 @@
+# Dépendances de scripts/read-qr-codes.py et de ses tests (US-FW-022 CA-6), installées par les jobs native-tests et screen-render de la CI.
+# Pillow vient du fichier de compare-screens.py : une seule version dans les deux jobs.
+-r requirements-compare-screens.txt
+zxing-cpp==3.2.2

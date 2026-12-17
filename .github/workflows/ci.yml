@@ -45,10 +45,11 @@ jobs:
           echo "OSWALD_TTF=$RUNNER_TEMP/Oswald-Regular.ttf" >> "$GITHUB_ENV"
 
       # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée) ;
-      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217).
-      - name: Install freetype-py and Pillow
+      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217) ;
+      # ceux de read-qr-codes.py écrivent et relisent des QR avec zxing-cpp, épinglé dans scripts/requirements-read-qr-codes.txt (qui inclut le premier, décision #233).
+      - name: Install freetype-py, Pillow and zxing-cpp
         run: |
-          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-compare-screens.txt
+          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-read-qr-codes.txt
 
       # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
       # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
@@ -179,10 +180,10 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
 
-      # Même fichier que native-tests (tests de compare-screens.py) : une seule version de Pillow.
-      - name: Install Pillow
+      # Même fichier que native-tests (tests de compare-screens.py et de read-qr-codes.py) : une seule version de Pillow et de zxing-cpp.
+      - name: Install Pillow and zxing-cpp
         run: |
-          pip install --only-binary :all: -r scripts/requirements-compare-screens.txt
+          pip install --only-binary :all: -r scripts/requirements-read-qr-codes.txt
 
       - name: Build the screen-render environment
         run: pio run -e screen-render
@@ -197,6 +198,11 @@ jobs:
       # Mise à jour volontaire des références : tools/screen-render/README.md.
       - name: Compare the screens with the references
         run: python3 scripts/compare-screens.py screens --diffs screens-diff
+
+      # Les QR de D6 relus sur les rendus (US-FW-022 CA-6) : la chaîne attendue octet pour octet et la version de la table de la spec, écrites dans le script (décision #233).
+      - name: Read the QR codes of the configuration screens
+        if: ${{ !cancelled() }} # tourne même si la comparaison des images a échoué : un échec ne masque pas l'autre
+        run: python3 scripts/read-qr-codes.py screens
 
       # Le redessin partiel du clignotement (US-FW-016 CA-8), prouvé en pixels : ce que les images de référence ne disent pas (décision #221).
       - name: Check the blink redraws with assertions
