@@ -6,7 +6,9 @@
 #include "../mocks/ConfigurationFakes.h"
 #include "../mocks/LoginFakes.h"
 #include "../mocks/MockGpioPinReader.h"
+#include "../mocks/ScreenMocks.h"
 #include "../mocks/StartupMocks.h"
+#include "ConfigurationModeEntry.h"
 #include "PowerOnButton.h"
 #include "StartupModeSelector.h"
 #include "StationConnection.h"
@@ -178,6 +180,40 @@ TEST_F(StartupModeSelectorTest, EntersTheConfigurationWhenTheSavedWifiHasNotJoin
     wifi.connectsAt = 60000;
 
     EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
+}
+
+// Le point d'accès ouvert, son nom et son mot de passe retenus.
+class FakeAccessPoint : public AccessPoint
+{
+public:
+    std::optional<std::string> openedName;
+    std::optional<std::string> openedPassword;
+
+    void Open(const std::string &name, const std::string &password) override
+    {
+        openedName = name;
+        openedPassword = password;
+    }
+};
+
+class ConfigurationModeEntryTest : public ::testing::Test
+{
+protected:
+    FakeAccessPoint accessPoint;
+    SequenceRandomSource random{{10, 33, 0, 7, 26, 11, 2, 4, 30, 19, 17, 3}};
+    NiceMock<MockScreen> screen;
+    ConfigurationScreenDisplay configurationScreenDisplay{screen};
+    ConfigurationModeEntry entry{accessPoint, random, configurationScreenDisplay};
+    const MacAddress mac{0x24, 0x6f, 0x28, 0x01, 0x7a, 0x3f};
+};
+
+// US-FW-022 CA-12 : le point d'accès WPA2 porte le nom tiré de la MAC et un mot de passe tiré à l'entrée.
+TEST_F(ConfigurationModeEntryTest, OpensTheAccessPointNamedAfterTheMacWithADrawnPassword)
+{
+    entry.Enter(mac);
+
+    EXPECT_EQ(accessPoint.openedName, "BuzzOLive-7A3F");
+    EXPECT_EQ(accessPoint.openedPassword, "k9ah2lce6trd");
 }
 
 int main(int argc, char **argv)
