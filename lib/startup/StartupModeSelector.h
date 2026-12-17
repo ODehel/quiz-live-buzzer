@@ -22,7 +22,9 @@ public:
 
     std::optional<BuzzerConfiguration> ConfigurationToPlay()
     {
-        return std::nullopt;
+        const std::optional<BuzzerConfiguration> configuration = store.Load();
+        stationConnection.Connect(configuration->wifiSsid, configuration->wifiPassword);
+        return configuration;
     }
 };
 
