@@ -71,6 +71,17 @@ TEST_F(ConfigurationPageTest, WithASavedConfigurationOutOfItsBoundsStillPrefills
     EXPECT_THAT(html, HasSubstr(EmptyPasswordNote));
 }
 
+TEST_F(ConfigurationPageTest, EscapesEveryPrefilledValueInHtml)
+{
+    store.Save(BuzzerConfiguration{"a\"b<c", "wifi-secret", "h&o'st>", 3000, "<n'a&m\"e>", "account-secret"});
+
+    const std::string html = page.Get().html;
+
+    EXPECT_THAT(html, HasSubstr("name=\"wifiSsid\" value=\"a&quot;b&lt;c\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"hubHost\" value=\"h&amp;o&#39;st&gt;\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"accountName\" value=\"&lt;n&#39;a&amp;m&quot;e&gt;\">"));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
