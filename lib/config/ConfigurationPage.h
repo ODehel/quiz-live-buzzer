@@ -1,6 +1,8 @@
 #ifndef CONFIGURATION_PAGE_H
 #define CONFIGURATION_PAGE_H
 
+#include <cstddef>
+#include <functional>
 #include <optional>
 #include <string>
 #include "ConfigurationStore.h"
@@ -75,6 +77,14 @@ public:
                          TextField("hubHost", "Adresse du hub", shown.hubHost) + TextField("hubPort", "Port du hub", std::to_string(shown.hubPort)) +
                          TextField("accountName", "Nom du compte", shown.accountName) + PasswordField("accountPassword", "Mot de passe du compte") +
                          "<p><button type=\"submit\">Enregistrer</button></p></form></body></html>"};
+    }
+
+    // Le formulaire envoyé (`application/x-www-form-urlencoded`) : sa taille annoncée, puis son corps, lu par `readBody` (CA-15, CA-16).
+    PageResponse Post(size_t contentLength, const std::function<std::string()> &readBody)
+    {
+        (void)contentLength;
+        (void)readBody;
+        return {};
     }
 };
 

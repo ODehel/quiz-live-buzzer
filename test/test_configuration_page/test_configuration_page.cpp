@@ -17,7 +17,17 @@ protected:
     FakeConfigurationStorage storage;
     ConfigurationStore store{storage};
     ConfigurationPage page{store};
+
+    PageResponse Post(const std::string &body)
+    {
+        return page.Post(body.size(), [body]() { return body; });
+    }
 };
+
+// Le formulaire de ValidConfiguration(), tel qu'un navigateur l'envoie.
+const std::string ValidFormBody =
+    "wifiSsid=Maison&wifiPassword=wifi-secret&hubHost=192.168.1.183&hubPort=3000&accountName=quiz_buzzer_01&accountPassword=account-secret";
+constexpr const char *SavedMessage = "Enregistré, le buzzer redémarre";
 
 TEST_F(ConfigurationPageTest, WithoutASavedConfigurationShowsSixEmptyFieldsAndPort3000)
 {
@@ -80,6 +90,17 @@ TEST_F(ConfigurationPageTest, EscapesEveryPrefilledValueInHtml)
     EXPECT_THAT(html, HasSubstr("name=\"wifiSsid\" value=\"a&quot;b&lt;c\">"));
     EXPECT_THAT(html, HasSubstr("name=\"hubHost\" value=\"h&amp;o&#39;st&gt;\">"));
     EXPECT_THAT(html, HasSubstr("name=\"accountName\" value=\"&lt;n&#39;a&amp;m&quot;e&gt;\">"));
+}
+
+TEST_F(ConfigurationPageTest, SixValidFieldsAreSavedOnceAndTheBuzzerSaysItRestarts)
+{
+    const PageResponse response = Post(ValidFormBody);
+
+    EXPECT_EQ(storage.writeCount, 1);
+    EXPECT_EQ(store.Load(), ValidConfiguration());
+    EXPECT_EQ(response.status, 200);
+    EXPECT_THAT(response.html, HasSubstr(SavedMessage));
+    EXPECT_THAT(response.html, Not(HasSubstr("<form")));
 }
 
 int main(int argc, char **argv)

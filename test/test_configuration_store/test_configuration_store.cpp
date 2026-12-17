@@ -6,12 +6,6 @@
 #include "../mocks/ConfigurationFakes.h"
 #include "ConfigurationStore.h"
 
-bool operator==(const BuzzerConfiguration &left, const BuzzerConfiguration &right)
-{
-    return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.hubHost == right.hubHost && left.hubPort == right.hubPort &&
-           left.accountName == right.accountName && left.accountPassword == right.accountPassword;
-}
-
 class ConfigurationStoreTest : public ::testing::Test
 {
 protected:
