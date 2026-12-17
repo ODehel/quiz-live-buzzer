@@ -84,7 +84,9 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"TwoHundredFiftyThreeBytes", WithText(&BuzzerConfiguration::hubHost, std::string(253, 'h')), {}},
         FieldCase{"TwoHundredFiftyFourBytes", WithText(&BuzzerConfiguration::hubHost, std::string(254, 'h')), {ConfigurationField::HubHost}},
         FieldCase{"WithASpace", WithText(&BuzzerConfiguration::hubHost, "hub host"), {ConfigurationField::HubHost}},
-        FieldCase{"EndingWithASpace", WithText(&BuzzerConfiguration::hubHost, "192.168.1.183 "), {ConfigurationField::HubHost}}),
+        FieldCase{"EndingWithASpace", WithText(&BuzzerConfiguration::hubHost, "192.168.1.183 "), {ConfigurationField::HubHost}},
+        FieldCase{"WithATabulation", WithText(&BuzzerConfiguration::hubHost, "hub\thost"), {}},
+        FieldCase{"WithAControlCharacter", WithText(&BuzzerConfiguration::hubHost, "hub\x01host"), {}}),
     CaseName);
 
 INSTANTIATE_TEST_SUITE_P(
