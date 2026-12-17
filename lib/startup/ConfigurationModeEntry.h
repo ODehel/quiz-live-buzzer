@@ -21,6 +21,7 @@ public:
 
     void Enter(const MacAddress &mac)
     {
+        accessPoint.Open(AccessPointName(mac), AccessPointPassword(random));
     }
 };
 
