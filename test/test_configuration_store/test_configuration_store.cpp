@@ -29,6 +29,19 @@ TEST_F(ConfigurationStoreTest, LoadsTheSavedConfigurationUnchanged)
     EXPECT_EQ(*loaded, ValidConfiguration());
 }
 
+// Aucune normalisation (CA-7) : un octet 0x00 accepté par la validation revient octet pour octet.
+TEST_F(ConfigurationStoreTest, LoadsBackANullByteInsideAFieldUnchanged)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.hubHost = std::string("hub\0x", 5);
+    store.Save(configuration);
+
+    const std::optional<BuzzerConfiguration> loaded = store.Load();
+
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(loaded->hubHost, configuration.hubHost);
+}
+
 TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
 {
     BuzzerConfiguration configuration = ValidConfiguration();
