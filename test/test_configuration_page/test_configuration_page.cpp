@@ -273,6 +273,20 @@ TEST_P(EmptyPasswordTest, KeepsTheSavedOneWhenItsIdentifierIsUnchanged)
     EXPECT_EQ(store.Load(), ValidConfiguration());
 }
 
+// Évite de garder le mot de passe d'un autre réseau ou d'un autre compte (décision #231) : le champ est fautif, rien n'est enregistré.
+TEST_P(EmptyPasswordTest, IsInvalidWhenItsIdentifierChanged)
+{
+    store.Save(ValidConfiguration());
+    ConfigurationForm form = ValidForm();
+    form.*GetParam().password = "";
+    form.*GetParam().identifier = "changed";
+
+    const std::string html = Post(BodyOf(form)).html;
+
+    EXPECT_EQ(storage.writeCount, 1);
+    EXPECT_THAT(FieldBlock(html, GetParam().name), HasSubstr("class=\"error\""));
+}
+
 INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                          EmptyPasswordTest,
                          ::testing::Values(PasswordCase{"wifiPassword", &ConfigurationForm::wifiPassword, &ConfigurationForm::wifiSsid},
