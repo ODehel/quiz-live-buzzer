@@ -132,12 +132,13 @@ public:
     {
     }
 
+    // Le formulaire, pré-rempli depuis la configuration enregistrée, même invalide, sans les mots de passe ; sans elle, vide, port 3000 (CA-14).
     PageResponse Get()
     {
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
-        if (!saved)
-            return FormPage(ConfigurationForm{"", "", "", "3000", "", ""}, {}, false);
-        return FormPage(ConfigurationForm{saved->wifiSsid, "", saved->hubHost, std::to_string(saved->hubPort), saved->accountName, ""}, {}, true);
+        const ConfigurationForm shown = saved ? ConfigurationForm{saved->wifiSsid, "", saved->hubHost, std::to_string(saved->hubPort), saved->accountName, ""}
+                                              : ConfigurationForm{"", "", "", "3000", "", ""};
+        return FormPage(shown, {}, saved.has_value());
     }
 
     // Le formulaire envoyé (`application/x-www-form-urlencoded`) : sa taille annoncée, puis son corps, lu par `readBody` (CA-15, CA-16).
