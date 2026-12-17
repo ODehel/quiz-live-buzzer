@@ -260,6 +260,19 @@ struct LoginRefusedScreen
     }
 };
 
+// D6, l'écran de configuration (US-FW-022 CA-1, CA-2, décisions #36, #65) : le `title` (« Configuration ») et la chaîne du QR `qrText`, telle que reçue, sous le bandeau de l'init. Ni consigne, ni zones, ni animation.
+// `qrText` vide (`std::nullopt`) : la chaîne ne peut pas être dessinée en QR (CA-2), le titre seul, sans carte.
+struct ConfigurationScreen
+{
+    std::string title;
+    std::optional<std::string> qrText;
+
+    bool operator==(const ConfigurationScreen &other) const
+    {
+        return title == other.title && qrText == other.qrText;
+    }
+};
+
 // Une ligne du classement reçu : le rang du hub, le nom et le score cumulé. Le podium en fait une marche (US-FW-018 CA-3), le classement intermédiaire une ligne (US-FW-017 CA-3, CA-4).
 struct RankingRow
 {
@@ -348,6 +361,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen, ConfigurationScreen>;
 
 #endif

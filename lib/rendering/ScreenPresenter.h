@@ -120,6 +120,12 @@ public:
         return OutOfGameScreen{displayState.OutOfGameTitle(), displayState.OutOfGameCause(), displayState.OutOfGameWayOut()};
     }
 
+    // D6 (US-FW-022 CA-1) : la chaîne du QR telle que reçue, octet pour octet.
+    ScreenModel ScreenForConfiguration(const std::string &qrText) const
+    {
+        return ConfigurationScreen{displayState.ConfigurationTitle(), qrText};
+    }
+
     // Le bandeau de coupure de la tentative en cours ; le dernier écran à atténuer est ajouté par `RetainingScreen`.
     ScreenModel ScreenForConnectionLost(int attempt) const
     {

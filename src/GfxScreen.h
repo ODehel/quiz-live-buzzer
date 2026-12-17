@@ -150,7 +150,8 @@ public:
                        [this, &topBar](const TimeUpScreen &timeUpScreen) { ShowTimeUp(topBar, timeUpScreen); },
                        [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); },
                        [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); },
-                       [this, &topBar](const RankingScreen &rankingScreen) { ShowRanking(topBar, rankingScreen); }},
+                       [this, &topBar](const RankingScreen &rankingScreen) { ShowRanking(topBar, rankingScreen); },
+                       [this, &topBar](const ConfigurationScreen &configurationScreen) { Show(topBar, ColoredText(configurationScreen.title)); }},
                    screenModel);
     }
 

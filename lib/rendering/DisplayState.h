@@ -226,6 +226,12 @@ public:
         return "Préviens le maître du jeu";
     }
 
+    // D6, l'écran de configuration (US-FW-022 CA-1) : son seul texte, sans consigne.
+    std::string ConfigurationTitle() const
+    {
+        return "Configuration";
+    }
+
     // D5, l'écran de `game_started` (US-FW-019 CA-3, décision #155) : « 1 question », sinon « N questions », N venant du hub.
     std::string QuestionCountLabel(int questionCount) const
     {
