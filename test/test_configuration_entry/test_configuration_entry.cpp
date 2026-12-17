@@ -216,6 +216,15 @@ TEST_F(ConfigurationModeEntryTest, OpensTheAccessPointNamedAfterTheMacWithADrawn
     EXPECT_EQ(accessPoint.openedPassword, "k9ah2lce6trd");
 }
 
+// US-FW-022 CA-12 et CA-1 : D6 montre le QR qui rejoint ce point d'accès, avec le même mot de passe (tiré une seule fois).
+TEST_F(ConfigurationModeEntryTest, ShowsTheConfigurationScreenWithTheQrTextOfThatAccessPoint)
+{
+    EXPECT_CALL(screen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k9ah2lce6trd;;"}}))
+        .Times(1);
+
+    entry.Enter(mac);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
