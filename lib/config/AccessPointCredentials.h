@@ -35,9 +35,10 @@ inline std::string AccessPointPassword(RandomSource &random)
     return password;
 }
 
+// La chaîne du QR de D6 (US-FW-022 CA-12) : rejoindre le point d'accès WPA2 par son nom et son mot de passe. Ni le nom ni le mot de passe n'ont de caractère à échapper.
 inline std::string AccessPointQrText(const std::string &name, const std::string &password)
 {
-    return "";
+    return "WIFI:T:WPA;S:" + name + ";P:" + password + ";;";
 }
 
 #endif
