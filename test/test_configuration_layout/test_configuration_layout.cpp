@@ -34,6 +34,19 @@ TEST(ConfigurationLayoutTest, CentersTheTitleAndTheCardOnOneRowUnderTheTopBar)
     ExpectRect(placement.qr, 417, 86, 248, 248);
 }
 
+// La ligne suit la largeur mesurée du titre : un autre titre reste centré (marges gauche et droite égales au pixel près, l'arrondi), 48 px avant la carte.
+TEST(ConfigurationLayoutTest, KeepsAnotherTitleCenteredWith48PixelsBeforeTheCard)
+{
+    const ProportionalTextMeasurer measurer = RealFonts::Three();
+    const ConfigurationLayout layout(measurer, BandWidth, BandHeight);
+
+    const ConfigurationPlacement placement = layout.Place("Wi-Fi");
+
+    const int titleWidth = measurer.Width("Wi-Fi", 0);
+    EXPECT_NEAR(placement.titleX, BandWidth - (placement.card.x + placement.card.width), 1);
+    EXPECT_EQ(placement.titleX + titleWidth + 48, placement.card.x);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
