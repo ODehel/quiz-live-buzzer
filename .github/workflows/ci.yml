@@ -144,10 +144,14 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
 
-      # src/secrets.h est ignoré par git (identifiants réels) mais main.cpp l'inclut : on le tire du modèle,
-      # dont les valeurs sont factices. Le build n'embarque donc aucun secret réel et ne peut pas se connecter.
-      - name: Create secrets.h from the dummy template
-        run: cp src/secrets.h.example src/secrets.h
+      # US-FW-022 CA-18 : un seul binaire par carte pour les dix buzzers, sans Wi-Fi, compte, adresse ni port du hub compilés (configuration lue dans la
+      # partition `nvs`). L'adresse du point d'accès du buzzer (192.168.4.1) reste permise, d'où le motif `192.168.1.` (réseau de la maison, décision #235).
+      - name: Guard against compiled credentials
+        run: |
+          if grep -rnE 'secrets\.h|WIFI_SSID|WIFI_PASSWORD|HUB_USERNAME|HUB_PASSWORD|192\.168\.1\.' src lib; then
+            echo "::error::Identifiants ou adresse du hub compilés (US-FW-022 CA-18) : la configuration se saisit dans la page du point d'accès."
+            exit 1
+          fi
 
       - name: Build the esp32 environment
         run: pio run -e esp32
