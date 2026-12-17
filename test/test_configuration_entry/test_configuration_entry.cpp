@@ -1,9 +1,13 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <optional>
+#include <string>
+#include "../mocks/LoginFakes.h"
 #include "../mocks/MockGpioPinReader.h"
 #include "../mocks/StartupMocks.h"
 #include "PowerOnButton.h"
+#include "StationConnection.h"
 
 using ::testing::NiceMock;
 using ::testing::Return;
@@ -42,6 +46,68 @@ TEST_F(PowerOnButtonTest, IsNotHeldAndDoesNotWaitWhenReleasedAtPowerOn)
     EXPECT_CALL(sleeper, Sleep(::testing::_)).Times(0);
 
     EXPECT_FALSE(powerOnButton.IsHeld());
+}
+
+// Une attente qui fait avancer l'horloge du test d'autant.
+class ClockAdvancingSleeper : public Sleeper
+{
+private:
+    FakeClock &clock;
+
+public:
+    explicit ClockAdvancingSleeper(FakeClock &clock) : clock(clock)
+    {
+    }
+
+    void Sleep(unsigned long milliseconds) override
+    {
+        clock.Advance(milliseconds);
+    }
+};
+
+// Le Wi-Fi station, connecté à partir de l'instant donné, sur l'horloge du test.
+class FakeWifiStation : public WifiStation
+{
+private:
+    FakeClock &clock;
+
+public:
+    unsigned long connectsAt;
+    std::optional<std::string> begunSsid;
+    std::optional<std::string> begunPassword;
+
+    FakeWifiStation(FakeClock &clock, unsigned long connectsAt) : clock(clock), connectsAt(connectsAt)
+    {
+    }
+
+    void Begin(const std::string &ssid, const std::string &password) override
+    {
+        begunSsid = ssid;
+        begunPassword = password;
+    }
+
+    bool IsConnected() override
+    {
+        return clock.NowMilliseconds() >= connectsAt;
+    }
+};
+
+class StationConnectionTest : public ::testing::Test
+{
+protected:
+    FakeClock clock;
+    ClockAdvancingSleeper sleeper{clock};
+};
+
+// US-FW-022 CA-11 : connecté à 29,9 s, avant la limite de 30 s, le buzzer joue avec le Wi-Fi enregistré.
+TEST_F(StationConnectionTest, ConnectsWithTheSavedWifiWhenItJoinsBeforeThirtySeconds)
+{
+    FakeWifiStation wifi{clock, 29900};
+    StationConnection stationConnection{wifi, clock, sleeper};
+
+    EXPECT_TRUE(stationConnection.Connect("Maison", "wifi-secret"));
+    EXPECT_EQ(wifi.begunSsid, "Maison");
+    EXPECT_EQ(wifi.begunPassword, "wifi-secret");
 }
 
 int main(int argc, char **argv)
