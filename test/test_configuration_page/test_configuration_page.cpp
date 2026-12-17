@@ -498,6 +498,19 @@ TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimit)
     EXPECT_EQ(buffer.Text().size(), 1025u);
 }
 
+// La borne vaut pour le corps entier, pas pour chaque morceau.
+TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimitAcrossChunks)
+{
+    FormBodyBuffer buffer;
+    const std::string chunk(1000, 'a');
+
+    buffer.Start(1000);
+    buffer.Append(chunk.data(), chunk.size());
+    buffer.Append(chunk.data(), chunk.size());
+
+    EXPECT_EQ(buffer.Text().size(), 1025u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
