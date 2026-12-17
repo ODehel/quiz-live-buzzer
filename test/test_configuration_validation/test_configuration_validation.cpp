@@ -17,6 +17,13 @@ BuzzerConfiguration WithText(std::string BuzzerConfiguration::*field, const std:
     return configuration;
 }
 
+BuzzerConfiguration WithHubPort(int port)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.hubPort = port;
+    return configuration;
+}
+
 struct FieldCase
 {
     const char *name;
@@ -78,6 +85,16 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"TwoHundredFiftyFourBytes", WithText(&BuzzerConfiguration::hubHost, std::string(254, 'h')), {ConfigurationField::HubHost}},
         FieldCase{"WithASpace", WithText(&BuzzerConfiguration::hubHost, "hub host"), {ConfigurationField::HubHost}},
         FieldCase{"EndingWithASpace", WithText(&BuzzerConfiguration::hubHost, "192.168.1.183 "), {ConfigurationField::HubHost}}),
+    CaseName);
+
+INSTANTIATE_TEST_SUITE_P(
+    HubPort,
+    ConfigurationFieldBoundTest,
+    ::testing::Values(
+        FieldCase{"Zero", WithHubPort(0), {ConfigurationField::HubPort}},
+        FieldCase{"One", WithHubPort(1), {}},
+        FieldCase{"SixtyFiveThousandFiveHundredThirtyFive", WithHubPort(65535), {}},
+        FieldCase{"SixtyFiveThousandFiveHundredThirtySix", WithHubPort(65536), {ConfigurationField::HubPort}}),
     CaseName);
 
 int main(int argc, char **argv)

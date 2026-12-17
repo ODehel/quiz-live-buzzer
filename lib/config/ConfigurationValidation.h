@@ -9,6 +9,7 @@ enum class ConfigurationField
     WifiSsid,
     WifiPassword,
     HubHost,
+    HubPort,
 };
 
 // Les champs hors de leurs bornes (US-FW-022 CA-7) ; aucun : la configuration est valide.
