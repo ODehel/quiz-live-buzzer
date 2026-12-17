@@ -23,7 +23,7 @@ public:
     std::optional<BuzzerConfiguration> ConfigurationToPlay()
     {
         const std::optional<BuzzerConfiguration> configuration = store.Load();
-        if (!configuration)
+        if (!configuration || powerOnButton.IsHeld())
             return std::nullopt;
         stationConnection.Connect(configuration->wifiSsid, configuration->wifiPassword);
         return configuration;
