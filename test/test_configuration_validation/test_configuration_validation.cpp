@@ -3,12 +3,8 @@
 #include <ostream>
 #include <string>
 #include <vector>
+#include "../mocks/ConfigurationFakes.h"
 #include "ConfigurationValidation.h"
-
-BuzzerConfiguration ValidConfiguration()
-{
-    return BuzzerConfiguration{"Maison", "wifi-secret", "192.168.1.183", 3000, "quiz_buzzer_01", "account-secret"};
-}
 
 BuzzerConfiguration WithText(std::string BuzzerConfiguration::*field, const std::string &value)
 {
