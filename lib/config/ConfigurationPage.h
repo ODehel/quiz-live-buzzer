@@ -1,6 +1,7 @@
 #ifndef CONFIGURATION_PAGE_H
 #define CONFIGURATION_PAGE_H
 
+#include <optional>
 #include <string>
 #include "ConfigurationStore.h"
 
@@ -35,11 +36,14 @@ public:
 
     PageResponse Get()
     {
+        const std::optional<BuzzerConfiguration> saved = store.Load();
+        const BuzzerConfiguration shown = saved.value_or(BuzzerConfiguration{"", "", "", 3000, "", ""});
         return {200, "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                     "<title>Configuration</title></head><body><h1>Configuration</h1><form method=\"post\" action=\"/\">" +
-                         TextField("wifiSsid", "Nom du Wi-Fi", "") + PasswordField("wifiPassword", "Mot de passe du Wi-Fi") +
-                         TextField("hubHost", "Adresse du hub", "") + TextField("hubPort", "Port du hub", "3000") +
-                         TextField("accountName", "Nom du compte", "") + PasswordField("accountPassword", "Mot de passe du compte") +
+                     "<title>Configuration</title></head><body><h1>Configuration</h1>" +
+                         std::string(saved ? "<p>Un mot de passe laissé vide garde la valeur enregistrée.</p>" : "") + "<form method=\"post\" action=\"/\">" +
+                         TextField("wifiSsid", "Nom du Wi-Fi", shown.wifiSsid) + PasswordField("wifiPassword", "Mot de passe du Wi-Fi") +
+                         TextField("hubHost", "Adresse du hub", shown.hubHost) + TextField("hubPort", "Port du hub", std::to_string(shown.hubPort)) +
+                         TextField("accountName", "Nom du compte", shown.accountName) + PasswordField("accountPassword", "Mot de passe du compte") +
                          "<p><button type=\"submit\">Enregistrer</button></p></form></body></html>"};
     }
 };
