@@ -108,6 +108,28 @@ TEST_F(ConfigurationPageTest, WithASavedConfigurationOutOfItsBoundsStillPrefills
     EXPECT_THAT(html, HasSubstr(EmptyPasswordNote));
 }
 
+// Un bloc illisible n'a rien à pré-remplir : la page est celle d'un buzzer sans configuration.
+TEST_F(ConfigurationPageTest, WithAnUnreadableSavedBlockShowsTheEmptyForm)
+{
+    storage.block = "not json";
+
+    const std::string html = page.Get().html;
+
+    EXPECT_THAT(html, HasSubstr("name=\"hubPort\" value=\"3000\">"));
+    EXPECT_THAT(html, Not(HasSubstr(EmptyPasswordNote)));
+}
+
+// Un champ manquant du bloc est lu vide, le port à 0 (comme pour CA-8) : il est pré-rempli tel quel.
+TEST_F(ConfigurationPageTest, WithASavedBlockMissingItsPortPrefillsZero)
+{
+    storage.block = R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","hubHost":"192.168.1.183","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})";
+
+    const std::string html = page.Get().html;
+
+    EXPECT_THAT(html, HasSubstr("name=\"wifiSsid\" value=\"Maison\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"hubPort\" value=\"0\">"));
+}
+
 TEST_F(ConfigurationPageTest, EscapesEveryPrefilledValueInHtml)
 {
     store.Save(BuzzerConfiguration{"a\"b<c", "wifi-secret", "h&o'st>", 3000, "<n'a&m\"e>", "account-secret"});
