@@ -171,6 +171,15 @@ TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenTh
     EXPECT_FALSE(wifi.begunSsid.has_value());
 }
 
+// US-FW-022 CA-11 : le Wi-Fi enregistré n'a pas rejoint en 30 s : mode configuration.
+TEST_F(StartupModeSelectorTest, EntersTheConfigurationWhenTheSavedWifiHasNotJoinedInThirtySeconds)
+{
+    SaveValidConfiguration();
+    wifi.connectsAt = 60000;
+
+    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
