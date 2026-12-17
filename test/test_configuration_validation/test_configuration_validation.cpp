@@ -46,6 +46,15 @@ TEST(ConfigurationValidationTest, AConfigurationWithinAllBoundsHasNoInvalidField
     EXPECT_TRUE(InvalidFields(ValidConfiguration()).empty());
 }
 
+TEST(ConfigurationValidationTest, ListsEveryFieldOutOfItsBoundsInThePageOrder)
+{
+    const BuzzerConfiguration configuration{"", "short", "", 0, "", "short"};
+
+    EXPECT_EQ(InvalidFields(configuration),
+              (std::vector<ConfigurationField>{ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::HubHost,
+                                               ConfigurationField::HubPort, ConfigurationField::AccountName, ConfigurationField::AccountPassword}));
+}
+
 class ConfigurationFieldBoundTest : public ::testing::TestWithParam<FieldCase>
 {
 };
