@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include "ConfigurationPage.h"
 
 // Le corps d'un formulaire reçu par morceaux (US-FW-022 CA-15, constat 16) : le `WebServer` d'Arduino lit tout le corps jusqu'à `Content-Length` ;
@@ -31,9 +32,13 @@ public:
         kept.append(data, std::min(size, capacity - kept.size()));
     }
 
+    // Le corps reçu, une seule fois : le tampon est vide ensuite et ne garde rien jusqu'au prochain `Start`.
     std::string Take()
     {
-        return kept;
+        std::string taken = std::move(kept);
+        kept.clear();
+        capacity = 0;
+        return taken;
     }
 
     const std::string &Text() const
