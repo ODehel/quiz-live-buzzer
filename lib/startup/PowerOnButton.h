@@ -17,7 +17,7 @@ public:
 
     bool IsHeld()
     {
-        return false;
+        return pin.Read();
     }
 };
 
