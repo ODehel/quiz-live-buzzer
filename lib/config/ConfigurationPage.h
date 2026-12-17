@@ -70,22 +70,28 @@ private:
         return escaped;
     }
 
+    static std::string LengthMessage(const LengthBounds &bounds)
+    {
+        return "Entre " + std::to_string(bounds.minimum) + " et " + std::to_string(bounds.maximum) + " octets";
+    }
+
+    // Le message sous un champ fautif : ses bornes de CA-7.
     static std::string ErrorMessage(ConfigurationField field)
     {
         switch (field)
         {
         case ConfigurationField::WifiSsid:
-            return "Entre 1 et 32 octets.";
+            return LengthMessage(ConfigurationBounds::WifiSsid) + ".";
         case ConfigurationField::WifiPassword:
-            return "Entre 8 et 63 octets.";
+            return LengthMessage(ConfigurationBounds::WifiPassword) + ".";
         case ConfigurationField::HubHost:
-            return "Entre 1 et 253 octets, sans espace.";
+            return LengthMessage(ConfigurationBounds::HubHost) + ", sans espace.";
         case ConfigurationField::HubPort:
-            return "Un nombre entre 1 et 65535.";
+            return "Un nombre entre " + std::to_string(ConfigurationBounds::HubPortMinimum) + " et " + std::to_string(ConfigurationBounds::HubPortMaximum) + ".";
         case ConfigurationField::AccountName:
-            return "Entre 1 et 64 octets.";
+            return LengthMessage(ConfigurationBounds::AccountName) + ".";
         case ConfigurationField::AccountPassword:
-            return "Entre 12 et 72 octets.";
+            return LengthMessage(ConfigurationBounds::AccountPassword) + ".";
         }
         return "";
     }
