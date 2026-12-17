@@ -4519,3 +4519,13 @@ Alternatives écartées :
 **Conséquences** — dette soldée, supprimée de `DEBTS.md`. Les décisions #207 et #208 gardent leur texte d'origine (`Screen::RedrawHighlightedZone`, `Screen::RedrawBanner`) : lire `RegionRedrawer` depuis #229. US-FW-016 CA-8 mis à jour.
 
 **Fichiers** : `lib/rendering/{RegionRedrawer,Screen,RetainingScreen,TappableZonesScreen}.h`, `src/{GfxScreen.h,main.cpp}`, tests `test_retaining_screen`, `test_tappable_zones`, `test_connection`, `test/mocks/ScreenMocks.h`, `DEBTS.md`, US-FW-016.
+
+## #229 — refactor(startup): name the login rule after the login, not the startup
+
+**Date** : 2026-12-17. **Contexte** : dette « `StopsTheStartup` sert aussi la reconnexion » : la règle « `401` ou `400` arrête le login » (`LoginResult.h`) est lue par `TokenAcquisition`, `StartupSequence`, `LoginOutcomeDisplay` et, depuis la décision #211, par `TokenSessionMessageSender` à la reconnexion ; son nom ne disait que le démarrage.
+
+**Décision (réalisation, comportement inchangé)** — `StopsTheStartup` devient `StopsTheLogin` (choix d'Olivier, carte du 2026-12-17, contre `IsRefusedLogin` et `IsDefinitiveLoginFailure`) : seul le mot faux change, le verbe et l'objet « login » sont ceux des cinq lecteurs. Les décisions antérieures (#210, #211) gardent l'ancien nom, qui était celui du code à leur date.
+
+**Conséquences** — la dette est soldée et retirée de `DEBTS.md`. Aucun test ne citait le nom : les tests existants prouvent le comportement inchangé.
+
+**Fichiers** : `lib/startup/LoginResult.h`, `lib/startup/TokenAcquisition.h`, `lib/startup/StartupSequence.h`, `lib/startup/LoginOutcomeDisplay.h`, `lib/session/TokenSessionMessageSender.h`, `docs/specs/US-FW-006-se-reconnecter-ou-etre-elimine.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.

@@ -18,7 +18,7 @@ struct LoginResult
 };
 
 // Un login que réessayer ne corrigera pas : le démarrage ou la reconnexion s'arrête sur l'écran de refus (`401`, identifiants refusés ; `400`, corps mal formé).
-inline bool StopsTheStartup(const LoginResult &login)
+inline bool StopsTheLogin(const LoginResult &login)
 {
     return login.status == LoginStatus::InvalidCredentials || login.status == LoginStatus::Rejected;
 }

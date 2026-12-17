@@ -56,7 +56,7 @@ private:
             return false;
         if (purpose == LoginPurpose::Opening)
         {
-            if (StopsTheStartup(result))
+            if (StopsTheLogin(result))
             {
                 loginRefusalListener.OnLoginRefused();
                 return false;
