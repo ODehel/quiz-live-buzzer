@@ -486,6 +486,18 @@ TEST(FormBodyBufferTest, KeepsTheChunksInTheirOrder)
     EXPECT_EQ(buffer.Text(), "abcd");
 }
 
+// Une taille annoncée fausse (1 000) et un morceau de 1 436 octets : 1 025 octets gardés au plus : assez pour que la page refuse un corps lu trop long (413), rien de plus en mémoire.
+TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimit)
+{
+    FormBodyBuffer buffer;
+    const std::string chunk(1436, 'a');
+
+    buffer.Start(1000);
+    buffer.Append(chunk.data(), chunk.size());
+
+    EXPECT_EQ(buffer.Text().size(), 1025u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
