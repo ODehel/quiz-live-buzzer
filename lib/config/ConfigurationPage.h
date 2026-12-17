@@ -32,6 +32,9 @@ private:
     // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16). Choisi, non mesuré (US-FW-022 constat 4).
     static constexpr unsigned long RestartDelayMilliseconds = 2000;
 
+    // La taille du formulaire envoyé, au plus, en octets (CA-15) : la même borne que la ligne d'en-tête du jingle (décision #185).
+    static constexpr size_t MaxFormBytes = 1024;
+
     // Une page entière autour de son contenu : UTF-8, à la largeur du téléphone, sans JavaScript (CA-14).
     static std::string Document(const std::string &content)
     {
@@ -159,7 +162,8 @@ public:
     // Le formulaire envoyé (`application/x-www-form-urlencoded`) : sa taille annoncée, puis son corps, lu par `readBody` (CA-15, CA-16).
     PageResponse Post(size_t contentLength, const std::function<std::string()> &readBody)
     {
-        (void)contentLength;
+        if (contentLength > MaxFormBytes)
+            return {413, Document("<p>Formulaire trop long : " + std::to_string(MaxFormBytes) + " octets au plus.</p>")};
         const ConfigurationForm form = DecodedForm(readBody());
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const BuzzerConfiguration configuration{form.wifiSsid,
