@@ -7,6 +7,7 @@
 #include "ConfigurationForm.h"
 #include "ConfigurationPage.h"
 #include "ConfigurationStore.h"
+#include "FormBodyBuffer.h"
 #include "../mocks/LoginFakes.h"
 
 using ::testing::HasSubstr;
@@ -472,6 +473,18 @@ INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                                                         &BuzzerConfiguration::accountPassword}),
                          [](const ::testing::TestParamInfo<PasswordCase> &info)
                          { return std::string(info.param.name); });
+
+// US-FW-022 constat 16 : le corps arrive par morceaux (1 436 octets au plus avec le `WebServer` d'Arduino) ; ils sont gardés dans l'ordre.
+TEST(FormBodyBufferTest, KeepsTheChunksInTheirOrder)
+{
+    FormBodyBuffer buffer;
+
+    buffer.Start(4);
+    buffer.Append("ab", 2);
+    buffer.Append("cd", 2);
+
+    EXPECT_EQ(buffer.Text(), "abcd");
+}
 
 int main(int argc, char **argv)
 {
