@@ -36,7 +36,7 @@ public:
 
     PageResponse Get()
     {
-        const std::optional<BuzzerConfiguration> saved = store.Load();
+        const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const BuzzerConfiguration shown = saved.value_or(BuzzerConfiguration{"", "", "", 3000, "", ""});
         return {200, "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                      "<title>Configuration</title></head><body><h1>Configuration</h1>" +
