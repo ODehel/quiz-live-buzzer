@@ -29,18 +29,42 @@ TEST_F(ConfigurationStoreTest, LoadsTheSavedConfigurationUnchanged)
     EXPECT_EQ(*loaded, ValidConfiguration());
 }
 
-// Aucune normalisation (CA-7) : un octet 0x00 accepté par la validation revient octet pour octet.
-TEST_F(ConfigurationStoreTest, LoadsBackANullByteInsideAFieldUnchanged)
+struct TextField
+{
+    const char *name;
+    std::string BuzzerConfiguration::*field;
+};
+
+std::ostream &operator<<(std::ostream &out, const TextField &textField)
+{
+    return out << textField.name;
+}
+
+class NullByteInTextFieldTest : public ConfigurationStoreTest, public ::testing::WithParamInterface<TextField>
+{
+};
+
+// Aucune normalisation (CA-7) : un octet 0x00 accepté par la validation revient octet pour octet, quel que soit le champ texte.
+TEST_P(NullByteInTextFieldTest, IsLoadedBackUnchanged)
 {
     BuzzerConfiguration configuration = ValidConfiguration();
-    configuration.hubHost = std::string("hub\0x", 5);
+    (configuration.*GetParam().field).insert(1, 1, '\0');
     store.Save(configuration);
 
     const std::optional<BuzzerConfiguration> loaded = store.Load();
 
     ASSERT_TRUE(loaded.has_value());
-    EXPECT_EQ(loaded->hubHost, configuration.hubHost);
+    EXPECT_EQ(*loaded, configuration);
 }
+
+INSTANTIATE_TEST_SUITE_P(
+    ConfigurationStoreTest,
+    NullByteInTextFieldTest,
+    ::testing::Values(TextField{"WifiSsid", &BuzzerConfiguration::wifiSsid}, TextField{"WifiPassword", &BuzzerConfiguration::wifiPassword},
+                      TextField{"HubHost", &BuzzerConfiguration::hubHost}, TextField{"AccountName", &BuzzerConfiguration::accountName},
+                      TextField{"AccountPassword", &BuzzerConfiguration::accountPassword}),
+    [](const ::testing::TestParamInfo<TextField> &info)
+    { return std::string(info.param.name); });
 
 TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
 {
