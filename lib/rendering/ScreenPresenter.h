@@ -30,6 +30,10 @@ class ScreenPresenter
 private:
     DisplayState displayState;
 
+    // La plus longue chaîne de D6 (US-FW-022, géométrie) : la version 11 du QR au niveau de correction bas, 61 modules de 4 px dans les 248 px ; `LGFXBase::qrcode` réserve sur la pile
+    // un tampon par version essayée, 2 541 octets cumulés jusqu'à la 11 (constat 7).
+    static constexpr size_t MaxQrTextBytes = 321;
+
 public:
     ScreenModel ScreenFor(const HubMessage &message, const ScreenContext &context) const
     {
@@ -120,10 +124,12 @@ public:
         return OutOfGameScreen{displayState.OutOfGameTitle(), displayState.OutOfGameCause(), displayState.OutOfGameWayOut()};
     }
 
-    // D6 (US-FW-022 CA-1) : la chaîne du QR telle que reçue, octet pour octet.
+    // D6 (US-FW-022 CA-1) : la chaîne du QR telle que reçue, octet pour octet. Vide, de plus de `MaxQrTextBytes` octets ou avec un octet nul (LovyanGFX lit une chaîne C) :
+    // le titre seul, sans carte (CA-2).
     ScreenModel ScreenForConfiguration(const std::string &qrText) const
     {
-        return ConfigurationScreen{displayState.ConfigurationTitle(), qrText};
+        const bool drawable = !qrText.empty() && qrText.size() <= MaxQrTextBytes && qrText.find('\0') == std::string::npos;
+        return ConfigurationScreen{displayState.ConfigurationTitle(), drawable ? std::optional<std::string>{qrText} : std::nullopt};
     }
 
     // Le bandeau de coupure de la tentative en cours ; le dernier écran à atténuer est ajouté par `RetainingScreen`.
