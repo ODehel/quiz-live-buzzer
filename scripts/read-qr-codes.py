@@ -8,12 +8,15 @@ from PIL import Image
 
 
 def check_screen(renders, name, expected):
-    text, _version = expected
+    text, version = expected
     with Image.open(os.path.join(renders, name + ".png")) as screen:
         barcodes = zxingcpp.read_barcodes(screen.convert("RGB"), formats=zxingcpp.BarcodeFormat.QRCode)
     read = barcodes[0].bytes
     if read != text.encode("utf-8"):
         return f"{name} : le QR porte {read!r}, attendu {text.encode('utf-8')!r}"
+    read_version = int(barcodes[0].extra["Version"])
+    if read_version != version:
+        return f"{name} : QR de version {read_version}, attendu {version}"
     return None
 
 
