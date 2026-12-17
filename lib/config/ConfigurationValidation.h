@@ -16,6 +16,8 @@ inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &
     std::vector<ConfigurationField> invalidFields;
     if (configuration.wifiSsid.empty() || configuration.wifiSsid.size() > 32)
         invalidFields.push_back(ConfigurationField::WifiSsid);
+    if (configuration.wifiPassword.size() < 8 || configuration.wifiPassword.size() > 63)
+        invalidFields.push_back(ConfigurationField::WifiPassword);
     return invalidFields;
 }
 
