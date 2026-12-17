@@ -1,8 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <cstdint>
-#include <vector>
-
+#include "../mocks/ConfigurationFakes.h"
 #include "AccessPointCredentials.h"
 
 // US-FW-022 CA-12 : le point d'accès porte les 4 derniers chiffres hexadécimaux de l'adresse MAC, en majuscules.
@@ -16,26 +14,6 @@ TEST(AccessPointNameTest, KeepsTheLeadingZeroOfEachByte)
 {
     EXPECT_EQ(AccessPointName(MacAddress{0xff, 0xff, 0xff, 0xff, 0x0a, 0x05}), "BuzzOLive-0A05");
 }
-
-// Rend les nombres donnés, dans l'ordre, puis recommence.
-class SequenceRandomSource : public RandomSource
-{
-private:
-    std::vector<uint32_t> values;
-    size_t next = 0;
-
-public:
-    explicit SequenceRandomSource(std::vector<uint32_t> values) : values(std::move(values))
-    {
-    }
-
-    uint32_t Next() override
-    {
-        const uint32_t value = values[next];
-        next = (next + 1) % values.size();
-        return value;
-    }
-};
 
 // US-FW-022 CA-12 : 12 caractères, chacun tiré dans « a-z » puis « 2-9 ».
 TEST(AccessPointPasswordTest, DrawsTwelveCharactersFromTheAlphabet)
