@@ -171,6 +171,34 @@ TEST_F(ConfigurationPageTest, AnInvalidFormKeepsTheNoteOnEmptyPasswordsWhenAConf
     EXPECT_THAT(Post(BodyOf(form)).html, HasSubstr(EmptyPasswordNote));
 }
 
+// CA-15 : 1 024 octets au plus, la même borne que la ligne d'en-tête du jingle (décision #185).
+TEST_F(ConfigurationPageTest, AFormOfMoreThan1024BytesIsRefusedWithoutBeingRead)
+{
+    bool bodyRead = false;
+
+    const PageResponse response = page.Post(1025,
+                                            [&bodyRead]()
+                                            {
+                                                bodyRead = true;
+                                                return ValidFormBody;
+                                            });
+
+    EXPECT_FALSE(bodyRead);
+    EXPECT_EQ(response.status, 413);
+    EXPECT_EQ(storage.writeCount, 0);
+}
+
+TEST_F(ConfigurationPageTest, AFormOf1024BytesIsReadAndSaved)
+{
+    std::string body = ValidFormBody + "&padding=";
+    body.append(1024 - body.size(), 'x');
+
+    const PageResponse response = Post(body);
+
+    EXPECT_EQ(response.status, 200);
+    EXPECT_EQ(store.Load(), ValidConfiguration());
+}
+
 struct InvalidFieldCase
 {
     const char *name;
