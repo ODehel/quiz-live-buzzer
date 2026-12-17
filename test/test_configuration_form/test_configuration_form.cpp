@@ -38,6 +38,24 @@ INSTANTIATE_TEST_SUITE_P(ConfigurationFormTest,
                          [](const ::testing::TestParamInfo<EncodedValue> &info)
                          { return std::string(info.param.name); });
 
+class MalformedPercentTest : public ::testing::TestWithParam<EncodedValue>
+{
+};
+
+// Un « % » qui n'est pas suivi de deux chiffres hexadécimaux est gardé tel quel, avec ce qui le suit : ni refus, ni octet inventé.
+TEST_P(MalformedPercentTest, IsKeptAsTyped)
+{
+    EXPECT_EQ(DecodedForm("wifiSsid=" + GetParam().encoded).wifiSsid, GetParam().decoded);
+}
+
+INSTANTIATE_TEST_SUITE_P(ConfigurationFormTest,
+                         MalformedPercentTest,
+                         ::testing::Values(EncodedValue{"Alone", "%", "%"}, EncodedValue{"AtTheEnd", "abc%", "abc%"},
+                                           EncodedValue{"OneDigitAtTheEnd", "abc%4", "abc%4"}, EncodedValue{"FirstNotHexadecimal", "%G1x", "%G1x"},
+                                           EncodedValue{"SecondNotHexadecimal", "%4Gx", "%4Gx"}, EncodedValue{"PercentThenValidPair", "%%41", "%A"}),
+                         [](const ::testing::TestParamInfo<EncodedValue> &info)
+                         { return std::string(info.param.name); });
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
