@@ -244,6 +244,42 @@ INSTANTIATE_TEST_SUITE_P(
     [](const ::testing::TestParamInfo<InvalidFieldCase> &info)
     { return std::string(info.param.name); });
 
+// Un mot de passe et l'identifiant qui va avec : le SSID pour le Wi-Fi, le nom pour le compte (CA-15).
+struct PasswordCase
+{
+    const char *name;
+    std::string ConfigurationForm::*password;
+    std::string ConfigurationForm::*identifier;
+};
+
+std::ostream &operator<<(std::ostream &out, const PasswordCase &passwordCase)
+{
+    return out << passwordCase.name;
+}
+
+class EmptyPasswordTest : public ConfigurationPageTest, public ::testing::WithParamInterface<PasswordCase>
+{
+};
+
+TEST_P(EmptyPasswordTest, KeepsTheSavedOneWhenItsIdentifierIsUnchanged)
+{
+    store.Save(ValidConfiguration());
+    ConfigurationForm form = ValidForm();
+    form.*GetParam().password = "";
+
+    Post(BodyOf(form));
+
+    EXPECT_EQ(storage.writeCount, 2);
+    EXPECT_EQ(store.Load(), ValidConfiguration());
+}
+
+INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
+                         EmptyPasswordTest,
+                         ::testing::Values(PasswordCase{"wifiPassword", &ConfigurationForm::wifiPassword, &ConfigurationForm::wifiSsid},
+                                           PasswordCase{"accountPassword", &ConfigurationForm::accountPassword, &ConfigurationForm::accountName}),
+                         [](const ::testing::TestParamInfo<PasswordCase> &info)
+                         { return std::string(info.param.name); });
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
