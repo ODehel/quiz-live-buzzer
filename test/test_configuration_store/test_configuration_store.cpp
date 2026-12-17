@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <optional>
+#include <ostream>
 #include <string>
 #include "ConfigurationStore.h"
 
@@ -69,6 +70,54 @@ TEST_F(ConfigurationStoreTest, ASavedBlockCutShortIsAbsentWhereverItIsCut)
         EXPECT_FALSE(store.Load().has_value()) << "block cut to " << length << " bytes: " << *storage.block;
     }
 }
+
+TEST_F(ConfigurationStoreTest, NoSavedBlockIsAbsent)
+{
+    EXPECT_FALSE(store.Load().has_value());
+}
+
+struct UnusableBlock
+{
+    const char *name;
+    const char *block;
+};
+
+std::ostream &operator<<(std::ostream &out, const UnusableBlock &unusableBlock)
+{
+    return out << unusableBlock.name;
+}
+
+class UnusableSavedBlockTest : public ConfigurationStoreTest, public ::testing::WithParamInterface<UnusableBlock>
+{
+};
+
+TEST_P(UnusableSavedBlockTest, IsAbsent)
+{
+    storage.block = GetParam().block;
+
+    EXPECT_FALSE(store.Load().has_value());
+}
+
+// Chaque bloc ne diffère du bloc valide que par ce que dit son nom.
+INSTANTIATE_TEST_SUITE_P(
+    ConfigurationStoreTest,
+    UnusableSavedBlockTest,
+    ::testing::Values(
+        UnusableBlock{"EmptyText", ""},
+        UnusableBlock{"NotJson", "not json at all"},
+        UnusableBlock{"Array", "[\"Maison\",\"wifi-secret\",\"192.168.1.183\",3000,\"quiz_buzzer_01\",\"account-secret\"]"},
+        UnusableBlock{"AccountPasswordMissing",
+                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000,\"accountName\":\"quiz_buzzer_01\"}"},
+        UnusableBlock{"HubPortAsText",
+                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":\"3000\",\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":\"account-secret\"}"},
+        UnusableBlock{"HubPortWithDecimals",
+                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000.5,\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":\"account-secret\"}"},
+        UnusableBlock{"WifiSsidAsNumber",
+                      "{\"wifiSsid\":12345,\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000,\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":\"account-secret\"}"},
+        UnusableBlock{"AccountPasswordNull",
+                      "{\"wifiSsid\":\"Maison\",\"wifiPassword\":\"wifi-secret\",\"hubHost\":\"192.168.1.183\",\"hubPort\":3000,\"accountName\":\"quiz_buzzer_01\",\"accountPassword\":null}"}),
+    [](const ::testing::TestParamInfo<UnusableBlock> &info)
+    { return std::string(info.param.name); });
 
 int main(int argc, char **argv)
 {
