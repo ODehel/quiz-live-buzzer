@@ -286,7 +286,7 @@ INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                          ::testing::Values(TypedPort{"Empty", ""}, TypedPort{"Letters", "abc"}, TypedPort{"DigitsThenLetter", "3000x"},
                                            TypedPort{"PlusSign", "%2B80"}, TypedPort{"MinusSign", "-80"}, TypedPort{"LeadingSpace", "%2080"},
                                            TypedPort{"TrailingSpace", "80%20"}, TypedPort{"JustAboveTheMaximum", "65536"},
-                                           TypedPort{"BeyondAnInteger", "99999999999"}),
+                                           TypedPort{"BeyondAnIntegerWrappingTo80", "4294967376"}),
                          [](const ::testing::TestParamInfo<TypedPort> &info)
                          { return std::string(info.param.name); });
 
@@ -320,7 +320,7 @@ TEST_P(ReadablePortTest, IsSavedAsItsNumber)
 INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                          ReadablePortTest,
                          ::testing::Values(ReadablePort{"Minimum", "1", 1}, ReadablePort{"Maximum", "65535", 65535},
-                                           ReadablePort{"LeadingZeros", "000080", 80}),
+                                           ReadablePort{"LeadingZeros", "000080", 80}, ReadablePort{"Nines", "9999", 9999}),
                          [](const ::testing::TestParamInfo<ReadablePort> &info)
                          { return std::string(info.param.name); });
 

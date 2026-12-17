@@ -117,6 +117,21 @@ private:
         return {200, Document(content)};
     }
 
+    // Le port saisi, fait de chiffres décimaux seuls ; tout autre texte, vide, ou au-delà de 65535 vaut 0, hors bornes (CA-7).
+    static int PortFrom(const std::string &typed)
+    {
+        int port = 0;
+        for (const char character : typed)
+        {
+            if (character < '0' || character > '9')
+                return 0;
+            port = port * 10 + (character - '0');
+            if (port > ConfigurationBounds::HubPortMaximum)
+                return 0;
+        }
+        return port;
+    }
+
     // Un mot de passe laissé vide vaut l'enregistré seulement si son identifiant (SSID, nom du compte) est inchangé (CA-15) ;
     // sinon il reste vide, donc fautif.
     static std::string PasswordToSave(const std::string &typedPassword, const std::string &typedIdentifier, const std::optional<BuzzerConfiguration> &saved,
@@ -150,7 +165,7 @@ public:
         const BuzzerConfiguration configuration{form.wifiSsid,
                                                 PasswordToSave(form.wifiPassword, form.wifiSsid, saved, &BuzzerConfiguration::wifiPassword, &BuzzerConfiguration::wifiSsid),
                                                 form.hubHost,
-                                                std::stoi(form.hubPort),
+                                                PortFrom(form.hubPort),
                                                 form.accountName,
                                                 PasswordToSave(form.accountPassword, form.accountName, saved, &BuzzerConfiguration::accountPassword, &BuzzerConfiguration::accountName)};
         const std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
