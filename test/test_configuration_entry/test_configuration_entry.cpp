@@ -24,6 +24,17 @@ TEST_F(PowerOnButtonTest, IsHeldWhenPressedAtPowerOnAndStillPressedAfterTheDebou
     EXPECT_TRUE(powerOnButton.IsHeld());
 }
 
+// Un rebond de moins de 30 ms (décision #203) : enfoncé à la première lecture, relâché à la seconde, lue après la fenêtre d'anti-rebond.
+TEST_F(PowerOnButtonTest, IsNotHeldWhenReleasedWithinTheDebounceWindow)
+{
+    ::testing::InSequence sequence;
+    EXPECT_CALL(pin, Read()).WillOnce(Return(true));
+    EXPECT_CALL(sleeper, Sleep(30));
+    EXPECT_CALL(pin, Read()).WillOnce(Return(false));
+
+    EXPECT_FALSE(powerOnButton.IsHeld());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
