@@ -45,10 +45,11 @@ jobs:
           echo "OSWALD_TTF=$RUNNER_TEMP/Oswald-Regular.ttf" >> "$GITHUB_ENV"
 
       # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée) ;
-      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217).
-      - name: Install freetype-py and Pillow
+      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217) ;
+      # ceux de read-qr-codes.py écrivent et relisent des QR avec zxing-cpp, épinglé dans scripts/requirements-read-qr-codes.txt (qui inclut le premier, décision #233).
+      - name: Install freetype-py, Pillow and zxing-cpp
         run: |
-          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-compare-screens.txt
+          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-read-qr-codes.txt
 
       # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
       # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
