@@ -117,12 +117,14 @@ private:
         return {200, Document(content)};
     }
 
-    // Un mot de passe laissé vide vaut l'enregistré (CA-15).
-    static std::string PasswordToSave(const std::string &typed, const std::optional<BuzzerConfiguration> &saved, std::string BuzzerConfiguration::*password)
+    // Un mot de passe laissé vide vaut l'enregistré seulement si son identifiant (SSID, nom du compte) est inchangé (CA-15) ;
+    // sinon il reste vide, donc fautif.
+    static std::string PasswordToSave(const std::string &typedPassword, const std::string &typedIdentifier, const std::optional<BuzzerConfiguration> &saved,
+                                      std::string BuzzerConfiguration::*password, std::string BuzzerConfiguration::*identifier)
     {
-        if (typed.empty() && saved)
+        if (typedPassword.empty() && saved && (*saved).*identifier == typedIdentifier)
             return (*saved).*password;
-        return typed;
+        return typedPassword;
     }
 
 public:
@@ -145,11 +147,11 @@ public:
         const ConfigurationForm form = DecodedForm(readBody());
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const BuzzerConfiguration configuration{form.wifiSsid,
-                                                PasswordToSave(form.wifiPassword, saved, &BuzzerConfiguration::wifiPassword),
+                                                PasswordToSave(form.wifiPassword, form.wifiSsid, saved, &BuzzerConfiguration::wifiPassword, &BuzzerConfiguration::wifiSsid),
                                                 form.hubHost,
                                                 std::stoi(form.hubPort),
                                                 form.accountName,
-                                                PasswordToSave(form.accountPassword, saved, &BuzzerConfiguration::accountPassword)};
+                                                PasswordToSave(form.accountPassword, form.accountName, saved, &BuzzerConfiguration::accountPassword, &BuzzerConfiguration::accountName)};
         const std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
         if (!invalidFields.empty())
             return FormPage(form, invalidFields, false);
