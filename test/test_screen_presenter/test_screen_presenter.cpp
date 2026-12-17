@@ -397,6 +397,16 @@ TEST(ScreenPresenterStartupTest, TheInitScreenPresentsTheLogoAndTheConnectionLab
     EXPECT_EQ(ScreenModel{TextScreen{"Buzz’\nO’Live\nConnexion…"}}, screen);
 }
 
+// D6 (US-FW-022 CA-1) : le titre et la chaîne du QR telle que reçue, octet pour octet, sans consigne. En production, la chaîne `WIFI:` du point d'accès (CA-12, 44 octets).
+TEST(ScreenPresenterStartupTest, TheConfigurationScreenCarriesItsTitleAndTheQrTextAsReceived)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenForConfiguration("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
+
+    EXPECT_EQ((ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}}), screen);
+}
+
 TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 {
     ScreenPresenter presenter;
