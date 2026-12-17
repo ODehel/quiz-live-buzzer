@@ -546,6 +546,18 @@ TEST(FormBodyBufferTest, StartsEachBodyEmpty)
     EXPECT_EQ(buffer.Text(), "cd");
 }
 
+// Le corps pris par la requête qui l'a reçu ne reste pas pour la suivante, même si celle-ci n'en annonce aucun (formulaire `multipart`, que le serveur ne passe pas par morceaux).
+TEST(FormBodyBufferTest, LeavesNothingOnceTheBodyIsTaken)
+{
+    FormBodyBuffer buffer;
+    buffer.Start(2);
+    buffer.Append("ab", 2);
+
+    EXPECT_EQ(buffer.Take(), "ab");
+    buffer.Append("cd", 2);
+    EXPECT_EQ(buffer.Take(), "");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

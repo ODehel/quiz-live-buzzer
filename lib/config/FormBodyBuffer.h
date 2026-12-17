@@ -31,6 +31,11 @@ public:
         kept.append(data, std::min(size, capacity - kept.size()));
     }
 
+    std::string Take()
+    {
+        return kept;
+    }
+
     const std::string &Text() const
     {
         return kept;
