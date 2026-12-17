@@ -61,6 +61,12 @@ private:
         return typedPassword;
     }
 
+    // Le refus d'un formulaire trop long, annoncé ou lu (CA-15).
+    static PageResponse TooLongForm()
+    {
+        return {413, ConfigurationPageHtml::TooLongFormPage(MaxFormBytes)};
+    }
+
 public:
     ConfigurationPage(ConfigurationStore &store, Clock &clock, Restarter &restarter) : store(store), clock(clock), restarter(restarter)
     {
@@ -80,10 +86,10 @@ public:
     PageResponse Post(size_t contentLength, const std::function<std::string()> &readBody)
     {
         if (contentLength > MaxFormBytes)
-            return {413, ConfigurationPageHtml::TooLongFormPage(MaxFormBytes)};
+            return TooLongForm();
         const std::string body = readBody();
         if (body.size() > MaxFormBytes)
-            return {413, ConfigurationPageHtml::TooLongFormPage(MaxFormBytes)};
+            return TooLongForm();
         const ConfigurationForm form = DecodedForm(body);
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const BuzzerConfiguration configuration{form.wifiSsid,
