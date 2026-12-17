@@ -40,11 +40,6 @@ public:
         capacity = 0;
         return taken;
     }
-
-    const std::string &Text() const
-    {
-        return kept;
-    }
 };
 
 #endif

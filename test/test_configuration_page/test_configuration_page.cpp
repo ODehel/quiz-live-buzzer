@@ -483,7 +483,7 @@ TEST(FormBodyBufferTest, KeepsTheChunksInTheirOrder)
     buffer.Append("ab", 2);
     buffer.Append("cd", 2);
 
-    EXPECT_EQ(buffer.Text(), "abcd");
+    EXPECT_EQ(buffer.Take(), "abcd");
 }
 
 // Une taille annoncée fausse (1 000) et un morceau de 1 436 octets : 1 025 octets gardés au plus : assez pour que la page refuse un corps lu trop long (413), rien de plus en mémoire.
@@ -495,7 +495,7 @@ TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimit)
     buffer.Start(1000);
     buffer.Append(chunk.data(), chunk.size());
 
-    EXPECT_EQ(buffer.Text().size(), 1025u);
+    EXPECT_EQ(buffer.Take().size(), 1025u);
 }
 
 // La borne vaut pour le corps entier, pas pour chaque morceau.
@@ -508,7 +508,7 @@ TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimitAcrossChunks)
     buffer.Append(chunk.data(), chunk.size());
     buffer.Append(chunk.data(), chunk.size());
 
-    EXPECT_EQ(buffer.Text().size(), 1025u);
+    EXPECT_EQ(buffer.Take().size(), 1025u);
 }
 
 // Au-delà de 1 024 octets annoncés, la page refuse sans lire (CA-15) : rien du corps n'est gardé, le serveur le vide sans le conserver.
@@ -519,7 +519,7 @@ TEST(FormBodyBufferTest, KeepsNothingWhenTheAnnouncedSizeIsBeyondTheFormLimit)
     buffer.Start(1025);
     buffer.Append("ab", 2);
 
-    EXPECT_EQ(buffer.Text(), "");
+    EXPECT_EQ(buffer.Take(), "");
 }
 
 // De l'autre côté de la borne : 1 024 octets annoncés, le corps est gardé.
@@ -530,7 +530,7 @@ TEST(FormBodyBufferTest, KeepsTheBodyWhenTheAnnouncedSizeIsTheFormLimit)
     buffer.Start(1024);
     buffer.Append("ab", 2);
 
-    EXPECT_EQ(buffer.Text(), "ab");
+    EXPECT_EQ(buffer.Take(), "ab");
 }
 
 // Chaque requête repart d'un corps vide : rien d'un formulaire précédent ne s'y ajoute.
@@ -543,7 +543,7 @@ TEST(FormBodyBufferTest, StartsEachBodyEmpty)
     buffer.Start(2);
     buffer.Append("cd", 2);
 
-    EXPECT_EQ(buffer.Text(), "cd");
+    EXPECT_EQ(buffer.Take(), "cd");
 }
 
 // Le corps pris par la requête qui l'a reçu ne reste pas pour la suivante, même si celle-ci n'en annonce aucun (formulaire `multipart`, que le serveur ne passe pas par morceaux).
