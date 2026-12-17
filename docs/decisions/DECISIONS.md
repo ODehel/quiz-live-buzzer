@@ -4529,3 +4529,32 @@ Alternatives écartées :
 **Conséquences** — la dette est soldée et retirée de `DEBTS.md`. Aucun test ne citait le nom : les tests existants prouvent le comportement inchangé.
 
 **Fichiers** : `lib/startup/LoginResult.h`, `lib/startup/TokenAcquisition.h`, `lib/startup/StartupSequence.h`, `lib/startup/LoginOutcomeDisplay.h`, `lib/session/TokenSessionMessageSender.h`, `docs/specs/US-FW-006-se-reconnecter-ou-etre-elimine.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+## #231 — docs(specs): configure the buzzer from its own access point
+
+**Date** : 2026-12-17. **Contexte** : US-FW-022 (décision #65) fixait la cible (Wi-Fi, hub et compte reçus à l'exécution, un seul binaire pour les dix buzzers) mais reportait le canal, le stockage, le déclencheur et la sortie, faute d'application mobile. Le réel à `7bbede5` : Wi-Fi et compte compilés depuis `src/secrets.h`, `192.168.1.183:3000` écrit deux fois dans `main.cpp`, aucune occurrence de `Preferences`, `nvs` ou `qrcode` ; partition `nvs` de 20 Kio présente (`partitions-no-ota.csv`). Session de cadrage seul (skill `grill-cadrage`), sans code.
+
+**Choix d'Olivier** (huit cartes, 2026-12-17, les huit recommandations retenues) —
+- **Canal : point d'accès du buzzer et page web.** Écartés : le câble USB depuis le PC (il faut le PC à chaque changement de réseau), le BLE avec une application (application à écrire, pile lourde sur le Basic), un nouveau report. Le NFC est abandonné (absent de la carte).
+- **Adresse du hub saisie dans la page.** Écartés : la découverte mDNS (une PR hub ; chez des amis le Wi-Fi change aussi, la page est rouverte de toute façon), les deux.
+- **Page pré-remplie, mots de passe jamais réaffichés** (champ vide = valeur enregistrée). Écartés : tout en clair, un formulaire vide.
+- **Entrée en D6 : aucune configuration valide, bouton rouge tenu à l'allumage, ou Wi-Fi non connecté après un délai.** Écartés : sans délai (attente sans fin sur un réseau absent), sans configuration seulement (reflash pour changer de réseau).
+- **Validation : enregistrer puis redémarrer.** Écartés : tester Wi-Fi et login avant d'enregistrer (point d'accès et station simultanés, le téléphone peut décrocher), reprendre sans redémarrer (`setup()` à rendre réentrant).
+- **Point d'accès WPA2, mot de passe tiré à chaque entrée et porté par le QR `WIFI:`.** Écartés : ouvert, mot de passe fixe compilé.
+- **Portail captif.** Écartés : l'adresse écrite sur D6 (contredit la règle « aucune consigne », décision #33), un second QR.
+- **`secrets.h` supprimé.** Écarté : le garder en valeurs par défaut (deux sources de configuration).
+
+**Choix de Claude, à relire en PR** —
+- **Délai du Wi-Fi de 30 s** (CA-11), **redémarrage 2 s** après la réponse (CA-16) : non mesurés (constat 4).
+- **Bornes des champs** (CA-7) : SSID 1 à 32 octets, Wi-Fi 8 à 63 (WPA2, réseau ouvert non pris en charge, constat 3), hôte 1 à 253 sans espace, port 1 à 65535, nom 1 à 64, mot de passe du compte 12 à 72 (US-002 du hub). Formulaire borné à 1 024 octets (comme la ligne d'en-tête du jingle, #185).
+- **Mot de passe vide** (CA-15) : vaut l'enregistré seulement si l'identifiant associé (SSID, nom) est inchangé ; sinon fautif. Évite de garder le mot de passe d'un autre réseau.
+- **Configuration invalide = absente** (CA-8, CA-17) : une écriture interrompue ramène D6, jamais un mélange.
+- **Nom du point d'accès `BuzzOLive-XXXX`** (4 chiffres hexadécimaux de la MAC), mot de passe de 12 caractères `a-z` `2-9` (aucun échappement `WIFI:`) : QR de 44 octets, version 3, 8 px par module.
+- **D6 sans limite de temps** ; port pré-rempli à `3000` sans configuration ; page sans JavaScript, valeurs échappées en HTML.
+- **Bouton lu une fois à l'allumage** (CA-10), après l'anti-rebond de 30 ms (#203) : `setup()` reste bloquant (US-FW-005 CA-11 inchangé). Un `401` garde l'écran de refus ; on rallume bouton tenu.
+- **Fichier renommé** `US-FW-022-parametrage-par-point-dacces.md` (le titre « NFC ou QR code » était faux) ; CA-1 à CA-6 gardés, CA-4 mis à jour (D6 jamais dans un mode armé), constats réécrits (huit).
+- **Découpage en quatre tranches** (une PR chacune) : `chore(config)` configuration et validation, `chore(rendering)` D6, `chore(config)` page et formulaire, `feat(config)` point d'accès, portail, `nvs`, entrées et suppression de `secrets.h`. Tout est jouable sur le Basic.
+
+**Conséquences** — US-FW-022 passe en couche « logique et rendu », 18 CA (0 tenu, CA-4 en partie). US-FW-005 : CA-2 marqué à réécrire par US-FW-022 CA-11, le hors-périmètre et la dette d'adresse renvoient à #231. `README` des specs : ligne d'index, matériel (le module NFC remplacé par le point d'accès), table CDC. `DEBTS.md` : « Paramétrage NFC non spécifié » remplacée par « Configuration à l'exécution : rien d'implémenté, choix non mesurés » ; « Configuration maquettée sans déclencheur, canal ni report » réduite à l'habillage et au bandeau ; « Adresse du hub en dur, en HTTP clair » et « Configuration (écran D6) : preuves manquantes » mises à jour. Hub : aucun changement. Le CDC §2 (module NFC) n'est pas modifié.
+
+**Fichiers** : `docs/specs/US-FW-022-parametrage-par-point-dacces.md` (renommé), `docs/specs/US-FW-005-demarrer-et-sauthentifier.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
