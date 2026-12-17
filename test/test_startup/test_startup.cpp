@@ -7,6 +7,7 @@
 #include "ButtonPressDetector.h"
 #include "ConnectionOpener.h"
 #include "InitScreenDisplay.h"
+#include "ConfigurationScreenDisplay.h"
 #include "LoginOutcomeDisplay.h"
 #include "NetworkHalt.h"
 #include "NetworkLoop.h"
@@ -171,6 +172,17 @@ TEST(InitScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZon
     initScreenDisplay.Show();
 
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+}
+
+// US-FW-022 CA-1 : D6 remplace l'écran courant, sous le bandeau de l'init (nom vide, liaison coupée), avec la chaîne du QR telle que reçue.
+TEST(ConfigurationScreenDisplayTest, ShowsTheTitleAndTheQrTextUnderAnEmptyTopBarWithTheLinkCut)
+{
+    MockScreen mockScreen;
+    ConfigurationScreenDisplay configurationScreenDisplay{mockScreen};
+
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}})).Times(1);
+
+    configurationScreenDisplay.Show("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
 }
 
 TEST(LoginOutcomeDisplayTest, ShowsTheRefusalScreenUnderTheInitTopBarWhenTheCredentialsAreRefused)
