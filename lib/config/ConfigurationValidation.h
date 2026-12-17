@@ -10,9 +10,12 @@ enum class ConfigurationField
 };
 
 // Les champs hors de leurs bornes (US-FW-022 CA-7) ; aucun : la configuration est valide.
-inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &)
+inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &configuration)
 {
-    return {};
+    std::vector<ConfigurationField> invalidFields;
+    if (configuration.wifiSsid.empty() || configuration.wifiSsid.size() > 32)
+        invalidFields.push_back(ConfigurationField::WifiSsid);
+    return invalidFields;
 }
 
 #endif
