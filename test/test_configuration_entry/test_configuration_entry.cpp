@@ -154,6 +154,13 @@ TEST_F(StartupModeSelectorTest, PlaysWithTheSavedConfigurationOnceItsWifiHasJoin
     EXPECT_EQ(wifi.begunPassword, "wifi-secret");
 }
 
+// US-FW-022 CA-9 : sans configuration valide, le buzzer n'essaie pas le Wi-Fi et entre en mode configuration.
+TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenNoConfigurationIsSaved)
+{
+    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
+    EXPECT_FALSE(wifi.begunSsid.has_value());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
