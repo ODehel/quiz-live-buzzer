@@ -58,6 +58,16 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"ThirtyThreeBytes", WithText(&BuzzerConfiguration::wifiSsid, std::string(33, 's')), {ConfigurationField::WifiSsid}}),
     CaseName);
 
+INSTANTIATE_TEST_SUITE_P(
+    WifiPassword,
+    ConfigurationFieldBoundTest,
+    ::testing::Values(
+        FieldCase{"SevenBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(7, 'p')), {ConfigurationField::WifiPassword}},
+        FieldCase{"EightBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(8, 'p')), {}},
+        FieldCase{"SixtyThreeBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(63, 'p')), {}},
+        FieldCase{"SixtyFourBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(64, 'p')), {ConfigurationField::WifiPassword}}),
+    CaseName);
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
