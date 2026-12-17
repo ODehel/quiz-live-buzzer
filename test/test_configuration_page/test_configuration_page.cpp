@@ -5,6 +5,7 @@
 #include "../mocks/ConfigurationFakes.h"
 #include "ConfigurationPage.h"
 #include "ConfigurationStore.h"
+#include "../mocks/LoginFakes.h"
 
 using ::testing::HasSubstr;
 using ::testing::Not;
@@ -16,7 +17,9 @@ class ConfigurationPageTest : public ::testing::Test
 protected:
     FakeConfigurationStorage storage;
     ConfigurationStore store{storage};
-    ConfigurationPage page{store};
+    FakeClock clock;
+    FakeRestarter restarter;
+    ConfigurationPage page{store, clock, restarter};
 
     PageResponse Post(const std::string &body)
     {
@@ -101,6 +104,17 @@ TEST_F(ConfigurationPageTest, SixValidFieldsAreSavedOnceAndTheBuzzerSaysItRestar
     EXPECT_EQ(response.status, 200);
     EXPECT_THAT(response.html, HasSubstr(SavedMessage));
     EXPECT_THAT(response.html, Not(HasSubstr("<form")));
+}
+
+TEST_F(ConfigurationPageTest, RestartsTwoSecondsAfterTheSave)
+{
+    clock.SetNow(1000);
+    Post(ValidFormBody);
+
+    clock.SetNow(3000);
+    page.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 1);
 }
 
 int main(int argc, char **argv)

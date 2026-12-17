@@ -5,8 +5,10 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include "Clock.h"
 #include "ConfigurationForm.h"
 #include "ConfigurationStore.h"
+#include "Restarter.h"
 
 // Une réponse de la page de configuration : le statut HTTP et la page HTML.
 struct PageResponse
@@ -20,6 +22,8 @@ class ConfigurationPage
 {
 private:
     ConfigurationStore &store;
+    Clock &clock;
+    Restarter &restarter;
 
     // Une page entière autour de son contenu : UTF-8, à la largeur du téléphone, sans JavaScript (CA-14).
     static std::string Document(const std::string &content)
@@ -71,7 +75,7 @@ private:
     }
 
 public:
-    explicit ConfigurationPage(ConfigurationStore &store) : store(store)
+    ConfigurationPage(ConfigurationStore &store, Clock &clock, Restarter &restarter) : store(store), clock(clock), restarter(restarter)
     {
     }
 
@@ -93,6 +97,11 @@ public:
         const ConfigurationForm form = DecodedForm(readBody());
         store.Save(BuzzerConfiguration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword});
         return {200, Document("<p>Enregistré, le buzzer redémarre</p>")};
+    }
+
+    // Appelé à chaque tour de boucle : redémarre le buzzer quand le délai après l'enregistrement est écoulé (CA-16).
+    void Poll()
+    {
     }
 };
 

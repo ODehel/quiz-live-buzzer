@@ -5,6 +5,7 @@
 #include <string>
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStorage.h"
+#include "Restarter.h"
 
 // Une configuration dont les six champs sont dans leurs bornes (US-FW-022 CA-7).
 inline BuzzerConfiguration ValidConfiguration()
@@ -34,6 +35,18 @@ public:
     {
         block = newBlock;
         ++writeCount;
+    }
+};
+
+// Compte les redémarrages demandés.
+class FakeRestarter : public Restarter
+{
+public:
+    int restartCount = 0;
+
+    void Restart() override
+    {
+        ++restartCount;
     }
 };
 
