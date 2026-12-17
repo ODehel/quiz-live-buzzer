@@ -193,6 +193,14 @@ TEST_F(ConfigurationPageTest, AnInvalidFormKeepsTheNoteOnEmptyPasswordsWhenAConf
     EXPECT_THAT(Post(BodyOf(form)).html, HasSubstr(EmptyPasswordNote));
 }
 
+TEST_F(ConfigurationPageTest, AnInvalidFormHasNoNoteOnEmptyPasswordsWithoutASavedConfiguration)
+{
+    ConfigurationForm form = ValidForm();
+    form.hubPort = "0";
+
+    EXPECT_THAT(Post(BodyOf(form)).html, Not(HasSubstr(EmptyPasswordNote)));
+}
+
 // CA-15 : 1 024 octets au plus, la même borne que la ligne d'en-tête du jingle (décision #185).
 TEST_F(ConfigurationPageTest, AFormOfMoreThan1024BytesIsRefusedWithoutBeingRead)
 {
