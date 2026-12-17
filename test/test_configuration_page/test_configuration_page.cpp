@@ -417,6 +417,18 @@ TEST_P(EmptyPasswordTest, IsInvalidWhenItsIdentifierChanged)
     EXPECT_THAT(FieldBlock(html, GetParam().name), HasSubstr("class=\"error\""));
 }
 
+// Sans configuration enregistrée, il n'y a rien à garder : le champ vide est fautif, rien n'est enregistré.
+TEST_P(EmptyPasswordTest, IsInvalidWithoutASavedConfiguration)
+{
+    ConfigurationForm form = ValidForm();
+    form.*GetParam().password = "";
+
+    const std::string html = Post(BodyOf(form)).html;
+
+    EXPECT_EQ(storage.writeCount, 0);
+    EXPECT_THAT(FieldBlock(html, GetParam().name), HasSubstr("class=\"error\""));
+}
+
 INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                          EmptyPasswordTest,
                          ::testing::Values(PasswordCase{"wifiPassword", &ConfigurationForm::wifiPassword, &ConfigurationForm::wifiSsid},
