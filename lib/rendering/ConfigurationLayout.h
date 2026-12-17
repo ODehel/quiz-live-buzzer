@@ -21,12 +21,13 @@ class ConfigurationLayout
 public:
     static constexpr int TitleFontSize = 0; // Oswald 48 px, indice 0 de `ThreeRealFonts`
     // La maquette `start-06-config` à 8 px l'unité (`mockup.css`) : l'écart de `.center.config` (6 u), la carte `.qr` (36 u, remplissage et coins de 2,5 u).
-    static constexpr int TitleCardGap = 48;
-    static constexpr int CardSize = 288;
     static constexpr int CardRadius = 20;
-    static constexpr int CardPadding = 20;
 
 private:
+    // Lues par `Place` seul ; les tests écrivent leurs valeurs en dur.
+    static constexpr int TitleCardGap = 48;
+    static constexpr int CardSize = 288;
+    static constexpr int CardPadding = 20;
     const TextMeasurer &measurer;
     int bandWidth;
     int bandHeight;
