@@ -24,6 +24,11 @@ private:
     ConfigurationStore &store;
     Clock &clock;
     Restarter &restarter;
+    // Le moment de l'enregistrement ; sans valeur tant que rien n'est enregistré.
+    std::optional<unsigned long> savedAt;
+
+    // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16). Choisi, non mesuré (US-FW-022 constat 4).
+    static constexpr unsigned long RestartDelayMilliseconds = 2000;
 
     // Une page entière autour de son contenu : UTF-8, à la largeur du téléphone, sans JavaScript (CA-14).
     static std::string Document(const std::string &content)
@@ -96,13 +101,15 @@ public:
         (void)contentLength;
         const ConfigurationForm form = DecodedForm(readBody());
         store.Save(BuzzerConfiguration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword});
+        savedAt = clock.NowMilliseconds();
         return {200, Document("<p>Enregistré, le buzzer redémarre</p>")};
     }
 
     // Appelé à chaque tour de boucle : redémarre le buzzer quand le délai après l'enregistrement est écoulé (CA-16).
     void Poll()
     {
-        restarter.Restart();
+        if (savedAt && clock.NowMilliseconds() - *savedAt >= RestartDelayMilliseconds)
+            restarter.Restart();
     }
 };
 
