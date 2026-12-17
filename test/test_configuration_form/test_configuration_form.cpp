@@ -56,6 +56,27 @@ INSTANTIATE_TEST_SUITE_P(ConfigurationFormTest,
                          [](const ::testing::TestParamInfo<EncodedValue> &info)
                          { return std::string(info.param.name); });
 
+TEST(ConfigurationFormTest, ATwiceSentFieldKeepsItsLastValue)
+{
+    EXPECT_EQ(DecodedForm("wifiSsid=first&hubHost=hub&wifiSsid=last").wifiSsid, "last");
+}
+
+TEST(ConfigurationFormTest, AValueKeepsItsEqualsSigns)
+{
+    EXPECT_EQ(DecodedForm("hubHost=a=b=c").hubHost, "a=b=c");
+}
+
+TEST(ConfigurationFormTest, AFieldWithoutEqualsSignIsEmpty)
+{
+    EXPECT_EQ(DecodedForm("wifiSsid=Maison&wifiSsid").wifiSsid, "");
+}
+
+// Les noms sont comparés tels qu'envoyés : un navigateur n'encode pas les six noms de la page, qui sont en ASCII sans signe.
+TEST(ConfigurationFormTest, AnEncodedFieldNameIsUnknown)
+{
+    EXPECT_EQ(DecodedForm("wifi%53sid=Maison").wifiSsid, "");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
