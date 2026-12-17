@@ -31,14 +31,16 @@ public:
     }
 
     // Absente, illisible ou invalide (CA-7) : sans valeur. Un champ manquant ou d'un autre type est lu vide (0 pour le port), donc invalide.
+    // Chaque texte est relu avec sa longueur : un octet 0x00 revient tel quel, sans couper le champ (aucune normalisation).
     std::optional<BuzzerConfiguration> Load()
     {
         JsonDocument document;
         if (deserializeJson(document, storage.Read().value_or("")))
             return std::nullopt;
-        const BuzzerConfiguration configuration{document[ConfigurationKeys::WifiSsid] | "", document[ConfigurationKeys::WifiPassword] | "",
-                                                document[ConfigurationKeys::HubHost] | "", document[ConfigurationKeys::HubPort] | 0,
-                                                document[ConfigurationKeys::AccountName] | "", document[ConfigurationKeys::AccountPassword] | ""};
+        const std::string noText;
+        const BuzzerConfiguration configuration{document[ConfigurationKeys::WifiSsid] | noText, document[ConfigurationKeys::WifiPassword] | noText,
+                                                document[ConfigurationKeys::HubHost] | noText, document[ConfigurationKeys::HubPort] | 0,
+                                                document[ConfigurationKeys::AccountName] | noText, document[ConfigurationKeys::AccountPassword] | noText};
         if (!InvalidFields(configuration).empty())
             return std::nullopt;
         return configuration;
