@@ -35,7 +35,7 @@ public:
     {
         LoginResult login = tokenAcquisition.Acquire();
         loginOutcomeDisplay.Show(login);
-        if (StopsTheStartup(login))
+        if (StopsTheLogin(login))
         {
             halted = true;
             return StartupOutcome::Halted;

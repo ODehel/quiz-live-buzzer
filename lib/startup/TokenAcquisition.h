@@ -23,7 +23,7 @@ public:
         while (true)
         {
             LoginResult result = tokenFetcher.Fetch();
-            if (StopsTheStartup(result))
+            if (StopsTheLogin(result))
                 return result;
             if (result.status == LoginStatus::Success && !result.token.empty())
                 return result;
