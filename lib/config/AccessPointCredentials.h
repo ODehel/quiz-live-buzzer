@@ -35,4 +35,9 @@ inline std::string AccessPointPassword(RandomSource &random)
     return password;
 }
 
+inline std::string AccessPointQrText(const std::string &name, const std::string &password)
+{
+    return "";
+}
+
 #endif

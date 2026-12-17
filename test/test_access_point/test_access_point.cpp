@@ -61,6 +61,15 @@ TEST(AccessPointPasswordTest, WrapsAnyNumberAroundTheAlphabet)
     EXPECT_EQ(AccessPointPassword(random), "abraaaaaaaaa");
 }
 
+// US-FW-022 CA-12 : la chaîne du QR de D6 fait rejoindre le point d'accès WPA2 ; 44 octets pour un nom de 14 et un mot de passe de 12 caractères.
+TEST(AccessPointQrTextTest, JoinsTheWpaAccessPointByItsNameAndPassword)
+{
+    const std::string qrText = AccessPointQrText("BuzzOLive-7A3F", "k7mq2xw9rt4p");
+
+    EXPECT_EQ(qrText, "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
+    EXPECT_EQ(qrText.size(), 44u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
