@@ -21,6 +21,14 @@ class ConfigurationPage
 private:
     ConfigurationStore &store;
 
+    // Une page entière autour de son contenu : UTF-8, à la largeur du téléphone, sans JavaScript (CA-14).
+    static std::string Document(const std::string &content)
+    {
+        return "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+               "<title>Configuration</title></head><body><h1>Configuration</h1>" +
+               content + "</body></html>";
+    }
+
     // Les cinq caractères qui changent le sens d'une valeur d'attribut ou d'un texte HTML (CA-14) ; tout autre octet passe tel quel.
     static std::string HtmlEscaped(const std::string &value)
     {
@@ -71,13 +79,11 @@ public:
     {
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const BuzzerConfiguration shown = saved.value_or(BuzzerConfiguration{"", "", "", 3000, "", ""});
-        return {200, "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                     "<title>Configuration</title></head><body><h1>Configuration</h1>" +
-                         std::string(saved ? "<p>Un mot de passe laissé vide garde la valeur enregistrée.</p>" : "") + "<form method=\"post\" action=\"/\">" +
+        return {200, Document(std::string(saved ? "<p>Un mot de passe laissé vide garde la valeur enregistrée.</p>" : "") + "<form method=\"post\" action=\"/\">" +
                          TextField("wifiSsid", "Nom du Wi-Fi", shown.wifiSsid) + PasswordField("wifiPassword", "Mot de passe du Wi-Fi") +
                          TextField("hubHost", "Adresse du hub", shown.hubHost) + TextField("hubPort", "Port du hub", std::to_string(shown.hubPort)) +
                          TextField("accountName", "Nom du compte", shown.accountName) + PasswordField("accountPassword", "Mot de passe du compte") +
-                         "<p><button type=\"submit\">Enregistrer</button></p></form></body></html>"};
+                              "<p><button type=\"submit\">Enregistrer</button></p></form>")};
     }
 
     // Le formulaire envoyé (`application/x-www-form-urlencoded`) : sa taille annoncée, puis son corps, lu par `readBody` (CA-15, CA-16).
@@ -86,8 +92,7 @@ public:
         (void)contentLength;
         const ConfigurationForm form = DecodedForm(readBody());
         store.Save(BuzzerConfiguration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword});
-        return {200, "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                     "<title>Configuration</title></head><body><h1>Configuration</h1><p>Enregistré, le buzzer redémarre</p></body></html>"};
+        return {200, Document("<p>Enregistré, le buzzer redémarre</p>")};
     }
 };
 
