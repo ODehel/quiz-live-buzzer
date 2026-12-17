@@ -117,6 +117,14 @@ private:
         return {200, Document(content)};
     }
 
+    // Un mot de passe laissé vide vaut l'enregistré (CA-15).
+    static std::string PasswordToSave(const std::string &typed, const std::optional<BuzzerConfiguration> &saved, std::string BuzzerConfiguration::*password)
+    {
+        if (typed.empty() && saved)
+            return (*saved).*password;
+        return typed;
+    }
+
 public:
     ConfigurationPage(ConfigurationStore &store, Clock &clock, Restarter &restarter) : store(store), clock(clock), restarter(restarter)
     {
@@ -135,7 +143,13 @@ public:
     {
         (void)contentLength;
         const ConfigurationForm form = DecodedForm(readBody());
-        const BuzzerConfiguration configuration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword};
+        const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
+        const BuzzerConfiguration configuration{form.wifiSsid,
+                                                PasswordToSave(form.wifiPassword, saved, &BuzzerConfiguration::wifiPassword),
+                                                form.hubHost,
+                                                std::stoi(form.hubPort),
+                                                form.accountName,
+                                                PasswordToSave(form.accountPassword, saved, &BuzzerConfiguration::accountPassword)};
         const std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
         if (!invalidFields.empty())
             return FormPage(form, invalidFields, false);
