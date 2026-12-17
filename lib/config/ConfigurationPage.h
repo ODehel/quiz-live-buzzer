@@ -154,7 +154,7 @@ public:
                                                 PasswordToSave(form.accountPassword, form.accountName, saved, &BuzzerConfiguration::accountPassword, &BuzzerConfiguration::accountName)};
         const std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
         if (!invalidFields.empty())
-            return FormPage(form, invalidFields, false);
+            return FormPage(form, invalidFields, saved.has_value());
         store.Save(configuration);
         savedAt = clock.NowMilliseconds();
         return {200, Document("<p>Enregistré, le buzzer redémarre</p>")};
