@@ -1,0 +1,55 @@
+#include <gtest/gtest.h>
+
+#include <optional>
+#include <string>
+#include "ConfigurationStore.h"
+
+class FakeConfigurationStorage : public ConfigurationStorage
+{
+public:
+    std::optional<std::string> block;
+
+    std::optional<std::string> Read() override
+    {
+        return block;
+    }
+
+    void Write(const std::string &newBlock) override
+    {
+        block = newBlock;
+    }
+};
+
+bool operator==(const BuzzerConfiguration &left, const BuzzerConfiguration &right)
+{
+    return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.hubHost == right.hubHost && left.hubPort == right.hubPort &&
+           left.accountName == right.accountName && left.accountPassword == right.accountPassword;
+}
+
+BuzzerConfiguration ValidConfiguration()
+{
+    return BuzzerConfiguration{"Maison", "wifi-secret", "192.168.1.183", 3000, "quiz_buzzer_01", "account-secret"};
+}
+
+class ConfigurationStoreTest : public ::testing::Test
+{
+protected:
+    FakeConfigurationStorage storage;
+    ConfigurationStore store{storage};
+};
+
+TEST_F(ConfigurationStoreTest, LoadsTheSavedConfigurationUnchanged)
+{
+    store.Save(ValidConfiguration());
+
+    const std::optional<BuzzerConfiguration> loaded = store.Load();
+
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(*loaded, ValidConfiguration());
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
