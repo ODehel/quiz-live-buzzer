@@ -162,6 +162,15 @@ TEST_F(ConfigurationPageTest, NeverRestartsWithoutASave)
     EXPECT_EQ(restarter.restartCount, 0);
 }
 
+TEST_F(ConfigurationPageTest, AnInvalidFormKeepsTheNoteOnEmptyPasswordsWhenAConfigurationIsSaved)
+{
+    store.Save(ValidConfiguration());
+    ConfigurationForm form = ValidForm();
+    form.hubPort = "0";
+
+    EXPECT_THAT(Post(BodyOf(form)).html, HasSubstr(EmptyPasswordNote));
+}
+
 struct InvalidFieldCase
 {
     const char *name;
