@@ -97,6 +97,16 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"SixtyFiveThousandFiveHundredThirtySix", WithHubPort(65536), {ConfigurationField::HubPort}}),
     CaseName);
 
+INSTANTIATE_TEST_SUITE_P(
+    AccountName,
+    ConfigurationFieldBoundTest,
+    ::testing::Values(
+        FieldCase{"Empty", WithText(&BuzzerConfiguration::accountName, ""), {ConfigurationField::AccountName}},
+        FieldCase{"OneByte", WithText(&BuzzerConfiguration::accountName, "n"), {}},
+        FieldCase{"SixtyFourBytes", WithText(&BuzzerConfiguration::accountName, std::string(64, 'n')), {}},
+        FieldCase{"SixtyFiveBytes", WithText(&BuzzerConfiguration::accountName, std::string(65, 'n')), {ConfigurationField::AccountName}}),
+    CaseName);
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
