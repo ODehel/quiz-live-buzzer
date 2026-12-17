@@ -61,6 +61,14 @@ TEST_F(RetainingScreenTest, ForwardsTheLoginRefusedScreenAsItIs)
     screen.Display(CutTopBar, loginRefused);
 }
 
+TEST_F(RetainingScreenTest, ForwardsTheConfigurationScreenAsItIs)
+{
+    const ScreenModel configuration = ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"};
+    EXPECT_CALL(inner, Display(CutTopBar, configuration)).Times(1);
+
+    screen.Display(CutTopBar, configuration);
+}
+
 TEST_F(RetainingScreenTest, AnUnchangedScreenIsNotForwarded)
 {
     EXPECT_CALL(inner, Display(_, _)).Times(0);
@@ -826,6 +834,17 @@ TEST_F(BlinkingZoneTest, TheConnectionLostScreenStopsTheBlink)
 {
     ShowTheResultAt(Start);
     screen.Display(CutTopBar, LostScreen(1));
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
+
+    for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
+        screen.Animate(Start + elapsed);
+}
+
+// US-FW-022 CA-1 : D6 est statique ; affiché sur un écran qui clignote, il en arrête le clignotement, même après 5000 ms.
+TEST_F(BlinkingZoneTest, TheConfigurationScreenStopsTheBlink)
+{
+    ShowTheResultAt(Start);
+    screen.Display(CutTopBar, ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"});
     EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
