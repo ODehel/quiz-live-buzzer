@@ -76,11 +76,15 @@ public:
     }
 
     // Le formulaire envoyé (`application/x-www-form-urlencoded`) : sa taille annoncée, puis son corps, lu par `readBody` (CA-15, CA-16).
+    // Au-delà de 1 024 octets annoncés, le corps n'est pas lu ; lu plus long que 1 024 octets, il est refusé de même (constat 16).
     PageResponse Post(size_t contentLength, const std::function<std::string()> &readBody)
     {
         if (contentLength > MaxFormBytes)
             return {413, ConfigurationPageHtml::TooLongFormPage(MaxFormBytes)};
-        const ConfigurationForm form = DecodedForm(readBody());
+        const std::string body = readBody();
+        if (body.size() > MaxFormBytes)
+            return {413, ConfigurationPageHtml::TooLongFormPage(MaxFormBytes)};
+        const ConfigurationForm form = DecodedForm(body);
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const BuzzerConfiguration configuration{form.wifiSsid,
                                                 PasswordToSave(form.wifiPassword, form.wifiSsid, saved, &BuzzerConfiguration::wifiPassword, &BuzzerConfiguration::wifiSsid),
