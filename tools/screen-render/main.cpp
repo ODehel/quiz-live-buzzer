@@ -75,10 +75,11 @@ namespace
             ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Gold}}, mcqChoices, 0};
         // D6 (US-FW-022) : la chaîne `WIFI:` du point d'accès (CA-12, 44 octets, version 3), la plus longue chaîne dessinée (CA-1, 321 octets, version 11), le titre seul (CA-2).
         // `scripts/read-qr-codes.py` relit ces QR contre sa propre table : les chaînes y sont écrites une seconde fois, exprès.
+        constexpr std::size_t LongestQrTextBytes = 321;
         std::string longestQrText;
-        while (longestQrText.size() < 321)
+        while (longestQrText.size() < LongestQrTextBytes)
             longestQrText += "abcdefghijklmnopqrstuvwxyz0123456789";
-        longestQrText.resize(321);
+        longestQrText.resize(LongestQrTextBytes);
 
         const StatusBannerScreen yourTurn{"", "À toi !", speedTitle, "Réponds à voix haute"};
         const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated};
