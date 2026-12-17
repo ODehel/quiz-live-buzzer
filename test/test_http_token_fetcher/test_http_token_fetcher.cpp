@@ -26,17 +26,6 @@ TEST(HttpTokenFetcherTest, PostsTheSavedAccountToTheLoginRouteOfTheSavedHubReadA
     httpTokenFetcher.Fetch();
 }
 
-TEST(HttpTokenFetcherTest, PostsTheSerializedCredentialsToTheLoginRoute)
-{
-    MockHttpPoster mockHttpPoster;
-    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration};
-
-    EXPECT_CALL(mockHttpPoster, PostJson("http://hub.local:3000/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
-        .WillOnce(Return(HttpResponse{200, BodyWithToken}));
-
-    httpTokenFetcher.Fetch();
-}
-
 TEST(HttpTokenFetcherTest, SucceedsWithTheTokenOfTheBodyWhenTheHubAnswers200)
 {
     MockHttpPoster mockHttpPoster;
