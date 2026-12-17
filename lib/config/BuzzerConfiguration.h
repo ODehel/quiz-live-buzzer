@@ -9,7 +9,7 @@ struct BuzzerConfiguration
     std::string wifiSsid;
     std::string wifiPassword;
     std::string hubHost;
-    int hubPort;
+    int hubPort{};
     std::string accountName;
     std::string accountPassword;
 };
