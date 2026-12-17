@@ -3,10 +3,12 @@
 
 #include <optional>
 #include <string>
+#include "../mocks/ConfigurationFakes.h"
 #include "../mocks/LoginFakes.h"
 #include "../mocks/MockGpioPinReader.h"
 #include "../mocks/StartupMocks.h"
 #include "PowerOnButton.h"
+#include "StartupModeSelector.h"
 #include "StationConnection.h"
 
 using ::testing::NiceMock;
@@ -118,6 +120,38 @@ TEST_F(StationConnectionTest, GivesUpThirtySecondsAfterBeginningWhenTheWifiHasNo
 
     EXPECT_FALSE(stationConnection.Connect("Maison", "wifi-secret"));
     EXPECT_EQ(clock.NowMilliseconds(), 30000u);
+}
+
+class StartupModeSelectorTest : public ::testing::Test
+{
+protected:
+    FakeConfigurationStorage storage;
+    ConfigurationStore store{storage};
+    NiceMock<MockGpioPinReader> pin;
+    FakeClock clock;
+    ClockAdvancingSleeper sleeper{clock};
+    PowerOnButton powerOnButton{pin, sleeper};
+    FakeWifiStation wifi{clock, 0};
+    StationConnection stationConnection{wifi, clock, sleeper};
+    StartupModeSelector selector{store, powerOnButton, stationConnection};
+
+    void SaveValidConfiguration()
+    {
+        store.Save(ValidConfiguration());
+    }
+};
+
+// US-FW-022 CA-8 : une configuration valide, le bouton relâché, le Wi-Fi enregistré rejoint : le buzzer joue avec elle.
+TEST_F(StartupModeSelectorTest, PlaysWithTheSavedConfigurationOnceItsWifiHasJoined)
+{
+    SaveValidConfiguration();
+
+    const std::optional<BuzzerConfiguration> configuration = selector.ConfigurationToPlay();
+
+    ASSERT_TRUE(configuration.has_value());
+    EXPECT_EQ(*configuration, ValidConfiguration());
+    EXPECT_EQ(wifi.begunSsid, "Maison");
+    EXPECT_EQ(wifi.begunPassword, "wifi-secret");
 }
 
 int main(int argc, char **argv)

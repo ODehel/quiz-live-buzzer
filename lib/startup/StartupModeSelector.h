@@ -1,0 +1,29 @@
+#ifndef STARTUP_MODE_SELECTOR_H
+#define STARTUP_MODE_SELECTOR_H
+
+#include <optional>
+#include "BuzzerConfiguration.h"
+#include "ConfigurationStore.h"
+#include "PowerOnButton.h"
+#include "StationConnection.h"
+
+class StartupModeSelector
+{
+private:
+    ConfigurationStore &store;
+    PowerOnButton &powerOnButton;
+    StationConnection &stationConnection;
+
+public:
+    StartupModeSelector(ConfigurationStore &store, PowerOnButton &powerOnButton, StationConnection &stationConnection)
+        : store(store), powerOnButton(powerOnButton), stationConnection(stationConnection)
+    {
+    }
+
+    std::optional<BuzzerConfiguration> ConfigurationToPlay()
+    {
+        return std::nullopt;
+    }
+};
+
+#endif
