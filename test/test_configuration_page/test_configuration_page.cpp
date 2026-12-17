@@ -56,6 +56,21 @@ TEST_F(ConfigurationPageTest, WithASavedConfigurationPrefillsAllButThePasswords)
     EXPECT_THAT(html, HasSubstr(EmptyPasswordNote));
 }
 
+// « Même invalide » (CA-14) : le bloc lisible est pré-rempli tel qu'enregistré, sans passer par la validation de CA-7.
+TEST_F(ConfigurationPageTest, WithASavedConfigurationOutOfItsBoundsStillPrefillsIt)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.accountPassword = "short";
+    configuration.hubPort = 70000;
+    store.Save(configuration);
+
+    const std::string html = page.Get().html;
+
+    EXPECT_THAT(html, HasSubstr("name=\"wifiSsid\" value=\"Maison\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"hubPort\" value=\"70000\">"));
+    EXPECT_THAT(html, HasSubstr(EmptyPasswordNote));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
