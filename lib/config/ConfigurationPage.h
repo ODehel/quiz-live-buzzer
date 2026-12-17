@@ -1,10 +1,12 @@
 #ifndef CONFIGURATION_PAGE_H
 #define CONFIGURATION_PAGE_H
 
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 #include "Clock.h"
 #include "ConfigurationForm.h"
 #include "ConfigurationStore.h"
@@ -68,15 +70,45 @@ private:
         return escaped;
     }
 
-    static std::string TextField(const char *name, const char *label, const std::string &value)
+    static std::string ErrorMessage(ConfigurationField field)
     {
-        return std::string("<p><label for=\"") + name + "\">" + label + "</label><br><input type=\"text\" id=\"" + name + "\" name=\"" + name + "\" value=\"" + HtmlEscaped(value) +
-               "\"></p>";
+        switch (field)
+        {
+        case ConfigurationField::WifiSsid:
+            return "Entre 1 et 32 octets.";
+        case ConfigurationField::WifiPassword:
+            return "Entre 8 et 63 octets.";
+        case ConfigurationField::HubHost:
+            return "Entre 1 et 253 octets, sans espace.";
+        case ConfigurationField::HubPort:
+            return "Un nombre entre 1 et 65535.";
+        case ConfigurationField::AccountName:
+            return "Entre 1 et 64 octets.";
+        case ConfigurationField::AccountPassword:
+            return "Entre 12 et 72 octets.";
+        }
+        return "";
     }
 
-    static std::string PasswordField(const char *name, const char *label)
+    // Le formulaire, avec les valeurs montrées (jamais les mots de passe) et un message sous chaque champ fautif (CA-14, CA-15).
+    static PageResponse FormPage(const ConfigurationForm &shown, const std::vector<ConfigurationField> &invalidFields, bool hasSavedConfiguration)
     {
-        return std::string("<p><label for=\"") + name + "\">" + label + "</label><br><input type=\"password\" id=\"" + name + "\" name=\"" + name + "\"></p>";
+        std::string content = hasSavedConfiguration ? "<p>Un mot de passe laissé vide garde la valeur enregistrée.</p>" : "";
+        content += "<form method=\"post\" action=\"/\">";
+        for (const FormField &formField : FormFields)
+        {
+            const std::string name = formField.name;
+            content += "<p><label for=\"" + name + "\">" + formField.label + "</label><br>";
+            if (formField.isPassword)
+                content += "<input type=\"password\" id=\"" + name + "\" name=\"" + name + "\">";
+            else
+                content += "<input type=\"text\" id=\"" + name + "\" name=\"" + name + "\" value=\"" + HtmlEscaped(shown.*formField.value) + "\">";
+            if (std::find(invalidFields.begin(), invalidFields.end(), formField.field) != invalidFields.end())
+                content += "<br><span class=\"error\">" + ErrorMessage(formField.field) + "</span>";
+            content += "</p>";
+        }
+        content += "<p><button type=\"submit\">Enregistrer</button></p></form>";
+        return {200, Document(content)};
     }
 
 public:
@@ -87,12 +119,9 @@ public:
     PageResponse Get()
     {
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
-        const BuzzerConfiguration shown = saved.value_or(BuzzerConfiguration{"", "", "", 3000, "", ""});
-        return {200, Document(std::string(saved ? "<p>Un mot de passe laissé vide garde la valeur enregistrée.</p>" : "") + "<form method=\"post\" action=\"/\">" +
-                         TextField("wifiSsid", "Nom du Wi-Fi", shown.wifiSsid) + PasswordField("wifiPassword", "Mot de passe du Wi-Fi") +
-                         TextField("hubHost", "Adresse du hub", shown.hubHost) + TextField("hubPort", "Port du hub", std::to_string(shown.hubPort)) +
-                         TextField("accountName", "Nom du compte", shown.accountName) + PasswordField("accountPassword", "Mot de passe du compte") +
-                              "<p><button type=\"submit\">Enregistrer</button></p></form>")};
+        if (!saved)
+            return FormPage(ConfigurationForm{"", "", "", "3000", "", ""}, {}, false);
+        return FormPage(ConfigurationForm{saved->wifiSsid, "", saved->hubHost, std::to_string(saved->hubPort), saved->accountName, ""}, {}, true);
     }
 
     // Le formulaire envoyé (`application/x-www-form-urlencoded`) : sa taille annoncée, puis son corps, lu par `readBody` (CA-15, CA-16).
@@ -100,7 +129,11 @@ public:
     {
         (void)contentLength;
         const ConfigurationForm form = DecodedForm(readBody());
-        store.Save(BuzzerConfiguration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword});
+        const BuzzerConfiguration configuration{form.wifiSsid, form.wifiPassword, form.hubHost, std::stoi(form.hubPort), form.accountName, form.accountPassword};
+        const std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
+        if (!invalidFields.empty())
+            return FormPage(form, invalidFields, false);
+        store.Save(configuration);
         savedAt = clock.NowMilliseconds();
         return {200, Document("<p>Enregistré, le buzzer redémarre</p>")};
     }
