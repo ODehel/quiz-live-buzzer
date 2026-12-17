@@ -229,6 +229,18 @@ TEST_F(ConfigurationPageTest, AFormOf1024BytesIsReadAndSaved)
     EXPECT_EQ(store.Load(), ValidConfiguration());
 }
 
+// La taille annoncée peut mentir : un corps lu de plus de 1 024 octets est refusé de même (constat 16).
+TEST_F(ConfigurationPageTest, ABodyReadLongerThan1024BytesIsRefusedWhateverItsAnnouncedSize)
+{
+    std::string body = ValidFormBody + "&padding=";
+    body.append(1025 - body.size(), 'x');
+
+    const PageResponse response = page.Post(ValidFormBody.size(), [body]() { return body; });
+
+    EXPECT_EQ(response.status, 413);
+    EXPECT_EQ(storage.writeCount, 0);
+}
+
 struct InvalidFieldCase
 {
     const char *name;
