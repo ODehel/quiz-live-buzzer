@@ -1,6 +1,8 @@
 #ifndef CONFIGURATION_VALIDATION_H
 #define CONFIGURATION_VALIDATION_H
 
+#include <cstddef>
+#include <string>
 #include <vector>
 #include "BuzzerConfiguration.h"
 
@@ -14,21 +16,28 @@ enum class ConfigurationField
     AccountPassword,
 };
 
-// Les champs hors de leurs bornes (US-FW-022 CA-7) ; aucun : la configuration est valide.
+// Longueur en octets, bornes incluses : aucune normalisation (ni espace retiré, ni casse changée).
+inline bool HasLengthBetween(const std::string &value, size_t minimum, size_t maximum)
+{
+    return value.size() >= minimum && value.size() <= maximum;
+}
+
+// Les champs hors de leurs bornes, dans l'ordre de la page (US-FW-022 CA-7) ; aucun : la configuration est valide.
+// « Sans espace » refuse l'octet 0x20 seul : une tabulation ou un caractère de contrôle passe (décision #232).
 inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &configuration)
 {
     std::vector<ConfigurationField> invalidFields;
-    if (configuration.wifiSsid.empty() || configuration.wifiSsid.size() > 32)
+    if (!HasLengthBetween(configuration.wifiSsid, 1, 32))
         invalidFields.push_back(ConfigurationField::WifiSsid);
-    if (configuration.wifiPassword.size() < 8 || configuration.wifiPassword.size() > 63)
+    if (!HasLengthBetween(configuration.wifiPassword, 8, 63))
         invalidFields.push_back(ConfigurationField::WifiPassword);
-    if (configuration.hubHost.empty() || configuration.hubHost.size() > 253 || configuration.hubHost.find(' ') != std::string::npos)
+    if (!HasLengthBetween(configuration.hubHost, 1, 253) || configuration.hubHost.find(' ') != std::string::npos)
         invalidFields.push_back(ConfigurationField::HubHost);
     if (configuration.hubPort < 1 || configuration.hubPort > 65535)
         invalidFields.push_back(ConfigurationField::HubPort);
-    if (configuration.accountName.empty() || configuration.accountName.size() > 64)
+    if (!HasLengthBetween(configuration.accountName, 1, 64))
         invalidFields.push_back(ConfigurationField::AccountName);
-    if (configuration.accountPassword.size() < 12 || configuration.accountPassword.size() > 72)
+    if (!HasLengthBetween(configuration.accountPassword, 12, 72))
         invalidFields.push_back(ConfigurationField::AccountPassword);
     return invalidFields;
 }
