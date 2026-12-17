@@ -6,6 +6,7 @@
 #include <string>
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStorage.h"
+#include "ConfigurationValidation.h"
 
 // Lit et enregistre la configuration du buzzer dans son stockage (US-FW-022 CA-8, CA-17).
 class ConfigurationStore
@@ -22,8 +23,11 @@ public:
     {
         JsonDocument document;
         deserializeJson(document, storage.Read().value_or(""));
-        return BuzzerConfiguration{document["wifiSsid"] | "", document["wifiPassword"] | "", document["hubHost"] | "",
-                                   document["hubPort"] | 0, document["accountName"] | "", document["accountPassword"] | ""};
+        const BuzzerConfiguration configuration{document["wifiSsid"] | "", document["wifiPassword"] | "", document["hubHost"] | "",
+                                                document["hubPort"] | 0, document["accountName"] | "", document["accountPassword"] | ""};
+        if (!InvalidFields(configuration).empty())
+            return std::nullopt;
+        return configuration;
     }
 
     void Save(const BuzzerConfiguration &configuration)
