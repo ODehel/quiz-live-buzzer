@@ -22,6 +22,8 @@ inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &
         invalidFields.push_back(ConfigurationField::WifiPassword);
     if (configuration.hubHost.empty() || configuration.hubHost.size() > 253 || configuration.hubHost.find(' ') != std::string::npos)
         invalidFields.push_back(ConfigurationField::HubHost);
+    if (configuration.hubPort < 1 || configuration.hubPort > 65535)
+        invalidFields.push_back(ConfigurationField::HubPort);
     return invalidFields;
 }
 
