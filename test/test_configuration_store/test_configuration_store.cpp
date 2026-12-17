@@ -57,6 +57,19 @@ TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
     EXPECT_FALSE(store.Load().has_value());
 }
 
+// Écriture interrompue simulée (CA-17) : le bloc enregistré coupé après chacun de ses octets, dernier compris.
+TEST_F(ConfigurationStoreTest, ASavedBlockCutShortIsAbsentWhereverItIsCut)
+{
+    store.Save(ValidConfiguration());
+    const std::string completeBlock = *storage.block;
+
+    for (size_t length = 0; length < completeBlock.size(); ++length)
+    {
+        storage.block = completeBlock.substr(0, length);
+        EXPECT_FALSE(store.Load().has_value()) << "block cut to " << length << " bytes: " << *storage.block;
+    }
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
