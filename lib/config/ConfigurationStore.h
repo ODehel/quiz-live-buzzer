@@ -22,7 +22,8 @@ public:
     std::optional<BuzzerConfiguration> Load()
     {
         JsonDocument document;
-        deserializeJson(document, storage.Read().value_or(""));
+        if (deserializeJson(document, storage.Read().value_or("")))
+            return std::nullopt;
         const BuzzerConfiguration configuration{document["wifiSsid"] | "", document["wifiPassword"] | "", document["hubHost"] | "",
                                                 document["hubPort"] | 0, document["accountName"] | "", document["accountPassword"] | ""};
         if (!InvalidFields(configuration).empty())
