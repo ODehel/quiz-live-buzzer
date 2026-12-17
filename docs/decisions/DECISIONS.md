@@ -4571,10 +4571,16 @@ Alternatives écartées :
 
 **Choix de Claude, à relire en PR** —
 - Dossier `lib/config/` : `BuzzerConfiguration` (struct de six champs, port en `int`), `InvalidFields` et l'énumération `ConfigurationField` (`ConfigurationValidation.h`, ordre de la page), le port `ConfigurationStorage` (`Read`, `Write`), `ConfigurationStore` (`Load`, `Save`). Pas de Value Object par champ.
-- Bloc JSON : un objet aux clés `wifiSsid`, `wifiPassword`, `hubHost`, `hubPort` (nombre), `accountName`, `accountPassword` (`ConfigurationKeys`). Au plus ~600 octets avant échappement.
+- Bloc JSON : un objet aux clés `wifiSsid`, `wifiPassword`, `hubHost`, `hubPort` (nombre), `accountName`, `accountPassword` (structure privée `ConfigurationStore::Keys` depuis l'itération de revue). Au plus ~600 octets avant échappement.
 - Un champ manquant ou d'un autre type est lu vide (`0` pour le port) puis refusé par la validation, toutes les bornes basses étant d'au moins 1 : pas de contrôle de type séparé. Une erreur d'ArduinoJson rend le bloc absent : sans elle, un bloc privé de son seul `}` final passait (ArduinoJson garde le document lu en partie).
 - `Save` sérialise sans valider : la tranche 3 n'enregistre qu'une configuration valide (CA-16).
 
 **Conséquences** — US-FW-022 : CA-7 tenu, CA-8 et CA-17 en partie (adaptateur `nvs`, câblage et smoke du flash à la tranche 4), constat 9 ajouté. `DEBTS.md` : « Configuration à l'exécution : rien d'implémenté » devient « lue et validée, rien de câblé ». Le build `esp32` ne compile pas `lib/config/` (aucun `#include` depuis `src/`).
+
+**Itération de revue** (revue de la PR #294) —
+- **Corrigé** : `Load` relisait chaque texte par `| ""` (un `const char*`), coupé au premier octet 0x00 : un hôte `"hub\0x"` revenait `"hub"`, une normalisation contraire à CA-7. Les textes sont relus par `| std::string`, qu'ArduinoJson 7.4.3 remplit avec leur longueur ; la sérialisation garde l'octet (`TextFormatter` écrit `\u0000`) et la lecture le décode. Prouvé sur les cinq champs texte (`NullByteInTextFieldTest`).
+- **Corrigé** : les blocs inutilisables des tests dérivent du bloc valide, un seul défaut chacun ; `hubPort` est initialisé à 0 ; les clés (`ConfigurationStore::Keys`) et la borne de longueur (lambda local de `InvalidFields`) sortent de l'interface publique. Le test écrit les clés en clair : elles figent le format du bloc enregistré.
+- **Constat** (US-FW-022 constat 10) : un contenu après le bloc (`{...}garbage`) est ignoré, la configuration est présente. Risque faible grâce à l'écriture atomique ; à rouvrir avec l'adaptateur `nvs` (tranche 4).
+- **Dette** (`DEBTS.md`, « Configuration à l'exécution ») : `Save` ne valide pas ; la tranche 3 valide avant d'appeler `Save`.
 
 **Fichiers** : `lib/config/{BuzzerConfiguration,ConfigurationValidation,ConfigurationStorage,ConfigurationStore}.h`, tests `test_configuration_validation`, `test_configuration_store`, `test/mocks/ConfigurationFakes.h`, `docs/specs/US-FW-022-parametrage-par-point-dacces.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
