@@ -50,5 +50,10 @@ class ReadQrCodesTest(ReadQrCodesTestCase):
         self.assertEqual([], self.check({"configuration": (WIFI, 3)}))
 
 
+    def test_a_qr_holding_another_text_fails_with_the_text_read(self):
+        self.write_screen("configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4q;;")
+        self.assertEqual(["configuration : le QR porte b'WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4q;;', attendu b'WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;'"],
+                         self.check({"configuration": (WIFI, 3)}))
+
 if __name__ == "__main__":
     unittest.main()
