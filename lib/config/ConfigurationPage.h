@@ -33,6 +33,9 @@ private:
     // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16). Choisi, non mesuré (US-FW-022 constat 4).
     static constexpr unsigned long RestartDelayMilliseconds = 2000;
 
+    // Le port pré-rempli sans configuration enregistrée (CA-14) : celui du hub par défaut.
+    static constexpr int DefaultHubPort = 3000;
+
     // La taille du formulaire envoyé, au plus, en octets (CA-15) : la même borne que la ligne d'en-tête du jingle (décision #185).
     static constexpr size_t MaxFormBytes = 1024;
 
@@ -72,12 +75,12 @@ public:
     {
     }
 
-    // Le formulaire, pré-rempli depuis la configuration enregistrée, même invalide, sans les mots de passe ; sans elle, vide, port 3000 (CA-14).
+    // Le formulaire, pré-rempli depuis la configuration enregistrée, même invalide, sans les mots de passe ; sans elle, vide, port `DefaultHubPort` (CA-14).
     PageResponse Get()
     {
         const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
         const ConfigurationForm shown = saved ? ConfigurationForm{saved->wifiSsid, "", saved->hubHost, std::to_string(saved->hubPort), saved->accountName, ""}
-                                              : ConfigurationForm{"", "", "", "3000", "", ""};
+                                              : ConfigurationForm{"", "", "", std::to_string(DefaultHubPort), "", ""};
         return {200, ConfigurationPageHtml::FormPage(shown, {}, saved.has_value())};
     }
 
