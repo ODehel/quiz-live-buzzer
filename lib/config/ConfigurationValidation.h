@@ -11,6 +11,7 @@ enum class ConfigurationField
     HubHost,
     HubPort,
     AccountName,
+    AccountPassword,
 };
 
 // Les champs hors de leurs bornes (US-FW-022 CA-7) ; aucun : la configuration est valide.

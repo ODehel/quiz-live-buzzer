@@ -107,6 +107,16 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"SixtyFiveBytes", WithText(&BuzzerConfiguration::accountName, std::string(65, 'n')), {ConfigurationField::AccountName}}),
     CaseName);
 
+INSTANTIATE_TEST_SUITE_P(
+    AccountPassword,
+    ConfigurationFieldBoundTest,
+    ::testing::Values(
+        FieldCase{"ElevenBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(11, 'a')), {ConfigurationField::AccountPassword}},
+        FieldCase{"TwelveBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(12, 'a')), {}},
+        FieldCase{"SeventyTwoBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(72, 'a')), {}},
+        FieldCase{"SeventyThreeBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(73, 'a')), {ConfigurationField::AccountPassword}}),
+    CaseName);
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
