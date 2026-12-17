@@ -117,6 +117,27 @@ TEST_F(ConfigurationPageTest, RestartsTwoSecondsAfterTheSave)
     EXPECT_EQ(restarter.restartCount, 1);
 }
 
+// La réponse part d'abord (CA-16) : rien n'est demandé pendant le POST, ni avant les 2 s.
+TEST_F(ConfigurationPageTest, DoesNotRestartBeforeTwoSecondsAfterTheSave)
+{
+    clock.SetNow(1000);
+    Post(ValidFormBody);
+    EXPECT_EQ(restarter.restartCount, 0);
+
+    clock.SetNow(2999);
+    page.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
+TEST_F(ConfigurationPageTest, NeverRestartsWithoutASave)
+{
+    clock.SetNow(60000);
+    page.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
