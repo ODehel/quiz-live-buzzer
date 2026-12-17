@@ -1,8 +1,10 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <ostream>
 #include <string>
 #include "../mocks/ConfigurationFakes.h"
+#include "ConfigurationForm.h"
 #include "ConfigurationPage.h"
 #include "ConfigurationStore.h"
 #include "../mocks/LoginFakes.h"
@@ -27,9 +29,31 @@ protected:
     }
 };
 
-// Le formulaire de ValidConfiguration(), tel qu'un navigateur l'envoie.
-const std::string ValidFormBody =
-    "wifiSsid=Maison&wifiPassword=wifi-secret&hubHost=192.168.1.183&hubPort=3000&accountName=quiz_buzzer_01&accountPassword=account-secret";
+// Les champs de ValidConfiguration(), tels que saisis.
+ConfigurationForm ValidForm()
+{
+    return ConfigurationForm{"Maison", "wifi-secret", "192.168.1.183", "3000", "quiz_buzzer_01", "account-secret"};
+}
+
+// Le corps envoyé par un navigateur, pour des valeurs qui n'ont rien à encoder.
+std::string BodyOf(const ConfigurationForm &form)
+{
+    return "wifiSsid=" + form.wifiSsid + "&wifiPassword=" + form.wifiPassword + "&hubHost=" + form.hubHost + "&hubPort=" + form.hubPort +
+           "&accountName=" + form.accountName + "&accountPassword=" + form.accountPassword;
+}
+
+const std::string ValidFormBody = BodyOf(ValidForm());
+
+// Le paragraphe d'un champ de la page : son libellé, sa saisie et son éventuel message d'erreur.
+std::string FieldBlock(const std::string &html, const std::string &name)
+{
+    const size_t start = html.find("<label for=\"" + name + "\"");
+    if (start == std::string::npos)
+        return "";
+    return html.substr(start, html.find("</p>", start) - start);
+}
+
+const char *const FieldNames[] = {"wifiSsid", "wifiPassword", "hubHost", "hubPort", "accountName", "accountPassword"};
 constexpr const char *SavedMessage = "Enregistré, le buzzer redémarre";
 
 TEST_F(ConfigurationPageTest, WithoutASavedConfigurationShowsSixEmptyFieldsAndPort3000)
@@ -137,6 +161,88 @@ TEST_F(ConfigurationPageTest, NeverRestartsWithoutASave)
 
     EXPECT_EQ(restarter.restartCount, 0);
 }
+
+struct InvalidFieldCase
+{
+    const char *name;
+    std::string ConfigurationForm::*field;
+    std::string value;
+    const char *message;
+};
+
+std::ostream &operator<<(std::ostream &out, const InvalidFieldCase &invalidFieldCase)
+{
+    return out << invalidFieldCase.name;
+}
+
+class InvalidFieldTest : public ConfigurationPageTest, public ::testing::WithParamInterface<InvalidFieldCase>
+{
+protected:
+    PageResponse PostWithTheInvalidField()
+    {
+        ConfigurationForm form = ValidForm();
+        form.*GetParam().field = GetParam().value;
+        return Post(BodyOf(form));
+    }
+};
+
+TEST_P(InvalidFieldTest, SavesNothing)
+{
+    PostWithTheInvalidField();
+
+    EXPECT_EQ(storage.writeCount, 0);
+}
+
+TEST_P(InvalidFieldTest, ShowsTheMessageUnderThatFieldOnly)
+{
+    const std::string html = PostWithTheInvalidField().html;
+
+    for (const char *name : FieldNames)
+    {
+        if (name == std::string(GetParam().name))
+            EXPECT_THAT(FieldBlock(html, name), HasSubstr(std::string("<span class=\"error\">") + GetParam().message + "</span>")) << name;
+        else
+            EXPECT_THAT(FieldBlock(html, name), Not(HasSubstr("class=\"error\""))) << name;
+    }
+}
+
+TEST_P(InvalidFieldTest, ShowsTheTypedValuesButNotThePasswords)
+{
+    ConfigurationForm shown = ValidForm();
+    shown.*GetParam().field = GetParam().value;
+
+    const std::string html = PostWithTheInvalidField().html;
+
+    EXPECT_THAT(FieldBlock(html, "wifiSsid"), HasSubstr("value=\"" + shown.wifiSsid + "\""));
+    EXPECT_THAT(FieldBlock(html, "hubHost"), HasSubstr("value=\"" + shown.hubHost + "\""));
+    EXPECT_THAT(FieldBlock(html, "hubPort"), HasSubstr("value=\"" + shown.hubPort + "\""));
+    EXPECT_THAT(FieldBlock(html, "accountName"), HasSubstr("value=\"" + shown.accountName + "\""));
+    EXPECT_THAT(FieldBlock(html, "wifiPassword"), Not(HasSubstr("value=")));
+    EXPECT_THAT(FieldBlock(html, "accountPassword"), Not(HasSubstr("value=")));
+}
+
+TEST_P(InvalidFieldTest, NeverRestarts)
+{
+    clock.SetNow(1000);
+    PostWithTheInvalidField();
+
+    clock.SetNow(60000);
+    page.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ConfigurationPageTest,
+    InvalidFieldTest,
+    ::testing::Values(InvalidFieldCase{"wifiSsid", &ConfigurationForm::wifiSsid, "", "Entre 1 et 32 octets."},
+                      InvalidFieldCase{"wifiPassword", &ConfigurationForm::wifiPassword, "seven77", "Entre 8 et 63 octets."},
+                      InvalidFieldCase{"hubHost", &ConfigurationForm::hubHost, "", "Entre 1 et 253 octets, sans espace."},
+                      InvalidFieldCase{"hubPort", &ConfigurationForm::hubPort, "0", "Un nombre entre 1 et 65535."},
+                      InvalidFieldCase{"accountName", &ConfigurationForm::accountName, "", "Entre 1 et 64 octets."},
+                      InvalidFieldCase{"accountPassword", &ConfigurationForm::accountPassword, "elevenchars", "Entre 12 et 72 octets."}),
+    [](const ::testing::TestParamInfo<InvalidFieldCase> &info)
+    { return std::string(info.param.name); });
 
 int main(int argc, char **argv)
 {
