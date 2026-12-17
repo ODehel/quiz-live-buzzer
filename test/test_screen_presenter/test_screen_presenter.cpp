@@ -407,7 +407,7 @@ TEST(ScreenPresenterStartupTest, TheConfigurationScreenCarriesItsTitleAndTheQrTe
     EXPECT_EQ((ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}}), screen);
 }
 
-// US-FW-022 CA-1, CA-2 : une chaîne de 1 à 321 octets sans octet nul est dessinée en QR (321 : la version 11, la plus grande que la pile de `qrcode` est sûre de tenir) ;
+// US-FW-022 CA-1, CA-2 : une chaîne de 1 à 321 octets sans octet nul est dessinée en QR (321 : la version 11, borne choisie et non prouvée sûre : 2 541 octets d'`alloca` cumulés par `qrcode` jusqu'à cette version, pile de `loopTask` non lue, US-FW-022 constat 7) ;
 // vide, de 322 octets ou avec un octet nul (LovyanGFX lit une chaîne C), le titre seul, sans carte. Chaque borne des deux côtés.
 struct ConfigurationQrCase
 {
