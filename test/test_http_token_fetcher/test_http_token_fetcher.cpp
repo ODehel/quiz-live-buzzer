@@ -13,6 +13,20 @@ const ServerCredentials AnyCredentials{"buzzer01", "secret"};
 const char *const AnyHubUrl = "http://hub.local:3000";
 const char *const BodyWithToken = "{\"token\":\"any-token\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
 
+// US-FW-022 CA-8 : le login part vers l'hôte et le port enregistrés, avec le compte enregistré ; `setup()` remplit la configuration après la construction.
+TEST(HttpTokenFetcherTest, PostsTheSavedAccountToTheLoginRouteOfTheSavedHubReadAtTheLogin)
+{
+    MockHttpPoster mockHttpPoster;
+    BuzzerConfiguration configuration;
+    HttpTokenFetcher httpTokenFetcher{mockHttpPoster, configuration};
+    configuration = BuzzerConfiguration{"Maison", "wifi-secret", "hub.local", 8080, "buzzer01", "secret"};
+
+    EXPECT_CALL(mockHttpPoster, PostJson("http://hub.local:8080/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
+        .WillOnce(Return(HttpResponse{200, BodyWithToken}));
+
+    httpTokenFetcher.Fetch();
+}
+
 TEST(HttpTokenFetcherTest, PostsTheSerializedCredentialsToTheLoginRoute)
 {
     MockHttpPoster mockHttpPoster;
