@@ -49,15 +49,16 @@ inline int HexadecimalDigit(char character)
     return -1;
 }
 
-// Une valeur décodée : « + » devient une espace, « %XX » l'octet XX. Les octets sont gardés tels quels, sans contrôle de l'UTF-8.
+// Une valeur décodée : « + » devient une espace, « %XX » l'octet XX ; un « % » sans deux chiffres hexadécimaux reste tel quel. Les octets sont gardés tels quels, sans contrôle de l'UTF-8.
 inline std::string DecodedValue(const std::string &encoded)
 {
     std::string decoded;
+    // Lire à `size()` rend l'octet nul (C++11), qui n'est pas un chiffre : l'évaluation du « % » s'arrête avant de dépasser la fin.
     for (size_t index = 0; index < encoded.size(); ++index)
     {
         if (encoded[index] == '+')
             decoded += ' ';
-        else if (encoded[index] == '%')
+        else if (encoded[index] == '%' && HexadecimalDigit(encoded[index + 1]) >= 0 && HexadecimalDigit(encoded[index + 2]) >= 0)
         {
             decoded += static_cast<char>(HexadecimalDigit(encoded[index + 1]) * 16 + HexadecimalDigit(encoded[index + 2]));
             index += 2;
