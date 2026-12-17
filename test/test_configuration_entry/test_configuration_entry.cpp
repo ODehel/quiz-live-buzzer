@@ -161,6 +161,16 @@ TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenNo
     EXPECT_FALSE(wifi.begunSsid.has_value());
 }
 
+// US-FW-022 CA-10 : le bouton rouge tenu à l'allumage mène au mode configuration même avec une configuration valide, sans essayer le Wi-Fi.
+TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenTheButtonIsHeldEvenWithAValidConfiguration)
+{
+    SaveValidConfiguration();
+    ON_CALL(pin, Read()).WillByDefault(Return(true));
+
+    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
+    EXPECT_FALSE(wifi.begunSsid.has_value());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
