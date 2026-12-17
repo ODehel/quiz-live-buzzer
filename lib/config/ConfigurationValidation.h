@@ -28,6 +28,8 @@ inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &
         invalidFields.push_back(ConfigurationField::HubPort);
     if (configuration.accountName.empty() || configuration.accountName.size() > 64)
         invalidFields.push_back(ConfigurationField::AccountName);
+    if (configuration.accountPassword.size() < 12 || configuration.accountPassword.size() > 72)
+        invalidFields.push_back(ConfigurationField::AccountPassword);
     return invalidFields;
 }
 
