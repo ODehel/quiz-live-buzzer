@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <optional>
 #include <string>
 #include <WebSocketsClient.h>
 #include <WiFi.h>
@@ -37,7 +38,6 @@
 #include "WireBoardController.h"
 #endif
 #include "TouchButtonReader.h"
-#include "ServerCredentials.h"
 #include "ArduinoHttpPoster.h"
 #include "ArduinoClock.h"
 #include "TaskAsyncLogin.h"
@@ -50,7 +50,20 @@
 #include "StartupSequence.h"
 #include "BuzzerLoop.h"
 #include "WebSocketConnectionOpener.h"
-#include "secrets.h"
+#include "BuzzerConfiguration.h"
+#include "ConfigurationStore.h"
+#include "PreferencesConfigurationStorage.h"
+#include "PowerOnButton.h"
+#include "ArduinoWifiStation.h"
+#include "StationConnection.h"
+#include "StartupModeSelector.h"
+#include "WiFiAccessPoint.h"
+#include "EspRandomSource.h"
+#include "ConfigurationScreenDisplay.h"
+#include "ConfigurationModeEntry.h"
+#include "EspRestarter.h"
+#include "ConfigurationPage.h"
+#include "ConfigurationPortal.h"
 #include "Lgfx.h"
 #include "GfxScreen.h"
 
@@ -95,8 +108,11 @@ WebSocketMessageSender messageSender{MessageSerializer{}, client};
 PhysicalButtonReader physicalButtonReader{pinBuzzReader};
 BuzzerBehavior buzzerBehavior{messageSender, localFeedback};
 LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+// La configuration avec laquelle le buzzer joue (Wi-Fi, hub, compte : US-FW-022 CA-8), lue dans la partition `nvs` par `setup()`. Seule source de l'adresse du hub
+// et du compte : le login et le WebSocket la lisent quand ils servent, après `setup()`.
+BuzzerConfiguration buzzerConfiguration;
 ArduinoHttpPoster arduinoHttpPoster;
-HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, "http://192.168.1.183:3000", ServerCredentials{HUB_USERNAME, HUB_PASSWORD}};
+HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, buzzerConfiguration};
 // Passe par `tappableZonesScreen` pour que les zones tactiles restent masquées sur l'écran de refus.
 LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
 // L'écran d'init passe aussi par `tappableZonesScreen` : zones masquées (US-FW-010 CA-1, CA-2).
@@ -131,11 +147,42 @@ constexpr unsigned long LOGIN_RETRY_DELAY_MS = 5000;
 constexpr unsigned long RECONNECT_INTERVAL_MS = 5000;
 ArduinoSleeper arduinoSleeper;
 TokenAcquisition tokenAcquisition{httpTokenFetcher, arduinoSleeper, LOGIN_RETRY_DELAY_MS};
-WebSocketConnectionOpener webSocketConnectionOpener{client, "192.168.1.183", 3000, "/ws"};
+WebSocketConnectionOpener webSocketConnectionOpener{client, buzzerConfiguration, "/ws"};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS};
 // L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
 BuzzerLoop buzzerLoop{startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
+
+// Le choix du démarrage (US-FW-022 CA-8 à CA-11) : la configuration enregistrée, le bouton rouge tenu à l'allumage, le Wi-Fi connecté en 30 s. Logique dans `lib/startup/`.
+PreferencesConfigurationStorage configurationStorage;
+ConfigurationStore configurationStore{configurationStorage};
+PowerOnButton powerOnButton{pinBuzzReader, arduinoSleeper};
+ArduinoWifiStation wifiStation;
+StationConnection stationConnection{wifiStation, arduinoClock, arduinoSleeper};
+StartupModeSelector startupModeSelector{configurationStore, powerOnButton, stationConnection};
+// Le mode configuration (CA-12, CA-13) : point d'accès, D6 par `tappableZonesScreen` (zones masquées, CA-3), portail captif et page ; redémarrage 2 s après l'enregistrement (CA-16).
+WiFiAccessPoint wifiAccessPoint;
+EspRandomSource espRandomSource;
+ConfigurationScreenDisplay configurationScreenDisplay{tappableZonesScreen};
+ConfigurationModeEntry configurationModeEntry{wifiAccessPoint, espRandomSource, configurationScreenDisplay};
+EspRestarter espRestarter;
+ConfigurationPage configurationPage{configurationStore, arduinoClock, espRestarter};
+ConfigurationPortal configurationPortal{configurationPage};
+// Vrai une fois en mode configuration : `loop()` ne sert que le portail et la page, ni appui ni WebSocket (CA-4).
+bool configurationMode = false;
+
+// Entre en mode configuration (CA-12) : la station coupée et la radio allumée en point d'accès avant le tirage du mot de passe (`esp_random` n'est vraiment
+// aléatoire que radio allumée), puis le point d'accès, D6 et le portail.
+void EnterConfigurationMode()
+{
+    configurationMode = true;
+    WiFi.mode(WIFI_AP);
+    MacAddress mac{};
+    WiFi.softAPmacAddress(mac.data());
+    configurationModeEntry.Enter(mac);
+    configurationPortal.Begin();
+    Serial.println("Configuration mode: access point and configuration page open.");
+}
 
 void setup()
 {
@@ -158,9 +205,14 @@ void setup()
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    while (WiFi.status() != WL_CONNECTED)
-        delay(500);
+    // Bloquant (US-FW-005 CA-11) : la configuration lue, le bouton lu une fois, le Wi-Fi attendu 30 s au plus ; l'écran d'init reste pendant ce temps.
+    const std::optional<BuzzerConfiguration> configuration = startupModeSelector.ConfigurationToPlay();
+    if (!configuration)
+    {
+        EnterConfigurationMode();
+        return;
+    }
+    buzzerConfiguration = *configuration;
     if (startupSequence.Run() == StartupOutcome::Halted)
         Serial.println("Login refused by the hub (invalid credentials or malformed request). Startup halted.");
     else
@@ -169,5 +221,11 @@ void setup()
 
 void loop()
 {
+    if (configurationMode)
+    {
+        configurationPortal.HandleRequests();
+        configurationPage.Poll();
+        return;
+    }
     buzzerLoop.Tick();
 }
