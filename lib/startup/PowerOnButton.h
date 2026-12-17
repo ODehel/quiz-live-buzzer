@@ -1,6 +1,7 @@
 #ifndef POWER_ON_BUTTON_H
 #define POWER_ON_BUTTON_H
 
+#include "DebouncedButtonReader.h"
 #include "GpioPinReader.h"
 #include "Sleeper.h"
 
@@ -17,6 +18,8 @@ public:
 
     bool IsHeld()
     {
+        pin.Read();
+        sleeper.Sleep(ButtonDebounce::WindowMilliseconds);
         return pin.Read();
     }
 };
