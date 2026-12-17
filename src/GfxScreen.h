@@ -4,6 +4,7 @@
 #include "BannerStyle.h"
 #include "ChoiceCardLayout.h"
 #include "ColoredText.h"
+#include "ConfigurationLayout.h"
 #include "GameIntroLayout.h"
 #include "GfxFontMetrics.h"
 #include "GfxFonts.h"
@@ -151,7 +152,7 @@ public:
                        [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); },
                        [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); },
                        [this, &topBar](const RankingScreen &rankingScreen) { ShowRanking(topBar, rankingScreen); },
-                       [this, &topBar](const ConfigurationScreen &configurationScreen) { Show(topBar, ColoredText(configurationScreen.title)); }},
+                       [this, &topBar](const ConfigurationScreen &configurationScreen) { ShowConfiguration(topBar, configurationScreen); }},
                    screenModel);
     }
 
@@ -263,6 +264,29 @@ private:
     {
         const int ringCenterY = DrawRingStack(topBar, screen.title, {screen.cause, screen.wayOut}, Palette::Pink);
         DrawPadlock(lcd.width() / 2, ringCenterY);
+    }
+
+    // D6 (US-FW-022 CA-5, CA-6) : fond violet, bandeau du haut, puis « Configuration » en Oswald 48 blanc et la carte blanche du QR (coins de 20 px), sur une ligne centrée (`ConfigurationLayout`).
+    // Le QR est celui de `qrcode` (LovyanGFX 1.3.0) dans le carré de 248 px de la carte : modules noirs sur blanc, niveau de correction bas, plus petite version qui contient la chaîne,
+    // module entier centré dans le carré. Sans chaîne (CA-2) : le titre seul, centré comme un écran de texte. Ni engrenage, ni anneau, ni couleur (constat 6).
+    void ShowConfiguration(const TopBar &topBar, const ConfigurationScreen &screen)
+    {
+        if (!screen.qrText)
+        {
+            Show(topBar, ColoredText(screen.title));
+            return;
+        }
+        const int bandTop = ClearAndDrawTopBar(topBar);
+        const ConfigurationPlacement placement = ConfigurationLayout(measurer, lcd.width(), lcd.height() - bandTop).Place(screen.title);
+        UseFont(ConfigurationLayout::TitleFontSize);
+        lcd.setTextSize(1);
+        lcd.setTextColor(Palette::White);
+        lcd.setTextDatum(middle_left);
+        lcd.drawString(screen.title.c_str(), placement.titleX, bandTop + placement.titleCenterY);
+        const ZoneRect &card = placement.card;
+        lcd.fillSmoothRoundRect(card.x, bandTop + card.y, card.width, card.height, ConfigurationLayout::CardRadius, Palette::White);
+        const ZoneRect &qr = placement.qr;
+        lcd.qrcode(screen.qrText->c_str(), qr.x, bandTop + qr.y, qr.width, 1);
     }
 
     // D4 et D3 (US-FW-019 CA-8, US-FW-010 CA-4, décision #128) : la pile de « Hors jeu » avec une seule ligne, en lavande, sous le titre ; l'anneau or `#ffd23f`, et dedans l'horloge ou le triangle de lecture (`WaitingSymbol`).

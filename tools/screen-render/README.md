@@ -82,12 +82,27 @@ pio run -e screen-overflow-check
 Aucun cas n'est exclu : un texte que la zone ne peut pas contenir est coupé par « … » (US-FW-008 CA-7), et tout pixel hors de la zone fait échouer le programme.
 Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premier pixel hors zone.
 
+## Relire les QR de l'écran de configuration
+
+Les trois écrans D6 (US-FW-022) portent, pour deux d'entre eux, un QR dessiné par `qrcode` de LovyanGFX. `scripts/read-qr-codes.py` (zxing-cpp, décision #233) les décode sur les rendus et exige
+la chaîne attendue octet pour octet et la version de la table de la spec : `configuration`, la chaîne `WIFI:` de 44 octets du point d'accès (CA-12, version 3, modules de 8 px) ;
+`configuration-321-bytes`, la plus longue chaîne dessinée (version 11, modules de 4 px) ; `configuration-without-card`, aucun QR (le titre seul, CA-2).
+Ces chaînes sont écrites dans le script, pas relues dans `main.cpp` : une chaîne changée d'un seul côté échoue.
+
+```sh
+pip install --only-binary :all: -r scripts/requirements-read-qr-codes.txt
+python3 scripts/read-qr-codes.py screens
+```
+
+La lecture par zxing-cpp sur l'image exacte de la dalle en mémoire ne prouve pas la lecture par un téléphone sur la dalle réelle (marge de 20 px, reflets, gamma) : smoke de la tranche 4.
+
 ## Limites
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
 - **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
   Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même, ainsi que `question-title-cut` (titre coupé par « … », décision #224).
-  Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225). Total : 25 + 7 + 1 + 5 + 6 = 44 références.
+  Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225),
+  et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
 - **Écrans figés** : un seul état par image. Les six écrans qui clignotent ont leur phase éteinte (`*-off`), mais ni la suite du clignotement dans le temps, ni le redessin du seul bandeau de coupure (`bannerOnly`) n'ont d'image.
