@@ -45,6 +45,22 @@ TEST(AccessPointPasswordTest, DrawsTwelveCharactersFromTheAlphabet)
     EXPECT_EQ(AccessPointPassword(random), "abcdefghijkl");
 }
 
+// Après les 26 lettres, les chiffres de 2 à 9 : ni 0 ni 1, que l'on confond avec « o » et « l ».
+TEST(AccessPointPasswordTest, EndsTheAlphabetWithTheDigitsFromTwoToNine)
+{
+    SequenceRandomSource random{{22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33}};
+
+    EXPECT_EQ(AccessPointPassword(random), "wxyz23456789");
+}
+
+// Tout nombre sur 32 bits donne un caractère de l'alphabet : 34 revient à « a », 2³² − 1 à « r » (reste 17).
+TEST(AccessPointPasswordTest, WrapsAnyNumberAroundTheAlphabet)
+{
+    SequenceRandomSource random{{34, 35, 4294967295u, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+
+    EXPECT_EQ(AccessPointPassword(random), "abraaaaaaaaa");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
