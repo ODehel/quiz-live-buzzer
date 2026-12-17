@@ -200,7 +200,8 @@ class ConfigurationModeEntryTest : public ::testing::Test
 {
 protected:
     FakeAccessPoint accessPoint;
-    SequenceRandomSource random{{10, 33, 0, 7, 26, 11, 2, 4, 30, 19, 17, 3}};
+    // Treize nombres : un second tirage donnerait un autre mot de passe.
+    SequenceRandomSource random{{10, 33, 0, 7, 26, 11, 2, 4, 30, 19, 17, 3, 5}};
     NiceMock<MockScreen> screen;
     ConfigurationScreenDisplay configurationScreenDisplay{screen};
     ConfigurationModeEntry entry{accessPoint, random, configurationScreenDisplay};
