@@ -7,10 +7,22 @@ import zxingcpp
 from PIL import Image
 
 
+def read_qr_codes(path):
+    with Image.open(path) as screen:
+        return zxingcpp.read_barcodes(screen.convert("RGB"), formats=zxingcpp.BarcodeFormat.QRCode)
+
+
 def check_screen(renders, name, expected):
+    """`expected` : (chaîne, version) pour un écran qui porte un seul QR, None pour un écran qui n'en porte aucun."""
+    path = os.path.join(renders, name + ".png")
+    if not os.path.isfile(path):
+        return f"{name} : rendu absent"
+    barcodes = read_qr_codes(path)
+    if expected is None:
+        return f"{name} : {len(barcodes)} QR lu, attendu aucun" if barcodes else None
+    if len(barcodes) != 1:
+        return f"{name} : {len(barcodes) or 'aucun'} QR lu, attendu un"
     text, version = expected
-    with Image.open(os.path.join(renders, name + ".png")) as screen:
-        barcodes = zxingcpp.read_barcodes(screen.convert("RGB"), formats=zxingcpp.BarcodeFormat.QRCode)
     read = barcodes[0].bytes
     if read != text.encode("utf-8"):
         return f"{name} : le QR porte {read!r}, attendu {text.encode('utf-8')!r}"
