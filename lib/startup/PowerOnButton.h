@@ -5,6 +5,8 @@
 #include "GpioPinReader.h"
 #include "Sleeper.h"
 
+// Le bouton rouge tenu à l'allumage (US-FW-022 CA-10) : enfoncé à la lecture faite avant le Wi-Fi, et toujours enfoncé après la fenêtre d'anti-rebond (décision #203).
+// Lu une seule fois, dans `setup()`, qui reste bloquant (US-FW-005 CA-11) : l'attente passe par `Sleeper`.
 class PowerOnButton
 {
 private:
@@ -16,9 +18,11 @@ public:
     {
     }
 
+    // Relâché à la première lecture : faux, sans attendre.
     bool IsHeld()
     {
-        pin.Read();
+        if (!pin.Read())
+            return false;
         sleeper.Sleep(ButtonDebounce::WindowMilliseconds);
         return pin.Read();
     }
