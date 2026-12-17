@@ -35,6 +35,15 @@ TEST_F(PowerOnButtonTest, IsNotHeldWhenReleasedWithinTheDebounceWindow)
     EXPECT_FALSE(powerOnButton.IsHeld());
 }
 
+// Relâché à la première lecture : pas de mode configuration, et le démarrage n'attend pas la fenêtre d'anti-rebond ; la broche n'est pas relue.
+TEST_F(PowerOnButtonTest, IsNotHeldAndDoesNotWaitWhenReleasedAtPowerOn)
+{
+    EXPECT_CALL(pin, Read()).Times(1).WillOnce(Return(false));
+    EXPECT_CALL(sleeper, Sleep(::testing::_)).Times(0);
+
+    EXPECT_FALSE(powerOnButton.IsHeld());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
