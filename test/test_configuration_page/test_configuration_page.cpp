@@ -9,6 +9,8 @@
 using ::testing::HasSubstr;
 using ::testing::Not;
 
+constexpr const char *EmptyPasswordNote = "Un mot de passe laissé vide garde la valeur enregistrée.";
+
 class ConfigurationPageTest : public ::testing::Test
 {
 protected:
@@ -30,6 +32,28 @@ TEST_F(ConfigurationPageTest, WithoutASavedConfigurationShowsSixEmptyFieldsAndPo
     EXPECT_THAT(response.html, HasSubstr("<input type=\"password\" id=\"accountPassword\" name=\"accountPassword\">"));
     EXPECT_THAT(response.html, HasSubstr("<form method=\"post\" action=\"/\">"));
     EXPECT_THAT(response.html, Not(HasSubstr("<script")));
+}
+
+TEST_F(ConfigurationPageTest, WithoutASavedConfigurationHasNoNoteOnEmptyPasswords)
+{
+    EXPECT_THAT(page.Get().html, Not(HasSubstr(EmptyPasswordNote)));
+}
+
+TEST_F(ConfigurationPageTest, WithASavedConfigurationPrefillsAllButThePasswords)
+{
+    store.Save(ValidConfiguration());
+
+    const std::string html = page.Get().html;
+
+    EXPECT_THAT(html, HasSubstr("name=\"wifiSsid\" value=\"Maison\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"hubHost\" value=\"192.168.1.183\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"hubPort\" value=\"3000\">"));
+    EXPECT_THAT(html, HasSubstr("name=\"accountName\" value=\"quiz_buzzer_01\">"));
+    EXPECT_THAT(html, HasSubstr("<input type=\"password\" id=\"wifiPassword\" name=\"wifiPassword\">"));
+    EXPECT_THAT(html, HasSubstr("<input type=\"password\" id=\"accountPassword\" name=\"accountPassword\">"));
+    EXPECT_THAT(html, Not(HasSubstr("wifi-secret")));
+    EXPECT_THAT(html, Not(HasSubstr("account-secret")));
+    EXPECT_THAT(html, HasSubstr(EmptyPasswordNote));
 }
 
 int main(int argc, char **argv)
