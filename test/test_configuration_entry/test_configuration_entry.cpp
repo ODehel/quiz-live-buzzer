@@ -110,6 +110,16 @@ TEST_F(StationConnectionTest, ConnectsWithTheSavedWifiWhenItJoinsBeforeThirtySec
     EXPECT_EQ(wifi.begunPassword, "wifi-secret");
 }
 
+// US-FW-022 CA-11 : toujours pas connecté 30 s après `WiFi.begin`, le buzzer cesse d'attendre, ni avant ni après (ici, le Wi-Fi ne viendrait qu'à 60 s).
+TEST_F(StationConnectionTest, GivesUpThirtySecondsAfterBeginningWhenTheWifiHasNotJoined)
+{
+    FakeWifiStation wifi{clock, 60000};
+    StationConnection stationConnection{wifi, clock, sleeper};
+
+    EXPECT_FALSE(stationConnection.Connect("Maison", "wifi-secret"));
+    EXPECT_EQ(clock.NowMilliseconds(), 30000u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
