@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include "RandomSource.h"
 
 // L'adresse MAC du point d'accès du buzzer, six octets dans l'ordre où elle s'écrit.
 using MacAddress = std::array<uint8_t, 6>;
@@ -20,6 +21,11 @@ inline std::string AccessPointName(const MacAddress &mac)
         name += HexadecimalDigits[mac[index] & 0x0F];
     }
     return name;
+}
+
+inline std::string AccessPointPassword(RandomSource &random)
+{
+    return "";
 }
 
 #endif
