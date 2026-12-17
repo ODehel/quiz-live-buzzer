@@ -102,6 +102,7 @@ public:
     // Appelé à chaque tour de boucle : redémarre le buzzer quand le délai après l'enregistrement est écoulé (CA-16).
     void Poll()
     {
+        restarter.Restart();
     }
 };
 
