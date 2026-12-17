@@ -36,9 +36,6 @@ private:
     // Le port pré-rempli sans configuration enregistrée (CA-14) : celui du hub par défaut.
     static constexpr int DefaultHubPort = 3000;
 
-    // La taille du formulaire envoyé, au plus, en octets (CA-15) : la même borne que la ligne d'en-tête du jingle (décision #185).
-    static constexpr size_t MaxFormBytes = 1024;
-
     // Le port saisi, fait de chiffres décimaux seuls ; tout autre texte, vide, ou au-delà de 65535 vaut 0, hors bornes (CA-7).
     static int PortFrom(const std::string &typed)
     {
@@ -71,6 +68,9 @@ private:
     }
 
 public:
+    // La taille du formulaire envoyé, au plus, en octets (CA-15) : la même borne que la ligne d'en-tête du jingle (décision #185).
+    static constexpr size_t MaxFormBytes = 1024;
+
     ConfigurationPage(ConfigurationStore &store, Clock &clock, Restarter &restarter) : store(store), clock(clock), restarter(restarter)
     {
     }
