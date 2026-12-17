@@ -522,6 +522,30 @@ TEST(FormBodyBufferTest, KeepsNothingWhenTheAnnouncedSizeIsBeyondTheFormLimit)
     EXPECT_EQ(buffer.Text(), "");
 }
 
+// De l'autre côté de la borne : 1 024 octets annoncés, le corps est gardé.
+TEST(FormBodyBufferTest, KeepsTheBodyWhenTheAnnouncedSizeIsTheFormLimit)
+{
+    FormBodyBuffer buffer;
+
+    buffer.Start(1024);
+    buffer.Append("ab", 2);
+
+    EXPECT_EQ(buffer.Text(), "ab");
+}
+
+// Chaque requête repart d'un corps vide : rien d'un formulaire précédent ne s'y ajoute.
+TEST(FormBodyBufferTest, StartsEachBodyEmpty)
+{
+    FormBodyBuffer buffer;
+    buffer.Start(2);
+    buffer.Append("ab", 2);
+
+    buffer.Start(2);
+    buffer.Append("cd", 2);
+
+    EXPECT_EQ(buffer.Text(), "cd");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
