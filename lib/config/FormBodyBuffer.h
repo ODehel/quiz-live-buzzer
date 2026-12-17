@@ -16,6 +16,7 @@ public:
 
     void Append(const char *data, size_t size)
     {
+        kept.append(data, size);
     }
 
     const std::string &Text() const
