@@ -68,6 +68,18 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"SixtyFourBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(64, 'p')), {ConfigurationField::WifiPassword}}),
     CaseName);
 
+INSTANTIATE_TEST_SUITE_P(
+    HubHost,
+    ConfigurationFieldBoundTest,
+    ::testing::Values(
+        FieldCase{"Empty", WithText(&BuzzerConfiguration::hubHost, ""), {ConfigurationField::HubHost}},
+        FieldCase{"OneByte", WithText(&BuzzerConfiguration::hubHost, "h"), {}},
+        FieldCase{"TwoHundredFiftyThreeBytes", WithText(&BuzzerConfiguration::hubHost, std::string(253, 'h')), {}},
+        FieldCase{"TwoHundredFiftyFourBytes", WithText(&BuzzerConfiguration::hubHost, std::string(254, 'h')), {ConfigurationField::HubHost}},
+        FieldCase{"WithASpace", WithText(&BuzzerConfiguration::hubHost, "hub host"), {ConfigurationField::HubHost}},
+        FieldCase{"EndingWithASpace", WithText(&BuzzerConfiguration::hubHost, "192.168.1.183 "), {ConfigurationField::HubHost}}),
+    CaseName);
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
