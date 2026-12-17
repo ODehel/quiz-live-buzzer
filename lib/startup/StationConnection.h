@@ -13,6 +13,9 @@ private:
     Clock &clock;
     Sleeper &sleeper;
 
+    // L'intervalle entre deux lectures de l'état du Wi-Fi.
+    static constexpr unsigned long PollMilliseconds = 100;
+
 public:
     StationConnection(WifiStation &wifi, Clock &clock, Sleeper &sleeper) : wifi(wifi), clock(clock), sleeper(sleeper)
     {
@@ -20,7 +23,10 @@ public:
 
     bool Connect(const std::string &ssid, const std::string &password)
     {
-        return false;
+        wifi.Begin(ssid, password);
+        while (!wifi.IsConnected())
+            sleeper.Sleep(PollMilliseconds);
+        return true;
     }
 };
 
