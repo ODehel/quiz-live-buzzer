@@ -4558,3 +4558,29 @@ Alternatives écartées :
 **Conséquences** — US-FW-022 passe en couche « logique et rendu », 18 CA (0 tenu, CA-4 en partie). US-FW-005 : CA-2 marqué à réécrire par US-FW-022 CA-11, le hors-périmètre et la dette d'adresse renvoient à #231. `README` des specs : ligne d'index, matériel (le module NFC remplacé par le point d'accès), table CDC. `DEBTS.md` : « Paramétrage NFC non spécifié » remplacée par « Configuration à l'exécution : rien d'implémenté, choix non mesurés » ; « Configuration maquettée sans déclencheur, canal ni report » réduite à l'habillage et au bandeau ; « Adresse du hub en dur, en HTTP clair » et « Configuration (écran D6) : preuves manquantes » mises à jour. Hub : aucun changement. Le CDC §2 (module NFC) n'est pas modifié.
 
 **Fichiers** : `docs/specs/US-FW-022-parametrage-par-point-dacces.md` (renommé), `docs/specs/US-FW-005-demarrer-et-sauthentifier.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+## #232 — chore(config): read and validate the buzzer configuration
+
+**Date** : 2026-12-17. **Contexte** : tranche 1 de US-FW-022 (décision #231, « Découpage proposé », point 1) : la configuration, sa validation et sa lecture par un port de stockage (CA-7, CA-8, CA-17), code dormant en `lib/`, testé en natif. Ni `src/main.cpp`, ni `secrets.h`, ni adaptateur ESP32 touchés : l'adaptateur `nvs` est à la tranche 4.
+
+**Choix d'Olivier** (brief de la session) —
+- **Bornes de CA-7 telles quelles** : SSID 1 à 32 octets, mot de passe Wi-Fi 8 à 63 (réseau ouvert non pris en charge), hôte 1 à 253 sans espace, port 1 à 65535, nom du compte 1 à 64, mot de passe du compte 12 à 72. Aucune normalisation.
+- **Un seul bloc** : les six champs sérialisés en une seule valeur JSON (ArduinoJson 7, déjà dans `[env]`) sous une seule clé. Port de stockage minimal : lire une chaîne (absente possible), écrire une chaîne. L'écriture d'une clé `nvs` est atomique : aucun mélange d'ancienne et de nouvelle valeur par construction. Un bloc illisible, incomplet (champ manquant ou de mauvais type) ou invalide (CA-7) est **absent** (CA-8, CA-17), sans message d'erreur ; CA-17 se prouve par un bloc tronqué.
+- **La validation rend la liste des champs fautifs** (vide = valide), pour que la tranche 3 affiche un message sous chacun (CA-15).
+- **Constat reporté** (US-FW-022 constat 9) : « sans espace » veut dire aucun octet 0x20 ; tabulation et caractères de contrôle ne sont pas refusés.
+
+**Choix de Claude, à relire en PR** —
+- Dossier `lib/config/` : `BuzzerConfiguration` (struct de six champs, port en `int`), `InvalidFields` et l'énumération `ConfigurationField` (`ConfigurationValidation.h`, ordre de la page), le port `ConfigurationStorage` (`Read`, `Write`), `ConfigurationStore` (`Load`, `Save`). Pas de Value Object par champ.
+- Bloc JSON : un objet aux clés `wifiSsid`, `wifiPassword`, `hubHost`, `hubPort` (nombre), `accountName`, `accountPassword` (structure privée `ConfigurationStore::Keys` depuis l'itération de revue). Au plus ~600 octets avant échappement.
+- Un champ manquant ou d'un autre type est lu vide (`0` pour le port) puis refusé par la validation, toutes les bornes basses étant d'au moins 1 : pas de contrôle de type séparé. Une erreur d'ArduinoJson rend le bloc absent : sans elle, un bloc privé de son seul `}` final passait (ArduinoJson garde le document lu en partie).
+- `Save` sérialise sans valider : la tranche 3 n'enregistre qu'une configuration valide (CA-16).
+
+**Conséquences** — US-FW-022 : CA-7 tenu, CA-8 et CA-17 en partie (adaptateur `nvs`, câblage et smoke du flash à la tranche 4), constat 9 ajouté. `DEBTS.md` : « Configuration à l'exécution : rien d'implémenté » devient « lue et validée, rien de câblé ». Le build `esp32` ne compile pas `lib/config/` (aucun `#include` depuis `src/`).
+
+**Itération de revue** (revue de la PR #294) —
+- **Corrigé** : `Load` relisait chaque texte par `| ""` (un `const char*`), coupé au premier octet 0x00 : un hôte `"hub\0x"` revenait `"hub"`, une normalisation contraire à CA-7. Les textes sont relus par `| std::string`, qu'ArduinoJson 7.4.3 remplit avec leur longueur ; la sérialisation garde l'octet (`TextFormatter` écrit `\u0000`) et la lecture le décode. Prouvé sur les cinq champs texte (`NullByteInTextFieldTest`).
+- **Corrigé** : les blocs inutilisables des tests dérivent du bloc valide, un seul défaut chacun ; `hubPort` est initialisé à 0 ; les clés (`ConfigurationStore::Keys`) et la borne de longueur (lambda local de `InvalidFields`) sortent de l'interface publique. Le test écrit les clés en clair : elles figent le format du bloc enregistré.
+- **Constat** (US-FW-022 constat 10) : un contenu après le bloc (`{...}garbage`) est ignoré, la configuration est présente. Risque faible grâce à l'écriture atomique ; à rouvrir avec l'adaptateur `nvs` (tranche 4).
+- **Dette** (`DEBTS.md`, « Configuration à l'exécution ») : `Save` ne valide pas ; la tranche 3 valide avant d'appeler `Save`.
+
+**Fichiers** : `lib/config/{BuzzerConfiguration,ConfigurationValidation,ConfigurationStorage,ConfigurationStore}.h`, tests `test_configuration_validation`, `test_configuration_store`, `test/mocks/ConfigurationFakes.h`, `docs/specs/US-FW-022-parametrage-par-point-dacces.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
