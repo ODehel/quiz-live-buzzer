@@ -1,6 +1,6 @@
 # US-FW-023 — Trouver le hub sur le réseau
 
-- **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, UDP)
+- **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, `WiFiUDP`)
 - **Statut** : À implémenter. Rédigée le 2026-12-18 (`docs(specs): join the hub on the kit's travel router without typing`, décision #239). Aucun code.
 - **Dépend du hub** : **oui**, une réponse UDP nouvelle (section « Contrat attendu du hub »), à spécifier et coder dans `quiz-live-server` (corps de la PR, « À reporter dans quiz-live-server »). Sans elle, aucun buzzer ne trouve le hub : la tranche firmware qui câble cette US attend la PR hub.
 
@@ -36,13 +36,13 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 
 | # | Étiquette | Critère | Résultat attendu |
 |---|---|---|---|
-| CA-1 | logique | Le Wi-Fi est connecté (US-FW-022 CA-11) et le buzzer n'a pas encore d'adresse de hub | Il diffuse la demande (13 octets `BUZZOLIVE?HUB`) vers `255.255.255.255:47000`, depuis un port local quelconque, **avant** tout login (US-FW-005 CA-3) |
+| CA-1 | logique (décision) et adaptateur (`WiFiUDP`) | Le Wi-Fi est connecté (US-FW-022 CA-11) et le buzzer n'a pas encore d'adresse de hub | Il ouvre d'abord **une** socket UDP sur un port local (`WiFiUDP::begin`), pour recevoir la réponse en unicast, puis diffuse la demande (13 octets `BUZZOLIVE?HUB`) vers `255.255.255.255:47000`, depuis un port local quelconque, **avant** tout login (US-FW-005 CA-3) |
 | CA-2 | logique | Aucune réponse valide n'est arrivée **1 s** après la dernière demande | Il diffuse à nouveau la demande ; une demande par seconde au plus |
-| CA-3 | logique | Un paquet arrive en réponse | Il est **valide** si c'est un objet JSON dont `service` vaut exactement `buzzolive-hub` et dont `port` est un entier de **1 à 65535**, en 128 octets au plus. Le buzzer retient alors l'**adresse source** du paquet et ce port, et cesse de diffuser |
+| CA-3 | logique | Un paquet arrive en réponse | Il est **valide** si c'est, en 128 octets au plus, **un seul** objet JSON (blancs JSON permis autour, dont un `\n` final ; tout autre octet après l'objet : invalide) dont `service` vaut exactement la chaîne `buzzolive-hub` et dont `port` est un **nombre entier JSON** de **1 à 65535** (`3000.0`, `"3000"` : invalides) ; les autres clés sont **ignorées**. Le buzzer retient alors l'**adresse source** du paquet et ce port, et cesse de diffuser |
 | CA-4 | logique | Un paquet invalide arrive (autre texte, JSON illisible, `service` différent, `port` absent, non entier ou hors bornes, plus de 128 octets) | Il est **ignoré** : ni adresse retenue, ni message, ni arrêt des demandes |
 | CA-5 | logique | Plusieurs réponses valides arrivent | La **première** lue est retenue, les autres sont ignorées (un seul hub par kit, constat 2) |
 | CA-6 | logique | Une adresse est retenue | Le login (`POST http://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`ws://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'au prochain redémarrage ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
-| CA-7 | logique | Aucun hub ne répond | Le buzzer **réessaie sans fin** (CA-2), comme le login (CDC §9 : il tente indéfiniment, sans jamais s'éliminer) ; il n'entre pas en mode configuration pour autant (rien à y saisir pour le hub, US-FW-022 CA-14). L'écran d'init reste (US-FW-010 CA-1) |
+| CA-7 | logique | Aucun hub ne répond | Le buzzer **réessaie sans fin** (CA-2), `setup()` restant bloquant (dette « `setup()` bloquant pendant l'init »). Si le **Wi-Fi tombe** pendant la recherche, il revient à l'attente du Wi-Fi (US-FW-022 CA-11), puis reprend la recherche, comme le login (CDC §9 : il tente indéfiniment, sans jamais s'éliminer) ; il n'entre pas en mode configuration pour autant (rien à y saisir pour le hub, US-FW-022 CA-14). L'écran d'init reste (US-FW-010 CA-1) |
 
 **Preuves attendues** (session de code) : la logique (demande, rythme, lecture de la réponse, choix de la première, adresse transmise au login et au WebSocket) en `lib/startup/`, testée en natif avec un port UDP et une horloge simulés ; l'adaptateur `WiFiUDP` de `src/` compilé par la CI ; le contrôle à la main sur le Basic avec le hub de la PR hub (hub sur un PC, routeur, buzzer qui trouve le hub sans saisie ; hub lancé **après** le buzzer : il le trouve dès qu'il répond).
 
