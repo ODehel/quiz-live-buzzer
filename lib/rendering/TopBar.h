@@ -1,6 +1,8 @@
 #ifndef TOP_BAR_H
 #define TOP_BAR_H
 
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -15,6 +17,8 @@ struct TopBar
 
     std::string playerName;
     bool linkCut = false;
+    // La couleur du joueur, déduite du compte (`PlayerColor`, US-FW-009 CA-9) : une pastille devant le nom ; aucune pour un compte hors des dix du hub.
+    std::optional<uint32_t> playerColor = std::nullopt;
 
     // Liaison « liée » : un bandeau naît d'un `auth_success`.
     static TopBar ForPlayer(std::string name)
@@ -25,6 +29,13 @@ struct TopBar
     TopBar WithLinkCut() const
     {
         return TopBar{playerName, true};
+    }
+
+    TopBar WithPlayerColor(std::optional<uint32_t> color) const
+    {
+        TopBar colored = *this;
+        colored.playerColor = color;
+        return colored;
     }
 
     bool operator==(const TopBar &other) const
