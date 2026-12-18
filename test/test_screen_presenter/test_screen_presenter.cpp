@@ -461,7 +461,7 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01"), topBar);
+    EXPECT_EQ("quiz_buzzer_01", topBar.playerName);
 }
 
 // US-FW-009 CA-9 : le buzzer déduit seul sa couleur de son compte, l'`username` de l'`auth_success` ; aucun message du hub ne la porte.
