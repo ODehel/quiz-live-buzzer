@@ -1548,63 +1548,16 @@ TEST_F(ConnectionEventHandlerTest, TokenExpiredLeavesTheArmedModeUntouched)
 
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshIsNotRendered)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
 
     EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(0);
 
     handler.OnMessageReceived(AuthSuccess);
 }
 
-TEST_F(ConnectionEventHandlerTest, AuthSuccessAfterTheOpeningOfAConnectionIsRenderedEvenAfterARenewal)
+TEST_F(ConnectionEventHandlerTest, AuthSuccessIsRenderedWhenTheTrackerSaysItAnswersNoAuthRefresh)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnConnectionLost();
-    handler.OnConnectionEstablished();
-
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
-
-    handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerTest, AuthSuccessIsRenderedWhenNoAuthRefreshWasSent)
-{
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(false));
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
-
-    handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerTest, EveryAuthSuccessAnsweringTheAuthRefreshesOfABurstIsSilentAndTheNextOneIsRendered)
-{
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
-
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerTest, AnAuthRefreshLeftUnansweredDoesNotSilenceTheAuthSuccessOfTheNextConnection)
-{
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-    handler.OnConnectionLost();
-    handler.OnConnectionEstablished();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(false));
 
     EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
 
@@ -1613,14 +1566,12 @@ TEST_F(ConnectionEventHandlerTest, AnAuthRefreshLeftUnansweredDoesNotSilenceTheA
 
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshResetsTheCountOfFailedReconnections)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccess);
     handler.OnConnectionLost();
     handler.OnConnectionAttemptFailed();
     handler.OnConnectionAttemptFailed();
     handler.OnConnectionEstablished();
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
 
     handler.OnMessageReceived(AuthSuccess);
 
@@ -1650,26 +1601,8 @@ TEST_F(ConnectionEventHandlerTest, SignalsTheAuthSuccessAnsweringTheAuthOfTheOpe
     handler.OnMessageReceived(AuthSuccess);
 }
 
-TEST_F(ConnectionEventHandlerTest, SignalsTheAuthSuccessAnsweringAnAuthRefresh)
+TEST_F(ConnectionEventHandlerTest, SignalsEveryAuthSuccessReceived)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-
-    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(1);
-
-    handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerTest, SignalsEveryAuthSuccessOfABurstOfAuthRefresh)
-{
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-
     EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(3);
 
     handler.OnMessageReceived(AuthSuccess);
@@ -1706,10 +1639,8 @@ TEST_F(ConnectionEventHandlerTest, SignalsNoOpeningWhenTheConnectionIsLostOrAnAt
 
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshLeavesTheArmedModeUntouched)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived("{\"type\":\"question_open\"}");
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
 
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
@@ -1735,32 +1666,14 @@ protected:
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener};
-
-    void SetUp() override
-    {
-        ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
-    }
 };
 
 TEST_F(ConnectionEventHandlerRenewalRenderingTest, AuthSuccessAnsweringAnAuthRefreshChangesNeitherTheScreenNorTheTopBar)
 {
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"a\",\"b\",\"c\",\"d\"]}");
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
-
-    handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerRenewalRenderingTest, AuthSuccessAfterTheOpeningOfAConnectionIsDisplayedEvenAfterARenewal)
-{
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnConnectionEstablished();
-
-    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(1);
 
     handler.OnMessageReceived(AuthSuccess);
 }
@@ -1784,8 +1697,8 @@ protected:
     FakeAsyncLogin login;
     FakeClock clock;
     ::testing::StrictMock<MockLoginRefusalListener> mockLoginRefusalListener;
-    ::testing::NiceMock<MockTokenSentListener> mockTokenSentListener;
-    TokenSessionMessageSender tokenSessionMessageSender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, mockLoginRefusalListener, mockTokenSentListener};
+    AcceptedTokenTracker tracker;
+    TokenSessionMessageSender tokenSessionMessageSender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, mockLoginRefusalListener, tracker};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
@@ -1793,8 +1706,7 @@ protected:
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
-    ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
-    ConnectionEventHandler handler{policy, dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener};
+    ConnectionEventHandler handler{policy, dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, tracker};
 
     // La connexion est ouverte et authentifiée : le login d'ouverture est terminé, `auth` est parti.
     void AnAuthenticatedConnection()
@@ -2523,12 +2435,10 @@ TEST_F(BuzzedStateWiringTest, ABuzzUnlockedAfterThePressKeepsThatTheBuzzerBuzzed
 
 TEST_F(BuzzedStateWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsThatTheBuzzerBuzzed)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived(questionOpen);
     buzzerBehavior.OnBuzzPressed();
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccess);
 
     ExpectTheVerdictOfTheNextNotCorrectSpeedResult("Raté", SpeedVerdict::Missed);
@@ -2572,12 +2482,10 @@ TEST_F(RetainedQuestionWiringTest, TheAuthSuccessOfAReconnectionForgetsTheQuesti
 // L'`auth_success` qui répond à un `auth_refresh` n'arrive pas jusqu'au rendu (US-FW-007 CA-6) : la question est conservée.
 TEST_F(RetainedQuestionWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsTheQuestion)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived(numberedQuestionOpen);
     buzzerBehavior.OnBuzzPressed();
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccess);
 
     EXPECT_CALL(mockScreen, Display(::testing::_, opening)).Times(1);
@@ -2655,11 +2563,9 @@ TEST_F(InvalidatedBuzzerWiringTest, TheAuthSuccessOfAReconnectionForgetsTheInval
 
 TEST_F(InvalidatedBuzzerWiringTest, TheAuthSuccessAnsweringAnAuthRefreshKeepsTheInvalidation)
 {
-    ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     PressAndGetInvalidated();
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccess);
 
     ExpectNoScreenFromNowOn();
@@ -2906,7 +2812,6 @@ protected:
 
     void SetUp() override
     {
-        ON_CALL(mockSessionMessageSender, PollLogin()).WillByDefault(::testing::Return(true));
         handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
         handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
     }
@@ -2940,8 +2845,7 @@ TEST_F(RetainedZonesWiringTest, TheResultAfterTheAuthSuccessOfAReconnectionShows
 
 TEST_F(RetainedZonesWiringTest, TheResultAfterTheAuthSuccessThatAnswersAnAuthRefreshKeepsTheZones)
 {
-    handler.OnMessageReceived(TokenExpiringSoon);
-    handler.PollSession();
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
     handler.OnMessageReceived(AuthSuccess);
 
     EXPECT_CALL(mockScreen, Display(topBar, ResultOverTheZones())).Times(1);
@@ -3104,6 +3008,83 @@ TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthRefreshIsCurrentOnceTheHubAnswere
     HubAnswersAuthSuccess();
 
     EXPECT_EQ(tracker.CurrentToken(), "renewed-token");
+}
+
+// L'ordre des réponses vient du seul suivi (US-FW-007 CA-6) : de bout en bout, l'`auth_success` d'une ouverture est rendu, celui d'un `auth_refresh` ne l'est pas.
+TEST_F(AcceptedTokenFlowTest, TheAuthSuccessAnsweringTheAuthIsRendered)
+{
+    OpenAndSendAuth("opening-token");
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
+
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, TheAuthSuccessAnsweringAnAuthRefreshIsNotRendered)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("renewed-token");
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(0);
+
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, TheAuthSuccessAnsweringTheAuthIsRenderedEvenWhenAnAuthRefreshLeftBeforeIt)
+{
+    OpenAndSendAuth("opening-token");
+    RenewWith("renewed-token");
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
+
+    HubAnswersAuthSuccess();
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, TheAuthSuccessOfAnOpeningIsRenderedAfterARenewalThatWasAnswered)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("renewed-token");
+    HubAnswersAuthSuccess();
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    login.Finish(LoginResult{LoginStatus::Success, "reopening-token"});
+    handler.PollSession();
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
+
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, EveryAuthSuccessAnsweringTheAuthRefreshesOfABurstIsSilentAndTheNextOneIsRendered)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("first-renewed-token");
+    RenewWith("second-renewed-token");
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
+
+    HubAnswersAuthSuccess();
+    HubAnswersAuthSuccess();
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, AnAuthRefreshLeftUnansweredDoesNotSilenceTheAuthSuccessOfTheNextConnection)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("renewed-token");
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    login.Finish(LoginResult{LoginStatus::Success, "reopening-token"});
+    handler.PollSession();
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
+
+    HubAnswersAuthSuccess();
 }
 
 TEST_F(AcceptedTokenFlowTest, KeepsTheCurrentTokenWhenTheRenewalLoginFailsAndNothingIsSent)
