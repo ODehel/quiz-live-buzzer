@@ -35,6 +35,6 @@ ouverture ; en cas d'écart, le réel gagne.
 
 ## Conventions de commit
 `feat` (atteignable en prod), `fix` (correction), `chore` (code dormant, outillage),
-`refactor` (comportement inchangé), `test` (tests ou références de test seuls, aucun code de production),
+`refactor` (comportement inchangé), `test` (tests ou références de test seuls, test-support compris ; jamais `test` si une ligne de production change),
 `docs` (documentation seule).
 Description à l'impératif, capacité observable, jamais le mécanisme.
