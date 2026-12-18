@@ -799,6 +799,14 @@ TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMargin)
     EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, PanelWidth), 330);
 }
 
+// US-FW-009 CA-9 : la pastille de la couleur du joueur (Ø 18 px, 2,2 u de la maquette) est contre la marge, à 12 px (1,5 u) du nom ;
+// le nom commence donc à 10 + 18 + 12 = 40 px avec elle, à la marge (10 px) sans elle.
+TEST(TopBarNameTest, TheNameStartsAfterTheDotAndItsGapWhenThePlayerHasAColorAndAtTheMarginOtherwise)
+{
+    EXPECT_EQ(TopBarName::NameLeft(TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu)), 40);
+    EXPECT_EQ(TopBarName::NameLeft(TopBar::ForPlayer("Léa")), 10);
+}
+
 TEST(TopBarNameTest, ANameThatFitsIsShownWhole)
 {
     EXPECT_EQ(FitTheTopBarName("quiz_buzzer_01"), "quiz_buzzer_01");
