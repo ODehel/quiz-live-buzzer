@@ -10,6 +10,7 @@ class ConfigurationRequests
 {
 private:
     ConfigurationPage &page;
+    FormBodyBuffer body;
 
 public:
     explicit ConfigurationRequests(ConfigurationPage &page) : page(page)
@@ -17,18 +18,22 @@ public:
     }
 
     // Le début d'un corps, de la taille annoncée par `Content-Length`.
-    void BodyStarted([[maybe_unused]] size_t announcedLength)
+    void BodyStarted(size_t announcedLength)
     {
+        body.Start(announcedLength);
     }
 
     // Un morceau du corps en cours.
-    void BodyReceived([[maybe_unused]] const char *data, [[maybe_unused]] size_t size)
+    void BodyReceived(const char *data, size_t size)
     {
+        body.Append(data, size);
     }
 
     // La réponse à une requête complète : `isPost` pour un `POST`, sa taille annoncée par `Content-Length`.
-    PageResponse Respond([[maybe_unused]] bool isPost, [[maybe_unused]] size_t announcedLength)
+    PageResponse Respond(bool isPost, size_t announcedLength)
     {
+        if (isPost)
+            return page.Post(announcedLength, [this]() { return body.Take(); });
         return page.Get();
     }
 };
