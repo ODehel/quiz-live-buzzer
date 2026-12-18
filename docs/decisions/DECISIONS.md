@@ -4677,3 +4677,16 @@ Alternatives écartées :
 **Conséquences** — `DEBTS.md` : dette de l'ordre soldée (supprimée), la mention du compteur dans « `auth_refresh` sur `token_expiring_soon` : chemin mort » lit la file du suivi, nouvelle dette `PollLogin` : son booléen n'a plus de lecteur. US-FW-007 CA-6 et US-FW-021 CA-12 : preuves recitées.
 
 **Fichiers** : `lib/session/{TokenSentListener,AcceptedTokenListener,AcceptedTokenTracker,TokenSessionMessageSender}.h`, `lib/connection/ConnectionEventHandler.h`, `test/mocks/SessionMocks.h`, tests `test_session`, `test_connection`, `test_jingle_download`.
+
+## #237 — chore(build): write the C++ standard flag once
+
+**Contexte** — `-std=gnu++17` était écrit trois fois dans `platformio.ini` (`[env:native]`, `[env:esp32]`, `[env:screen-render]` ; `esp32-advance` et les deux envs de contrôle en héritent). Le troisième exemplaire rouvre la dette « Standard C++ de `native` » dans l'esprit de sa condition de réouverture (un oubli de plus ; décision #98 : « fusionner le drapeau dans `[env]` » si `esp32` change de standard), sans en remplir la lettre.
+
+**Décision** (périmètre validé par Olivier, 2026-12-18) —
+- `-std=gnu++17` passe dans `build_flags` de `[env]` ; il est retiré des trois envs. Le commentaire de #98 suit le drapeau.
+- **Garde-fou non ajouté** (choix d'Olivier : « drapeau dans [env] seul ») : pas de `static_assert(__cplusplus >= 201703L)`. La dette reste, resserrée.
+- `build_unflags = -std=gnu++11` de `esp32` reste : il retire le standard du framework, le drapeau de `[env]` le remplace.
+
+**Preuves** — `pio project config` (PlatformIO installé hors dépôt) : les 7 envs résolvent `-std=gnu++17` une seule fois, dans le même ordre relatif des autres drapeaux ; `esp32` et `esp32-advance` gardent `-DBOARD_HAS_PSRAM` (et `-DBOARD_CROWPANEL_ADVANCE`). **Non exécuté** : `pio run -e esp32` et `pio test -e native` (toolchains inaccessibles) : la CI de la PR fait foi (jobs `native-tests`, `esp32-build`, `screen-render`).
+
+**À challenger** — #98 écartait `[env]` pour ne pas toucher la ligne de build `esp32` sans pouvoir la constater ; ici la ligne résolue est identique (même drapeau, ordre différent), constatée par `pio project config`, et le build `esp32` de la CI la prouve.
