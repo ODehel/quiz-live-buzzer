@@ -35,6 +35,33 @@ INSTANTIATE_TEST_SUITE_P(
                       AccountColorCase{"quiz_buzzer_10", 0x7C5CF5u}),
     [](const ::testing::TestParamInfo<AccountColorCase> &info) { return info.param.account; });
 
+// Constat reporté de US-FW-009 CA-9 : un compte hors `quiz_buzzer_01..10` n'a pas de couleur (pas de pastille, le nom à sa place habituelle). Le hub ne crée que ces dix comptes.
+// Les bornes des deux côtés : 00 sous 01, 11 au-dessus de 10 ; le format : préfixe, deux chiffres exactement, rien après.
+struct AccountWithoutColorCase
+{
+    std::string name;
+    std::string account;
+};
+
+class AccountWithoutColorTest : public ::testing::TestWithParam<AccountWithoutColorCase>
+{
+};
+
+TEST_P(AccountWithoutColorTest, AnAccountOutsideTheTenOfTheHubHasNoColor)
+{
+    EXPECT_EQ(PlayerColor::ForAccount(GetParam().account), std::nullopt);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    AccountsOutsideTheTenOfTheHub,
+    AccountWithoutColorTest,
+    ::testing::Values(AccountWithoutColorCase{"Empty", ""}, AccountWithoutColorCase{"Zero", "quiz_buzzer_00"}, AccountWithoutColorCase{"Eleven", "quiz_buzzer_11"},
+                      AccountWithoutColorCase{"NinetyNine", "quiz_buzzer_99"}, AccountWithoutColorCase{"OtherPrefix", "team_buzzer_01"},
+                      AccountWithoutColorCase{"OneDigit", "quiz_buzzer_1"}, AccountWithoutColorCase{"ThreeDigits", "quiz_buzzer_001"},
+                      AccountWithoutColorCase{"NotADigit", "quiz_buzzer_0a"}, AccountWithoutColorCase{"SomethingAfter", "quiz_buzzer_01x"},
+                      AccountWithoutColorCase{"AName", "Léa"}),
+    [](const ::testing::TestParamInfo<AccountWithoutColorCase> &info) { return info.param.name; });
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
