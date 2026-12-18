@@ -181,11 +181,16 @@ void EnterConfigurationMode()
     WiFi.softAPmacAddress(mac.data());
     configurationModeEntry.Enter(mac);
     configurationPortal.Begin();
+    // La MAC lue par le point d'accès, pour comparer au contrôle à la main ses 4 derniers chiffres au nom `BuzzOLive-XXXX` (constat 17).
+    Serial.printf("Configuration mode: access point MAC %02X:%02X:%02X:%02X:%02X:%02X.\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     Serial.println("Configuration mode: access point and configuration page open.");
 }
 
 void setup()
 {
+    // Avant tout `WiFi.begin` et `WiFi.softAP` : le pilote Wi-Fi garde ses réglages en RAM (`esp_wifi_set_storage(WIFI_STORAGE_RAM)` à son initialisation),
+    // jamais dans son espace de la partition `nvs` : ni le Wi-Fi de la maison, ni le nom et le mot de passe du point d'accès (US-FW-022 CA-12, constat 18).
+    WiFi.persistent(false);
     Serial.begin(115200);
 #ifdef BOARD_CROWPANEL_ADVANCE
     // Le bus avant le tactile : le GT911 de l'Advance (0x5D) est sur le même bus que le contrôleur (0x30). Un NACK du contrôleur n'arrête pas le démarrage (pas de réessai).
