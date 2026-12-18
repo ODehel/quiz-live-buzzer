@@ -487,13 +487,13 @@ class MessageKeepingTheTopBarTest : public ::testing::TestWithParam<std::string>
 {
 };
 
-TEST_P(MessageKeepingTheTopBarTest, KeepsTheVisibleTopBarWithItsNameAndItsLink)
+TEST_P(MessageKeepingTheTopBarTest, KeepsTheVisibleTopBarWithItsNameItsLinkAndItsPlayerColor)
 {
     ScreenPresenter presenter;
 
-    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut());
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), topBar);
+    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut(), topBar);
 }
 
 INSTANTIATE_TEST_SUITE_P(
