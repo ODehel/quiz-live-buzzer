@@ -6,6 +6,7 @@
 #include "../mocks/ConfigurationFakes.h"
 #include "ConfigurationForm.h"
 #include "ConfigurationPage.h"
+#include "ConfigurationRequests.h"
 #include "ConfigurationStore.h"
 #include "FormBodyBuffer.h"
 #include "../mocks/LoginFakes.h"
@@ -562,4 +563,19 @@ int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
+}
+
+class ConfigurationRequestsTest : public ConfigurationPageTest
+{
+protected:
+    ConfigurationRequests requests{page};
+};
+
+// US-FW-022 CA-13 et CA-14 : toute requête autre qu'un `POST` reçoit le formulaire.
+TEST_F(ConfigurationRequestsTest, AnswersARequestOtherThanAPostWithTheForm)
+{
+    const PageResponse response = requests.Respond(false, 0);
+
+    EXPECT_EQ(response.status, 200);
+    EXPECT_EQ(response.html, page.Get().html);
 }
