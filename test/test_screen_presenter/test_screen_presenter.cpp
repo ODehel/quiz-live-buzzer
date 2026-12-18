@@ -689,14 +689,17 @@ TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
     EXPECT_TRUE(cut.linkCut);
 }
 
-// Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
-TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
+// Un bandeau du haut est un nom, une liaison et la couleur du joueur s'il en a une, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3 et CA-9, décision #73).
+TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameALinkStateAndAnOptionalPlayerColor)
 {
     const TopBar linked{std::string("Camille")};
     const TopBar cut{std::string("Camille"), true};
+    const TopBar colored{std::string("Camille"), false, 0x5B8DEFu};
 
     EXPECT_EQ(TopBar::ForPlayer("Camille"), linked);
     EXPECT_EQ(TopBar::ForPlayer("Camille").WithLinkCut(), cut);
+    EXPECT_EQ(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu), colored);
+    EXPECT_EQ(std::nullopt, linked.playerColor);
 }
 
 // `game_completed` (US-FW-018 CA-2, CA-3) : l'écran du podium, l'en-tête « Classement final » et les lignes du classement dans l'ordre du hub.
