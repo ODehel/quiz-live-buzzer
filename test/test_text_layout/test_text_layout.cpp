@@ -816,6 +816,15 @@ TEST(TopBarNameTest, TheDotOfThePlayerColorAndItsGapAreTakenFromTheLeftColumn)
     EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
 }
 
+// « Jean-Baptiste Dupont-Martin » (310 px) tient dans les 330 px sans pastille, plus dans les 300 px avec : « Jean-Baptiste Dupont-Mar… » mesure 298 px (US-FW-009 CA-5 et CA-9).
+TEST(TopBarNameTest, ANameThatFitsWithoutTheDotIsTruncatedWithIt)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin").WithPlayerColor(0x5B8DEFu), PanelWidth), "Jean-Baptiste Dupont-Mar…");
+    EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin"), PanelWidth), "Jean-Baptiste Dupont-Martin");
+}
+
 TEST(TopBarNameTest, ANameThatFitsIsShownWhole)
 {
     EXPECT_EQ(FitTheTopBarName("quiz_buzzer_01"), "quiz_buzzer_01");
