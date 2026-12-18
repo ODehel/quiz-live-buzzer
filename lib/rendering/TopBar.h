@@ -28,7 +28,9 @@ struct TopBar
 
     TopBar WithLinkCut() const
     {
-        return TopBar{playerName, true};
+        TopBar cut = *this;
+        cut.linkCut = true;
+        return cut;
     }
 
     TopBar WithPlayerColor(std::optional<uint32_t> color) const
