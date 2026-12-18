@@ -59,7 +59,9 @@ INSTANTIATE_TEST_SUITE_P(
                       AccountWithoutColorCase{"NinetyNine", "quiz_buzzer_99"}, AccountWithoutColorCase{"OtherPrefix", "team_buzzer_01"},
                       AccountWithoutColorCase{"OneDigit", "quiz_buzzer_1"}, AccountWithoutColorCase{"ThreeDigits", "quiz_buzzer_001"},
                       AccountWithoutColorCase{"NotADigit", "quiz_buzzer_0a"}, AccountWithoutColorCase{"SomethingAfter", "quiz_buzzer_01x"},
-                      AccountWithoutColorCase{"AName", "Léa"}),
+                      AccountWithoutColorCase{"AName", "Léa"}, AccountWithoutColorCase{"UnitsJustBelowTheDigits", "quiz_buzzer_1/"},
+                      AccountWithoutColorCase{"UnitsJustAboveTheDigits", "quiz_buzzer_0:"}, AccountWithoutColorCase{"TensJustBelowTheDigits", "quiz_buzzer_/1"},
+                      AccountWithoutColorCase{"TensJustAboveTheDigits", "quiz_buzzer_:0"}),
     [](const ::testing::TestParamInfo<AccountWithoutColorCase> &info) { return info.param.name; });
 
 int main(int argc, char **argv)
