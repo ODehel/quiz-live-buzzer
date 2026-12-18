@@ -4680,7 +4680,7 @@ Alternatives écartées :
 
 ## #237 — chore(build): write the C++ standard flag once
 
-**Contexte** — `-std=gnu++17` était écrit trois fois dans `platformio.ini` (`[env:native]`, `[env:esp32]`, `[env:screen-render]` ; `esp32-advance` et les deux envs de contrôle en héritent). Le troisième exemplaire remplit la condition de réouverture de la dette « Standard C++ de `native` » (décision #98 : « fusionner le drapeau dans `[env]` »).
+**Contexte** — `-std=gnu++17` était écrit trois fois dans `platformio.ini` (`[env:native]`, `[env:esp32]`, `[env:screen-render]` ; `esp32-advance` et les deux envs de contrôle en héritent). Le troisième exemplaire rouvre la dette « Standard C++ de `native` » dans l'esprit de sa condition de réouverture (un oubli de plus ; décision #98 : « fusionner le drapeau dans `[env]` » si `esp32` change de standard), sans en remplir la lettre.
 
 **Décision** (périmètre validé par Olivier, 2026-12-18) —
 - `-std=gnu++17` passe dans `build_flags` de `[env]` ; il est retiré des trois envs. Le commentaire de #98 suit le drapeau.
