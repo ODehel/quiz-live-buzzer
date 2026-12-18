@@ -4705,3 +4705,22 @@ Alternatives écartées :
 **Choix de Claude, à relire en PR** — graisse : Oswald Regular partout (comme le firmware), SemiBold seulement pour la taille événement (« À toi ! », « Trop tard ») ; « Buzz » du logo de démarrage recalculé à × 1,448 pour Oswald (mesuré dans Chrome) ; classe `chosen` (et non `mine`, déjà prise par la ligne du joueur du classement) ; couleur du joueur de toutes les maquettes = `--buzzer-2` ; numéro de la question des maquettes hors QCM : repris du titre sinon 3, et 12 pour le classement final.
 
 **Conséquences** — aucune ligne de production changée. Les écrans du firmware s'alignent dans des sessions suivantes (couleur du joueur, choix en couleur du joueur, verdict du QCM) ; les références de `tools/screen-render/references` ne changent pas ici. Dette ajoutée dans `DEBTS.md`.
+
+## #239 — docs(specs): join the hub on the kit's travel router without typing
+
+**Contexte** — le 2026-12-18, Olivier a essayé la configuration par point d'accès (US-FW-022, décision #235) sur Android : le portail captif ne s'ouvre pas toujours seul, et quand la page s'ouvre, la saisie de six champs (Wi-Fi, adresse et port du hub, compte et mot de passe de 12 caractères ou plus) est trop fastidieuse, « même pour un développeur aguerri », et serait à refaire pour chacun des dix buzzers sur chaque nouveau réseau.
+
+**Choix d'Olivier** (2026-12-18, neuf cartes) —
+- **Cible** : quelqu'un qui **emprunte le kit** doit le mettre en route sans aide (cas le plus dur : nouveau lieu, personne pour aider).
+- **Réseau** : le kit apporte un **routeur de voyage** (≈ 25 à 40 €), réglé une fois par Olivier ; les buzzers ne changent plus de Wi-Fi. Écartés : point d'accès Windows du PC (réglage à faire par l'emprunteur), WPS de la box (buzzer par buzzer, pas de partage de téléphone), page allégée (dix saisies).
+- **Hub** : il tourne sur le **PC de l'emprunteur** ; son adresse est donc inconnue d'avance.
+- **Découverte** : par **annonce UDP** (le buzzer demande, le hub répond) : nouvelle US-FW-023. Écartés : mDNS (bibliothèque, flash du Basic à 75 %), adresse réservée dans le routeur (un seul PC). Rouvre le « mDNS écarté, adresse saisie » de la décision #231 pour une raison nouvelle : l'adresse du PC de l'emprunteur n'est connue de personne.
+- **Page** : gardée en **secours** pour Olivier, avec une **consigne et l'adresse 192.168.4.1 sur D6** ; **hôte et port du hub retirés** (quatre champs).
+- **Wi-Fi absent** : réessai **sans fin**, plus de D6 après 30 s (raison nouvelle : avec le routeur du kit, un Wi-Fi absent veut dire « routeur pas encore allumé »). Annule cette entrée de la décision #231.
+- Proposition d'Olivier examinée et écartée : faire trouver les buzzers par l'application Angular via leurs adresses MAC (un navigateur ne voit ni MAC ni UDP ; le hub le pourrait, mais en inversant le sens, pour plus de code que l'annonce).
+
+**Décision** — US-FW-022 recadrée (CA-1, CA-7, CA-8, CA-11, CA-14 réécrits, statut « à reprendre », constats 1 et 4 mis à jour, constats 22 à 24) ; US-FW-023 rédigée (CA-1 à CA-7, contrat attendu du hub, constats 1 à 7) ; index `docs/specs/README.md` mis à jour.
+
+**Choix de Claude, à relire en PR** (démarrage, hors partie jouée : constats reportés d'office) — port UDP **47 000** ; demande de 13 octets `BUZZOLIVE?HUB` en diffusion ; réponse JSON `{"service":"buzzolive-hub","port":N}` de 128 octets au plus, adresse du hub = adresse source ; une demande par seconde ; première réponse valide retenue ; adresse gardée jusqu'au redémarrage ; écran d'init inchangé pendant la recherche ; texte de la consigne « 1. Scanne le QR » / « 2. Ouvre 192.168.4.1 » ; bloc `nvs` à six clés lu en ignorant `hubHost` et `hubPort`.
+
+**Conséquences** — aucune ligne de production changée. Le code actuel diverge des CA « à reprendre » jusqu'à la tranche `feat(config)` de US-FW-023, qui attend la réponse UDP du hub (`quiz-live-server`, section « À reporter » de la PR). Dettes ajoutées dans `DEBTS.md`.
