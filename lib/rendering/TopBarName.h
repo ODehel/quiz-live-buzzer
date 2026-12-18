@@ -42,6 +42,12 @@ namespace TopBarName
     {
         return EllipsizedText::Fit(measurer, size, name, ColumnWidth(measurer, size, panelWidth));
     }
+
+    // Le nom de ce bandeau ramené à sa colonne, pastille déduite (US-FW-009 CA-9).
+    inline std::string Fit(const TextMeasurer &measurer, int size, const TopBar &topBar, int panelWidth)
+    {
+        return EllipsizedText::Fit(measurer, size, topBar.playerName, ColumnWidth(measurer, size, topBar, panelWidth));
+    }
 }
 
 #endif
