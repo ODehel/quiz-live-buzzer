@@ -596,9 +596,9 @@ TEST(JingleDownloaderWithTheAcceptedTokenTrackerTest, RequestsWithTheTokenTheHub
     FakeSampleOutput output;
     AcceptedTokenTracker tracker;
     JingleDownloader downloader{http, clock, tracker, output, TimeoutMilliseconds};
-    tracker.OnTokenSent("eyJ.accepted.token");
+    tracker.OnTokenSent("eyJ.accepted.token", TokenKind::Auth);
     tracker.OnAuthSuccess();
-    tracker.OnTokenSent("eyJ.waiting.token");
+    tracker.OnTokenSent("eyJ.waiting.token", TokenKind::Refresh);
 
     downloader.Start(JingleUrl);
 
@@ -615,7 +615,7 @@ TEST(JingleDownloaderWithTheAcceptedTokenTrackerTest, RequestsNothingBeforeTheHu
     FakeSampleOutput output;
     AcceptedTokenTracker tracker;
     JingleDownloader downloader{http, clock, tracker, output, TimeoutMilliseconds};
-    tracker.OnTokenSent("eyJ.waiting.token");
+    tracker.OnTokenSent("eyJ.waiting.token", TokenKind::Auth);
 
     downloader.Start(JingleUrl);
 

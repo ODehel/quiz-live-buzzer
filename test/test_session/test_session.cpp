@@ -704,7 +704,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuth)
     login.Finish(AFreshToken("fresh-token"));
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("fresh-token")));
 
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent("fresh-token")).Times(1);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("fresh-token", TokenKind::Auth)).Times(1);
 
     sender.PollLogin();
 }
@@ -716,7 +716,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheLastKnownTokenCarriedByTheAuthWh
     login.Finish(ALoginThatFailed);
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("any-token")));
 
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent("any-token")).Times(1);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("any-token", TokenKind::Auth)).Times(1);
 
     sender.PollLogin();
 }
@@ -730,7 +730,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuthRefres
     sender.SendAuthRefresh();
     login.Finish(AFreshToken("fresh-token"));
 
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent("fresh-token")).Times(1);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("fresh-token", TokenKind::Refresh)).Times(1);
 
     sender.PollLogin();
 }
@@ -738,7 +738,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuthRefres
 TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhileTheLoginIsInFlight)
 {
     sender.UpdateToken("any-token");
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.SendAuth();
     sender.PollLogin();
@@ -750,7 +750,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginIsRefused
     sender.SendAuth();
     login.Finish(ARefusedLogin);
     EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused());
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.PollLogin();
 }
@@ -761,7 +761,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginEndsAfter
     sender.SendAuth();
     sender.OnConnectionClosed();
     login.Finish(AFreshToken("late-token"));
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.PollLogin();
 }
@@ -777,12 +777,12 @@ TEST_P(RenewalWithoutAuthRefreshTest, SignalsNoToken)
     sender.SendAuth();
     login.Finish(AFreshToken("opening-token"));
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token")));
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent("opening-token")).Times(1);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("opening-token", TokenKind::Auth)).Times(1);
     sender.PollLogin();
     sender.SendAuthRefresh();
     login.Finish(GetParam());
 
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.PollLogin();
 }
@@ -797,7 +797,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheRenewalLoginExceedsFi
     sender.PollLogin();
     sender.SendAuthRefresh();
     clock.Advance(LoginTimeoutMilliseconds);
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.PollLogin();
 }
@@ -811,7 +811,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheRenewalLoginEndsAfter
     sender.SendAuthRefresh();
     sender.OnConnectionClosed();
     login.Finish(AFreshToken("late-token"));
-    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_)).Times(0);
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.PollLogin();
 }
@@ -826,14 +826,14 @@ protected:
 
 TEST_F(AcceptedTokenTrackerTest, GivesNoTokenBeforeTheFirstAuthSuccess)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
 
     EXPECT_EQ(tracker.CurrentToken(), "");
 }
 
 TEST_F(AcceptedTokenTrackerTest, TheTokenOfTheAuthBecomesCurrentAtItsAuthSuccess)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
 
     tracker.OnAuthSuccess();
 
@@ -842,19 +842,19 @@ TEST_F(AcceptedTokenTrackerTest, TheTokenOfTheAuthBecomesCurrentAtItsAuthSuccess
 
 TEST_F(AcceptedTokenTrackerTest, AnAuthRefreshWaitingForItsAuthSuccessKeepsTheTokenAcceptedBefore)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
     tracker.OnAuthSuccess();
 
-    tracker.OnTokenSent("renewed-token");
+    tracker.OnTokenSent("renewed-token", TokenKind::Refresh);
 
     EXPECT_EQ(tracker.CurrentToken(), "opening-token");
 }
 
 TEST_F(AcceptedTokenTrackerTest, TheTokenOfAnAuthRefreshBecomesCurrentAtItsAuthSuccess)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
     tracker.OnAuthSuccess();
-    tracker.OnTokenSent("renewed-token");
+    tracker.OnTokenSent("renewed-token", TokenKind::Refresh);
 
     tracker.OnAuthSuccess();
 
@@ -863,10 +863,10 @@ TEST_F(AcceptedTokenTrackerTest, TheTokenOfAnAuthRefreshBecomesCurrentAtItsAuthS
 
 TEST_F(AcceptedTokenTrackerTest, TwoAuthRefreshInFlightBecomeCurrentInTheOrderTheyWereSent)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
     tracker.OnAuthSuccess();
-    tracker.OnTokenSent("first-renewed-token");
-    tracker.OnTokenSent("second-renewed-token");
+    tracker.OnTokenSent("first-renewed-token", TokenKind::Refresh);
+    tracker.OnTokenSent("second-renewed-token", TokenKind::Refresh);
 
     tracker.OnAuthSuccess();
     std::string afterTheFirstReply = tracker.CurrentToken();
@@ -878,11 +878,11 @@ TEST_F(AcceptedTokenTrackerTest, TwoAuthRefreshInFlightBecomeCurrentInTheOrderTh
 
 TEST_F(AcceptedTokenTrackerTest, TheReplyToATokenSentOnAClosedConnectionNeverComes)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
     tracker.OnAuthSuccess();
-    tracker.OnTokenSent("renewed-token-of-the-closed-connection");
+    tracker.OnTokenSent("renewed-token-of-the-closed-connection", TokenKind::Refresh);
     tracker.OnConnectionEstablished();
-    tracker.OnTokenSent("reopening-token");
+    tracker.OnTokenSent("reopening-token", TokenKind::Auth);
 
     tracker.OnAuthSuccess();
 
@@ -891,23 +891,73 @@ TEST_F(AcceptedTokenTrackerTest, TheReplyToATokenSentOnAClosedConnectionNeverCom
 
 TEST_F(AcceptedTokenTrackerTest, ANewConnectionKeepsTheTokenAcceptedBeforeUntilItsOwnAuthSuccess)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
     tracker.OnAuthSuccess();
 
     tracker.OnConnectionEstablished();
-    tracker.OnTokenSent("reopening-token");
+    tracker.OnTokenSent("reopening-token", TokenKind::Auth);
 
     EXPECT_EQ(tracker.CurrentToken(), "opening-token");
 }
 
 TEST_F(AcceptedTokenTrackerTest, AnAuthSuccessWithoutATokenWaitingForItKeepsTheAcceptedToken)
 {
-    tracker.OnTokenSent("opening-token");
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
     tracker.OnAuthSuccess();
 
     tracker.OnAuthSuccess();
 
     EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+// L'ordre des réponses est écrit ici seul : le gestionnaire de connexion demande au suivi si un `auth_success` répond à un `auth_refresh` (US-FW-007 CA-6).
+TEST_F(AcceptedTokenTrackerTest, TheAuthSuccessAnsweringAnAuthIsNotTheReplyToAnAuthRefresh)
+{
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
+
+    EXPECT_FALSE(tracker.OnAuthSuccess());
+}
+
+TEST_F(AcceptedTokenTrackerTest, TheAuthSuccessAnsweringAnAuthRefreshSaysSo)
+{
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
+    tracker.OnAuthSuccess();
+    tracker.OnTokenSent("renewed-token", TokenKind::Refresh);
+
+    EXPECT_TRUE(tracker.OnAuthSuccess());
+}
+
+TEST_F(AcceptedTokenTrackerTest, EveryReplyOfABurstOfAuthRefreshSaysSoAndTheNextAuthSuccessDoesNot)
+{
+    tracker.OnTokenSent("first-renewed-token", TokenKind::Refresh);
+    tracker.OnTokenSent("second-renewed-token", TokenKind::Refresh);
+
+    EXPECT_TRUE(tracker.OnAuthSuccess());
+    EXPECT_TRUE(tracker.OnAuthSuccess());
+    EXPECT_FALSE(tracker.OnAuthSuccess());
+}
+
+TEST_F(AcceptedTokenTrackerTest, AnAuthSuccessWithoutATokenWaitingForItIsTheReplyToNoAuthRefresh)
+{
+    EXPECT_FALSE(tracker.OnAuthSuccess());
+}
+
+TEST_F(AcceptedTokenTrackerTest, AnAuthRefreshLeftUnansweredDoesNotMakeTheAuthSuccessOfTheNextConnectionTheReplyToAnAuthRefresh)
+{
+    tracker.OnTokenSent("renewed-token-of-the-closed-connection", TokenKind::Refresh);
+    tracker.OnConnectionEstablished();
+    tracker.OnTokenSent("reopening-token", TokenKind::Auth);
+
+    EXPECT_FALSE(tracker.OnAuthSuccess());
+}
+
+TEST_F(AcceptedTokenTrackerTest, AnAuthRefreshSentBeforeTheReplyToTheAuthDoesNotTakeTheReplyToTheAuth)
+{
+    tracker.OnTokenSent("opening-token", TokenKind::Auth);
+    tracker.OnTokenSent("renewed-token", TokenKind::Refresh);
+
+    EXPECT_FALSE(tracker.OnAuthSuccess());
+    EXPECT_TRUE(tracker.OnAuthSuccess());
 }
 
 int main(int argc, char **argv)

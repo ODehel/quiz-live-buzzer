@@ -62,7 +62,7 @@ private:
                 return false;
             }
             payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
-            tokenSentListener.OnTokenSent(token);
+            tokenSentListener.OnTokenSent(token, TokenKind::Auth);
             return false;
         }
         // Échec, `200` sans token, `401`, `400` ou délai dépassé : aucun `auth_refresh`, rien ne relance et rien ne s'arrête (CA-3, CA-4). Pas de repli sur
@@ -70,7 +70,7 @@ private:
         if (!hasFreshToken)
             return false;
         payloadSocketWriter.Write(messageSerializer.SerializeAuthRefresh(token));
-        tokenSentListener.OnTokenSent(token);
+        tokenSentListener.OnTokenSent(token, TokenKind::Refresh);
         return true;
     }
 

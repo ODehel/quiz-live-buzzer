@@ -8,13 +8,19 @@
 #include "AcceptedTokenListener.h"
 
 // Le jeton courant du buzzer : le dernier accepté par le hub (US-FW-021 CA-12, constat 11), celui dont l'`auth` ou l'`auth_refresh` a reçu
-// son `auth_success`. Un jeton envoyé attend sa réponse ; le hub répond dans l'ordre d'envoi (le compteur `pendingAuthRefreshReplies` de
-// `ConnectionEventHandler` le suppose aussi, US-FW-007 CA-6) : chaque `auth_success` accepte le plus ancien jeton en attente.
+// son `auth_success`. Un jeton envoyé attend sa réponse ; le hub répond dans l'ordre d'envoi : chaque `auth_success` accepte le plus ancien jeton
+// en attente, et dit si c'était celui d'un `auth_refresh` (US-FW-007 CA-6 : le gestionnaire de connexion n'a pas de compteur à lui).
 // Rien d'accepté avant le premier `auth_success` : chaîne vide. Alimenté par `TokenSessionMessageSender` (jeton envoyé) et `ConnectionEventHandler` (ouverture, `auth_success`), par deux ports étroits (décision #180) ; aucun lecteur réel ne le lit encore.
 class AcceptedTokenTracker : public CurrentTokenReader, public TokenSentListener, public AcceptedTokenListener
 {
 private:
-    std::deque<std::string> tokensWaitingForTheirReply;
+    struct SentToken
+    {
+        std::string token;
+        TokenKind kind;
+    };
+
+    std::deque<SentToken> tokensWaitingForTheirReply;
     std::string acceptedToken;
 
 public:
@@ -25,18 +31,20 @@ public:
     }
 
     // Un `auth` ou un `auth_refresh` part avec ce jeton.
-    void OnTokenSent(const std::string &token) override
+    void OnTokenSent(const std::string &token, TokenKind kind) override
     {
-        tokensWaitingForTheirReply.push_back(token);
+        tokensWaitingForTheirReply.push_back({token, kind});
     }
 
-    // Un `auth_success` arrive. Sans jeton en attente (réponse que rien n'a demandée), le jeton courant ne change pas.
-    void OnAuthSuccess() override
+    // Un `auth_success` arrive. Sans jeton en attente (réponse que rien n'a demandée), le jeton courant ne change pas et ce n'est la réponse d'aucun `auth_refresh`.
+    bool OnAuthSuccess() override
     {
         if (tokensWaitingForTheirReply.empty())
-            return;
-        acceptedToken = tokensWaitingForTheirReply.front();
+            return false;
+        const SentToken answered = tokensWaitingForTheirReply.front();
         tokensWaitingForTheirReply.pop_front();
+        acceptedToken = answered.token;
+        return answered.kind == TokenKind::Refresh;
     }
 
     std::string CurrentToken() const override

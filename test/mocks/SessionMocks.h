@@ -26,13 +26,13 @@ public:
 class MockTokenSentListener : public TokenSentListener
 {
 public:
-    MOCK_METHOD(void, OnTokenSent, (const std::string &), (override));
+    MOCK_METHOD(void, OnTokenSent, (const std::string &, TokenKind), (override));
 };
 
 class MockAcceptedTokenListener : public AcceptedTokenListener
 {
 public:
     MOCK_METHOD(void, OnConnectionEstablished, (), (override));
-    MOCK_METHOD(void, OnAuthSuccess, (), (override));
+    MOCK_METHOD(bool, OnAuthSuccess, (), (override));
 };
 #endif

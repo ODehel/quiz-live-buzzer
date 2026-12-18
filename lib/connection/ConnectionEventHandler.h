@@ -27,12 +27,6 @@ private:
     LinkStateDisplay &linkStateDisplay;
     NetworkHalt &networkHalt;
     AcceptedTokenListener &acceptedTokenListener;
-    // Les `auth_refresh` envoyés sur la connexion en cours dont l'`auth_success` n'est pas encore revenu (US-FW-007 CA-6). Un compteur et non
-    // un drapeau : un login de renouvellement se termine et envoie `auth_refresh`, puis un nouveau `token_expiring_soon` arrive avant l'`auth_success`
-    // (CA-5, CA-8 : un seul login à la fois, mais pas un seul `auth_refresh` sans réponse). Il compte à l'envoi, pas à la demande : un login échoué,
-    // refusé ou dépassé n'envoie rien et n'attend aucune réponse.
-    // Remis à 0 à l'ouverture d'une connexion : la réponse d'une connexion fermée ne viendra jamais, et l'`auth_success` suivant une ouverture s'affiche.
-    int pendingAuthRefreshReplies = 0;
 
     void PropagateEliminationIfAny()
     {
@@ -66,7 +60,6 @@ public:
 
     void OnConnectionEstablished() override
     {
-        pendingAuthRefreshReplies = 0;
         // Avant `SendAuth` : l'`auth` part plus tard (`PollLogin`), après que le suivi a vidé ses attentes.
         acceptedTokenListener.OnConnectionEstablished();
         sessionMessageSender.SendAuth();
@@ -90,11 +83,10 @@ public:
         ShowLinkLostIfAny();
     }
 
-    // Un tour de `loop()` : recueille le login terminé ou dépassé (US-FW-005 CA-9, US-FW-007 CA-2). Un `auth_refresh` envoyé attend son `auth_success` (CA-6).
+    // Un tour de `loop()` : recueille le login terminé ou dépassé (US-FW-005 CA-9, US-FW-007 CA-2). Le jeton envoyé est connu du suivi par `TokenSentListener`.
     void PollSession() override
     {
-        if (sessionMessageSender.PollLogin())
-            pendingAuthRefreshReplies++;
+        sessionMessageSender.PollLogin();
     }
 
     void OnMessageReceived(const std::string &message) override
@@ -110,12 +102,10 @@ public:
         const std::string &type = hubMessage.Type();
         const bool isAuthSuccess = type == "auth_success";
         // Les deux chemins : la réponse à un `auth_refresh` comme l'`auth_success` d'une ouverture.
-        if (isAuthSuccess)
-            acceptedTokenListener.OnAuthSuccess();
+        const bool answersAnAuthRefresh = isAuthSuccess && acceptedTokenListener.OnAuthSuccess();
         // La réponse à un `auth_refresh` ne change ni l'écran, ni le bandeau, ni le mode : seul le compteur d'élimination repart à 0 (CA-6).
-        if (isAuthSuccess && pendingAuthRefreshReplies > 0)
+        if (answersAnAuthRefresh)
         {
-            pendingAuthRefreshReplies--;
             reconnectionPolicy.OnAuthSuccess();
             return;
         }
