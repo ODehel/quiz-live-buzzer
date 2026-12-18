@@ -605,3 +605,15 @@ TEST_F(ConfigurationRequestsTest, ForgetsAnInterruptedBodyBeforeTheNextRequest)
 
     EXPECT_EQ(storage.writeCount, 0);
 }
+
+// US-FW-022 constat 16 : le corps d'une requête autre qu'un `POST` ne reste pas pour la suivante, ici un `POST` dont le corps ne passe pas par morceaux.
+TEST_F(ConfigurationRequestsTest, ForgetsTheBodyOfARequestOtherThanAPostBeforeTheNextRequest)
+{
+    requests.BodyStarted(ValidFormBody.size());
+    requests.BodyReceived(ValidFormBody.data(), ValidFormBody.size());
+    requests.Respond(false, ValidFormBody.size());
+
+    requests.Respond(true, ValidFormBody.size());
+
+    EXPECT_EQ(storage.writeCount, 0);
+}
