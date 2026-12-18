@@ -579,3 +579,17 @@ TEST_F(ConfigurationRequestsTest, AnswersARequestOtherThanAPostWithTheForm)
     EXPECT_EQ(response.status, 200);
     EXPECT_EQ(response.html, page.Get().html);
 }
+
+// US-FW-022 CA-15 et CA-16 : un `POST` reçu en deux morceaux est lu en entier, enregistré, et la page dit que le buzzer redémarre.
+TEST_F(ConfigurationRequestsTest, SavesAPostReceivedInChunks)
+{
+    const size_t half = ValidFormBody.size() / 2;
+    requests.BodyStarted(ValidFormBody.size());
+    requests.BodyReceived(ValidFormBody.data(), half);
+    requests.BodyReceived(ValidFormBody.data() + half, ValidFormBody.size() - half);
+
+    const PageResponse response = requests.Respond(true, ValidFormBody.size());
+
+    EXPECT_THAT(response.html, HasSubstr(SavedMessage));
+    EXPECT_EQ(store.Load(), ValidConfiguration());
+}

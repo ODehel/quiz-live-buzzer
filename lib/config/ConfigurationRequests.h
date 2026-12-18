@@ -16,6 +16,16 @@ public:
     {
     }
 
+    // Le début d'un corps, de la taille annoncée par `Content-Length`.
+    void BodyStarted([[maybe_unused]] size_t announcedLength)
+    {
+    }
+
+    // Un morceau du corps en cours.
+    void BodyReceived([[maybe_unused]] const char *data, [[maybe_unused]] size_t size)
+    {
+    }
+
     // La réponse à une requête complète : `isPost` pour un `POST`, sa taille annoncée par `Content-Length`.
     PageResponse Respond([[maybe_unused]] bool isPost, [[maybe_unused]] size_t announcedLength)
     {
