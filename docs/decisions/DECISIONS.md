@@ -4705,3 +4705,33 @@ Alternatives écartées :
 **Choix de Claude, à relire en PR** — graisse : Oswald Regular partout (comme le firmware), SemiBold seulement pour la taille événement (« À toi ! », « Trop tard ») ; « Buzz » du logo de démarrage recalculé à × 1,448 pour Oswald (mesuré dans Chrome) ; classe `chosen` (et non `mine`, déjà prise par la ligne du joueur du classement) ; couleur du joueur de toutes les maquettes = `--buzzer-2` ; numéro de la question des maquettes hors QCM : repris du titre sinon 3, et 12 pour le classement final.
 
 **Conséquences** — aucune ligne de production changée. Les écrans du firmware s'alignent dans des sessions suivantes (couleur du joueur, choix en couleur du joueur, verdict du QCM) ; les références de `tools/screen-render/references` ne changent pas ici. Dette ajoutée dans `DEBTS.md`.
+
+## #239 — feat(rendering): show the colour of the player
+
+**Date** : 2026-12-18. **Contexte** — la charte (`docs/design/CHARTE-GRAPHIQUE.md` § 3, décision #238) donne à chaque buzzer la couleur de son compte, en pastille devant le prénom du bandeau du haut ; première des trois sessions d'alignement du firmware (§ 9). Nouveau CA-9 de US-FW-009.
+
+**Périmètre accordé par Olivier** (2026-12-18) —
+- Les dix couleurs du joueur dans `Palette.h`, valeurs exactes de la charte § 3 (1 `#4dd4e8` … 10 `#7c5cf5`).
+- Le buzzer déduit **seul** sa couleur de son compte, à l'`auth_success` (`username`) : `quiz_buzzer_NN`, NN de 01 à 10 → couleur N ; aucun message du hub ajouté. La couleur vient du compte, pas du nom affiché (un futur nom de participant, US-FW-009 CA-2, ne la changera pas).
+- Pastille pleine de Ø 18 px (2,2 u), 12 px (1,5 u) avant le nom, centrée en hauteur comme le nom, sur chaque écran qui porte le bandeau avec ce nom ; la colonne du nom (CA-5) perd la pastille et l'écart.
+- **Constat reporté d'office** : compte hors `quiz_buzzer_01..10` (autre format, 00, 11+, username absent ou vide, bandeau de l'init et du refus) → pas de pastille, nom à sa place habituelle. Raison : le hub ne crée que ces dix comptes (quiz-live-server src/users/seed-users.ts, aucune route de création), un autre compte n'arrive jamais en partie.
+- Écran de coupure : la pastille suit le même traitement que le nom (atténuée si le nom l'est). Le nom n'y est pas atténué (`GfxScreen::DrawTopBar`, blanc ; la maquette `qcm-02d` n'atténue pas non plus le bandeau) : la pastille garde sa couleur pleine. Choix d'implémentation dérivé du comportement existant, à challenger en PR.
+
+**Choix d'Olivier** —
+- **La couleur du compte fait foi.** Angular, qui colore aujourd'hui le participant d'ordre N en `--buzzer-N` (US-ANG-008 CA-70, ordre de connexion du hub US-010 CA-65), devra s'aligner : colorer chaque participant par le compte de son buzzer (`buzzer_username`), pour que l'appli et l'écran du buzzer montrent la même couleur. Rien n'est touché dans `quiz-live-angular` ici (report dans le corps de la PR).
+- **Pour la session suivante** (`fix(rendering)` choix en couleur du joueur), sans code ici : l'encre de l'étiquette « Ton choix » est la plus contrastée des deux (encre `#1b1058` ou blanc) pour chaque couleur, soit **blanc sur la couleur 10** (4,5 contre 3,7).
+
+**Choix de Claude, à relire en PR** —
+- **`PlayerColor::ForAccount`** (`lib/rendering/PlayerColor.h`) rend un `std::optional<uint32_t>` : préfixe `quiz_buzzer_`, exactement deux caractères ensuite, unités chiffres, nombre de 1 à 10. La dizaine n'est pas testée comme chiffre : un caractère non chiffre y donne un nombre négatif ou d'au moins 100, que la borne écarte (commenté ; mutants listés dans la PR).
+- **`TopBar::playerColor`** (`std::optional<uint32_t>`, aucune par défaut), posé par `WithPlayerColor` ; `WithLinkCut` copie le bandeau au lieu de le reconstruire (la coupure et « Hors jeu » gardent la pastille) ; `operator==` compare la couleur.
+- **`ScreenPresenter::TopBarFor`** pose la couleur à l'`auth_success` à côté du nom ; tout autre message garde le bandeau visible tel quel.
+- **`TopBarName`** porte la géométrie : `DotDiameter` (18), `DotGap` (12), `NameLeft(topBar)` (40 avec pastille, 10 sans), `ColumnWidth` et `Fit` prennent le bandeau (les versions par nom seul, sans lecteur, sont retirées). Colonne : 300 px avec pastille.
+- **Dessin** : `fillSmoothRoundRect` carré de 18 px aux coins de 9 px (comme le cercle de rang du classement : un `fillSmoothCircle` de rayon r couvre 2r + 1 px), x 10 à 27, y 20 à 37 ; nom dessiné à `NameLeft`.
+- **Aide de test** `TopBarOfAccount(account)` (`test/mocks/ScreenMocks.h`) : le bandeau qu'un `auth_success` de ce compte produit ; les tests de bout en bout de `test_connection` et `test_lcd_renderer` qui attendaient `TopBar::ForPlayer("quiz_buzzer_NN")` l'attendent avec sa couleur.
+- **Références** : trois nouvelles (`mcq-choices-player-colour` : compte 2 ; `waiting-game-master-player-colour-10` : compte 10 ; `connection-lost-choices-player-colour` : compte 2 sous la coupure) ; les 47 existantes sont inchangées (« Léa » n'est pas un compte du hub, donc sans pastille par le constat). `screen-overflow-check` juge aussi le nom extrême avec pastille (entre la pastille et le titre).
+
+**Preuves** — tests natifs hors PlatformIO (registre bloqué : googletest 1.17.0, ArduinoJson 7.4.3, g++ 13.3, `-Wall -Wextra -Werror -Werror=switch`) : 65 suites, 2 318 tests verts. `screen-render`, `screen-overflow-check` (374 vérifications) et `screen-redraw-check` (49) compilés hors PlatformIO contre LovyanGFX 1.3.0 (`LGFX_LINUX_FB`) : 50 rendus identiques aux références, 0 échec. Build `esp32`, occupation de la flash et couverture : la CI seule.
+
+**Conséquences** — US-FW-009 : CA-9 ajouté, statut et constat reporté. Charte § 3 et § 9 : le compte hors des dix est tranché, la pastille est implémentée. `DEBTS.md` : « Écrans du firmware non alignés sur la charte » perd la pastille ; nouvelle dette « Pastille de la couleur du joueur : jamais vue sur la dalle ».
+
+**Fichiers** : `lib/rendering/{Palette,PlayerColor,TopBar,TopBarName,ScreenPresenter}.h`, `src/GfxScreen.h`, `tools/screen-render/{main,overflow-check}.cpp`, `tools/screen-render/references/*-player-colour*.png`, `test/mocks/ScreenMocks.h`, tests `test_palette`, `test_player_color` (nouvelle suite), `test_screen_presenter`, `test_text_layout`, `test_lcd_renderer`, `test_connection`.
