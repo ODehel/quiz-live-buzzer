@@ -19,7 +19,7 @@ public:
     // La réponse à une requête complète : `isPost` pour un `POST`, sa taille annoncée par `Content-Length`.
     PageResponse Respond([[maybe_unused]] bool isPost, [[maybe_unused]] size_t announcedLength)
     {
-        return {};
+        return page.Get();
     }
 };
 
