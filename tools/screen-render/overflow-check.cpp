@@ -282,7 +282,7 @@ namespace
             const TopBar shortColored = TopBar::ForPlayer(shortText).WithPlayerColor(Palette::PlayerColors[1]);
             const TopBar extremeColored = TopBar::ForPlayer(name.text).WithPlayerColor(Palette::PlayerColors[1]);
             judge.Confined("bandeau du haut avec pastille", name, shortColored, waiting, extremeColored, waiting, {topBarNameAfterDot});
-            judge.Confined("bandeau du haut atténué avec pastille", name, shortColored.WithLinkCut(), lost, extremeColored.WithLinkCut(), lost, {topBarNameAfterDot});
+            judge.Confined("bandeau du haut avec pastille, liaison coupée, sur l'écran de coupure", name, shortColored.WithLinkCut(), lost, extremeColored.WithLinkCut(), lost, {topBarNameAfterDot});
             judge.Confined(buzzedScreen + " (nom)", name, player, StatusBannerScreen{shortText, " a buzzé", shortText, ""}, StatusBannerScreen{name.text, " a buzzé", shortText, ""}, {banner});
 
             for (size_t position = 0; position <= shortRows.size(); ++position)
