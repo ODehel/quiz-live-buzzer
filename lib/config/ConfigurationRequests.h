@@ -2,6 +2,7 @@
 #define CONFIGURATION_REQUESTS_H
 
 #include <cstddef>
+#include <string>
 #include "ConfigurationPage.h"
 #include "FormBodyBuffer.h"
 
@@ -38,8 +39,9 @@ public:
     // La réponse à une requête complète : `isPost` pour un `POST`, sa taille annoncée par `Content-Length`.
     PageResponse Respond(bool isPost, size_t announcedLength)
     {
+        const std::string received = body.Take();
         if (isPost)
-            return page.Post(announcedLength, [this]() { return body.Take(); });
+            return page.Post(announcedLength, [&received]() { return received; });
         return page.Get();
     }
 };
