@@ -788,7 +788,7 @@ static const int PanelHeight = BoardPanel.height;
 static std::string FitTheTopBarName(const std::string &name, int panelWidth = PanelWidth)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    return TopBarName::Fit(measurer, TopBarFontSize, name, panelWidth);
+    return TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer(name), panelWidth);
 }
 
 TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMargin)
@@ -796,7 +796,7 @@ TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMargin)
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
 
     EXPECT_EQ(measurer.Width(TopBarName::Title, TopBarFontSize), 119);
-    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, PanelWidth), 330);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
 }
 
 // US-FW-009 CA-9 : la pastille de la couleur du joueur (Ø 18 px, 2,2 u de la maquette) est contre la marge, à 12 px (1,5 u) du nom ;

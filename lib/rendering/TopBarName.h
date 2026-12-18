@@ -25,25 +25,14 @@ namespace TopBarName
         return topBar.playerColor ? TextArea::Margin + DotDiameter + DotGap : TextArea::Margin;
     }
 
-    // Largeur de la colonne de gauche : la dalle moins le titre, partagée en deux (division entière), moins la marge.
-    inline int ColumnWidth(const TextMeasurer &measurer, int size, int panelWidth)
-    {
-        return (panelWidth - measurer.Width(Title, size)) / 2 - TextArea::Margin;
-    }
-
-    // La colonne du nom de ce bandeau : elle perd la pastille et son écart quand le joueur a une couleur (US-FW-009 CA-9).
+    // Largeur de la colonne du nom : la dalle moins le titre, partagée en deux (division entière), moins la marge ; moins la pastille et son écart quand le joueur a une couleur (US-FW-009 CA-9).
+    // La colonne s'arrête au bord gauche du titre et commence à `NameLeft`.
     inline int ColumnWidth(const TextMeasurer &measurer, int size, const TopBar &topBar, int panelWidth)
     {
-        return ColumnWidth(measurer, size, panelWidth) - (NameLeft(topBar) - TextArea::Margin);
+        return (panelWidth - measurer.Width(Title, size)) / 2 - NameLeft(topBar);
     }
 
-    // Un nom qui tient dans la colonne est rendu entier, sinon tronqué par « … » (`EllipsizedText`, décision #83).
-    inline std::string Fit(const TextMeasurer &measurer, int size, const std::string &name, int panelWidth)
-    {
-        return EllipsizedText::Fit(measurer, size, name, ColumnWidth(measurer, size, panelWidth));
-    }
-
-    // Le nom de ce bandeau ramené à sa colonne, pastille déduite (US-FW-009 CA-9).
+    // Le nom de ce bandeau : entier s'il tient dans sa colonne, sinon tronqué par « … » (`EllipsizedText`, décision #83).
     inline std::string Fit(const TextMeasurer &measurer, int size, const TopBar &topBar, int panelWidth)
     {
         return EllipsizedText::Fit(measurer, size, topBar.playerName, ColumnWidth(measurer, size, topBar, panelWidth));
