@@ -680,6 +680,15 @@ TEST(TopBarTest, TwoTopBarsOfDifferentPlayerColorsAreDifferent)
     EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille"));
 }
 
+// L'écran de coupure et « Hors jeu » gardent le bandeau du dernier nom (US-FW-009 CA-4) : sa pastille aussi.
+TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
+{
+    const TopBar cut = TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu).WithLinkCut();
+
+    EXPECT_EQ(std::optional<uint32_t>{0x5B8DEFu}, cut.playerColor);
+    EXPECT_TRUE(cut.linkCut);
+}
+
 // Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
 TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
 {
