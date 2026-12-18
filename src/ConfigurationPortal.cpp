@@ -11,7 +11,8 @@ namespace
         server.send_P(response.status, "text/html; charset=utf-8", response.html.data(), response.html.size());
     }
 
-    // La taille annoncée par `Content-Length` ; une valeur négative devient une taille énorme, donc refusée (413).
+    // La taille annoncée par `Content-Length`. Une valeur négative n'est pas refusée par 413 : `WebServer` compare la taille lue (`size_t`) à l'annoncée (`int`),
+    // lit donc jusqu'au délai du client, puis abandonne (`RAW_ABORTED`) et ferme sans réponse ; rien n'est gardé, la taille convertie dépassant la borne (constat 16).
     size_t AnnouncedLength(WebServer &server)
     {
         return static_cast<size_t>(server.clientContentLength());
@@ -31,21 +32,16 @@ bool ConfigurationPortal::PageHandler::canRaw(String)
 void ConfigurationPortal::PageHandler::raw(WebServer &server, String, HTTPRaw &raw)
 {
     if (raw.status == RAW_START)
-        body.Start(AnnouncedLength(server));
+        requests.BodyStarted(AnnouncedLength(server));
     else if (raw.status == RAW_WRITE)
-        body.Append(reinterpret_cast<const char *>(raw.buf), raw.currentSize);
+        requests.BodyReceived(reinterpret_cast<const char *>(raw.buf), raw.currentSize);
     else if (raw.status == RAW_ABORTED)
-        body.Take(); // corps interrompu : le serveur ne répond pas, rien n'en reste pour la requête suivante
+        requests.BodyAborted();
 }
 
 bool ConfigurationPortal::PageHandler::handle(WebServer &server, HTTPMethod requestMethod, String)
 {
-    // Pris à chaque requête, même sans `POST` : rien n'en reste pour la suivante (un formulaire `multipart` ne passe pas par `raw`).
-    const std::string received = body.Take();
-    if (requestMethod == HTTP_POST)
-        Send(server, page.Post(AnnouncedLength(server), [&received]() { return received; }));
-    else
-        Send(server, page.Get());
+    Send(server, requests.Respond(requestMethod == HTTP_POST, AnnouncedLength(server)));
     return true;
 }
 

@@ -4,23 +4,22 @@
 #include <DNSServer.h>
 #include <WebServer.h>
 #include "ConfigurationPage.h"
-#include "FormBodyBuffer.h"
+#include "ConfigurationRequests.h"
 
 // Le portail captif du mode configuration (US-FW-022 CA-13) : un serveur DNS qui répond l'adresse du point d'accès à toute requête,
 // et le serveur HTTP du port 80 qui sert la page de configuration à toute URL. Un `POST` est traité par `ConfigurationPage::Post` ; toute autre méthode reçoit la page.
 class ConfigurationPortal
 {
 private:
-    // Le gestionnaire unique du serveur : toute méthode, toute URL. Son corps passe par `raw` (morceaux de 1 436 octets), jamais lu d'un bloc par le serveur
-    // (sans gestionnaire `raw`, `WebServer` alloue tout le corps annoncé) : `FormBodyBuffer` en garde 1 025 octets au plus (constat 16).
+    // Le gestionnaire unique du serveur : toute méthode, toute URL, transmises à `ConfigurationRequests`. Son corps passe par `raw` (morceaux de 1 436 octets),
+    // jamais lu d'un bloc par le serveur (sans gestionnaire `raw`, `WebServer` alloue tout le corps annoncé) : 1 025 octets gardés au plus (constat 16).
     class PageHandler : public RequestHandler
     {
     private:
-        ConfigurationPage &page;
-        FormBodyBuffer body;
+        ConfigurationRequests requests;
 
     public:
-        explicit PageHandler(ConfigurationPage &page) : page(page)
+        explicit PageHandler(ConfigurationPage &page) : requests(page)
         {
         }
 

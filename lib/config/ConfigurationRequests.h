@@ -7,6 +7,8 @@
 #include "FormBodyBuffer.h"
 
 // Les requêtes du portail de configuration (US-FW-022 CA-13 à CA-15) : le corps reçu par morceaux, puis la réponse de la page.
+// Le corps est pris à chaque réponse, même sans `POST`, et à l'abandon : rien n'en reste pour la requête suivante, dont le corps peut ne pas passer
+// par morceaux (`multipart/form-data`, constat 16).
 class ConfigurationRequests
 {
 private:
