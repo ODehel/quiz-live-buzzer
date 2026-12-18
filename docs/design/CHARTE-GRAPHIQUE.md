@@ -28,7 +28,7 @@ Règles visuelles de l'écran du buzzer (dalle 800 × 480). Elle fixe le **sens*
 - **Le buzzer la déduit seul de son compte** : `quiz_buzzer_NN` donne la couleur `NN` ; aucun message du hub n'est ajouté. Compte hors `quiz_buzzer_01..10` : décision reportée à l'implémentation (§ 9).
 - **Où** : une pastille devant le prénom (bandeau, tous les écrans) ; le **cadre épais et l'étiquette « Ton choix »** du vote et de la correction ; la ligne du joueur au classement et sa marche au podium ; le prénom de l'autre joueur dans « X a buzzé » (couleur de X, portée par `buzz_locked`).
 - **Jamais** seule : elle accompagne un mot ou le prénom. **« Mon choix » n'est plus en or** : cadre + étiquette dans la couleur du joueur ; l'or n'apparaît que sur la bonne réponse. Rien ne s'estompe tant que le temps court.
-- À confirmer sur la dalle : la couleur 4 (magenta) et la 8 (vert) touchent les pastilles B et D ; le cadre et le mot suffisent a priori. Étiquette en encre foncée sur la couleur du joueur (contraste à vérifier sur les teintes sombres, 3 et 10).
+- À confirmer sur la dalle : la couleur 4 (magenta) et la 8 (vert) touchent les pastilles B et D ; le cadre et le mot suffisent a priori. Étiquette en encre foncée sur la couleur du joueur (mesuré : encre `#1b1058` sur la couleur 3 = 4,7, suffisant ; sur la couleur 10 = 3,7, insuffisant pour du texte courant, à traiter à l'implémentation).
 
 ## 4. Typographie : Oswald partout à l'écran
 
@@ -40,9 +40,10 @@ Règles visuelles de l'écran du buzzer (dalle 800 × 480). Elle fixe le **sens*
 | 30 px | texte courant | Oswald Regular |
 | 26 px | bandeau, rappel (plancher : rien en dessous, ≈ 3,5 mm de corps) | Oswald Regular |
 
+- La maquette est la cible visuelle : ses tailles exactes (en `u`) font foi quand elles diffèrent de ce tableau (question 7 u, en-tête 3,75 u) ; l'écart est en dette.
 - **Une seule taille par rôle sur un écran** (les quatre propositions : la plus grande qui tient pour toutes).
 - **Oswald partout à l'écran** : les maquettes passent de Barlow Semi Condensed à Oswald. **Le logo du boîtier reste en Barlow Semi Condensed 800** (`.brand.box`, `hardware/enclosure/CDC-boitier.md` § 4.1), seul emploi de Barlow.
-- **Place** : le firmware n'embarque qu'Oswald Regular (30/38/48 VLW) et le Basic est à 94,3 % de sa partition : la taille 84 px et la graisse SemiBold attendent l'Advance (16 Mo ; ≈ 100 à 150 Ko estimés). Sur le Basic, « À toi ! » reste à sa taille actuelle.
+- **Place** : le firmware n'embarque qu'Oswald Regular (corps 30/38/48 px, `lgfx::GFXfont` 1 bit) et le Basic est à 94,3 % de sa partition : la taille 84 px et la graisse SemiBold attendent l'Advance (16 Mo ; ≈ 100 à 150 Ko estimés). Sur le Basic, « À toi ! » reste à sa taille actuelle.
 
 ## 5. Composition : trois bandes
 

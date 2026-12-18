@@ -202,7 +202,7 @@ body {
 .card.dim { opacity: 0.4; }
 /* « Mon choix » : cadre et étiquette dans la couleur du joueur, jamais l'or (réservé au juste) ; rien ne s'estompe pendant le vote. */
 .card.chosen { position: relative; box-shadow: inset 0 0 0 calc(var(--u) * 0.75) var(--me); }
-.card .tag { position: absolute; right: calc(var(--u) * 2); top: 0; transform: translateY(-50%); padding: calc(var(--u) * 0.2) calc(var(--u) * 1.4); border-radius: 999px; background: var(--me); color: var(--ink); font-size: calc(var(--u) * 2.6); }
+.card .tag { position: absolute; right: calc(var(--u) * 2); top: 0; transform: translateY(-50%); padding: calc(var(--u) * 0.2) calc(var(--u) * 1.4); border-radius: 999px; background: var(--me); color: var(--ink); font-size: calc(var(--u) * 3.25); }
 .card.hit .mark { flex: none; margin-left: auto; font-size: 1.1em; }
 .card.hit.chosen .tag { right: calc(var(--u) * 9); }
 .card.miss { box-shadow: inset 0 0 0 calc(var(--u) * 0.75) var(--wrong); }
