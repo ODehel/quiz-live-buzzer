@@ -1555,7 +1555,7 @@ TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshIsNotRendere
     handler.OnMessageReceived(AuthSuccess);
 }
 
-TEST_F(ConnectionEventHandlerTest, AuthSuccessIsRenderedWhenNoAuthRefreshWasSent)
+TEST_F(ConnectionEventHandlerTest, AuthSuccessIsRenderedWhenTheTrackerSaysItAnswersNoAuthRefresh)
 {
     ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(false));
 
@@ -3011,16 +3011,11 @@ TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthRefreshIsCurrentOnceTheHubAnswere
 }
 
 // L'ordre des réponses vient du seul suivi (US-FW-007 CA-6) : de bout en bout, l'`auth_success` d'une ouverture est rendu, celui d'un `auth_refresh` ne l'est pas.
-static auto AnAuthSuccessToRender()
-{
-    return ::testing::Property(&HubMessage::Type, std::string{"auth_success"});
-}
-
 TEST_F(AcceptedTokenFlowTest, TheAuthSuccessAnsweringTheAuthIsRendered)
 {
     OpenAndSendAuth("opening-token");
 
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccessToRender())).Times(1);
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
 
     HubAnswersAuthSuccess();
 }
@@ -3031,7 +3026,34 @@ TEST_F(AcceptedTokenFlowTest, TheAuthSuccessAnsweringAnAuthRefreshIsNotRendered)
     HubAnswersAuthSuccess();
     RenewWith("renewed-token");
 
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccessToRender())).Times(0);
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(0);
+
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, TheAuthSuccessAnsweringTheAuthIsRenderedEvenWhenAnAuthRefreshLeftBeforeIt)
+{
+    OpenAndSendAuth("opening-token");
+    RenewWith("renewed-token");
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
+
+    HubAnswersAuthSuccess();
+    HubAnswersAuthSuccess();
+}
+
+TEST_F(AcceptedTokenFlowTest, TheAuthSuccessOfAnOpeningIsRenderedAfterARenewalThatWasAnswered)
+{
+    OpenAndSendAuth("opening-token");
+    HubAnswersAuthSuccess();
+    RenewWith("renewed-token");
+    HubAnswersAuthSuccess();
+    handler.OnConnectionLost();
+    handler.OnConnectionEstablished();
+    login.Finish(LoginResult{LoginStatus::Success, "reopening-token"});
+    handler.PollSession();
+
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
 
     HubAnswersAuthSuccess();
 }
@@ -3043,7 +3065,7 @@ TEST_F(AcceptedTokenFlowTest, EveryAuthSuccessAnsweringTheAuthRefreshesOfABurstI
     RenewWith("first-renewed-token");
     RenewWith("second-renewed-token");
 
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccessToRender())).Times(1);
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
 
     HubAnswersAuthSuccess();
     HubAnswersAuthSuccess();
@@ -3060,7 +3082,7 @@ TEST_F(AcceptedTokenFlowTest, AnAuthRefreshLeftUnansweredDoesNotSilenceTheAuthSu
     login.Finish(LoginResult{LoginStatus::Success, "reopening-token"});
     handler.PollSession();
 
-    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccessToRender())).Times(1);
+    EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
 
     HubAnswersAuthSuccess();
 }
