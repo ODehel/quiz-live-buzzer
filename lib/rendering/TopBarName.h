@@ -31,6 +31,12 @@ namespace TopBarName
         return (panelWidth - measurer.Width(Title, size)) / 2 - TextArea::Margin;
     }
 
+    // La colonne du nom de ce bandeau : elle perd la pastille et son écart quand le joueur a une couleur (US-FW-009 CA-9).
+    inline int ColumnWidth(const TextMeasurer &measurer, int size, const TopBar &topBar, int panelWidth)
+    {
+        return ColumnWidth(measurer, size, panelWidth) - (NameLeft(topBar) - TextArea::Margin);
+    }
+
     // Un nom qui tient dans la colonne est rendu entier, sinon tronqué par « … » (`EllipsizedText`, décision #83).
     inline std::string Fit(const TextMeasurer &measurer, int size, const std::string &name, int panelWidth)
     {
