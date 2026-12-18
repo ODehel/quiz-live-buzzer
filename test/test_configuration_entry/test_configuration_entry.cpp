@@ -163,6 +163,15 @@ TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenNo
     EXPECT_FALSE(wifi.begunSsid.has_value());
 }
 
+// US-FW-022 CA-9 et constat 20 : sans configuration valide, le bouton rouge n'est pas lu ; même tenu, le démarrage n'attend pas la fenêtre d'anti-rebond.
+TEST_F(StartupModeSelectorTest, DoesNotReadTheButtonWhenNoConfigurationIsSaved)
+{
+    ON_CALL(pin, Read()).WillByDefault(Return(true));
+
+    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
+    EXPECT_EQ(clock.NowMilliseconds(), 0u);
+}
+
 // US-FW-022 CA-10 : le bouton rouge tenu à l'allumage mène au mode configuration même avec une configuration valide, sans essayer le Wi-Fi.
 TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenTheButtonIsHeldEvenWithAValidConfiguration)
 {
