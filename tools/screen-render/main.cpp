@@ -4,7 +4,6 @@
 #include "GfxScreen.h"
 #include "MemoryPanel.h"
 #include "Overloaded.h"
-#include "PlayerColor.h"
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -32,8 +31,7 @@ namespace
         const TopBar playerLinkCut = player.WithLinkCut();
         const TopBar init = TopBar::ForPlayer("").WithLinkCut();
         // Un compte du hub : le bandeau porte la pastille de sa couleur devant le nom (US-FW-009 CA-9) ; « Léa » n'est pas un compte du hub, son bandeau n'en a pas.
-        const auto accountTopBar = [](const std::string &account) { return TopBar::ForPlayer(account).WithPlayerColor(PlayerColor::ForAccount(account)); };
-        const TopBar secondAccount = accountTopBar("quiz_buzzer_02");
+        const TopBar secondAccount = TopBar::ForAccount("quiz_buzzer_02");
 
         const WaitingScreen waitingForGameMaster{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
         ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Tentative 2/3", 2, 3};
@@ -91,7 +89,7 @@ namespace
         return {
             {"init", init, TextScreen{"Buzz’\nO’Live\nConnexion…"}},
             {"waiting-game-master", player, waitingForGameMaster},
-            {"waiting-game-master-player-colour-10", accountTopBar("quiz_buzzer_10"), waitingForGameMaster}, // la couleur 10, la dernière de la palette
+            {"waiting-game-master-player-colour-10", TopBar::ForAccount("quiz_buzzer_10"), waitingForGameMaster}, // la couleur 10, la dernière de la palette
             {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
             {"game-intro", player, gameIntroScreen},
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)

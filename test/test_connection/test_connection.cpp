@@ -1044,7 +1044,7 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessIsRenderedWithTheUsernameOf
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener};
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_01\",\"expires_in\":3600}");
 }
@@ -1068,8 +1068,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessThenGameResumedAreRenderedA
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener};
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_01\",\"expires_in\":3600}");
     handler.OnMessageReceived("{\"type\":\"game_resumed\"}");
@@ -1097,7 +1097,7 @@ TEST(ConnectionEventHandlerRenderingTest, ThirdFailedReconnectionShowsTheOutOfGa
     handler.OnConnectionAttemptFailed();
     handler.OnConnectionAttemptFailed();
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
     handler.OnConnectionAttemptFailed();
     ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
 
@@ -1148,7 +1148,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossOfTheEstablishedConnectionShowsTheCon
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     const DimmedScreen question{"", {"un", "deux", "trois", "quatre"}, std::nullopt};
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, question))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, question))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1160,7 +1160,7 @@ TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithT
 
     DimmedScreen connected;
     connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
-    const TopBar cutTopBar = TopBarOfAccount("quiz_buzzer_01").WithLinkCut();
+    const TopBar cutTopBar = TopBar::ForAccount("quiz_buzzer_01").WithLinkCut();
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(cutTopBar, Lost(2, connected, true))).Times(1);
     EXPECT_CALL(mockScreen, Display(cutTopBar, Lost(3, connected, true))).Times(1);
@@ -1180,7 +1180,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuesti
 
     DimmedScreen title;
     title.title = "Quel est le plus long fleuve de France ?";
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, title))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, title))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1193,7 +1193,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterTheEliminationDimsItsTwoLinesOfT
     handler.OnMessageReceived("{\"type\":\"buzz_invalidated\"}");
 
     const DimmedScreen elimination{"Raté…\nÉliminé pour cette question", {}, std::nullopt};
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, elimination))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, elimination))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1226,7 +1226,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"),
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"),
                                     ScreenModel{MarkedZonesScreen{"Question", std::vector<std::string>{"un", "deux", "trois", "quatre"}, 2}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
@@ -1241,8 +1241,8 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheH
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2}})).Times(1);
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, 2}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
     handler.OnMessageReceived("{\"type\":\"answer_received\"}");
@@ -1254,7 +1254,7 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentWithoutATapHighlightsNoZon
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, std::nullopt}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"answer_received\"}");
 }
@@ -1263,7 +1263,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfASpeedPressKeepsTheNameOfThe
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}})).Times(1);
 
     localFeedback.AcknowledgeBuzz();
 }
@@ -1271,7 +1271,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfASpeedPressKeepsTheNameOfThe
 TEST_F(SharedTopBarRenderingTest, EveryScreenOfTheGameKeepsTheTopBarFromTheAuthSuccessToTheEnd)
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
-    const TopBar topBar = TopBarOfAccount("quiz_buzzer_01");
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
 
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{std::vector<std::string>{"un", "deux", "trois", "quatre"}, "Question"}})).Times(1);
@@ -1291,7 +1291,7 @@ TEST_F(ConnectionLostRenderingTest, AnAuthSuccessDuringTheLossReplacesTheConnect
     handler.OnConnectionLost();
     handler.OnConnectionAttemptFailed();
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
 }
@@ -2009,7 +2009,7 @@ protected:
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener};
 
-    const TopBar topBar = TopBarOfAccount("quiz_buzzer_01");
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
     const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
 
     void ArmAnMcqQuestion()
@@ -2090,7 +2090,7 @@ TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsT
 class GameCompletedWiringTest : public ConnectionLostRenderingTest
 {
 protected:
-    const TopBar topBar = TopBarOfAccount("quiz_buzzer_01");
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
     const char *const gameCompleted =
         "{\"type\":\"game_completed\",\"ranking\":["
         "{\"rank\":1,\"participant_name\":\"Camille\",\"cumulative_score\":195,\"total_time_ms\":42000},"
@@ -2175,7 +2175,7 @@ TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows
 class GameStartedWiringTest : public ConnectionLostRenderingTest
 {
 protected:
-    const TopBar topBar = TopBarOfAccount("quiz_buzzer_01");
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
     // Le format du hub, `player_count` compris : le firmware l'ignore (décision #137 D6).
     const char *const gameStarted = "{\"type\":\"game_started\",\"quiz_name\":\"Culture générale saison 1\",\"question_count\":12,\"player_count\":4}";
     const ScreenModel gameIntro = GameIntroScreen{"Culture générale saison 1", "12 questions"};
@@ -2270,7 +2270,7 @@ const char *const AuthSuccessOfQuizBuzzer05 = "{\"type\":\"auth_success\",\"role
 class IntermediateRankingWiringTest : public ConnectionLostRenderingTest
 {
 protected:
-    const TopBar topBar = TopBarOfAccount("quiz_buzzer_05");
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_05");
     const char *const intermediateRanking =
         "{\"type\":\"intermediate_ranking\",\"ranking\":["
         "{\"rank\":1,\"participant_name\":\"Alice\",\"participant_order\":3,\"buzzer_username\":\"quiz_buzzer_03\",\"cumulative_score\":50,\"total_time_ms\":1234},"
@@ -2329,7 +2329,7 @@ TEST_F(IntermediateRankingWiringTest, AnArmedSpeedBuzzerIgnoresItAndStaysArmed)
 TEST_F(IntermediateRankingWiringTest, ABuzzerOfNoRowShowsTheFirstThreeRowsOnly)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"username\":\"quiz_buzzer_09\"}");
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_09"), ScreenModel{RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_09"), ScreenModel{RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}}})).Times(1);
 
     handler.OnMessageReceived(intermediateRanking);
 }
@@ -2339,7 +2339,7 @@ TEST_F(IntermediateRankingWiringTest, TheUsernameOfTheLatestAuthSuccessIsTheOneR
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"username\":\"quiz_buzzer_01\"}");
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}}})).Times(1);
 
     handler.OnMessageReceived(intermediateRanking);
 }
@@ -2806,7 +2806,7 @@ protected:
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener};
 
-    const TopBar topBar = TopBarOfAccount("quiz_buzzer_01");
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
     const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
     const std::string mcqResult = "{\"type\":\"question_result\",\"correct_answer\":\"B\",\"player_answer\":\"C\",\"correct\":false}";
 

@@ -34,7 +34,7 @@ TEST(LcdRendererTest, AuthSuccessMessageShowsTheWaitForTheGameMasterOnScreen)
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }
@@ -132,7 +132,7 @@ TEST(LcdRendererTest, GameResumedMessageShowsTheWaitForAQuestionOnScreenUnderThe
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"game_resumed"});
 }
@@ -688,11 +688,11 @@ TEST_P(GameCompletedRenderingTest, ShowsThePodiumUnderTheTopBarWhetherOrNotAQues
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}));
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
     const ScreenModel podium = PodiumScreen{"Classement final", {{1, "Camille", 195}, {2, "Louis", 120}}};
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), podium)).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), podium)).Times(1);
 
     lcdRenderer.Apply(HubMessage{"game_completed"}.WithRanking({{1, "Camille", 195, 42000}, {2, "Louis", 120, 51000}}));
 }
@@ -724,11 +724,11 @@ TEST(LcdRendererIntermediateRankingTest, ShowsTheRankingWithTheRowOfTheBuzzerRec
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_05"), testing::_));
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_05"), testing::_));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
 
     const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{5, "Emma", 10}};
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_05"), ranking)).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_05"), ranking)).Times(1);
 
     lcdRenderer.Apply(HubMessage{"intermediate_ranking"}.WithRanking(
         {{1, "Alice", 50, 1, "quiz_buzzer_01"}, {2, "Bob", 40, 1, "quiz_buzzer_02"}, {3, "Chloé", 30, 1, "quiz_buzzer_03"}, {4, "David", 20, 1, std::nullopt}, {5, "Emma", 10, 1, "quiz_buzzer_05"}}));
@@ -752,7 +752,7 @@ protected:
 
     void SetUp() override
     {
-        EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_05"), testing::_)).Times(testing::AnyNumber());
+        EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_05"), testing::_)).Times(testing::AnyNumber());
         lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
         testing::Mock::VerifyAndClearExpectations(&mockScreen);
     }
@@ -1080,7 +1080,7 @@ TEST_P(ChangingScreenKeepsTheTopBarTest, ShowsTheNameOfTheAuthSuccessInTheTopBar
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), GetParam().screen)).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), GetParam().screen)).Times(1);
 
     lcdRenderer.Apply(GetParam().message);
 }
@@ -1112,7 +1112,7 @@ TEST(LcdRendererTopBarTest, TheNameOfALaterAuthSuccessReplacesThePreviousOneOnTh
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_02"), YourTurn())).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_02"), YourTurn())).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 }
@@ -1144,7 +1144,7 @@ TEST(LcdRendererTopBarTest, TheScreensThatFollowALossOfTheLinkKeepTheCutLinkUnti
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.ShowLinkLost(1);
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), YourTurn())).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), YourTurn())).Times(1);
 
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 }
@@ -1161,7 +1161,7 @@ TEST(LcdRendererTopBarTest, TheLossOfTheLinkIsSharedWithTheOtherUsersOfTheVisibl
 
     lcdRenderer.ShowLinkLost(1);
 
-    EXPECT_EQ(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), visibleTopBar.Current());
+    EXPECT_EQ(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), visibleTopBar.Current());
 }
 
 TEST(LcdRendererTopBarTest, AMessageThatLeavesTheScreenUnchangedLeavesTheTopBarUntouched)
@@ -1194,7 +1194,7 @@ TEST(LcdRendererOutOfGameTest, ShowsTheOutOfGameScreenWithTheLastKnownName)
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
 
     lcdRenderer.ShowOutOfGame();
 }
@@ -1212,7 +1212,7 @@ TEST(LcdRendererOutOfGameTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessage
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_02").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_02").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
 
     lcdRenderer.ShowOutOfGame();
 }
@@ -1241,7 +1241,7 @@ TEST(LcdRendererLinkLostTest, ShowsTheConnectionLostScreenWithTheCutLinkAndTheLa
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForConnectionLost(1))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForConnectionLost(1))).Times(1);
 
     lcdRenderer.ShowLinkLost(1);
 }
@@ -1271,7 +1271,7 @@ TEST(LcdRendererLinkLostTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessages
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
     lcdRenderer.Apply(HubMessage{"buzz_accepted"});
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_02").WithLinkCut(), ::testing::_)).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_02").WithLinkCut(), ::testing::_)).Times(1);
 
     lcdRenderer.ShowLinkLost(1);
 }
@@ -1301,7 +1301,7 @@ TEST(LcdRendererLinkLostTest, AnAuthSuccessAfterTheLossShowsALinkedTopBarAgain)
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
     lcdRenderer.ShowLinkLost(1);
 
-    EXPECT_CALL(mockScreen, Display(TopBarOfAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }

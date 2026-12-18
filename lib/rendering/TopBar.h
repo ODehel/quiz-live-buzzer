@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include "PlayerColor.h"
 
 // Le bandeau du haut d'un écran (CDC §8.2, habillage commun) : dit *quoi* montrer, jamais comment le dessiner.
 // Le nom du joueur à gauche, « Buzz’O’Live » au centre, la liaison avec le hub à droite (US-FW-009 CA-8) : « liée », ou « coupée » (`linkCut`).
@@ -24,6 +25,13 @@ struct TopBar
     static TopBar ForPlayer(std::string name)
     {
         return TopBar{std::move(name)};
+    }
+
+    // Le bandeau d'un compte (US-FW-009 CA-1 et CA-9) : nom = le compte, liaison « liée », couleur du joueur = celle du compte (`PlayerColor`, aucune hors des dix comptes du hub).
+    static TopBar ForAccount(std::string account)
+    {
+        const std::optional<uint32_t> color = PlayerColor::ForAccount(account);
+        return ForPlayer(std::move(account)).WithPlayerColor(color);
     }
 
     TopBar WithLinkCut() const
