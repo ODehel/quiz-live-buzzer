@@ -40,7 +40,7 @@ struct TopBar
 
     bool operator==(const TopBar &other) const
     {
-        return playerName == other.playerName && linkCut == other.linkCut;
+        return playerName == other.playerName && linkCut == other.linkCut && playerColor == other.playerColor;
     }
 };
 
