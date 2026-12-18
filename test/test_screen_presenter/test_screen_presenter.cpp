@@ -455,13 +455,14 @@ INSTANTIATE_TEST_SUITE_P(ScreenPresenterStartupTest, UndrawableQrTextTest,
                                            ConfigurationQrCase{"NullByteInTheMiddle", std::string("WIFI:T:WPA;") + '\0' + "S:BuzzOLive-7A3F;;"}),
                          [](const ::testing::TestParamInfo<ConfigurationQrCase> &info) { return info.param.name; });
 
+// US-FW-009 CA-1 : le bandeau entier ; un compte hors des dix du hub n'a pas de couleur (CA-9), le nom seul est celui de l'`username`.
 TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 {
     ScreenPresenter presenter;
 
-    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), TopBar::ForPlayer("ancien nom").WithLinkCut());
+    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("Camille"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ("quiz_buzzer_01", topBar.playerName);
+    EXPECT_EQ(TopBar::ForPlayer("Camille"), topBar);
 }
 
 // US-FW-009 CA-9 : le buzzer déduit seul sa couleur de son compte, l'`username` de l'`auth_success` ; aucun message du hub ne la porte.
