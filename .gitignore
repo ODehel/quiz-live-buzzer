@@ -9,7 +9,7 @@
 .DS_Store
 Thumbs.db
 
-# Secrets (non versionnés — cf. provisioning NFC §10 à terme)
+# Ancien fichier local des identifiants : plus lu par le build depuis US-FW-022 CA-18 (décision #235) ; ignoré pour qu'une copie restée sur un PC ne soit pas versionnée
 src/secrets.h
 # Sons système générés par scripts/generate-system-sounds.py (décision #144)
 /data/

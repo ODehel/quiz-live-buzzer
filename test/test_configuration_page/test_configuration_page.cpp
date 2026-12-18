@@ -6,7 +6,9 @@
 #include "../mocks/ConfigurationFakes.h"
 #include "ConfigurationForm.h"
 #include "ConfigurationPage.h"
+#include "ConfigurationRequests.h"
 #include "ConfigurationStore.h"
+#include "FormBodyBuffer.h"
 #include "../mocks/LoginFakes.h"
 
 using ::testing::HasSubstr;
@@ -473,8 +475,145 @@ INSTANTIATE_TEST_SUITE_P(ConfigurationPageTest,
                          [](const ::testing::TestParamInfo<PasswordCase> &info)
                          { return std::string(info.param.name); });
 
+// US-FW-022 constat 16 : le corps arrive par morceaux (1 436 octets au plus avec le `WebServer` d'Arduino) ; ils sont gardés dans l'ordre.
+TEST(FormBodyBufferTest, KeepsTheChunksInTheirOrder)
+{
+    FormBodyBuffer buffer;
+
+    buffer.Start(4);
+    buffer.Append("ab", 2);
+    buffer.Append("cd", 2);
+
+    EXPECT_EQ(buffer.Take(), "abcd");
+}
+
+// Une taille annoncée fausse (1 000) et un morceau de 1 436 octets : 1 025 octets gardés au plus : assez pour que la page refuse un corps lu trop long (413), rien de plus en mémoire.
+TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimit)
+{
+    FormBodyBuffer buffer;
+    const std::string chunk(1436, 'a');
+
+    buffer.Start(1000);
+    buffer.Append(chunk.data(), chunk.size());
+
+    EXPECT_EQ(buffer.Take().size(), 1025u);
+}
+
+// La borne vaut pour le corps entier, pas pour chaque morceau.
+TEST(FormBodyBufferTest, KeepsAtMostOneByteMoreThanTheFormLimitAcrossChunks)
+{
+    FormBodyBuffer buffer;
+    const std::string chunk(1000, 'a');
+
+    buffer.Start(1000);
+    buffer.Append(chunk.data(), chunk.size());
+    buffer.Append(chunk.data(), chunk.size());
+
+    EXPECT_EQ(buffer.Take().size(), 1025u);
+}
+
+// Au-delà de 1 024 octets annoncés, la page refuse sans lire (CA-15) : rien du corps n'est gardé, le serveur le vide sans le conserver.
+TEST(FormBodyBufferTest, KeepsNothingWhenTheAnnouncedSizeIsBeyondTheFormLimit)
+{
+    FormBodyBuffer buffer;
+
+    buffer.Start(1025);
+    buffer.Append("ab", 2);
+
+    EXPECT_EQ(buffer.Take(), "");
+}
+
+// De l'autre côté de la borne : 1 024 octets annoncés, le corps est gardé.
+TEST(FormBodyBufferTest, KeepsTheBodyWhenTheAnnouncedSizeIsTheFormLimit)
+{
+    FormBodyBuffer buffer;
+
+    buffer.Start(1024);
+    buffer.Append("ab", 2);
+
+    EXPECT_EQ(buffer.Take(), "ab");
+}
+
+// Chaque requête repart d'un corps vide : rien d'un formulaire précédent ne s'y ajoute.
+TEST(FormBodyBufferTest, StartsEachBodyEmpty)
+{
+    FormBodyBuffer buffer;
+    buffer.Start(2);
+    buffer.Append("ab", 2);
+
+    buffer.Start(2);
+    buffer.Append("cd", 2);
+
+    EXPECT_EQ(buffer.Take(), "cd");
+}
+
+// Le corps pris par la requête qui l'a reçu ne reste pas pour la suivante, même si celle-ci n'en annonce aucun (formulaire `multipart`, que le serveur ne passe pas par morceaux).
+TEST(FormBodyBufferTest, LeavesNothingOnceTheBodyIsTaken)
+{
+    FormBodyBuffer buffer;
+    buffer.Start(2);
+    buffer.Append("ab", 2);
+
+    EXPECT_EQ(buffer.Take(), "ab");
+    buffer.Append("cd", 2);
+    EXPECT_EQ(buffer.Take(), "");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
+}
+
+class ConfigurationRequestsTest : public ConfigurationPageTest
+{
+protected:
+    ConfigurationRequests requests{page};
+};
+
+// US-FW-022 CA-13 et CA-14 : toute requête autre qu'un `POST` reçoit le formulaire.
+TEST_F(ConfigurationRequestsTest, AnswersARequestOtherThanAPostWithTheForm)
+{
+    const PageResponse response = requests.Respond(false, 0);
+
+    EXPECT_EQ(response.status, 200);
+    EXPECT_EQ(response.html, page.Get().html);
+}
+
+// US-FW-022 CA-15 et CA-16 : un `POST` reçu en deux morceaux est lu en entier, enregistré, et la page dit que le buzzer redémarre.
+TEST_F(ConfigurationRequestsTest, SavesAPostReceivedInChunks)
+{
+    const size_t half = ValidFormBody.size() / 2;
+    requests.BodyStarted(ValidFormBody.size());
+    requests.BodyReceived(ValidFormBody.data(), half);
+    requests.BodyReceived(ValidFormBody.data() + half, ValidFormBody.size() - half);
+
+    const PageResponse response = requests.Respond(true, ValidFormBody.size());
+
+    EXPECT_THAT(response.html, HasSubstr(SavedMessage));
+    EXPECT_EQ(store.Load(), ValidConfiguration());
+}
+
+// US-FW-022 constat 16 : un corps interrompu ne reste pas pour la requête suivante, ici un `POST` dont le corps ne passe pas par morceaux (`multipart/form-data`).
+TEST_F(ConfigurationRequestsTest, ForgetsAnInterruptedBodyBeforeTheNextRequest)
+{
+    requests.BodyStarted(ValidFormBody.size());
+    requests.BodyReceived(ValidFormBody.data(), ValidFormBody.size());
+    requests.BodyAborted();
+
+    requests.Respond(true, ValidFormBody.size());
+
+    EXPECT_EQ(storage.writeCount, 0);
+}
+
+// US-FW-022 constat 16 : le corps d'une requête autre qu'un `POST` ne reste pas pour la suivante, ici un `POST` dont le corps ne passe pas par morceaux.
+TEST_F(ConfigurationRequestsTest, ForgetsTheBodyOfARequestOtherThanAPostBeforeTheNextRequest)
+{
+    requests.BodyStarted(ValidFormBody.size());
+    requests.BodyReceived(ValidFormBody.data(), ValidFormBody.size());
+    requests.Respond(false, ValidFormBody.size());
+
+    requests.Respond(true, ValidFormBody.size());
+
+    EXPECT_EQ(storage.writeCount, 0);
 }

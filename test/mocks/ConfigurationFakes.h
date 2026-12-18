@@ -1,10 +1,15 @@
 #ifndef CONFIGURATION_FAKES_H
 #define CONFIGURATION_FAKES_H
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStorage.h"
+#include "RandomSource.h"
 #include "Restarter.h"
 
 // Une configuration dont les six champs sont dans leurs bornes (US-FW-022 CA-7).
@@ -47,6 +52,26 @@ public:
     void Restart() override
     {
         ++restartCount;
+    }
+};
+
+// Rend les nombres donnés, dans l'ordre, puis recommence.
+class SequenceRandomSource : public RandomSource
+{
+private:
+    std::vector<uint32_t> values;
+    size_t next = 0;
+
+public:
+    explicit SequenceRandomSource(std::vector<uint32_t> values) : values(std::move(values))
+    {
+    }
+
+    uint32_t Next() override
+    {
+        const uint32_t value = values[next];
+        next = (next + 1) % values.size();
+        return value;
     }
 };
 
