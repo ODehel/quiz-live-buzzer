@@ -807,6 +807,15 @@ TEST(TopBarNameTest, TheNameStartsAfterTheDotAndItsGapWhenThePlayerHasAColorAndA
     EXPECT_EQ(TopBarName::NameLeft(TopBar::ForPlayer("Léa")), 10);
 }
 
+// Avec la pastille, la colonne du nom perd sa largeur et son écart : 330 − 18 − 12 = 300 px (US-FW-009 CA-9).
+TEST(TopBarNameTest, TheDotOfThePlayerColorAndItsGapAreTakenFromTheLeftColumn)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), PanelWidth), 300);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
+}
+
 TEST(TopBarNameTest, ANameThatFitsIsShownWhole)
 {
     EXPECT_EQ(FitTheTopBarName("quiz_buzzer_01"), "quiz_buzzer_01");
