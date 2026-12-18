@@ -4,20 +4,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <string>
+#include <string_view>
 #include "Palette.h"
 
 // La couleur du joueur, déduite par le buzzer seul de son compte (US-FW-009 CA-9, charte § 3) : aucun message du hub ne la porte.
 namespace PlayerColor
 {
-    // Le préfixe des comptes que le hub crée (`quiz_buzzer_01` à `quiz_buzzer_10`, seed du hub).
-    inline constexpr const char *AccountPrefix = "quiz_buzzer_";
-
     // `quiz_buzzer_NN` (deux chiffres exactement, de 01 à 10) donne la couleur N ; tout autre compte, aucune (constat reporté de US-FW-009 CA-9).
-    inline std::optional<uint32_t> ForAccount(const std::string &account)
+    inline std::optional<uint32_t> ForAccount(std::string_view account)
     {
-        const std::string prefix = AccountPrefix;
-        if (account.size() != prefix.size() + 2 || account.compare(0, prefix.size(), prefix) != 0)
+        // Le préfixe des comptes que le hub crée (`quiz_buzzer_01` à `quiz_buzzer_10`, seed du hub).
+        constexpr std::string_view prefix = "quiz_buzzer_";
+        if (account.size() != prefix.size() + 2 || account.substr(0, prefix.size()) != prefix)
             return std::nullopt;
         const int tens = account[prefix.size()] - '0';
         const int units = account[prefix.size() + 1] - '0';
