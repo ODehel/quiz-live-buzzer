@@ -5,6 +5,7 @@
 #include "EllipsizedText.h"
 #include "TextArea.h"
 #include "TextMeasurer.h"
+#include "TopBar.h"
 
 // Le nom du joueur dans le bandeau du haut, ramené à sa place (US-FW-009 CA-5, décision #83).
 // Le nom vit dans la colonne de gauche, de largeur (dalle − titre) ÷ 2 moins la marge : il ne touche jamais « Buzz’O’Live », centré.
@@ -13,6 +14,16 @@ namespace TopBarName
 {
     // Le titre au centre du bandeau : `GfxScreen` le dessine, `Fit` en mesure la place. La marge à gauche du nom est `TextArea::Margin`.
     inline constexpr const char *Title = "Buzz’O’Live";
+
+    // La pastille de la couleur du joueur (US-FW-009 CA-9, `.who .dot` de la maquette : 2,2 u, et 1,5 u jusqu'au nom, 1 u = 8 px) : pleine, contre la marge, centrée en hauteur comme le nom.
+    inline constexpr int DotDiameter = 18;
+    inline constexpr int DotGap = 12;
+
+    // Le bord gauche du nom : après la pastille et son écart quand le joueur a une couleur, à la marge sinon.
+    inline int NameLeft(const TopBar &topBar)
+    {
+        return topBar.playerColor ? TextArea::Margin + DotDiameter + DotGap : TextArea::Margin;
+    }
 
     // Largeur de la colonne de gauche : la dalle moins le titre, partagée en deux (division entière), moins la marge.
     inline int ColumnWidth(const TextMeasurer &measurer, int size, int panelWidth)
