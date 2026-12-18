@@ -593,3 +593,15 @@ TEST_F(ConfigurationRequestsTest, SavesAPostReceivedInChunks)
     EXPECT_THAT(response.html, HasSubstr(SavedMessage));
     EXPECT_EQ(store.Load(), ValidConfiguration());
 }
+
+// US-FW-022 constat 16 : un corps interrompu ne reste pas pour la requête suivante, ici un `POST` dont le corps ne passe pas par morceaux (`multipart/form-data`).
+TEST_F(ConfigurationRequestsTest, ForgetsAnInterruptedBodyBeforeTheNextRequest)
+{
+    requests.BodyStarted(ValidFormBody.size());
+    requests.BodyReceived(ValidFormBody.data(), ValidFormBody.size());
+    requests.BodyAborted();
+
+    requests.Respond(true, ValidFormBody.size());
+
+    EXPECT_EQ(storage.writeCount, 0);
+}

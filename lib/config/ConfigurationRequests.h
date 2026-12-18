@@ -29,6 +29,11 @@ public:
         body.Append(data, size);
     }
 
+    // Le corps en cours interrompu : le serveur ne répond pas à cette requête.
+    void BodyAborted()
+    {
+    }
+
     // La réponse à une requête complète : `isPost` pour un `POST`, sa taille annoncée par `Content-Length`.
     PageResponse Respond(bool isPost, size_t announcedLength)
     {
