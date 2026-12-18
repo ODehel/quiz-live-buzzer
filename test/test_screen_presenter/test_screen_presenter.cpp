@@ -674,6 +674,12 @@ TEST(TopBarTest, ATopBarCarriesThePlayerColorItIsGiven)
     EXPECT_EQ("quiz_buzzer_02", topBar.playerName);
 }
 
+TEST(TopBarTest, TwoTopBarsOfDifferentPlayerColorsAreDifferent)
+{
+    EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille").WithPlayerColor(0x7C5CF5u));
+    EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille"));
+}
+
 // Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
 TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
 {
