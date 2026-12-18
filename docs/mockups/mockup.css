@@ -8,11 +8,24 @@
  * (natif LVGL ; en LovyanGFX il faudrait le dessiner ligne à ligne, ou le remplacer par un aplat).
  */
 
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; src: url("fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; src: url("fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
+
+@font-face { font-family: "Oswald"; font-weight: 400; src: url("fonts/oswald-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-weight: 600; src: url("fonts/oswald-latin-600-normal.woff2") format("woff2"); }
+/* Barlow Semi Condensed 800 : le logo du boîtier seulement (`.brand.box`), jamais à l'écran. */
 @font-face { font-family: "Barlow Semi Condensed"; font-weight: 800; src: url("fonts/barlow-semi-condensed-latin-800-normal.woff2") format("woff2"); }
 
 :root {
+  /* Couleur du joueur : celle de son buzzer dans l'appli du maître du jeu (design system Angular), déduite de quiz_buzzer_NN. */
+  --buzzer-1: #4dd4e8;
+  --buzzer-2: #5b8def;
+  --buzzer-3: #9d6bff;
+  --buzzer-4: #ff4d8f;
+  --buzzer-5: #ff7a59;
+  --buzzer-6: #fbbf24;
+  --buzzer-7: #a3e635;
+  --buzzer-8: #4ade80;
+  --buzzer-9: #34d399;
+  --buzzer-10: #7c5cf5;
   --night-top: #6a35f0;
   --night-bottom: #3a1bb8;
   --status: #25107f;
@@ -49,14 +62,15 @@ body {
 .stage { container-type: inline-size; width: var(--w, 800px); aspect-ratio: 5 / 3; border-radius: 12px; overflow: hidden; }
 
 .screen {
+  --me: var(--buzzer-2); /* Camille = quiz_buzzer_02 dans toutes les maquettes */
   --u: 1cqw;
   position: relative;
   width: 100%;
   height: 100%;
   background: linear-gradient(var(--night-top), var(--night-bottom));
   color: var(--text);
-  font-family: "Barlow Semi Condensed", sans-serif;
-  font-weight: 600;
+  font-family: "Oswald", sans-serif;
+  font-weight: 400;
   line-height: 1.1;
 }
 
@@ -75,11 +89,13 @@ body {
 }
 
 .who { display: flex; align-items: baseline; gap: calc(var(--u) * 1.5); min-width: 0; padding-right: calc(var(--u) * 2); }
-.who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.who .points { flex: none; color: var(--gold); font-weight: 800; }
-.who .rank { flex: none; padding: calc(var(--u) * 0.25) calc(var(--u) * 1.25); border-radius: 999px; background: rgba(255, 255, 255, 0.2); font-weight: 700; }
+.who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.who .dot { flex: none; width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); border-radius: 50%; background: var(--me); }
+.progress { justify-self: center; white-space: nowrap; }
+.who .points { flex: none; color: var(--gold); font-weight: 400; }
+.who .rank { flex: none; padding: calc(var(--u) * 0.25) calc(var(--u) * 1.25); border-radius: 999px; background: rgba(255, 255, 255, 0.2); font-weight: 400; }
 /* Logo une ligne du bandeau du haut : « Buzz’ » vibre (écho, lettres en désordre), le O est le bouton rouge, « ’Live » reste fixe. Tailles en em. */
-.brand { display: flex; align-items: center; font-size: calc(var(--u) * 3.6); font-weight: 800; line-height: 1; letter-spacing: 0.01em; }
+.brand { display: flex; align-items: center; font-size: calc(var(--u) * 3.6); font-weight: 400; line-height: 1; letter-spacing: 0.01em; }
 .brand .buzz { position: relative; display: inline-flex; }
 .brand .buzz .echo { position: absolute; top: 0; display: flex; opacity: 0.35; }
 .brand .buzz .echo.l { left: -0.09em; }
@@ -92,11 +108,13 @@ body {
 .brand .buzz i:nth-child(4) { transform: translateY(-0.03em) rotate(5deg); }
 .brand .disc { flex: none; width: 0.7em; height: 0.7em; margin: 0 0.06em 0 0.12em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff6a6a 0 18%, var(--wrong) 55%); box-shadow: 0 0 0 0.06em #ffffff, 0 0.07em 0 0.06em rgba(0, 0, 0, 0.35); }
 .brand .live { color: var(--gold); }
+/* Logo du boîtier (hardware/enclosure/CDC-boitier.md § 4.1) : seul emploi de Barlow Semi Condensed 800. */
+.brand.box { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 800; }
 .tray { justify-self: end; display: flex; align-items: center; gap: calc(var(--u) * 2.5); }
 .link svg { display: block; width: calc(var(--u) * 4.5); height: calc(var(--u) * 3.4); }
 .link.lost { color: var(--wrong-soft); }
 .who .rank sup { font-size: 0.65em; line-height: 0; vertical-align: 0.4em; }
-.battery { display: flex; align-items: center; gap: calc(var(--u) * 1); font-weight: 700; }
+.battery { display: flex; align-items: center; gap: calc(var(--u) * 1); font-weight: 400; }
 .battery svg { width: calc(var(--u) * 4.5); height: calc(var(--u) * 2.25); }
 .battery .shell { stroke: currentColor; }
 .battery .level { fill: currentColor; }
@@ -116,16 +134,16 @@ body {
   font-size: calc(var(--u) * 3.75);
 }
 
-.bar .strong { font-weight: 800; }
+.bar .strong { font-weight: 400; }
 .bar .gold { color: var(--gold); }
 .bar .wrong { color: var(--wrong-soft); }
 .bar.single { justify-content: center; }
 
-.confirm { display: flex; align-items: center; gap: calc(var(--u) * 1.25); color: var(--gold); font-weight: 800; }
+.confirm { display: flex; align-items: center; gap: calc(var(--u) * 1.25); color: var(--gold); font-weight: 400; }
 .confirm svg { width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
 
 /* Chrono : un anneau qui se vide + les secondes. */
-.timer { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 4); font-weight: 800; }
+.timer { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 4); font-weight: 400; }
 .timer svg { width: calc(var(--u) * 5.5); height: calc(var(--u) * 5.5); transform: rotate(-90deg); }
 .ring-track { stroke: var(--track); }
 .ring-left { stroke: var(--gold); }
@@ -151,7 +169,7 @@ body {
   background: var(--card);
   color: var(--ink);
   font-size: calc(var(--u) * 5);
-  font-weight: 700;
+  font-weight: 400;
 }
 
 /* Une seule taille de texte pour les quatre cartes, choisie sur la plus longue proposition. */
@@ -170,7 +188,7 @@ body {
   background: var(--c);
   color: var(--ink);
   font-size: calc(var(--u) * 5.5);
-  font-weight: 800;
+  font-weight: 400;
 }
 
 .card.a { --c: var(--letter-a); }
@@ -182,6 +200,11 @@ body {
 .card.hit { background: var(--gold); color: var(--on-gold); }
 .card.hit .badge { background: var(--on-gold); color: var(--gold); }
 .card.dim { opacity: 0.4; }
+/* « Mon choix » : cadre et étiquette dans la couleur du joueur, jamais l'or (réservé au juste) ; rien ne s'estompe pendant le vote. */
+.card.chosen { position: relative; box-shadow: inset 0 0 0 calc(var(--u) * 0.75) var(--me); }
+.card .tag { position: absolute; right: calc(var(--u) * 2); top: 0; transform: translateY(-50%); padding: calc(var(--u) * 0.2) calc(var(--u) * 1.4); border-radius: 999px; background: var(--me); color: var(--ink); font-size: calc(var(--u) * 3.25); }
+.card.hit .mark { flex: none; margin-left: auto; font-size: 1.1em; }
+.card.hit.chosen .tag { right: calc(var(--u) * 9); }
 .card.miss { box-shadow: inset 0 0 0 calc(var(--u) * 0.75) var(--wrong); }
 
 /* ---- Écrans sans zones : titre de question, « Trop tard » ---- */
@@ -204,13 +227,13 @@ body {
   background: var(--gold);
   color: var(--on-gold);
   font-size: calc(var(--u) * 3.75);
-  font-weight: 800;
+  font-weight: 400;
 }
 
-.question { font-size: calc(var(--u) * 7); font-weight: 800; line-height: 1.1; text-wrap: balance; }
-.timeout { font-size: calc(var(--u) * 11); font-weight: 800; }
+.question { font-size: calc(var(--u) * 7); font-weight: 400; line-height: 1.1; text-wrap: balance; }
+.timeout { font-size: calc(var(--u) * 11); font-weight: 600; }
 .big-ring { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
-.big-ring text { fill: var(--wrong-soft); font-family: inherit; font-weight: 800; }
+.big-ring text { fill: var(--wrong-soft); font-family: inherit; font-weight: 400; }
 
 /* ---- Légende de la maquette (hors écran) ---- */
 
@@ -247,7 +270,7 @@ body {
 
 .medal img { display: block; width: 100%; height: 100%; transform: scale(1.35); transform-origin: 50% 40%; }
 
-.say { font-size: calc(var(--u) * 8.5); font-weight: 800; line-height: 1.05; text-wrap: balance; }
+.say { font-size: calc(var(--u) * 10.5); font-weight: 600; line-height: 1.05; text-wrap: balance; }
 
 /* ---- Questions de rapidité : titre, bouton rouge, bandeau « À toi ! » ---- */
 
@@ -261,8 +284,8 @@ body {
   text-align: center;
 }
 
-.speed-title { font-size: calc(var(--u) * 6.5); font-weight: 800; line-height: 1.1; text-wrap: balance; }
-.speed-title.xs { font-size: calc(var(--u) * 3.5); font-weight: 700; line-height: 1.2; }
+.speed-title { font-size: calc(var(--u) * 6.5); font-weight: 400; line-height: 1.1; text-wrap: balance; }
+.speed-title.xs { font-size: calc(var(--u) * 3.5); font-weight: 400; line-height: 1.2; }
 
 .buzz-foot {
   position: absolute;
@@ -273,7 +296,7 @@ body {
   justify-content: center;
   gap: calc(var(--u) * 3);
   font-size: calc(var(--u) * 4.25);
-  font-weight: 800;
+  font-weight: 400;
 }
 
 /* Le bouton rouge physique, dessiné : disque, reflet, anneau. Formes simples seulement. */
@@ -290,7 +313,7 @@ body {
 /* Appui : le bouton s'enfonce (plus d'ombre portée, reflet éteint), un halo or le cerne. */
 .prompt.pressed { inset: calc(var(--u) * 14.5) 0 calc(var(--u) * 1.5) 0; flex-direction: column; gap: calc(var(--u) * 4); }
 .redbtn.big { width: calc(var(--u) * 17); height: calc(var(--u) * 17); background: var(--wrong); box-shadow: 0 0 0 calc(var(--u) * 1) #ffffff, 0 0 0 calc(var(--u) * 2.5) var(--gold); }
-.speed-sub { font-size: calc(var(--u) * 5); font-weight: 700; color: #d9ccff; }
+.speed-sub { font-size: calc(var(--u) * 5); font-weight: 400; color: #d9ccff; }
 
 /* « À toi ! » : bandeau or à la place de l'en-tête (état allumé du clignotement). */
 .banner {
@@ -303,7 +326,7 @@ body {
   background: var(--gold);
   color: var(--on-gold);
   font-size: calc(var(--u) * 10);
-  font-weight: 800;
+  font-weight: 400;
 }
 .prompt.below { inset: calc(var(--u) * 21.5) 0 calc(var(--u) * 15) 0; }
 .buzz-foot.say-aloud { color: #d9ccff; }
@@ -315,7 +338,7 @@ body {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.2);
   font-size: calc(var(--u) * 3.75);
-  font-weight: 800;
+  font-weight: 400;
 }
 .cap.gold { background: var(--gold); color: var(--on-gold); }
 .prompt:has(.meta) { flex-direction: column; gap: calc(var(--u) * 3); }
@@ -335,7 +358,7 @@ body {
 .cap.big { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 1) calc(var(--u) * 4); }
 .solution { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.5); }
 .solution-label { font-size: calc(var(--u) * 4); color: #d9ccff; }
-.solution-text { font-size: calc(var(--u) * 9); font-weight: 800; line-height: 1.1; text-wrap: balance; }
+.solution-text { font-size: calc(var(--u) * 9); font-weight: 400; line-height: 1.1; text-wrap: balance; }
 .solution-text.xs { font-size: calc(var(--u) * 6.5); }
 .prompt.below.result { inset: calc(var(--u) * 21.5) 0 calc(var(--u) * 1.5) 0; }
 
@@ -343,9 +366,9 @@ body {
 
 .center.above-band { inset: calc(var(--u) * 5.5) 0 calc(var(--u) * 12) 0; }
 /* Logo deux lignes : « Buzz » aussi large qu'« O’Live », écho et lettres en désordre ; « O’Live » fixe, le O est le bouton rouge.
-   Tailles en --u pour une base « O’Live » de 14 u (112 px sur la dalle 800 × 480) ; « Buzz » = base × 1,434, mesuré avec Barlow Semi Condensed 800. */
-.logo { display: flex; flex-direction: column; align-items: center; font-size: calc(var(--u) * 14); font-weight: 800; line-height: 1; letter-spacing: 0.01em; color: #ffffff; }
-.logo .buzz { position: relative; display: inline-flex; font-size: calc(var(--u) * 20.08); }
+   Tailles en --u pour une base « O’Live » de 14 u (112 px sur la dalle 800 × 480) ; « Buzz » = base × 1,448, mesuré avec Oswald Regular (Barlow Semi Condensed 800 : × 1,434). */
+.logo { display: flex; flex-direction: column; align-items: center; font-size: calc(var(--u) * 14); font-weight: 400; line-height: 1; letter-spacing: 0.01em; color: #ffffff; }
+.logo .buzz { position: relative; display: inline-flex; font-size: calc(var(--u) * 20.27); }
 .logo .buzz .echo { position: absolute; top: 0; display: flex; opacity: 0.35; }
 .logo .buzz .echo.l { left: calc(var(--u) * -1.9); }
 .logo .buzz .echo.r { left: calc(var(--u) * 1.9); }
@@ -370,15 +393,15 @@ body {
   background: var(--gold);
   color: var(--on-gold);
   font-size: calc(var(--u) * 5);
-  font-weight: 800;
+  font-weight: 400;
 }
 
 /* Attente : anneau et icône or, titre, précision. */
 .wait-ring { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
-.wait-title { font-size: calc(var(--u) * 11); font-weight: 800; }
+.wait-title { font-size: calc(var(--u) * 11); font-weight: 400; }
 /* Titre d'attente plus long (deux lignes), présentation de la partie : titre géant et capsules de taille intermédiaire. */
 .wait-title.md { font-size: calc(var(--u) * 8.5); line-height: 1.05; text-wrap: balance; }
-.intro-title { font-size: calc(var(--u) * 17); font-weight: 800; line-height: 1; }
+.intro-title { font-size: calc(var(--u) * 17); font-weight: 400; line-height: 1; }
 .cap.mid { font-size: calc(var(--u) * 5); }
 
 /* ---- Coupures : bandeau de reconnexion (à la place de l'en-tête), buzzer hors jeu, connexion refusée ---- */
@@ -394,7 +417,7 @@ body {
   background: var(--wrong);
   color: var(--text);
   font-size: calc(var(--u) * 3.75);
-  font-weight: 800;
+  font-weight: 400;
 }
 .lostbar .try { display: flex; align-items: center; gap: calc(var(--u) * 1.5); }
 .lostbar .dots { display: flex; gap: calc(var(--u) * 1); }
@@ -403,19 +426,19 @@ body {
 /* Contenu de la question pendant la coupure : visible mais inactif. */
 .grid.dim, .buzz-foot.dim { opacity: 0.4; }
 .fail-ring { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
-.speed-sub.fail-hint { color: var(--text); font-weight: 800; }
+.speed-sub.fail-hint { color: var(--text); font-weight: 400; }
 
 /* ---- Classement provisoire (intermediate_ranking) : liste des joueurs, ta ligne en évidence ---- */
 .rows { position: absolute; inset: calc(var(--u) * 16) calc(var(--u) * 1.5) calc(var(--u) * 1.5); display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); }
-.row { height: calc(var(--u) * 6.2); display: flex; align-items: center; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2); border-radius: calc(var(--u) * 2); background: rgba(255, 255, 255, 0.14); font-size: calc(var(--u) * 3.8); font-weight: 700; }
+.row { height: calc(var(--u) * 6.2); display: flex; align-items: center; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 2); border-radius: calc(var(--u) * 2); background: rgba(255, 255, 255, 0.14); font-size: calc(var(--u) * 3.8); font-weight: 400; }
 .row.tight { height: calc(var(--u) * 5.4); }
-.row .pos { flex: none; width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.22); font-weight: 800; font-size: 0.9em; }
+.row .pos { flex: none; width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.22); font-weight: 400; font-size: 0.9em; }
 .row .pos.g1 { background: var(--gold); color: var(--on-gold); }
 .row .pos.g2 { background: #d9dcec; color: var(--ink); }
 .row .pos.g3 { background: var(--letter-c); color: var(--ink); }
 .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .tm { flex: none; font-size: 0.8em; opacity: 0.7; }
-.row .sc { flex: none; min-width: calc(var(--u) * 14); text-align: right; color: var(--gold); font-weight: 800; }
+.row .sc { flex: none; min-width: calc(var(--u) * 14); text-align: right; color: var(--gold); font-weight: 400; }
 .row.me { background: var(--card); color: var(--ink); }
 .row.me .sc { color: var(--ink); }
 .row.me .pos { background: var(--ink); color: var(--text); }
@@ -433,9 +456,9 @@ body {
 .podium { position: absolute; inset: calc(var(--u) * 15.5) calc(var(--u) * 1.5) calc(var(--u) * 12.5); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: calc(var(--u) * 1.5); align-items: end; }
 .pod { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
 .pod .crown { width: calc(var(--u) * 4); height: calc(var(--u) * 3.5); color: var(--gold); }
-.pod .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: calc(var(--u) * 0.3) calc(var(--u) * 1.6); border-radius: 999px; font-size: calc(var(--u) * 4.4); font-weight: 800; }
-.pod .sc { margin-bottom: calc(var(--u) * 0.8); font-size: calc(var(--u) * 3.6); font-weight: 800; color: var(--gold); }
-.pod .blk { width: 100%; display: grid; place-items: center; border-radius: calc(var(--u) * 2) calc(var(--u) * 2) 0 0; font-size: calc(var(--u) * 6); font-weight: 800; color: var(--ink); }
+.pod .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: calc(var(--u) * 0.3) calc(var(--u) * 1.6); border-radius: 999px; font-size: calc(var(--u) * 4.4); font-weight: 400; }
+.pod .sc { margin-bottom: calc(var(--u) * 0.8); font-size: calc(var(--u) * 3.6); font-weight: 400; color: var(--gold); }
+.pod .blk { width: 100%; display: grid; place-items: center; border-radius: calc(var(--u) * 2) calc(var(--u) * 2) 0 0; font-size: calc(var(--u) * 6); font-weight: 400; color: var(--ink); }
 .pod.p1 .blk { height: calc(var(--u) * 16); background: var(--gold); }
 .pod.p2 .blk { height: calc(var(--u) * 11); background: #d9dcec; }
 .pod.p3 .blk { height: calc(var(--u) * 7.5); background: var(--letter-c); }

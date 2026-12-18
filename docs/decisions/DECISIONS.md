@@ -4690,3 +4690,18 @@ Alternatives écartées :
 **Preuves** — `pio project config` (PlatformIO installé hors dépôt) : les 7 envs résolvent `-std=gnu++17` une seule fois, dans le même ordre relatif des autres drapeaux ; `esp32` et `esp32-advance` gardent `-DBOARD_HAS_PSRAM` (et `-DBOARD_CROWPANEL_ADVANCE`). **Non exécuté** : `pio run -e esp32` et `pio test -e native` (toolchains inaccessibles) : la CI de la PR fait foi (jobs `native-tests`, `esp32-build`, `screen-render`).
 
 **À challenger** — #98 écartait `[env]` pour ne pas toucher la ligne de build `esp32` sans pouvoir la constater ; ici la ligne résolue est identique (même drapeau, ordre différent), constatée par `pio project config`, et le build `esp32` de la CI la prouve.
+
+## #238 — docs(design): write the visual charter of the buzzer screens
+
+**Contexte** — étude d'ergonomie du 2026-12-18 : l'or voulait dire six choses (« mon choix », juste, vainqueur…), le rouge trois, les moments forts étaient écrits à la taille du reste, le bandeau affichait « Buzz’O’Live » en partie au lieu de l'avancement, et les maquettes étaient en Barlow Semi Condensed alors que le firmware est en Oswald.
+
+**Choix d'Olivier** (2026-12-18) —
+- **« Mon choix »** : cadre et étiquette « Ton choix » dans la couleur du buzzer (`--buzzer-N` d'Angular, déduite de `quiz_buzzer_NN`) ; **l'or est réservé au juste**.
+- **Centre du bandeau en partie** : « Question 3/12 » ; « Buzz’O’Live » seulement au démarrage et en attente.
+- **Oswald partout à l'écran** : les maquettes passent de Barlow à Oswald ; le logo du boîtier reste en Barlow (`.brand.box`).
+
+**Décision** — la charte est écrite dans `docs/design/CHARTE-GRAPHIQUE.md` ; `docs/mockups/mockup.css` et les maquettes sont alignées sur les trois choix ci-dessus (Oswald 400/600 ; Barlow 800 gardé pour le logo du boîtier seul ; fichiers Barlow 600 et 700 retirés).
+
+**Choix de Claude, à relire en PR** — graisse : Oswald Regular partout (comme le firmware), SemiBold seulement pour la taille événement (« À toi ! », « Trop tard ») ; « Buzz » du logo de démarrage recalculé à × 1,448 pour Oswald (mesuré dans Chrome) ; classe `chosen` (et non `mine`, déjà prise par la ligne du joueur du classement) ; couleur du joueur de toutes les maquettes = `--buzzer-2` ; numéro de la question des maquettes hors QCM : repris du titre sinon 3, et 12 pour le classement final.
+
+**Conséquences** — aucune ligne de production changée. Les écrans du firmware s'alignent dans des sessions suivantes (couleur du joueur, choix en couleur du joueur, verdict du QCM) ; les références de `tools/screen-render/references` ne changent pas ici. Dette ajoutée dans `DEBTS.md`.
