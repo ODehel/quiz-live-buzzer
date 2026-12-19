@@ -58,8 +58,8 @@ Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR da
 ## Vérifier le redessin du clignotement
 
 Les références montrent `Display` (phase allumée) et, pour les six écrans qui clignotent (`mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `mcq-result-correct`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
-ne changent aucun pixel hors de leur cellule (ou du bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
-et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
+ne changent aucun pixel hors de leur région (la cellule de la zone et la bande de 18 px au-dessus, où déborde l'étiquette « Ton choix » ; ou le bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
+la phase éteinte d'un vote est l'écran où rien n'est choisi, le résultat garde la marque du joueur sur sa zone voisine ou à côté, et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
 
 ```sh
 pio run -e screen-redraw-check
@@ -71,7 +71,7 @@ pio run -e screen-redraw-check
 `overflow-check.cpp` (env `screen-overflow-check`) prouve en pixels qu'un texte aux bornes du hub (titre de 250 caractères, proposition, réponse et nom de 40) ne sort pas de sa zone de contenu.
 Pour chaque écran, il dessine le même écran avec un texte court (« Oui »), puis avec le texte extrême (« W » et « ¼ » les plus larges, un seul mot, des mots qui ne tiennent pas deux par ligne, des lignes d'une lettre) :
 tout pixel qui change doit tomber dans la zone prévue pour ce texte (la zone de texte moins la marge de 10 px, une carte, la colonne du nom d'une ligne ou d'une marche, la colonne de gauche du bandeau du haut).
-Les cartes de proposition sont jugées sur leurs cadres : la pastille des quatre cartes suit le texte le plus long.
+Les cartes de proposition sont jugées sur leurs cadres : la pastille des quatre cartes suit le texte le plus long. Un second contrôle (`CheckChoiceTag`) compte l'encre que l'étiquette « Ton choix » recouvre : aucune proposition vraisemblable, et une borne sur le pied de l'en-tête.
 Les zones sont écrites en pixels (spec) et non lues dans le code qui dessine, sinon un décalage de ce code déplacerait aussi la zone jugée.
 
 ```sh
@@ -102,7 +102,7 @@ La lecture par zxing-cpp sur l'image exacte de la dalle en mémoire ne prouve pa
 - **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
   Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même, ainsi que `question-title-cut` (titre coupé par « … », décision #224).
   Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225),
-  et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références.
+  et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références ; `mcq-highlighted`, `mcq-answer-received`, `mcq-result` et `mcq-result-correct` (avec leurs `-off`) sont redessinés le 2026-12-19 (cadre et étiquette du joueur, décision #241), avec quatre nouvelles : `mcq-highlighted-bottom-colour-10` (et son `-off`), `mcq-highlighted-without-colour`, `mcq-result-unanswered` : 54 références.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
 - **Écrans figés** : un seul état par image. Les six écrans qui clignotent ont leur phase éteinte (`*-off`), mais ni la suite du clignotement dans le temps, ni le redessin du seul bandeau de coupure (`bannerOnly`) n'ont d'image.
