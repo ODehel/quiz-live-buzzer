@@ -1,0 +1,80 @@
+# US-FW-024 — Appairage Bluetooth depuis Angular
+
+- **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
+- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). Aucun code. **Précédée d'un essai de flash** (tranche 1) : si la pile Bluetooth ne tient pas dans le Basic, la décision revient à Olivier.
+- **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
+
+## User story
+
+> **En tant que** personne qui emprunte les buzzers, avec le hub et l'application Angular sur **mon** PC, resté sur le Wi-Fi de **ma** box,
+> **quand** j'allume les buzzers et qu'ils ne trouvent pas de hub,
+> **alors** dans Angular je tape **une fois** le nom et le mot de passe de mon Wi-Fi, puis je choisis chaque buzzer dans la liste Bluetooth du navigateur : il reçoit le Wi-Fi, redémarre et trouve le hub seul, **sans portail ni QR ni dix saisies**.
+>
+> **Et** le propriétaire (Olivier) donne à un buzzer neuf son compte `quiz_buzzer_NN` par le même écran, dans un volet « Compte » replié.
+
+## Choix d'Olivier (2026-12-19, décision #239)
+
+- Le PC du hub et d'Angular **reste sur le Wi-Fi de la maison** : routeur de voyage écarté.
+- Les buzzers apprennent le Wi-Fi par **Bluetooth depuis Angular** (Web Bluetooth) ; écartés : appli EspTouch d'Espressif, WPS de la box avec partage entre buzzers, page au téléphone avec partage. Rouvre le « ni BLE » de la décision #231 pour une raison nouvelle : Angular, que l'emprunteur utilise déjà, devient le seul outil, et il connaît le Wi-Fi saisi une fois pour dix buzzers.
+- Angular transmet **le Wi-Fi seul** ; le compte reste celui réglé par Olivier, sauf le volet **« Compte » facultatif** pour un buzzer neuf (la page disparaissant, il n'y a plus d'autre chemin).
+- Le buzzer est **visible en Bluetooth tant qu'il n'a pas de hub** (de l'allumage au premier `auth_success`), éteint ensuite : la radio reste au Wi-Fi pendant la partie.
+- **Aucun code d'appairage** : tout navigateur proche peut écrire le Wi-Fi d'un buzzer sans hub (constat 4).
+- La **page au téléphone** (point d'accès, portail captif, QR de D6 : US-FW-022 CA-1 à CA-6, CA-12 à CA-16) est **supprimée si la pile Bluetooth tient** dans la flash (tranche 1).
+
+## Périmètre
+
+1. la **visibilité** Bluetooth : nom annoncé, fenêtre (CA-1, CA-2) ;
+2. l'**identité** lue par Angular (CA-3) ;
+3. l'**écriture** du Wi-Fi, et du compte s'il est donné, sa validation et son enregistrement (CA-4 à CA-7) ;
+4. l'**écran d'appairage**, qui remplace D6 (CA-8, CA-9) ;
+5. la **suppression** de la page au téléphone (CA-10).
+
+**Hors périmètre** : l'écran Angular (dépôt `quiz-live-angular`) ; la découverte du hub (US-FW-023) ; le chiffrement (constat 4).
+
+## Contrat Bluetooth (choix de Claude, constats reportés d'office : démarrage, hors partie jouée)
+
+- **Nom annoncé** : `BuzzOLive-XXXX`, XXXX = les 4 derniers chiffres hexadécimaux, en majuscules, de l'adresse MAC **Bluetooth** du buzzer.
+- **Un service** à UUID propre au projet (tiré à la tranche 2, écrit dans cette US et dans celle d'Angular), annoncé pour que Chrome filtre la liste sur lui (`requestDevice({filters:[{services:[…]}]})`).
+- **Trois caractéristiques** :
+  - `identity` (lecture) : JSON `{"account":"quiz_buzzer_03"}`, ou `{"account":null}` sans compte enregistré ; **jamais** de mot de passe ni de Wi-Fi ;
+  - `configuration` (écriture avec réponse) : JSON d'au plus **512 octets** (taille maximale d'un attribut), `{"wifiSsid":"…","wifiPassword":"…"}`, plus, facultatifs ensemble, `"accountName"` et `"accountPassword"` ;
+  - `result` (notification) : JSON `{"saved":true}` ou `{"invalid":["wifiPassword", …]}`, envoyé après chaque écriture.
+
+## Critères d'acceptance
+
+| # | Étiquette | Critère | Résultat attendu |
+|---|---|---|---|
+| CA-1 | adaptateur | Le buzzer démarre | Dès l'écran d'init (US-FW-010 CA-1), avant le Wi-Fi, il **annonce** `BuzzOLive-XXXX` et le service du projet, que la configuration enregistrée soit valide ou non |
+| CA-2 | logique | Le premier `auth_success` d'une connexion arrive (US-FW-005) | L'annonce **s'arrête** et la pile Bluetooth est **libérée** jusqu'au prochain démarrage : une coupure en partie (US-FW-015) ne la rallume pas. Un `401` au login (US-FW-005 CA-5) laisse l'annonce : le compte se corrige par le volet « Compte » (CA-6) |
+| CA-3 | logique | Angular lit `identity` | Il reçoit le compte enregistré (`accountName`) ou `null`, rien d'autre |
+| CA-4 | logique | Angular écrit `configuration` avec un Wi-Fi valide (bornes de US-FW-022 CA-7 : SSID de 1 à 32 octets, mot de passe de 8 à 63 octets), sans compte, et un compte valide est enregistré | Le Wi-Fi est **remplacé**, le compte **gardé**, la configuration enregistrée **en un bloc** (US-FW-022 CA-17) ; `result` notifie `{"saved":true}` ; le buzzer **redémarre 2 s après** (US-FW-022 CA-16, délai repris), le temps que la notification parte |
+| CA-5 | logique | L'écriture porte un champ invalide (bornes de US-FW-022 CA-7), un JSON illisible, plus de 512 octets, un seul des deux champs du compte, ou aucun compte alors qu'aucun n'est enregistré | **Rien n'est enregistré**, aucun redémarrage ; `result` notifie `{"invalid":[…]}` avec les champs fautifs dans l'ordre `wifiSsid`, `wifiPassword`, `accountName`, `accountPassword` (un JSON illisible ou trop long : les quatre). Les clés inconnues sont ignorées |
+| CA-6 | logique | L'écriture porte un Wi-Fi et un compte valides (`accountName` de 1 à 64 octets, `accountPassword` de 12 à 72 octets) | Les quatre champs sont enregistrés ensemble, puis comme CA-4 |
+| CA-7 | logique | Une écriture arrive pendant les 2 s qui précèdent le redémarrage | Elle est traitée comme une nouvelle écriture (CA-4 à CA-6) ; une écriture valide réenregistre et repousse le redémarrage de 2 s |
+| CA-8 | rendu | Le buzzer n'a **aucune configuration valide** (US-FW-022 CA-9), ou le Wi-Fi enregistré **n'est pas rejoint 30 s** après `WiFi.begin` (le Wi-Fi reste réessayé derrière, US-FW-022 CA-11 réécrit) | L'**écran d'appairage** remplace l'écran d'init : titre « Appairage », le nom `BuzzOLive-XXXX`, et la consigne « Dans Buzz’O’Live sur le PC : Buzzers › Ajouter ». Statique, sans QR, zones masquées, appui sans effet (comme D6, US-FW-022 CA-3, CA-4). Mise en page : tranche de code, avec les avances réelles d'Oswald |
+| CA-9 | logique | L'écran d'appairage est affiché et le Wi-Fi est rejoint | L'écran d'init revient, la séquence continue (US-FW-023, puis login) |
+| CA-10 | logique | La tranche 1 a montré que la pile Bluetooth tient | Le point d'accès, le portail captif, la page, le QR `WIFI:` et le bouton tenu à l'allumage (US-FW-022 CA-1, CA-2, CA-5, CA-6, CA-10, CA-12 à CA-16) sont **retirés** du firmware, avec leurs tests et références ; `WebServer` et `DNSServer` ne sont plus liés |
+
+**Preuves attendues** : la logique (fenêtre, identité, lecture et validation de l'écriture, enregistrement, délai) en `lib/`, testée en natif avec un port Bluetooth et une horloge simulés ; l'écran d'appairage par une référence `screen-render` ; l'adaptateur NimBLE compilé par la CI ; le contrôle à la main sur le Basic avec Chrome sous Windows (appairage de bout en bout avec l'écran Angular).
+
+## Découpage proposé
+
+1. **Firmware** `chore(build)` : essai de flash, la pile Bluetooth (NimBLE-Arduino, la pile Bluedroid du framework est trop lourde) liée et une annonce minimale, sur le Basic ; **mesure** de la flash avec et sans `WebServer` et `DNSServer`. Résultat écrit dans cette US ; si la pile ne tient pas, la décision revient à Olivier.
+2. **Hub** : la réponse UDP de US-FW-023.
+3. **Firmware** `chore(config)` : la logique de CA-2 à CA-7 en `lib/`, dormante, testée en natif.
+4. **Angular** : l'écran « Buzzers › Ajouter » (Web Bluetooth), contre un faux buzzer en e2e si possible.
+5. **Firmware** `feat(config)` : le câblage (Bluetooth, écran d'appairage, US-FW-023), la configuration à quatre champs, la suppression de la page (CA-10) ; contrôle à la main de bout en bout.
+
+## Constats reportés
+
+1. **Choix de Claude** : nom annoncé, service unique, trois caractéristiques, JSON de 512 octets au plus, ordre des champs fautifs, délai de 2 s repris, écran d'appairage après 30 s sans Wi-Fi, textes de l'écran. Rien de cela n'est observable en partie.
+2. **Web Bluetooth** : Chrome ou Edge seulement (ni Firefox, ni Safari, ni iPhone), et **contexte sécurisé** : Angular doit être ouvert en `http://localhost` sur le PC du hub (ou en HTTPS) ; ouvert depuis un autre appareil en `http://<adresse>`, le navigateur refuse le Bluetooth. Le PC doit avoir le Bluetooth. Un clic par buzzer dans la liste du navigateur (geste imposé par Chrome).
+3. **Wi-Fi de la box en 5 GHz seul** : l'ESP32-S3 ne parle que le 2,4 GHz. Une box qui n'émet qu'en 5 GHz (rare) ne peut pas être rejointe : le buzzer reste sur l'écran d'appairage. *À rouvrir* si c'est constaté.
+4. **Sans code, sans chiffrement** : tant qu'un buzzer n'a pas de hub, tout navigateur à portée peut lire son compte et écrire son Wi-Fi ; le mot de passe du Wi-Fi transite en clair sur la liaison Bluetooth (aucun appairage chiffré). Choix d'Olivier pour la cible « soirée entre proches » ; la fenêtre se ferme au premier `auth_success`.
+5. **Coexistence Wi-Fi et Bluetooth** : avant `auth_success`, les deux partagent la radio (login et découverte plus lents) ; après, le Bluetooth est éteint. *À mesurer* à la tranche 5.
+6. **Bouton tenu à l'allumage retiré** (CA-10) : il servait à rouvrir la page malgré une configuration valide ; le Bluetooth étant visible dès le démarrage tant qu'il n'y a pas de hub, il n'a plus d'usage.
+7. **Partage entre buzzers (ESP-NOW)** : non retenu ; un clic par buzzer suffit. *À rouvrir* si dix clics lassent.
+
+## Sources
+
+Essais et choix d'Olivier des 2026-12-18 et 2026-12-19 (thread du projet), décisions #231, #235, #239 ; US-FW-005 (CA-5), US-FW-010 (CA-1), US-FW-015, US-FW-022 (CA-3, CA-4, CA-7, CA-9 à CA-11, CA-16, CA-17), US-FW-023 ; `partitions-no-ota.csv` (application de 2 Mo), flash du Basic à 74,9 % (PR #297).
