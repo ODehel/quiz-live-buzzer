@@ -788,7 +788,7 @@ static const int PanelHeight = BoardPanel.height;
 static std::string FitTheTopBarName(const std::string &name, int panelWidth = PanelWidth)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
-    return TopBarName::Fit(measurer, TopBarFontSize, name, panelWidth);
+    return TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer(name), panelWidth);
 }
 
 TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMargin)
@@ -796,7 +796,33 @@ TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMargin)
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
 
     EXPECT_EQ(measurer.Width(TopBarName::Title, TopBarFontSize), 119);
-    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, PanelWidth), 330);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
+}
+
+// US-FW-009 CA-9 : la pastille de la couleur du joueur (Ø 18 px, 2,2 u de la maquette) est contre la marge, à 12 px (1,5 u) du nom ;
+// le nom commence donc à 10 + 18 + 12 = 40 px avec elle, à la marge (10 px) sans elle.
+TEST(TopBarNameTest, TheNameStartsAfterTheDotAndItsGapWhenThePlayerHasAColorAndAtTheMarginOtherwise)
+{
+    EXPECT_EQ(TopBarName::NameLeft(TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu)), 40);
+    EXPECT_EQ(TopBarName::NameLeft(TopBar::ForPlayer("Léa")), 10);
+}
+
+// Avec la pastille, la colonne du nom perd sa largeur et son écart : 330 − 18 − 12 = 300 px (US-FW-009 CA-9).
+TEST(TopBarNameTest, TheDotOfThePlayerColorAndItsGapAreTakenFromTheLeftColumn)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), PanelWidth), 300);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
+}
+
+// « Jean-Baptiste Dupont-Martin » (310 px) tient dans les 330 px sans pastille, plus dans les 300 px avec : « Jean-Baptiste Dupont-Mar… » mesure 298 px (US-FW-009 CA-5 et CA-9).
+TEST(TopBarNameTest, ANameThatFitsWithoutTheDotIsTruncatedWithIt)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin").WithPlayerColor(0x5B8DEFu), PanelWidth), "Jean-Baptiste Dupont-Mar…");
+    EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin"), PanelWidth), "Jean-Baptiste Dupont-Martin");
 }
 
 TEST(TopBarNameTest, ANameThatFitsIsShownWhole)

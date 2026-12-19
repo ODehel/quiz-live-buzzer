@@ -82,6 +82,14 @@ TEST(PaletteTest, ThereAreThreePlaces)
     EXPECT_EQ(Palette::PlaceCount, 3u);
 }
 
+// Les dix couleurs du joueur de la charte (`docs/design/CHARTE-GRAPHIQUE.md` § 3, `--buzzer-1` à `--buzzer-10`), dans l'ordre des comptes `quiz_buzzer_01` à `quiz_buzzer_10` (US-FW-009 CA-9).
+TEST(PaletteTest, TheTenPlayerColorsAreThoseOfTheCharterInTheOrderOfTheAccounts)
+{
+    const std::array<uint32_t, 10> charter = {0x4DD4E8u, 0x5B8DEFu, 0x9D6BFFu, 0xFF4D8Fu, 0xFF7A59u, 0xFBBF24u, 0xA3E635u, 0x4ADE80u, 0x34D399u, 0x7C5CF5u};
+
+    EXPECT_EQ(Palette::PlayerColors, charter);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

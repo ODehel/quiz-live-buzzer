@@ -89,12 +89,12 @@ public:
         return TextScreen{text};
     }
 
-    // Le bandeau du haut de l'écran que ce message produit (US-FW-009 CA-1 et CA-3) : un `auth_success` le crée, nom = son `username`, liaison « liée » ;
-    // tout autre message garde le bandeau visible, même nom, même liaison.
+    // Le bandeau du haut de l'écran que ce message produit (US-FW-009 CA-1, CA-3 et CA-9) : un `auth_success` crée celui du compte de son `username` (`TopBar::ForAccount`) ;
+    // tout autre message garde le bandeau visible, même nom, même liaison, même couleur.
     TopBar TopBarFor(const HubMessage &message, const TopBar &visibleTopBar) const
     {
         if (message.Type() == "auth_success")
-            return TopBar::ForPlayer(message.Username());
+            return TopBar::ForAccount(message.Username());
         return visibleTopBar;
     }
 
