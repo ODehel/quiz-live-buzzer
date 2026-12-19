@@ -20,9 +20,9 @@ public:
     static constexpr int FrameInset = 2;
     // Le cadre du choix du joueur (US-FW-011 CA-10, US-FW-013 CA-4, charte § 3) : 6 px d'épaisseur, posé juste à l'intérieur du trait du cadre blanc.
     static constexpr int ChoiceFrameStroke = 6;
-    // L'étiquette « Ton choix » (maquette `.card .tag`) : une pilule de 40 px de haut à cheval sur le bord haut de la carte, donc 20 px au-dessus de lui, à 16 px (2 u) du bord droit de la carte ;
+    // L'étiquette « Ton choix » (maquette `.card .tag`) : une pilule de 36 px de haut à cheval sur le bord haut de la carte, donc 18 px au-dessus de lui, à 16 px (2 u) du bord droit de la carte ;
     // sa largeur est celle du libellé et de 11 px (1,4 u) de marge de chaque côté.
-    static constexpr int ChoiceTagHeight = 40;
+    static constexpr int ChoiceTagHeight = 36;
     static constexpr int ChoiceTagOverhang = ChoiceTagHeight / 2;
     static constexpr int ChoiceTagRightInset = 16;
     static constexpr int ChoiceTagPadding = 11;
