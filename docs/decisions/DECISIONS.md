@@ -4705,3 +4705,25 @@ Alternatives écartées :
 **Choix de Claude, à relire en PR** — graisse : Oswald Regular partout (comme le firmware), SemiBold seulement pour la taille événement (« À toi ! », « Trop tard ») ; « Buzz » du logo de démarrage recalculé à × 1,448 pour Oswald (mesuré dans Chrome) ; classe `chosen` (et non `mine`, déjà prise par la ligne du joueur du classement) ; couleur du joueur de toutes les maquettes = `--buzzer-2` ; numéro de la question des maquettes hors QCM : repris du titre sinon 3, et 12 pour le classement final.
 
 **Conséquences** — aucune ligne de production changée. Les écrans du firmware s'alignent dans des sessions suivantes (couleur du joueur, choix en couleur du joueur, verdict du QCM) ; les références de `tools/screen-render/references` ne changent pas ici. Dette ajoutée dans `DEBTS.md`.
+
+## #239 — docs(specs): configure the buzzers from Angular over Bluetooth
+
+**Contexte** — le 2026-12-18, Olivier a essayé la configuration par point d'accès (US-FW-022, décision #235) sur Android : le portail captif ne s'ouvre pas toujours seul, et la saisie de six champs (Wi-Fi, adresse et port du hub, compte et mot de passe de 12 caractères ou plus) est trop fastidieuse, « même pour un développeur aguerri », et serait à refaire pour chacun des dix buzzers sur chaque nouveau Wi-Fi.
+
+**Choix d'Olivier** (2026-12-18 et 2026-12-19, cartes du thread) —
+- **Cible** : quelqu'un qui **emprunte les buzzers** doit les mettre en route sans aide ; le hub tourne sur **son PC**, dont l'adresse n'est connue de personne.
+- **Découverte du hub par annonce UDP** (le buzzer demande, le hub répond) : US-FW-023. Écartés : mDNS (bibliothèque, flash du Basic à 75 %), adresse saisie. Rouvre « mDNS écarté, adresse saisie » de #231 pour une raison nouvelle : personne ne connaît l'adresse du PC de l'emprunteur.
+- Un **routeur de voyage** apporté avec les buzzers a d'abord été retenu (18/12), puis **écarté** (19/12) : le PC du hub et d'Angular doit **rester sur le Wi-Fi de la maison**. La PR #303 qui l'écrivait est fermée sans fusion.
+- **Bluetooth depuis Angular** (Web Bluetooth) pour apprendre le Wi-Fi de la box aux buzzers : US-FW-024. Écartés : appli EspTouch d'Espressif, WPS de la box avec partage entre buzzers, page au téléphone avec partage. Rouvre le « ni BLE » de #231 pour une raison nouvelle : Angular, déjà utilisé par l'emprunteur, devient le seul outil, et le Wi-Fi s'y tape une fois pour dix buzzers.
+- Angular transmet le **Wi-Fi seul** ; un volet **« Compte » facultatif** sert au propriétaire pour un buzzer neuf (raison : la page disparaît).
+- Buzzer **visible en Bluetooth tant qu'il n'a pas de hub**, éteint au premier `auth_success`.
+- **Aucun code d'appairage**.
+- **Page au téléphone supprimée** (point d'accès, portail, QR, bouton tenu) **si la pile Bluetooth tient** dans la flash : essai d'abord.
+- **Wi-Fi absent** : réessai **sans fin**, plus de mode configuration après 30 s ; annule cette entrée de #231.
+- Proposition d'Olivier examinée et écartée : qu'Angular trouve les buzzers par leurs adresses MAC (un navigateur ne voit ni MAC ni UDP).
+
+**Décision** — US-FW-023 (découverte du hub, CA-1 à CA-7, contrat UDP attendu du hub) et US-FW-024 (appairage Bluetooth, CA-1 à CA-10, contrat Bluetooth) rédigées ; US-FW-022 en partie remplacée (section « Recadrage du 2026-12-19 » : sort de chaque CA ; CA-7, CA-8, CA-9, CA-11 réécrits ; éléments caducs annotés sur place ; constats 22 et 23 ajoutés) ; US-FW-005 CA-2, CA-3, US-FW-010 CA-2 et périmètres annotés ; revue indépendante, une itération (13 défauts : écran d'appairage face à US-FW-010, traitement des écritures pendant `setup()` (CA-11 de US-FW-024), annonce de 31 octets, glyphe « › », restes de l'ancien texte) ; index `docs/specs/README.md` mis à jour.
+
+**Choix de Claude, à relire en PR** (démarrage, hors partie jouée : constats reportés d'office) — UDP : port **47 000**, demande `BUZZOLIVE?HUB` en diffusion, réponse `{"service":"buzzolive-hub","port":N}` de 128 octets au plus, adresse = source, une demande par seconde, première réponse retenue, adresse gardée jusqu'au redémarrage. Bluetooth : nom `BuzzOLive-XXXX` (MAC Bluetooth), un service, trois caractéristiques (`identity`, `configuration` en JSON de 512 octets au plus, `result` notifié), ordre des champs fautifs, 2 s avant le redémarrage repris de #234, **écran d'appairage** (titre, nom, consigne « Buzzers › Ajouter ») sans configuration valide ou après 30 s sans Wi-Fi ; bouton tenu à l'allumage retiré ; bloc `nvs` à six clés lu en ignorant `hubHost` et `hubPort`.
+
+**Conséquences** — aucune ligne de production changée. Le code de `main` diverge des CA « à reprendre » et « à retirer » jusqu'au lot de US-FW-024 : essai de flash NimBLE, réponse UDP du hub, logique dormante, écran Angular, câblage (corps de la PR, « Lot » et « À reporter »). Dettes ajoutées dans `DEBTS.md`.
