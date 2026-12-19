@@ -80,18 +80,46 @@ TEST(ZoneGridTest, TheFrameOfAZoneIsInsetBy2PixelsOnEverySide)
     EXPECT_EQ(frame.height, 176);
 }
 
-// US-FW-013 CA-4, décision #129 S2 : le cadre rouge de la réponse fausse du joueur est de 6 px et touche le trait du cadre de la zone par l'intérieur (le trait de 1 px du cadre blanc reste visible).
-TEST(ZoneGridTest, TheRedFrameOfTheWrongAnswerIs6PixelsThickJustInsideTheFrameOfTheZone)
+// US-FW-011 CA-10, US-FW-013 CA-4, charte § 3 : le cadre du choix du joueur est de 6 px et touche le trait du cadre de la zone par l'intérieur (le trait de 1 px du cadre blanc reste visible).
+TEST(ZoneGridTest, TheFrameOfTheChoiceIs6PixelsThickJustInsideTheFrameOfTheZone)
 {
     ZoneGrid grid(800, 120, 360);
 
-    ZoneRect redFrame = grid.WrongFrameAt(2);
+    ZoneRect choiceFrame = grid.ChoiceFrameAt(2);
 
-    EXPECT_EQ(ZoneGrid::WrongFrameStroke, 6);
-    EXPECT_EQ(redFrame.x, 3);
-    EXPECT_EQ(redFrame.y, 303);
-    EXPECT_EQ(redFrame.width, 394);
-    EXPECT_EQ(redFrame.height, 174);
+    EXPECT_EQ(ZoneGrid::ChoiceFrameStroke, 6);
+    EXPECT_EQ(choiceFrame.x, 3);
+    EXPECT_EQ(choiceFrame.y, 303);
+    EXPECT_EQ(choiceFrame.width, 394);
+    EXPECT_EQ(choiceFrame.height, 174);
+}
+
+// US-FW-011 CA-10, maquette `.card .tag` : l'étiquette « Ton choix » est une pilule de 40 px de haut à cheval sur le bord haut de la carte (centrée sur lui, donc 20 px au-dessus), à 16 px du bord droit de la carte ;
+// sa largeur est celle du libellé et de 11 px de marge de chaque côté.
+TEST(ZoneGridTest, TheChoiceTagStraddlesTheTopEdgeOfTheCardOnItsRightSide)
+{
+    ZoneGrid grid(800, 120, 360);
+
+    ZoneRect tag = grid.ChoiceTagAt(1, 100);
+
+    EXPECT_EQ(tag.width, 122);
+    EXPECT_EQ(tag.height, 40);
+    EXPECT_EQ(tag.x + tag.width, 798 - 16);
+    EXPECT_EQ(tag.y + tag.height / 2, 122);
+}
+
+// La même géométrie pour les quatre cartes : seule la position de la carte change (la pilule des cartes du bas déborde sur la carte du dessus).
+TEST(ZoneGridTest, TheChoiceTagOfTheCardsOfTheBottomRowOverlapsTheCardAbove)
+{
+    ZoneGrid grid(800, 120, 360);
+
+    const ZoneRect above = grid.ChoiceTagAt(0, 100);
+    const ZoneRect below = grid.ChoiceTagAt(2, 100);
+
+    EXPECT_EQ(below.y - above.y, 180);
+    EXPECT_EQ(below.x, above.x);
+    EXPECT_EQ(ZoneGrid::ChoiceTagOverhang, 20);
+    EXPECT_LT(below.y, grid.FrameAt(0).y + grid.FrameAt(0).height);
 }
 
 int main(int argc, char **argv)
