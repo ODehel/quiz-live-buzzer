@@ -41,6 +41,12 @@ TEST(ChoiceMarkTest, WithoutAPlayerColourTheMarkIsWhiteWithTheDarkInk)
     EXPECT_EQ(mark.ink, Palette::Ink);
 }
 
+// US-FW-011 CA-10, charte § 8 (on tutoie) : le libellé de l'étiquette est « Ton choix ».
+TEST(ChoiceMarkTest, TheTagReadsTonChoix)
+{
+    EXPECT_STREQ(ChoiceMark::TagLabel, "Ton choix");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
