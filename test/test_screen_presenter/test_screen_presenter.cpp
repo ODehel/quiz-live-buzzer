@@ -455,13 +455,24 @@ INSTANTIATE_TEST_SUITE_P(ScreenPresenterStartupTest, UndrawableQrTextTest,
                                            ConfigurationQrCase{"NullByteInTheMiddle", std::string("WIFI:T:WPA;") + '\0' + "S:BuzzOLive-7A3F;;"}),
                          [](const ::testing::TestParamInfo<ConfigurationQrCase> &info) { return info.param.name; });
 
+// US-FW-009 CA-1 : le bandeau entier ; un compte hors des dix du hub n'a pas de couleur (CA-9), le nom seul est celui de l'`username`.
 TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 {
     ScreenPresenter presenter;
 
-    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), TopBar::ForPlayer("ancien nom").WithLinkCut());
+    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("Camille"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01"), topBar);
+    EXPECT_EQ(TopBar::ForPlayer("Camille"), topBar);
+}
+
+// US-FW-009 CA-9 : le buzzer déduit seul sa couleur de son compte, l'`username` de l'`auth_success` ; aucun message du hub ne la porte.
+TEST(ScreenPresenterTopBarTest, AuthSuccessGivesTheTopBarThePlayerColorOfTheAccount)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"), TopBar::ForPlayer("ancien nom").WithLinkCut());
+
+    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), topBar);
 }
 
 TEST(ScreenPresenterTopBarTest, TheInitTopBarIsVisibleWithAnEmptyNameAndACutLink)
@@ -477,13 +488,13 @@ class MessageKeepingTheTopBarTest : public ::testing::TestWithParam<std::string>
 {
 };
 
-TEST_P(MessageKeepingTheTopBarTest, KeepsTheVisibleTopBarWithItsNameAndItsLink)
+TEST_P(MessageKeepingTheTopBarTest, KeepsTheVisibleTopBarWithItsNameItsLinkAndItsPlayerColor)
 {
     ScreenPresenter presenter;
 
-    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut());
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01").WithLinkCut(), topBar);
+    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut(), topBar);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -665,14 +676,41 @@ TEST(TopBarTest, TwoTopBarsOfDifferentNamesAreDifferent)
     EXPECT_FALSE(TopBar::ForPlayer("Camille") == TopBar::ForPlayer("Louis"));
 }
 
-// Un bandeau du haut est un nom et une liaison, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3, décision #73).
-TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameAndALinkState)
+// La couleur du joueur du bandeau (US-FW-009 CA-9) : celle du compte, posée à côté du nom.
+TEST(TopBarTest, ATopBarCarriesThePlayerColorItIsGiven)
+{
+    const TopBar topBar = TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu);
+
+    EXPECT_EQ(std::optional<uint32_t>{0x5B8DEFu}, topBar.playerColor);
+    EXPECT_EQ("quiz_buzzer_02", topBar.playerName);
+}
+
+TEST(TopBarTest, TwoTopBarsOfDifferentPlayerColorsAreDifferent)
+{
+    EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille").WithPlayerColor(0x7C5CF5u));
+    EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille"));
+}
+
+// L'écran de coupure et « Hors jeu » gardent le bandeau du dernier nom (US-FW-009 CA-4) : sa pastille aussi.
+TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
+{
+    const TopBar cut = TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu).WithLinkCut();
+
+    EXPECT_EQ(std::optional<uint32_t>{0x5B8DEFu}, cut.playerColor);
+    EXPECT_TRUE(cut.linkCut);
+}
+
+// Un bandeau du haut est un nom, une liaison et la couleur du joueur s'il en a une, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3 et CA-9, décision #73).
+TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameALinkStateAndAnOptionalPlayerColor)
 {
     const TopBar linked{std::string("Camille")};
     const TopBar cut{std::string("Camille"), true};
+    const TopBar colored{std::string("Camille"), false, 0x5B8DEFu};
 
     EXPECT_EQ(TopBar::ForPlayer("Camille"), linked);
     EXPECT_EQ(TopBar::ForPlayer("Camille").WithLinkCut(), cut);
+    EXPECT_EQ(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu), colored);
+    EXPECT_EQ(std::nullopt, linked.playerColor);
 }
 
 // `game_completed` (US-FW-018 CA-2, CA-3) : l'écran du podium, l'en-tête « Classement final » et les lignes du classement dans l'ordre du hub.

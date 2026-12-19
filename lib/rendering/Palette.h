@@ -32,6 +32,9 @@ namespace Palette
     // La couleur d'une place d'arrivée, de la première à la troisième : les marches du podium (US-FW-018 CA-9) et les cercles de rang du classement intermédiaire (US-FW-017 CA-9).
     inline constexpr std::array<uint32_t, PlaceCount> PlaceColors = {Gold, Silver, Orange};
 
+    // Les dix couleurs du joueur (charte § 3, `--buzzer-1` à `--buzzer-10` d'Angular) : la couleur N est celle du compte `quiz_buzzer_NN` (US-FW-009 CA-9, `PlayerColor`).
+    inline constexpr std::array<uint32_t, 10> PlayerColors = {0x4DD4E8, 0x5B8DEF, 0x9D6BFF, 0xFF4D8F, 0xFF7A59, 0xFBBF24, 0xA3E635, 0x4ADE80, 0x34D399, 0x7C5CF5};
+
     // L'opacité unique des teintes estompées (décision #129 S4 : le 0,45 de `.prompt.dim` est ramené à 0,4).
     inline constexpr int DimmedPercent = 40;
 

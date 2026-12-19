@@ -30,6 +30,8 @@ namespace
         const TopBar player = TopBar::ForPlayer("Léa");
         const TopBar playerLinkCut = player.WithLinkCut();
         const TopBar init = TopBar::ForPlayer("").WithLinkCut();
+        // Un compte du hub : le bandeau porte la pastille de sa couleur devant le nom (US-FW-009 CA-9) ; « Léa » n'est pas un compte du hub, son bandeau n'en a pas.
+        const TopBar secondAccount = TopBar::ForAccount("quiz_buzzer_02");
 
         const WaitingScreen waitingForGameMaster{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
         ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Tentative 2/3", 2, 3};
@@ -87,12 +89,14 @@ namespace
         return {
             {"init", init, TextScreen{"Buzz’\nO’Live\nConnexion…"}},
             {"waiting-game-master", player, waitingForGameMaster},
+            {"waiting-game-master-player-colour-10", TopBar::ForAccount("quiz_buzzer_10"), waitingForGameMaster}, // la couleur 10, la dernière de la palette
             {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
             {"game-intro", player, gameIntroScreen},
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
             {"question-title-cut", player, QuestionTitleScreen{"Question 3", wideTitle}},
             {"mcq-choices", player, ZonesScreen{mcqChoices, "Question 3"}},
+            {"mcq-choices-player-colour", secondAccount, ZonesScreen{mcqChoices, "Question 3"}}, // la couleur 2, celle des maquettes (`qcm-02-choices.html`)
             {"mcq-highlighted", player, chosenZone},
             {"mcq-highlighted-off", player, chosenZone, true},
             {"mcq-answer-received", player, answerReceived},
@@ -120,6 +124,7 @@ namespace
             {"podium-two-players", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}, {2, "Jérôme", 130}}}},
             {"podium-one-player", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}}}},
             {"connection-lost-choices", playerLinkCut, connectionLostOverChoices},
+            {"connection-lost-choices-player-colour", secondAccount.WithLinkCut(), connectionLostOverChoices}, // la pastille, comme le nom, n'est pas atténuée sous la coupure
             {"connection-lost-waiting", playerLinkCut, connectionLostOverWaiting},
             {"connection-lost-elimination", playerLinkCut, connectionLostOver(dimmedElimination)},
             {"connection-lost-speed-title", playerLinkCut, connectionLostOver(dimmedTitle)},

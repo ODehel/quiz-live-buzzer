@@ -4727,3 +4727,33 @@ Alternatives écartées :
 **Choix de Claude, à relire en PR** (démarrage, hors partie jouée : constats reportés d'office) — UDP : port **47 000**, demande `BUZZOLIVE?HUB` en diffusion, réponse `{"service":"buzzolive-hub","port":N}` de 128 octets au plus, adresse = source, une demande par seconde, première réponse retenue, adresse gardée jusqu'au redémarrage. Bluetooth : nom `BuzzOLive-XXXX` (MAC Bluetooth), un service, trois caractéristiques (`identity`, `configuration` en JSON de 512 octets au plus, `result` notifié), ordre des champs fautifs, 2 s avant le redémarrage repris de #234, **écran d'appairage** (titre, nom, consigne « Buzzers › Ajouter ») sans configuration valide ou après 30 s sans Wi-Fi ; bouton tenu à l'allumage retiré ; bloc `nvs` à six clés lu en ignorant `hubHost` et `hubPort`.
 
 **Conséquences** — aucune ligne de production changée. Le code de `main` diverge des CA « à reprendre » et « à retirer » jusqu'au lot de US-FW-024 : essai de flash NimBLE, réponse UDP du hub, logique dormante, écran Angular, câblage (corps de la PR, « Lot » et « À reporter »). Dettes ajoutées dans `DEBTS.md`.
+
+## #240 — feat(rendering): show the colour of the player
+
+**Date** : 2026-12-18. **Contexte** — la charte (`docs/design/CHARTE-GRAPHIQUE.md` § 3, décision #238) donne à chaque buzzer la couleur de son compte, en pastille devant le prénom du bandeau du haut ; première des trois sessions d'alignement du firmware (§ 9). Nouveau CA-9 de US-FW-009.
+
+**Périmètre accordé par Olivier** (2026-12-18) —
+- Les dix couleurs du joueur dans `Palette.h`, valeurs exactes de la charte § 3 (1 `#4dd4e8` … 10 `#7c5cf5`).
+- Le buzzer déduit **seul** sa couleur de son compte, à l'`auth_success` (`username`) : `quiz_buzzer_NN`, NN de 01 à 10 → couleur N ; aucun message du hub ajouté. La couleur vient du compte, pas du nom affiché (un futur nom de participant, US-FW-009 CA-2, ne la changera pas).
+- Pastille pleine de Ø 18 px (2,2 u), 12 px (1,5 u) avant le nom, centrée en hauteur comme le nom, sur chaque écran qui porte le bandeau avec ce nom ; la colonne du nom (CA-5) perd la pastille et l'écart.
+- **Constat reporté d'office** : compte hors `quiz_buzzer_01..10` (autre format, 00, 11+, username absent ou vide, bandeau de l'init et du refus) → pas de pastille, nom à sa place habituelle. Raison : le hub ne crée que ces dix comptes (quiz-live-server src/users/seed-users.ts, aucune route de création), un autre compte n'arrive jamais en partie.
+- Écran de coupure : la pastille suit le même traitement que le nom (atténuée si le nom l'est). Le nom n'y est pas atténué (`GfxScreen::DrawTopBar`, blanc ; la maquette `qcm-02d` n'atténue pas non plus le bandeau) : la pastille garde sa couleur pleine. Choix d'implémentation dérivé du comportement existant, à challenger en PR.
+
+**Choix d'Olivier** —
+- **La couleur du compte fait foi.** Angular, qui colore aujourd'hui le participant d'ordre N en `--buzzer-N` (US-ANG-008 CA-70, ordre de connexion du hub US-010 CA-65), devra s'aligner : colorer chaque participant par le compte de son buzzer (`buzzer_username`), pour que l'appli et l'écran du buzzer montrent la même couleur. Rien n'est touché dans `quiz-live-angular` ici (report dans le corps de la PR).
+- **Pour la session suivante** (`fix(rendering)` choix en couleur du joueur), sans code ici : l'encre de l'étiquette « Ton choix » est la plus contrastée des deux (encre `#1b1058` ou blanc) pour chaque couleur, soit **blanc sur la couleur 10** (4,5 contre 3,7).
+
+**Choix de Claude, à relire en PR** —
+- **`PlayerColor::ForAccount`** (`lib/rendering/PlayerColor.h`) lit une `std::string_view` et rend un `std::optional<uint32_t>` : préfixe `quiz_buzzer_`, exactement deux caractères ensuite, unités chiffres, nombre de 1 à 10. La dizaine n'est pas testée comme chiffre : un caractère non chiffre y donne un nombre négatif ou d'au moins 100, que la borne écarte (commenté ; mutants listés dans la PR).
+- **`TopBar::playerColor`** (`std::optional<uint32_t>`, aucune par défaut), posé par `WithPlayerColor` ; `WithLinkCut` copie le bandeau au lieu de le reconstruire (la coupure et « Hors jeu » gardent la pastille) ; `operator==` compare la couleur.
+- **`TopBar::ForAccount(account)`** écrit une seule fois le bandeau d'un compte (nom = le compte, liaison « liée », couleur du compte) ; `ScreenPresenter::TopBarFor` le crée à l'`auth_success`, tout autre message garde le bandeau visible tel quel.
+- **`TopBarName`** porte la géométrie : `DotDiameter` (18), `DotGap` (12), `NameLeft(topBar)` (40 avec pastille, 10 sans), `ColumnWidth` et `Fit` prennent le bandeau (les versions par nom seul, sans lecteur, sont retirées). Colonne : 300 px avec pastille.
+- **Dessin** : `fillSmoothRoundRect` carré de 18 px aux coins de 9 px (comme le cercle de rang du classement : un `fillSmoothCircle` de rayon r couvre 2r + 1 px), x 10 à 27, y 20 à 37 ; nom dessiné à `NameLeft`.
+- **Tests de bout en bout** : ceux de `test_connection` et `test_lcd_renderer` qui attendaient `TopBar::ForPlayer("quiz_buzzer_NN")` attendent `TopBar::ForAccount("quiz_buzzer_NN")`, comme `tools/screen-render/main.cpp` ; les couleurs restent écrites en dur dans `test_player_color`.
+- **Références** : trois nouvelles (`mcq-choices-player-colour` : compte 2 ; `waiting-game-master-player-colour-10` : compte 10 ; `connection-lost-choices-player-colour` : compte 2 sous la coupure) ; les 47 existantes sont inchangées (« Léa » n'est pas un compte du hub, donc sans pastille par le constat). `screen-overflow-check` juge aussi le nom extrême avec pastille (entre la pastille et le titre).
+
+**Preuves** — tests natifs hors PlatformIO (registre bloqué : googletest 1.17.0, ArduinoJson 7.4.3, g++ 13.3, `-Wall -Wextra -Werror -Werror=switch`) : 65 suites, 2 318 tests verts. `screen-render`, `screen-overflow-check` (374 vérifications) et `screen-redraw-check` (49) compilés hors PlatformIO contre LovyanGFX 1.3.0 (`LGFX_LINUX_FB`) : 50 rendus identiques aux références, 0 échec. Build `esp32`, occupation de la flash et couverture : la CI seule.
+
+**Conséquences** — US-FW-009 : CA-9 ajouté, statut et constat reporté. Charte § 3 et § 9 : le compte hors des dix est tranché, la pastille est implémentée. `DEBTS.md` : « Écrans du firmware non alignés sur la charte » perd la pastille ; nouvelle dette « Pastille de la couleur du joueur : jamais vue sur la dalle ».
+
+**Fichiers** : `lib/rendering/{Palette,PlayerColor,TopBar,TopBarName,ScreenPresenter}.h`, `src/GfxScreen.h`, `tools/screen-render/{main,overflow-check}.cpp`, `tools/screen-render/references/*-player-colour*.png`, tests `test_palette`, `test_player_color` (nouvelle suite), `test_screen_presenter`, `test_text_layout`, `test_lcd_renderer`, `test_connection`.

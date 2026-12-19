@@ -422,18 +422,23 @@ private:
 
     // Le nom du joueur à gauche, « Buzz’O’Live » au centre, la liaison à droite, sur le fond `#25107f` sans trait (US-FW-009 CA-6) ; en petite police, sur une seule ligne.
     // Un nom plus large que la colonne de gauche est tronqué par « … » avant d'être dessiné (US-FW-009 CA-5, `TopBarName`) : il ne touche pas le titre.
+    // Quand le joueur a une couleur, une pastille pleine de cette couleur est devant le nom, contre la marge, centrée en hauteur comme lui (US-FW-009 CA-9, `TopBarName::NameLeft`) ;
+    // comme le nom, elle n'est pas atténuée sur l'écran de coupure.
     // La taille mesurée est celle de la police choisie ci-dessous (`GfxFonts::Oswald30`, Oswald 30 px).
     void DrawTopBar(const TopBar &topBar)
     {
         const int barFontSize = GfxFonts::Oswald30;
         lcd.fillRect(0, 0, lcd.width(), topBarHeight, Palette::TopBar);
+        const int middle = (topBarHeight - 1) / 2;
+        // Un `fillSmoothCircle` de rayon r couvre 2r + 1 px : la pastille de 18 px est un `fillSmoothRoundRect` carré aux coins de 9 px.
+        if (topBar.playerColor)
+            lcd.fillSmoothRoundRect(TextArea::Margin, middle - TopBarName::DotDiameter / 2, TopBarName::DotDiameter, TopBarName::DotDiameter, TopBarName::DotDiameter / 2, *topBar.playerColor);
         UseFont(barFontSize);
         lcd.setTextSize(1);
         lcd.setTextColor(Palette::White);
-        const int middle = (topBarHeight - 1) / 2;
         lcd.setTextDatum(middle_left);
-        const std::string shownName = TopBarName::Fit(measurer, barFontSize, topBar.playerName, lcd.width());
-        lcd.drawString(shownName.c_str(), TextArea::Margin, middle);
+        const std::string shownName = TopBarName::Fit(measurer, barFontSize, topBar, lcd.width());
+        lcd.drawString(shownName.c_str(), TopBarName::NameLeft(topBar), middle);
         lcd.setTextDatum(middle_center);
         lcd.drawString(TopBarName::Title, lcd.width() / 2, middle);
         DrawLinkIcon(topBar.linkCut);

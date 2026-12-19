@@ -264,6 +264,9 @@ namespace
         const ProportionalTextMeasurer measurer = MakeMeasurer();
         // Le nom reste à gauche de « Buzz’O’Live », centré : la zone s'arrête au bord gauche du titre (US-FW-009 CA-5 : la colonne du nom va jusqu'à lui, l'encre du nom s'arrête à moins de 10 px de ce bord ; et non à `TopBarName::ColumnWidth`, que le dessin lit aussi).
         const Region topBarName{0, 0, (lcd.width() - measurer.Width(TopBarName::Title, GfxFonts::Oswald30)) / 2, TopBar::Height};
+        // Avec la pastille (US-FW-009 CA-9) : la marge (10 px), la pastille (18 px) et son écart (12 px) avant le nom ; écrits en pixels, pas lus dans `TopBarName::NameLeft`.
+        constexpr int nameLeftAfterDot = 10 + 18 + 12;
+        const Region topBarNameAfterDot{nameLeftAfterDot, 0, topBarName.width - nameLeftAfterDot, TopBar::Height};
         const Region banner = Inset({0, TopBar::Height, lcd.width(), StatusBannerScreen::BannerHeight}, TextArea::Margin);
         const WaitingScreen waiting{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
         const PodiumLayout podiumLayout(measurer, GfxFonts::Oswald30);
@@ -275,6 +278,11 @@ namespace
             ConnectionLostScreen lost{"Connexion perdue", "Tentative 1/3", 1, 3};
             lost.dimmed.waiting = waiting;
             judge.Confined("bandeau du haut atténué", name, TopBar::ForPlayer(shortText).WithLinkCut(), lost, TopBar::ForPlayer(name.text).WithLinkCut(), lost, {topBarName});
+            // US-FW-009 CA-9 : avec la pastille de la couleur du joueur (compte `quiz_buzzer_02`), le nom commence après elle et son écart et s'arrête toujours avant le titre.
+            const TopBar shortColored = TopBar::ForPlayer(shortText).WithPlayerColor(Palette::PlayerColors[1]);
+            const TopBar extremeColored = TopBar::ForPlayer(name.text).WithPlayerColor(Palette::PlayerColors[1]);
+            judge.Confined("bandeau du haut avec pastille", name, shortColored, waiting, extremeColored, waiting, {topBarNameAfterDot});
+            judge.Confined("bandeau du haut avec pastille, liaison coupée, sur l'écran de coupure", name, shortColored.WithLinkCut(), lost, extremeColored.WithLinkCut(), lost, {topBarNameAfterDot});
             judge.Confined(buzzedScreen + " (nom)", name, player, StatusBannerScreen{shortText, " a buzzé", shortText, ""}, StatusBannerScreen{name.text, " a buzzé", shortText, ""}, {banner});
 
             for (size_t position = 0; position <= shortRows.size(); ++position)
