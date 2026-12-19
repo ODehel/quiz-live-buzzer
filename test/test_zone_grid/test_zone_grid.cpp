@@ -94,7 +94,7 @@ TEST(ZoneGridTest, TheFrameOfTheChoiceIs6PixelsThickJustInsideTheFrameOfTheZone)
     EXPECT_EQ(choiceFrame.height, 174);
 }
 
-// US-FW-011 CA-10, maquette `.card .tag` : l'étiquette « Ton choix » est une pilule de 40 px de haut à cheval sur le bord haut de la carte (centrée sur lui, donc 20 px au-dessus), à 16 px du bord droit de la carte ;
+// US-FW-011 CA-10, maquette `.card .tag` : l'étiquette « Ton choix » est une pilule de 36 px de haut (celle de la maquette, 34 px, à la plus petite police embarquée) à cheval sur le bord haut de la carte (centrée sur lui, donc 18 px au-dessus ; la pilule de 40 px recouvrait 80 px d'encre de l'en-tête « Bonne réponse : A · Votre réponse : A »), à 16 px du bord droit de la carte ;
 // sa largeur est celle du libellé et de 11 px de marge de chaque côté.
 TEST(ZoneGridTest, TheChoiceTagStraddlesTheTopEdgeOfTheCardOnItsRightSide)
 {
@@ -103,7 +103,7 @@ TEST(ZoneGridTest, TheChoiceTagStraddlesTheTopEdgeOfTheCardOnItsRightSide)
     ZoneRect tag = grid.ChoiceTagAt(1, 100);
 
     EXPECT_EQ(tag.width, 122);
-    EXPECT_EQ(tag.height, 40);
+    EXPECT_EQ(tag.height, 36);
     EXPECT_EQ(tag.x + tag.width, 798 - 16);
     EXPECT_EQ(tag.y + tag.height / 2, 122);
 }
@@ -118,7 +118,7 @@ TEST(ZoneGridTest, TheChoiceTagOfTheCardsOfTheBottomRowOverlapsTheCardAbove)
 
     EXPECT_EQ(below.y - above.y, 180);
     EXPECT_EQ(below.x, above.x);
-    EXPECT_EQ(ZoneGrid::ChoiceTagOverhang, 20);
+    EXPECT_EQ(ZoneGrid::ChoiceTagOverhang, 18);
     EXPECT_LT(below.y, grid.FrameAt(0).y + grid.FrameAt(0).height);
 }
 
