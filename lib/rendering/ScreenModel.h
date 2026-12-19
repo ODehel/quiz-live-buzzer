@@ -188,9 +188,11 @@ struct SpeedResultScreen
 
 // Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté), l'accusé de réponse
 // (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence) et le résultat d'une question à choix multiples (US-FW-013 CA-2 à CA-5 : l'en-tête sur une ligne,
-// la bonne réponse en évidence, la zone du joueur au cadre rouge). Même mise en page que la question : aucun saut.
+// la bonne réponse en évidence, la zone du joueur à son cadre et à son étiquette). Même mise en page que la question : aucun saut.
 // `zoneTexts` : laissé vide par les producteurs, rempli par `RetainingScreen`. `headerText` vide : l'en-tête de la question, retenu par `RetainingScreen`.
-// `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune. `playerZone` : la zone au cadre rouge, de la réponse fausse du joueur (US-FW-013 CA-4).
+// `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune. `highlightedIsChoice` : la zone en évidence est le CHOIX du joueur (vote : carte blanche, cadre et étiquette
+// de sa couleur, rien d'estompé), non la bonne réponse (résultat : or) ; laissé par l'appui local, retenu par `RetainingScreen` avec la zone. `playerZone` : la zone du joueur d'un résultat, juste ou fausse,
+// qui porte le cadre et l'étiquette (US-FW-013 CA-4). `playerColor` : la couleur du joueur (US-FW-009 CA-9), remplie par `RetainingScreen` depuis le bandeau du haut ; vide hors des dix comptes du hub.
 // `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
 struct MarkedZonesScreen
 {
@@ -199,11 +201,13 @@ struct MarkedZonesScreen
     std::optional<size_t> highlightedZone = std::nullopt;
     std::optional<size_t> playerZone = std::nullopt;
     ColoredText textWithoutZones = {};
+    bool highlightedIsChoice = false;
+    std::optional<uint32_t> playerColor = std::nullopt;
 
     bool operator==(const MarkedZonesScreen &other) const
     {
         return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&
-               textWithoutZones == other.textWithoutZones;
+               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor;
     }
 };
 

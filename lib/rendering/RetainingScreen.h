@@ -25,6 +25,7 @@ private:
     std::vector<std::string> zoneTexts;
     ColoredText zonesHeader;
     std::optional<size_t> chosenZone;
+    bool chosenZoneIsChoice = false; // la zone retenue est le choix d'un vote (US-FW-011 CA-10), non la bonne réponse d'un résultat ; posé avec elle, lu seulement avec elle
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
@@ -94,10 +95,15 @@ public:
                                return;
                            }
                            if (markedZonesScreen.highlightedZone)
+                           {
                                chosenZone = markedZonesScreen.highlightedZone;
+                               chosenZoneIsChoice = markedZonesScreen.highlightedIsChoice;
+                           }
                            const ColoredText header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
+                           // La coupure peint la zone retenue en or estompé, choix d'un vote ou bonne réponse (dette : `DimmedScreen` ne retient qu'une zone).
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
-                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones};
+                           // `RegionRedrawer` ne reçoit pas le bandeau du haut : la couleur du joueur (US-FW-009 CA-9) voyage dans le modèle.
+                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor};
                            Forward(topBar, completed);
                            if (completed.highlightedZone)
                                StartBlinking(completed);

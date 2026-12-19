@@ -79,7 +79,7 @@ public:
         // L'accusé garde les zones sous un en-tête qui porte son texte (US-FW-011 CA-12).
         if (displayState.KeepsZonesFor(message))
             return MarkedZonesScreen{text};
-        // Le résultat MCQ garde la mise en page de la question : l'en-tête sur une ligne, la bonne réponse en évidence, la zone d'une réponse fausse au cadre rouge (US-FW-013 CA-2 à CA-5) ;
+        // Le résultat MCQ garde la mise en page de la question : l'en-tête sur une ligne, la bonne réponse en évidence, la zone du joueur (juste ou fausse) à son cadre et à son étiquette (US-FW-013 CA-2 à CA-5) ;
         // `RetainingScreen` y met les propositions, ou en fait son texte en deux lignes plein écran s'il n'en retient aucune (CA-6).
         const int highlightedZone = displayState.HighlightedZoneFor(message);
         if (highlightedZone != DisplayState::NoZone)
@@ -143,7 +143,7 @@ public:
         const int zone = displayState.ZoneIndexForAnswer(letter);
         if (zone == DisplayState::NoZone)
             return ScreenUnchanged{};
-        return MarkedZonesScreen{"", {}, static_cast<size_t>(zone)};
+        return MarkedZonesScreen{"", {}, static_cast<size_t>(zone), std::nullopt, "", true}; // le choix du joueur (US-FW-011 CA-10), pas la bonne réponse
     }
 
 private:
