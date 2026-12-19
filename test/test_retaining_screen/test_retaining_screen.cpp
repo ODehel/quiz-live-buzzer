@@ -386,6 +386,50 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentIsForwardedWithTheLastZonesAndTheCho
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
 
+// US-FW-011 CA-10 à CA-12 : la zone choisie par un appui est le CHOIX du joueur, pas la bonne réponse ; l'accusé le garde, avec la zone.
+TEST_F(RetainingScreenTest, AnAcknowledgmentKeepsThatTheChosenZoneIsTheChoiceOfThePlayer)
+{
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 0, std::nullopt, "", true});
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0, std::nullopt, "", true}})).Times(1);
+
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
+}
+
+// US-FW-013 CA-2 : au résultat, la zone en évidence est la bonne réponse : le choix du vote d'avant n'en fait pas un choix.
+TEST_F(RetainingScreenTest, AnMcqResultAfterAVoteHighlightsTheCorrectAnswerAndNotTheChoice)
+{
+    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 0, std::nullopt, "", true});
+
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Bonne réponse : B", FourZones, 1, 0, "Bonne réponse : B", false}})).Times(1);
+
+    screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B", {}, 1, 0, "Bonne réponse : B"});
+}
+
+// US-FW-009 CA-9 : `RegionRedrawer` ne reçoit pas le bandeau du haut ; la couleur du joueur lui vient du modèle, remplie ici depuis le bandeau. Le compte `quiz_buzzer_03` donne la couleur 3.
+TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheColourOfThePlayerOfTheTopBar)
+{
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_03");
+    screen.Display(topBar, ZonesScreen{FourZones, "Question 3"});
+
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{MarkedZonesScreen{"Question 3", FourZones, 2, std::nullopt, "", false, Palette::PlayerColors[2]}})).Times(1);
+
+    screen.Display(topBar, MarkedZonesScreen{"", {}, 2});
+}
+
+// Un compte hors de `quiz_buzzer_01` à `10` n'a pas de couleur : le modèle n'en porte pas (la marque est alors blanche, `ChoiceMark`).
+TEST_F(RetainingScreenTest, AMarkedZonesScreenOfAnAccountWithoutColourCarriesNone)
+{
+    const TopBar topBar = TopBar::ForAccount("Léa");
+    screen.Display(topBar, ZonesScreen{FourZones, "Question 3"});
+
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{MarkedZonesScreen{"Question 3", FourZones, 2}})).Times(1);
+
+    screen.Display(topBar, MarkedZonesScreen{"", {}, 2});
+}
+
 TEST_F(RetainingScreenTest, AnAcknowledgmentWithoutAChosenZoneIsForwardedWithoutOne)
 {
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
@@ -909,6 +953,18 @@ TEST_F(BlinkingZoneTest, TheChosenZoneKeepsBlinkingOnTheAcknowledgment)
     EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Réponse enregistrée", FourZones, 2}, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 800);
+}
+
+// US-FW-016 CA-8, US-FW-009 CA-9 : le redessin d'une seule carte reçoit la couleur du joueur et le vote (`RedrawHighlightedZone` n'a pas le bandeau du haut).
+TEST_F(BlinkingZoneTest, TheRedrawOfTheChosenZoneCarriesTheColourOfThePlayerAndThatItIsTheChoice)
+{
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_10");
+    screen.Display(topBar, ZonesScreen{FourZones, "Question 3"});
+    screen.Display(topBar, MarkedZonesScreen{"", {}, 3, std::nullopt, "", true});
+    screen.Animate(Start);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Question 3", FourZones, 3, std::nullopt, "", true, Palette::PlayerColors[9]}, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(Start + 500);
 }
 
 // US-FW-016 CA-8 : l'animateur redessine par le `RegionRedrawer` qu'on lui donne, jamais par le `Screen` (décision du 2026-12-16).

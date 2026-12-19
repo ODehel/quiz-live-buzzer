@@ -474,7 +474,7 @@ TEST(DisplayStateTest, AMessageOtherThanQuestionResultShouldHighlightNoZone)
     EXPECT_EQ(displayState.HighlightedZoneFor(HubMessage{"auth_success"}.WithCorrectAnswer("B")), DisplayState::NoZone);
 }
 
-// US-FW-013 CA-4 : la zone du joueur est celle de son `player_answer` quand c'est une lettre de A à D différente de la bonne réponse.
+// US-FW-013 CA-4 : la zone du joueur est celle de son `player_answer` quand c'est une lettre de A à D, juste ou fausse.
 struct PlayerZoneCase
 {
     std::string correct;
@@ -498,16 +498,16 @@ INSTANTIATE_TEST_SUITE_P(
     PlayerZoneTest,
     ::testing::Values(PlayerZoneCase{"B", "A", 0}, PlayerZoneCase{"A", "B", 1}, PlayerZoneCase{"A", "C", 2}, PlayerZoneCase{"A", "D", 3}));
 
-// Un joueur qui a la bonne réponse n'a pas de zone marquée : sa zone est seulement blanche (CA-3).
+// Un joueur qui a la bonne réponse a sa zone marquée, comme celui qui s'est trompé : la carte or porte son cadre et son étiquette (CA-4 réécrit, qcm-07).
 class RightPlayerAnswerTest : public ::testing::TestWithParam<std::string>
 {
 };
 
-TEST_P(RightPlayerAnswerTest, ShouldMarkNoPlayerZone)
+TEST_P(RightPlayerAnswerTest, ShouldMarkTheZoneOfTheCorrectAnswer)
 {
     DisplayState displayState;
     HubMessage message = HubMessage{"question_result"}.WithCorrectAnswer(GetParam()).WithPlayerAnswer(GetParam());
-    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::NoZone);
+    EXPECT_EQ(displayState.PlayerZoneFor(message), DisplayState::ZoneIndexForAnswer(GetParam()[0]));
 }
 
 INSTANTIATE_TEST_SUITE_P(

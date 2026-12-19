@@ -146,6 +146,27 @@ TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheHighlightedZoneAreNotE
     EXPECT_FALSE(ReferenceMarkedZones() == otherZone);
 }
 
+// US-FW-011 CA-10 : au vote, la zone en évidence est le choix du joueur ; au résultat, la bonne réponse : deux écrans qui ne se distinguent que par là ne sont pas égaux.
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheHighlightedZoneBeingTheChoiceAreNotEqual)
+{
+    MarkedZonesScreen other = ReferenceMarkedZones();
+    other.highlightedIsChoice = !other.highlightedIsChoice;
+
+    EXPECT_FALSE(ReferenceMarkedZones() == other);
+}
+
+// US-FW-009 CA-9 : la couleur du joueur, portée par le modèle pour le redessin d'une seule carte.
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByThePlayerColourAreNotEqual)
+{
+    MarkedZonesScreen other = ReferenceMarkedZones();
+    other.playerColor = 0x4DD4E8;
+    MarkedZonesScreen another = other;
+    another.playerColor = 0x5B8DEF;
+
+    EXPECT_FALSE(ReferenceMarkedZones() == other);
+    EXPECT_FALSE(other == another);
+}
+
 TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByThePlayerZoneAreNotEqual)
 {
     MarkedZonesScreen withoutZone = ReferenceMarkedZones();
