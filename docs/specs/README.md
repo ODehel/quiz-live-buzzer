@@ -42,6 +42,7 @@ Frontière d'architecture : la **logique pure** vit dans `lib/` (testable en nat
 | Un gros bouton rouge « buzz » (sans LED intégrée) | Réponse en mode SPEED |
 | Haut-parleurs | Restitution sonore |
 | WiFi / WebSocket | Communication avec le hub (réseau local uniquement) |
+| Bluetooth basse consommation | Appairage depuis Angular (Wi-Fi, compte) tant que le buzzer n'a pas de hub : US-FW-024, décision #239 |
 | Point d'accès Wi-Fi du buzzer | Paramétrage du buzzer (Wi-Fi, hub, compte) depuis un téléphone, sans application : US-FW-022, décision #231 ; **remplacé par le Bluetooth depuis Angular** (US-FW-024) et la découverte du hub (US-FW-023), décision #239. Le module NFC du CDC §2 est abandonné (absent de la carte) |
 
 Le buzzer ne compte qu'un seul bouton physique, le bouton rouge (`DECISIONS.md` #1). Il n'y a ni boutons A–D ni LED.
