@@ -8,6 +8,7 @@
 #include "../mocks/MockGpioPinReader.h"
 #include "../mocks/ScreenMocks.h"
 #include "../mocks/StartupMocks.h"
+#include "../mocks/StationFakes.h"
 #include "ConfigurationModeEntry.h"
 #include "PowerOnButton.h"
 #include "StartupModeSelector.h"
@@ -51,50 +52,6 @@ TEST_F(PowerOnButtonTest, IsNotHeldAndDoesNotWaitWhenReleasedAtPowerOn)
 
     EXPECT_FALSE(powerOnButton.IsHeld());
 }
-
-// Une attente qui fait avancer l'horloge du test d'autant.
-class ClockAdvancingSleeper : public Sleeper
-{
-private:
-    FakeClock &clock;
-
-public:
-    explicit ClockAdvancingSleeper(FakeClock &clock) : clock(clock)
-    {
-    }
-
-    void Sleep(unsigned long milliseconds) override
-    {
-        clock.Advance(milliseconds);
-    }
-};
-
-// Le Wi-Fi station, connecté à partir de l'instant donné, sur l'horloge du test.
-class FakeWifiStation : public WifiStation
-{
-private:
-    FakeClock &clock;
-
-public:
-    unsigned long connectsAt;
-    std::optional<std::string> begunSsid;
-    std::optional<std::string> begunPassword;
-
-    FakeWifiStation(FakeClock &clock, unsigned long connectsAt) : clock(clock), connectsAt(connectsAt)
-    {
-    }
-
-    void Begin(const std::string &ssid, const std::string &password) override
-    {
-        begunSsid = ssid;
-        begunPassword = password;
-    }
-
-    bool IsConnected() override
-    {
-        return clock.NowMilliseconds() >= connectsAt;
-    }
-};
 
 class StationConnectionTest : public ::testing::Test
 {
