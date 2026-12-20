@@ -38,6 +38,7 @@ public:
         const std::string noText;
         store.Save(BuzzerConfiguration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
                                        document["accountName"] | noText, document["accountPassword"] | noText});
+        notifier.Notify(R"({"saved":true})");
     }
 };
 
