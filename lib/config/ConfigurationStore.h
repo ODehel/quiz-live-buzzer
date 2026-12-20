@@ -14,17 +14,6 @@ class ConfigurationStore
 private:
     ConfigurationStorage &storage;
 
-    // Les clés du bloc JSON enregistré : un seul endroit pour l'écriture et la lecture.
-    struct Keys
-    {
-        static constexpr const char *WifiSsid = "wifiSsid";
-        static constexpr const char *WifiPassword = "wifiPassword";
-        static constexpr const char *HubHost = "hubHost";
-        static constexpr const char *HubPort = "hubPort";
-        static constexpr const char *AccountName = "accountName";
-        static constexpr const char *AccountPassword = "accountPassword";
-    };
-
 public:
     explicit ConfigurationStore(ConfigurationStorage &storage) : storage(storage)
     {
@@ -48,21 +37,21 @@ public:
         if (deserializeJson(document, storage.Read().value_or("")))
             return std::nullopt;
         const std::string noText;
-        return BuzzerConfiguration{document[Keys::WifiSsid] | noText, document[Keys::WifiPassword] | noText,
-                                   document[Keys::HubHost] | noText, document[Keys::HubPort] | 0,
-                                   document[Keys::AccountName] | noText, document[Keys::AccountPassword] | noText};
+        return BuzzerConfiguration{document[FieldKey(ConfigurationField::WifiSsid)] | noText, document[FieldKey(ConfigurationField::WifiPassword)] | noText,
+                                   document[FieldKey(ConfigurationField::HubHost)] | noText, document[FieldKey(ConfigurationField::HubPort)] | 0,
+                                   document[FieldKey(ConfigurationField::AccountName)] | noText, document[FieldKey(ConfigurationField::AccountPassword)] | noText};
     }
 
     // Les six champs en un seul bloc, écrit d'un coup (CA-17).
     void Save(const BuzzerConfiguration &configuration)
     {
         JsonDocument document;
-        document[Keys::WifiSsid] = configuration.wifiSsid;
-        document[Keys::WifiPassword] = configuration.wifiPassword;
-        document[Keys::HubHost] = configuration.hubHost;
-        document[Keys::HubPort] = configuration.hubPort;
-        document[Keys::AccountName] = configuration.accountName;
-        document[Keys::AccountPassword] = configuration.accountPassword;
+        document[FieldKey(ConfigurationField::WifiSsid)] = configuration.wifiSsid;
+        document[FieldKey(ConfigurationField::WifiPassword)] = configuration.wifiPassword;
+        document[FieldKey(ConfigurationField::HubHost)] = configuration.hubHost;
+        document[FieldKey(ConfigurationField::HubPort)] = configuration.hubPort;
+        document[FieldKey(ConfigurationField::AccountName)] = configuration.accountName;
+        document[FieldKey(ConfigurationField::AccountPassword)] = configuration.accountPassword;
         std::string block;
         serializeJson(document, block);
         storage.Write(block);

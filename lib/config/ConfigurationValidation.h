@@ -16,6 +16,27 @@ enum class ConfigurationField
     AccountPassword,
 };
 
+// Le nom d'un champ dans le JSON : le bloc enregistré (US-FW-022 CA-17) et le contrat Bluetooth (US-FW-024 : `configuration`, `result`).
+inline const char *FieldKey(ConfigurationField field)
+{
+    switch (field)
+    {
+    case ConfigurationField::WifiSsid:
+        return "wifiSsid";
+    case ConfigurationField::WifiPassword:
+        return "wifiPassword";
+    case ConfigurationField::HubHost:
+        return "hubHost";
+    case ConfigurationField::HubPort:
+        return "hubPort";
+    case ConfigurationField::AccountName:
+        return "accountName";
+    case ConfigurationField::AccountPassword:
+        return "accountPassword";
+    }
+    return "";
+}
+
 // Une longueur en octets, bornes incluses.
 struct LengthBounds
 {

@@ -33,32 +33,12 @@ private:
         return invalidFields;
     }
 
-    static const char *KeyOf(ConfigurationField field)
-    {
-        switch (field)
-        {
-        case ConfigurationField::WifiSsid:
-            return "wifiSsid";
-        case ConfigurationField::WifiPassword:
-            return "wifiPassword";
-        case ConfigurationField::HubHost:
-            return "hubHost";
-        case ConfigurationField::HubPort:
-            return "hubPort";
-        case ConfigurationField::AccountName:
-            return "accountName";
-        case ConfigurationField::AccountPassword:
-            return "accountPassword";
-        }
-        return "";
-    }
-
     void NotifyInvalid(const std::vector<ConfigurationField> &invalidFields)
     {
         JsonDocument document;
         const JsonArray invalid = document["invalid"].to<JsonArray>();
         for (const ConfigurationField field : invalidFields)
-            invalid.add(KeyOf(field));
+            invalid.add(FieldKey(field));
         std::string result;
         serializeJson(document, result);
         notifier.Notify(result);
@@ -71,12 +51,12 @@ private:
         const std::string noText;
         // Ce que le Bluetooth ne porte pas (l'hôte et le port du hub, le compte s'il n'est pas écrit) reste tel qu'enregistré.
         BuzzerConfiguration configuration = store.LoadAsSaved().value_or(BuzzerConfiguration{});
-        configuration.wifiSsid = document["wifiSsid"] | noText;
-        configuration.wifiPassword = document["wifiPassword"] | noText;
-        if (!document["accountName"].isNull())
+        configuration.wifiSsid = document[FieldKey(ConfigurationField::WifiSsid)] | noText;
+        configuration.wifiPassword = document[FieldKey(ConfigurationField::WifiPassword)] | noText;
+        if (!document[FieldKey(ConfigurationField::AccountName)].isNull())
         {
-            configuration.accountName = document["accountName"] | noText;
-            configuration.accountPassword = document["accountPassword"] | noText;
+            configuration.accountName = document[FieldKey(ConfigurationField::AccountName)] | noText;
+            configuration.accountPassword = document[FieldKey(ConfigurationField::AccountPassword)] | noText;
         }
         const std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
         if (!invalidFields.empty())
