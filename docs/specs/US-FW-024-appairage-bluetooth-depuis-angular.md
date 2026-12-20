@@ -1,7 +1,7 @@
 # US-FW-024 — Appairage Bluetooth depuis Angular
 
 - **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
-- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). Aucun code. **Précédée d'un essai de flash** (tranche 1) : si la pile Bluetooth ne tient pas dans le Basic, la décision revient à Olivier.
+- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). **Tranche 1 faite le 2026-12-20** (`chore(build): try NimBLE 1.4.x in the flash budget`, décision #242) : **la pile tient** dans la flash du Basic (82,2 % estimés sans la page, 83,2 % avec) ; annonce, MAC Bluetooth et écriture longue depuis Chrome restent à constater à la main (contrôle d'Olivier). Aucun code de production.
 - **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
 
 ## User story
@@ -66,6 +66,25 @@
 3. **Firmware** `chore(config)` : la logique de CA-2 à CA-7 en `lib/`, dormante, testée en natif.
 4. **Angular** : l'écran « Buzzers › Ajouter » (Web Bluetooth), contre un faux buzzer en e2e si possible.
 5. **Firmware** `feat(config)` : le câblage (Bluetooth, écran d'appairage, US-FW-023), la configuration à quatre champs, la suppression de la page (CA-10) ; contrôle à la main de bout en bout.
+
+## Tranche 1 : essai de flash (2026-12-20, décision #242)
+
+Env `esp32-nimble-trial` (`platformio.ini`) : le firmware entier (`src/`, inchangé) plus NimBLE-Arduino **1.4.3** (rôles central et observateur retirés) et `tools/nimble-trial/NimbleTrial.cpp`, démarré par le crochet `initVariant()` du framework, avant `setup()`. Mesures de la CI de la PR #306 (job `esp32-build` 156223742459 ; application de 2 031 616 octets) :
+
+| Build | Flash | RAM statique |
+|---|---|---|
+| `esp32` (inchangé, comme `main`) | 1 528 785 octets, 75,2 % | 50 944 octets |
+| `esp32-nimble-trial` | 1 690 137 octets, 83,2 % | 57 164 octets |
+| **Différence** (NimBLE, contrôleur Bluetooth et code d'essai) | **+161 352 octets, +7,9 points** | +6 220 octets |
+| Symboles de `WebServer` et `DNSServer` dans l'ELF de `esp32` | 15 038 octets | |
+| Symboles du code de la page (portail, requêtes, HTML, formulaire, point d'accès) | 5 389 octets | |
+| **NimBLE sans la page** (estimation : essai − 20 427 octets) | **≈ 1 669 710 octets, 82,2 %**, marge ≈ 361 906 octets | |
+
+**Conclusion : la pile tient.** Même avec la page, l'essai laisse 341 479 octets libres (16,8 %). L'estimation sans la page est **par défaut** : la somme des symboles ne compte ni les chaînes littérales (le HTML de la page), ni les tables anonymes, ni le code partagé avec le reste du firmware ; la vraie économie de CA-10 est un peu plus grande. La RAM statique ne dit pas le tas que le contrôleur et l'hôte NimBLE prennent à l'initialisation (non mesuré).
+
+**Reste à constater à la main** sur le Basic avec Chrome (contrôle d'Olivier) : l'annonce et la réponse au scan, le nom `BuzzOLive-XXXX` face à la MAC Bluetooth imprimée, l'écriture longue de 512 octets (Prepare/Execute), la notification de `result`, et le firmware qui joue normalement pendant l'annonce (coexistence Wi-Fi et Bluetooth).
+
+**Contrat d'essai, provisoire** (`tools/nimble-trial/README.md`) : lignes série `NIMBLE-TRIAL BT-MAC …`, `NIMBLE-TRIAL ADVERTISING BuzzOLive-XXXX`, `NIMBLE-TRIAL RECEIVED N` ; service `17ace2bd-4c65-40e8-a56d-1dd6de2d238e`, `configuration` `7417d50b-571b-4fe2-bf14-79ebb731c87c` (écriture avec réponse, 512 octets), `result` `197ff8e6-fb4e-408b-b87c-1b15e1fa4266` (lecture, notification, `{"received":N}`). Pas de caractéristique `identity`, annonce permanente (relancée à chaque déconnexion) : CA-2 et CA-3 sont pour les tranches 3 et 5. Ces UUID peuvent être repris par la tranche 3 ; rien ne l'impose.
 
 ## Constats reportés
 
