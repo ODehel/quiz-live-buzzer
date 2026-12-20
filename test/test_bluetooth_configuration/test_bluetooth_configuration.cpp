@@ -156,6 +156,23 @@ TEST_P(FieldOutOfItsBoundsTest, NotifiesTheInvalidField)
     EXPECT_EQ(notifier.notified, std::vector<std::string>{std::string(R"({"invalid":[")") + GetParam().key + R"("]})"});
 }
 
+TEST_P(FieldOutOfItsBoundsTest, SavesNothing)
+{
+    Write(WriteWith(GetParam()));
+
+    EXPECT_EQ(storage.writeCount, 0);
+}
+
+TEST_P(FieldOutOfItsBoundsTest, NeverRestarts)
+{
+    Write(WriteWith(GetParam()));
+
+    clock.Advance(2000);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
 INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldOutOfItsBoundsTest,
                          ::testing::Values(WrittenField{"EmptyWifiSsid", &BuzzerConfiguration::wifiSsid, "", "wifiSsid"},
                                            WrittenField{"WifiSsidOf33Bytes", &BuzzerConfiguration::wifiSsid, std::string(33, 's'), "wifiSsid"},
@@ -165,6 +182,31 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldOutOfItsBoundsTest,
                                            WrittenField{"AccountNameOf65Bytes", &BuzzerConfiguration::accountName, std::string(65, 'n'), "accountName"},
                                            WrittenField{"AccountPasswordOf11Bytes", &BuzzerConfiguration::accountPassword, std::string(11, 'p'), "accountPassword"},
                                            WrittenField{"AccountPasswordOf73Bytes", &BuzzerConfiguration::accountPassword, std::string(73, 'p'), "accountPassword"}),
+                         [](const ::testing::TestParamInfo<WrittenField> &info)
+                         { return std::string(info.param.name); });
+
+class FieldWithinItsBoundsTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<WrittenField>
+{
+};
+
+TEST_P(FieldWithinItsBoundsTest, IsSaved)
+{
+    Write(WriteWith(GetParam()));
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ((*store.LoadAsSaved()).*GetParam().field, GetParam().value);
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldWithinItsBoundsTest,
+                         ::testing::Values(WrittenField{"WifiSsidOf1Byte", &BuzzerConfiguration::wifiSsid, "s", "wifiSsid"},
+                                           WrittenField{"WifiSsidOf32Bytes", &BuzzerConfiguration::wifiSsid, std::string(32, 's'), "wifiSsid"},
+                                           WrittenField{"WifiPasswordOf8Bytes", &BuzzerConfiguration::wifiPassword, std::string(8, 'p'), "wifiPassword"},
+                                           WrittenField{"WifiPasswordOf63Bytes", &BuzzerConfiguration::wifiPassword, std::string(63, 'p'), "wifiPassword"},
+                                           WrittenField{"AccountNameOf1Byte", &BuzzerConfiguration::accountName, "n", "accountName"},
+                                           WrittenField{"AccountNameOf64Bytes", &BuzzerConfiguration::accountName, std::string(64, 'n'), "accountName"},
+                                           WrittenField{"AccountPasswordOf12Bytes", &BuzzerConfiguration::accountPassword, std::string(12, 'p'), "accountPassword"},
+                                           WrittenField{"AccountPasswordOf72Bytes", &BuzzerConfiguration::accountPassword, std::string(72, 'p'), "accountPassword"}),
                          [](const ::testing::TestParamInfo<WrittenField> &info)
                          { return std::string(info.param.name); });
 
