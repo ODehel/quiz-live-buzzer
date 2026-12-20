@@ -124,6 +124,28 @@ TEST(TearingProbeLineTest, TheWifiLineGivesTheAddressAndTheSignalStrength)
     EXPECT_EQ(WifiLine({192, 168, 0, 255}, -61), "PROBE WIFI 192.168.0.255 rssi=-61");
 }
 
+// Le Wi-Fi non rejoint : aucune configuration enregistrée lisible, ou pas connecté en 30 s. La mesure s'arrête là.
+struct WifiFailureCase
+{
+    WifiFailure failure;
+    const char *line;
+};
+
+class TearingProbeWifiFailureLineTest : public ::testing::TestWithParam<WifiFailureCase>
+{
+};
+
+TEST_P(TearingProbeWifiFailureLineTest, TheWifiErrorLineGivesTheReason)
+{
+    const WifiFailureCase &failure = GetParam();
+
+    EXPECT_EQ(WifiErrorLine(failure.failure), failure.line);
+}
+
+INSTANTIATE_TEST_SUITE_P(Failures, TearingProbeWifiFailureLineTest,
+                         ::testing::Values(WifiFailureCase{WifiFailure::NoConfiguration, "PROBE ERROR WIFI no-config"},
+                                           WifiFailureCase{WifiFailure::NoConnection, "PROBE ERROR WIFI no-connection"}));
+
 TEST(TearingProbeLineTest, TheDoneLineEndsTheMeasure)
 {
     EXPECT_EQ(DoneLine(), "PROBE DONE");
