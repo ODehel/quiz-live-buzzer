@@ -111,6 +111,18 @@ TEST_F(BluetoothConfigurationTest, KeepsTheSavedHubAddress)
     EXPECT_EQ(store.LoadAsSaved()->hubPort, 3000);
 }
 
+// US-FW-024 CA-4 : un compte écrit remplace le compte enregistré, même valide.
+TEST_F(BluetoothConfigurationTest, ReplacesAValidSavedAccountWithTheWrittenOne)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":"quiz_buzzer_02","accountPassword":"other-account-secret"})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_02");
+    EXPECT_EQ(store.LoadAsSaved()->accountPassword, "other-account-secret");
+}
+
 // Le JSON écrit par Angular, pour les quatre champs donnés.
 std::string WriteOf(const BuzzerConfiguration &fields)
 {
