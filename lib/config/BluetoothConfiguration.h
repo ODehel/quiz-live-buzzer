@@ -58,7 +58,11 @@ private:
     void Handle(const std::string &written)
     {
         JsonDocument document;
-        deserializeJson(document, written);
+        if (deserializeJson(document, written))
+        {
+            NotifyInvalid({ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName, ConfigurationField::AccountPassword});
+            return;
+        }
         const std::string noText;
         // Ce que le Bluetooth ne porte pas (l'hôte et le port du hub, le compte s'il n'est pas écrit) reste tel qu'enregistré.
         BuzzerConfiguration configuration = store.LoadAsSaved().value_or(BuzzerConfiguration{});
