@@ -22,6 +22,12 @@ protected:
     BluetoothWindow window{radio};
 };
 
+// Avant tout `auth_success`, y compris après un `401` ou un `400` au login, qui n'en amènent pas : le buzzer reste appairable.
+TEST_F(BluetoothWindowTest, LeavesTheBluetoothOnBeforeAnyAuthSuccess)
+{
+    EXPECT_EQ(radio.turnOffCount, 0);
+}
+
 TEST_F(BluetoothWindowTest, TurnsTheBluetoothOffAtTheFirstAuthSuccess)
 {
     window.OnAuthSuccess();
