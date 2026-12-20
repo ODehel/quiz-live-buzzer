@@ -26,6 +26,15 @@ TEST_F(ConfigurationMailboxTest, IsEmptyOnceTheWriteIsTaken)
     EXPECT_EQ(mailbox.Take(), std::nullopt);
 }
 
+// Une seule écriture à la fois : la dernière déposée remplace celle qui n'a pas encore été prise (US-FW-024 CA-11).
+TEST_F(ConfigurationMailboxTest, KeepsTheLastWriteDepositedBeforeItIsTaken)
+{
+    mailbox.Deposit(R"({"wifiSsid":"Maison"})");
+    mailbox.Deposit(R"({"wifiSsid":"Bureau"})");
+
+    EXPECT_EQ(mailbox.Take(), std::optional<std::string>(R"({"wifiSsid":"Bureau"})"));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
