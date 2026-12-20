@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
 #include <string>
 #include "BoardPanel.h"
+#include "ConfigurationStore.h"
+#include "StationConnection.h"
+#include "../mocks/ConfigurationFakes.h"
+#include "../mocks/StationFakes.h"
 // La sonde jetable vit dans `tools/tearing-probe/` (décision #244) : sa logique pure y est lue par un chemin relatif, hors de `lib/`.
 #include "../../tools/tearing-probe/ProbePlan.h"
 
@@ -174,6 +178,83 @@ TEST(TearingProbeScheduleTest, TheBlinkStepsAlternateFromOffToLit)
     EXPECT_EQ(BlinkPhaseOfStep(1), BlinkPhase::Off);
     EXPECT_EQ(BlinkPhaseOfStep(2), BlinkPhase::Lit);
     EXPECT_EQ(BlinkPhaseOfStep(StepsPerScenario), BlinkPhase::Lit);
+}
+
+// Le Wi-Fi de la sonde : celui de la configuration enregistrée par le firmware normal, rejoint comme lui (même `StationConnection`, 30 s au plus).
+class TearingProbeWifiTest : public ::testing::Test
+{
+protected:
+    FakeConfigurationStorage storage;
+    ConfigurationStore store{storage};
+    FakeClock clock;
+    ClockAdvancingSleeper sleeper{clock};
+};
+
+TEST_F(TearingProbeWifiTest, JoinsTheSavedWifi)
+{
+    store.Save(ValidConfiguration());
+    FakeWifiStation wifi{clock, 29900};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), std::nullopt);
+    EXPECT_EQ(wifi.begunSsid, "Maison");
+    EXPECT_EQ(wifi.begunPassword, "wifi-secret");
+}
+
+// La configuration est relue, jamais écrite : le bloc enregistré reste tel quel.
+TEST_F(TearingProbeWifiTest, NeverWritesTheSavedConfiguration)
+{
+    store.Save(ValidConfiguration());
+    const std::optional<std::string> saved = storage.block;
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    JoinSavedWifi(store, connection);
+
+    EXPECT_EQ(storage.writeCount, 1);
+    EXPECT_EQ(storage.block, saved);
+}
+
+TEST_F(TearingProbeWifiTest, FailsWithoutASavedConfiguration)
+{
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConfiguration);
+    EXPECT_EQ(wifi.begunSsid, std::nullopt);
+}
+
+TEST_F(TearingProbeWifiTest, FailsWithAnUnreadableSavedConfiguration)
+{
+    storage.block = "{not json";
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConfiguration);
+    EXPECT_EQ(wifi.begunSsid, std::nullopt);
+}
+
+// Comme le firmware normal (`ConfigurationStore::Load`, six champs validés) : une configuration invalide n'est pas jouée, son Wi-Fi n'est pas essayé.
+TEST_F(TearingProbeWifiTest, FailsWithAnInvalidSavedConfiguration)
+{
+    BuzzerConfiguration invalid = ValidConfiguration();
+    invalid.hubPort = 0;
+    store.Save(invalid);
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConfiguration);
+    EXPECT_EQ(wifi.begunSsid, std::nullopt);
+}
+
+TEST_F(TearingProbeWifiTest, FailsWhenTheWifiIsNotJoinedWithinThirtySeconds)
+{
+    store.Save(ValidConfiguration());
+    FakeWifiStation wifi{clock, 60000};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConnection);
+    EXPECT_EQ(clock.NowMilliseconds(), 30000u);
 }
 
 int main(int argc, char **argv)
