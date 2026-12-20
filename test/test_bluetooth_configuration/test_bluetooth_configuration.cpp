@@ -210,6 +210,37 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldWithinItsBoundsTest,
                          [](const ::testing::TestParamInfo<WrittenField> &info)
                          { return std::string(info.param.name); });
 
+struct HalfAccount
+{
+    const char *name;
+    std::string written;
+};
+
+std::ostream &operator<<(std::ostream &out, const HalfAccount &halfAccount)
+{
+    return out << halfAccount.name;
+}
+
+// US-FW-024 CA-5 : un seul des deux champs du compte, même valide, rend les deux fautifs ; le compte enregistré n'y supplée pas.
+class HalfAccountTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<HalfAccount>
+{
+};
+
+TEST_P(HalfAccountTest, NotifiesBothAccountFields)
+{
+    store.Save(ValidConfiguration());
+
+    Write(GetParam().written);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["accountName","accountPassword"]})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, HalfAccountTest,
+                         ::testing::Values(HalfAccount{"NameOnly", R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":"quiz_buzzer_02"})"},
+                                           HalfAccount{"PasswordOnly", R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountPassword":"another-secret"})"}),
+                         [](const ::testing::TestParamInfo<HalfAccount> &info)
+                         { return std::string(info.param.name); });
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
