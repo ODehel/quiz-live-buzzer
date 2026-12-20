@@ -81,6 +81,21 @@ TEST_F(BluetoothConfigurationTest, DoesNotRestartBeforeTwoSecondsAfterAValidWrit
     EXPECT_EQ(restarter.restartCount, 0);
 }
 
+const std::string ValidWifiOnly = R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret"})";
+
+// US-FW-024 CA-4 : le Wi-Fi est remplacé, le compte gardé.
+TEST_F(BluetoothConfigurationTest, KeepsTheSavedAccountWhenOnlyTheWifiIsWritten)
+{
+    BuzzerConfiguration saved = ValidConfiguration();
+    saved.hubHost = "";
+    saved.hubPort = 0;
+    store.Save(saved);
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "", 0, "quiz_buzzer_01", "account-secret"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
