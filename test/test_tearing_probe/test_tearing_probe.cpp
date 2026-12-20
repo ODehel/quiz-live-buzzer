@@ -180,6 +180,12 @@ TEST(TearingProbeScheduleTest, TheBlinkStepsAlternateFromOffToLit)
     EXPECT_EQ(BlinkPhaseOfStep(StepsPerScenario), BlinkPhase::Lit);
 }
 
+// Le port où la sonde reçoit le flot UDP du script, une fois le Wi-Fi rejoint (`tools/tearing-probe/README.md`).
+TEST(TearingProbeTrafficTest, TheProbeListensOnUdpPort47474)
+{
+    EXPECT_EQ(UdpPort, 47474u);
+}
+
 // Le Wi-Fi de la sonde : celui de la configuration enregistrée par le firmware normal, rejoint comme lui (même `StationConnection`, 30 s au plus).
 class TearingProbeWifiTest : public ::testing::Test
 {
