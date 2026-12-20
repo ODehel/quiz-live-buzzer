@@ -69,16 +69,14 @@ TEST(TearingProbeFrequencyTest, NoFrequencyFollowsTheLastOne)
     EXPECT_EQ(NextFrequencyIndex(PixelFrequenciesHz.size() - 1), std::nullopt);
 }
 
-// Les trois scénarios, dans l'ordre joué à chaque fréquence : le vrai clignotement, l'écriture en PSRAM hors image, l'envoi plein écran.
-TEST(TearingProbeScenarioTest, TheScenariosAreLabelledS1ToS3InTheirPlayingOrder)
+// Les deux scénarios, dans l'ordre joué à chaque palier : le vrai clignotement (S1), puis l'envoi plein écran (S3). S2 est retiré.
+TEST(TearingProbeScenarioTest, TheScenariosAreS1ThenS3)
 {
-    ASSERT_EQ(Scenarios.size(), 3u);
-    EXPECT_STREQ(Label(Scenarios[0]), "S1");
-    EXPECT_STREQ(Label(Scenarios[1]), "S2");
-    EXPECT_STREQ(Label(Scenarios[2]), "S3");
+    ASSERT_EQ(Scenarios.size(), 2u);
     EXPECT_EQ(Scenarios[0], Scenario::ZoneBlink);
-    EXPECT_EQ(Scenarios[1], Scenario::PsramWrite);
-    EXPECT_EQ(Scenarios[2], Scenario::FullScreenPush);
+    EXPECT_EQ(Scenarios[1], Scenario::FullScreenPush);
+    EXPECT_STREQ(Label(Scenarios[0]), "S1");
+    EXPECT_STREQ(Label(Scenarios[1]), "S3");
 }
 
 // Les durées des actions d'un scénario, résumées à sa fin : nombre, plus courte, plus longue, moyenne entière (arrondie vers le bas), en µs.
