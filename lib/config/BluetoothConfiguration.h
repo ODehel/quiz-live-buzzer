@@ -33,6 +33,13 @@ private:
         return invalidFields;
     }
 
+    // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi).
+    static void MarkTheWholeAccountInvalid(std::vector<ConfigurationField> &invalidFields)
+    {
+        invalidFields.push_back(ConfigurationField::AccountName);
+        invalidFields.push_back(ConfigurationField::AccountPassword);
+    }
+
     void NotifyInvalid(const std::vector<ConfigurationField> &invalidFields)
     {
         JsonDocument document;
@@ -53,12 +60,16 @@ private:
         BuzzerConfiguration configuration = store.LoadAsSaved().value_or(BuzzerConfiguration{});
         configuration.wifiSsid = document[FieldKey(ConfigurationField::WifiSsid)] | noText;
         configuration.wifiPassword = document[FieldKey(ConfigurationField::WifiPassword)] | noText;
-        if (!document[FieldKey(ConfigurationField::AccountName)].isNull())
+        const bool isNameWritten = !document[FieldKey(ConfigurationField::AccountName)].isNull();
+        const bool isPasswordWritten = !document[FieldKey(ConfigurationField::AccountPassword)].isNull();
+        if (isNameWritten && isPasswordWritten)
         {
             configuration.accountName = document[FieldKey(ConfigurationField::AccountName)] | noText;
             configuration.accountPassword = document[FieldKey(ConfigurationField::AccountPassword)] | noText;
         }
-        const std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
+        std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
+        if (isNameWritten != isPasswordWritten)
+            MarkTheWholeAccountInvalid(invalidFields);
         if (!invalidFields.empty())
         {
             NotifyInvalid(invalidFields);
