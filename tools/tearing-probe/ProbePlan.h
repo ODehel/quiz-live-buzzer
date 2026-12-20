@@ -145,6 +145,13 @@ namespace TearingProbe
         return ScenarioLine("ERROR", scenario, stage) + " " + reason;
     }
 
+    // Le Wi-Fi rejoint : `PROBE WIFI <a.b.c.d> rssi=<dBm>`.
+    inline std::string WifiLine(const std::array<uint8_t, 4> &address, int32_t rssi)
+    {
+        return "PROBE WIFI " + std::to_string(address[0]) + "." + std::to_string(address[1]) + "." + std::to_string(address[2]) + "." +
+               std::to_string(address[3]) + " rssi=" + std::to_string(rssi);
+    }
+
     inline std::string DoneLine()
     {
         return "PROBE DONE";
