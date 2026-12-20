@@ -96,6 +96,18 @@ TEST_F(BluetoothConfigurationTest, KeepsTheSavedAccountWhenOnlyTheWifiIsWritten)
     EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "", 0, "quiz_buzzer_01", "account-secret"}));
 }
 
+// Décision #239 : le bloc garde ses six clés ; l'hôte et le port du hub, que le Bluetooth ne porte pas, restent tels qu'enregistrés.
+TEST_F(BluetoothConfigurationTest, KeepsTheSavedHubAddress)
+{
+    store.Save(ValidConfiguration());
+
+    Write(ValidWifiAndAccount);
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubHost, "192.168.1.183");
+    EXPECT_EQ(store.LoadAsSaved()->hubPort, 3000);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
