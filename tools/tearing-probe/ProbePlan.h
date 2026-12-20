@@ -13,17 +13,16 @@
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
 namespace TearingProbe
 {
-    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S2 : une copie d'une image entière dans un autre tampon en PSRAM, écran non touché ;
-    // S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas (comme la PR #308).
+    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas
+    // (comme la PR #308). S2 (copie en PSRAM hors image) est retiré : il ne déchirait pas sans Wi-Fi (décision #245).
     enum class Scenario
     {
         ZoneBlink,
-        PsramWrite,
         FullScreenPush
     };
 
-    // L'ordre joué à chaque fréquence.
-    inline constexpr std::array<Scenario, 3> Scenarios{Scenario::ZoneBlink, Scenario::PsramWrite, Scenario::FullScreenPush};
+    // L'ordre joué à chaque palier.
+    inline constexpr std::array<Scenario, 2> Scenarios{Scenario::ZoneBlink, Scenario::FullScreenPush};
 
     // Le nom court d'un scénario, celui des lignes `PROBE` et de l'écran.
     inline const char *Label(Scenario scenario)
@@ -32,8 +31,6 @@ namespace TearingProbe
         {
         case Scenario::ZoneBlink:
             return "S1";
-        case Scenario::PsramWrite:
-            return "S2";
         case Scenario::FullScreenPush:
             return "S3";
         }

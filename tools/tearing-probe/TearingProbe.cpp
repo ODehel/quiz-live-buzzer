@@ -4,11 +4,8 @@
 // du bus est changée, avant `lcd.init()`, par la configuration publique de `LGFX`. Retirée avec le correctif du déchirement.
 #include <Arduino.h>
 #include <esp_attr.h>
-#include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_timer.h>
-#include <cstring>
-#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -20,8 +17,6 @@ using namespace TearingProbe;
 
 namespace
 {
-    // Une image entière de la dalle en RVB 565 : la taille du tampon d'image que LovyanGFX lit en PSRAM (800 × 480 × 2 = 768 000 octets).
-    constexpr size_t FrameBytes = static_cast<size_t>(BoardPanel.width) * BoardPanel.height * 2;
     // Le bandeau fixe du haut des écrans de la sonde, et la grille du bas : hors de toute région touchée par un scénario, ils montrent un décalage ou un dédoublement.
     constexpr int BannerHeight = 60;
     constexpr int GridTop = 360;
@@ -40,17 +35,6 @@ namespace
     LGFX lcd;
     GfxScreen gfxScreen{lcd};
 
-    struct PsramFree
-    {
-        void operator()(uint8_t *buffer) const { heap_caps_free(buffer); }
-    };
-    using PsramBuffer = std::unique_ptr<uint8_t, PsramFree>;
-
-    PsramBuffer AllocatePsram(size_t bytes)
-    {
-        return PsramBuffer{static_cast<uint8_t *>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT))};
-    }
-
     void PrintLine(const std::string &line)
     {
         Serial.println(line.c_str());
@@ -68,8 +52,6 @@ namespace
         {
         case Scenario::ZoneBlink:
             return label + " · vrai clignotement";
-        case Scenario::PsramWrite:
-            return label + " · écriture PSRAM hors image";
         case Scenario::FullScreenPush:
             return label + " · envoi plein écran";
         }
@@ -145,21 +127,6 @@ namespace
         PlaySteps(Scenario::ZoneBlink, frequencyHz, [&vote](size_t step) { gfxScreen.RedrawHighlightedZone(vote, BlinkPhaseOfStep(step)); });
     }
 
-    // S2 : une image entière copiée d'un tampon en PSRAM dans un autre, à chaque action ; la dalle n'est pas touchée.
-    void PlayPsramWrite(uint32_t frequencyHz)
-    {
-        DrawBackdrop(lcd, Title(Scenario::PsramWrite), MegahertzText(frequencyHz), "768 000 octets copiés en PSRAM toutes les 500 ms, écran non touché");
-        const PsramBuffer source = AllocatePsram(FrameBytes);
-        const PsramBuffer target = AllocatePsram(FrameBytes);
-        if (!source || !target)
-        {
-            PrintLine(ErrorLine(Scenario::PsramWrite, MeasuredStage, "no-psram"));
-            return;
-        }
-        memset(source.get(), 0x5A, FrameBytes);
-        PlaySteps(Scenario::PsramWrite, frequencyHz, [&source, &target](size_t) { memcpy(target.get(), source.get(), FrameBytes); });
-    }
-
     // S3 : l'écran de fond préparé une fois dans un sprite de la taille de la dalle (16 bits, PSRAM), envoyé en entier à chaque action, comme la PR #308.
     void PlayFullScreenPush(uint32_t frequencyHz)
     {
@@ -182,9 +149,6 @@ namespace
         {
         case Scenario::ZoneBlink:
             PlayZoneBlink(frequencyHz);
-            return;
-        case Scenario::PsramWrite:
-            PlayPsramWrite(frequencyHz);
             return;
         case Scenario::FullScreenPush:
             PlayFullScreenPush(frequencyHz);
