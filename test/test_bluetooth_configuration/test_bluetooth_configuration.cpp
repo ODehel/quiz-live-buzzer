@@ -1,0 +1,60 @@
+#include <gtest/gtest.h>
+
+#include <optional>
+#include <string>
+#include <vector>
+#include "../mocks/ConfigurationFakes.h"
+#include "../mocks/LoginFakes.h"
+#include "BluetoothConfiguration.h"
+#include "BluetoothResultNotifier.h"
+#include "ConfigurationMailbox.h"
+#include "ConfigurationStore.h"
+
+// Garde les notifications de `result`, dans l'ordre.
+class FakeBluetoothResultNotifier : public BluetoothResultNotifier
+{
+public:
+    std::vector<std::string> notified;
+
+    void Notify(const std::string &result) override
+    {
+        notified.push_back(result);
+    }
+};
+
+class BluetoothConfigurationTest : public ::testing::Test
+{
+protected:
+    FakeConfigurationStorage storage;
+    ConfigurationStore store{storage};
+    FakeTaskLock lock;
+    ConfigurationMailbox mailbox{lock};
+    FakeBluetoothResultNotifier notifier;
+    FakeClock clock;
+    FakeRestarter restarter;
+    BluetoothConfiguration bluetooth{mailbox, store, notifier, clock, restarter};
+
+    // Une écriture reçue par la tâche Bluetooth, puis le tour suivant de la tâche principale.
+    void Write(const std::string &written)
+    {
+        mailbox.Deposit(written);
+        bluetooth.Poll();
+    }
+};
+
+const std::string ValidWifiAndAccount =
+    R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})";
+
+// Sans configuration enregistrée, l'hôte et le port du hub restent vides (décision #239 : le bloc garde ses six clés, ces deux-là ignorées).
+TEST_F(BluetoothConfigurationTest, SavesAValidWifiAndAccount)
+{
+    Write(ValidWifiAndAccount);
+
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "", 0, "quiz_buzzer_01", "account-secret"}));
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
