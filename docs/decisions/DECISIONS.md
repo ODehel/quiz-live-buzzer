@@ -4860,7 +4860,7 @@ Alternatives écartées :
 
 ## #244 — chore(rendering): measure the tearing of the blink on the panel
 
-**Date** : 2026-12-20. **Contexte** — la PR #308 (fermée sans fusion) préparait la région du clignotement dans un sprite de 800 × 480 en PSRAM puis l'envoyait à la dalle : sur le Basic, à chaque phase, tout l'écran se décale ou se dédouble 1 à 3 images puis revient (vidéos d'Olivier) ; l'envoi par bandes de 40 lignes avec 1 ms de pause n'y change rien. L'hypothèse d'un débit de PSRAM insuffisant (tampon d'image de LovyanGFX 1.3.0 en PSRAM, relu par DMA à 15 MHz) n'est pas prouvée : on mesure avant de corriger.
+**Date** : 2026-12-20. **Contexte** — la PR #308 (fermée sans fusion) préparait la région du clignotement dans un sprite de 800 × 480 en PSRAM puis l'envoyait à la dalle : sur le Basic, à chaque phase, tout l'écran, bandeau du haut compris, se décale ou se dédouble 1 à 3 images puis revient (vidéos d'Olivier au smoke de #308, 2026-12-20) ; l'envoi par bandes de 40 lignes avec 1 ms de pause n'y change rien. Lecture de LovyanGFX 1.3.0 (`dd228d1`, hors dépôt) : le tampon d'image de la dalle est alloué en PSRAM (`heap_alloc_psram(fb_len)`, `Bus_RGB.inl:232`) et le DMA le relit à 15 MHz, relancé à chaque fin de VSYNC (`Bus_RGB.inl:91-103`, d'où un défaut limité à quelques trames). L'hypothèse d'un débit de PSRAM insuffisant n'est pas prouvée : on mesure avant de corriger.
 
 **Choix d'Olivier** (2026-12-20, cartes du thread) —
 - **Une sonde firmware, dans le dépôt, env à part** : `[env:esp32-tearing-probe]` (`extends = env:esp32`), sources dans `tools/tearing-probe/`, `src/` intact, l'env `esp32` inchangé ; construite par le job CI `esp32-build` ; retirée avec le correctif du déchirement.
