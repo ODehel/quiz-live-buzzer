@@ -10,6 +10,7 @@
 #include "ConfigurationForm.h"
 #include "ConfigurationPageHtml.h"
 #include "ConfigurationStore.h"
+#include "DelayedRestart.h"
 #include "Restarter.h"
 
 // Une réponse de la page de configuration : le statut HTTP et la page HTML.
@@ -25,13 +26,8 @@ class ConfigurationPage
 {
 private:
     ConfigurationStore &store;
-    Clock &clock;
-    Restarter &restarter;
-    // Le moment de l'enregistrement ; sans valeur tant que rien n'est enregistré.
-    std::optional<unsigned long> savedAt;
-
-    // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16). Confirmé par Olivier, non mesuré (US-FW-022 constat 4).
-    static constexpr unsigned long RestartDelayMilliseconds = 2000;
+    // Le temps laissé à la réponse pour partir avant le redémarrage (CA-16).
+    DelayedRestart restart;
 
     // Le port pré-rempli sans configuration enregistrée (CA-14) : celui du hub par défaut.
     static constexpr int DefaultHubPort = 3000;
@@ -71,7 +67,7 @@ public:
     // La taille du formulaire envoyé, au plus, en octets (CA-15) : la même borne que la ligne d'en-tête du jingle (décision #185).
     static constexpr size_t MaxFormBytes = 1024;
 
-    ConfigurationPage(ConfigurationStore &store, Clock &clock, Restarter &restarter) : store(store), clock(clock), restarter(restarter)
+    ConfigurationPage(ConfigurationStore &store, Clock &clock, Restarter &restarter) : store(store), restart(clock, restarter)
     {
     }
 
@@ -105,15 +101,14 @@ public:
         if (!invalidFields.empty())
             return {200, ConfigurationPageHtml::FormPage(form, invalidFields, saved.has_value())};
         store.Save(configuration);
-        savedAt = clock.NowMilliseconds();
+        restart.Schedule();
         return {200, ConfigurationPageHtml::SavedPage()};
     }
 
     // Appelé à chaque tour de boucle : redémarre le buzzer quand le délai après l'enregistrement est écoulé (CA-16).
     void Poll()
     {
-        if (savedAt && clock.NowMilliseconds() - *savedAt >= RestartDelayMilliseconds)
-            restarter.Restart();
+        restart.Poll();
     }
 };
 
