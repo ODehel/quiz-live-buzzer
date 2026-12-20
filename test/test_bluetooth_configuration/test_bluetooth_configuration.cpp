@@ -327,6 +327,22 @@ TEST_F(BluetoothConfigurationTest, AWriteOf512BytesIsSaved)
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
+// Choix de Claude (constat reporté d'office) : un JSON lisible qui n'est pas un objet n'est pas l'écriture du contrat, il est illisible (CA-5).
+class NotAnObjectTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<const char *>
+{
+};
+
+TEST_P(NotAnObjectTest, NotifiesTheFourFields)
+{
+    store.Save(ValidConfiguration());
+
+    Write(GetParam());
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, NotAnObjectTest, ::testing::Values(R"(["Bureau","bureau-secret"])", R"("Bureau")", "42", "null"));
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
