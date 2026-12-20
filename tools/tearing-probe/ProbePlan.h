@@ -25,7 +25,15 @@ namespace TearingProbe
     // Le nom court d'un scénario, celui des lignes `PROBE` et de l'écran.
     inline const char *Label(Scenario scenario)
     {
-        (void)scenario;
+        switch (scenario)
+        {
+        case Scenario::ZoneBlink:
+            return "S1";
+        case Scenario::PsramWrite:
+            return "S2";
+        case Scenario::FullScreenPush:
+            return "S3";
+        }
         return "";
     }
 
