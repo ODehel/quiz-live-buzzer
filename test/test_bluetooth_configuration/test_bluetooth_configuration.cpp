@@ -293,6 +293,16 @@ TEST_F(BluetoothConfigurationTest, NotifiesTheInvalidFieldsInTheOrderOfTheContra
     EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
 }
 
+// US-FW-024 CA-5 : un JSON illisible rend les quatre champs fautifs, même avec un compte valide enregistré.
+TEST_F(BluetoothConfigurationTest, AnUnreadableWriteNotifiesTheFourFields)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret")");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
