@@ -1,0 +1,23 @@
+#ifndef TEARING_PROBE_PROBE_PLAN_H
+#define TEARING_PROBE_PROBE_PLAN_H
+
+#include <cstddef>
+#include <cstdint>
+
+// La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
+namespace TearingProbe
+{
+    // Marque écrite avec l'indice de fréquence dans la mémoire RTC gardée à travers `esp_restart()` : sans elle, le contenu de cette mémoire est quelconque.
+    inline constexpr uint32_t RetainedMarker = 0x54454152; // "TEAR"
+
+    // L'indice de la fréquence à mesurer au démarrage.
+    inline size_t FrequencyIndexAtBoot(bool restartedBySoftware, uint32_t retainedMarker, uint32_t retainedIndex)
+    {
+        (void)restartedBySoftware;
+        (void)retainedMarker;
+        (void)retainedIndex;
+        return 0;
+    }
+}
+
+#endif
