@@ -1,12 +1,17 @@
 #ifndef TEARING_PROBE_PROBE_PLAN_H
 #define TEARING_PROBE_PROBE_PLAN_H
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include "BoardPanel.h"
 
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
 namespace TearingProbe
 {
+    // Les fréquences de pixel mesurées, dans l'ordre : celle du Basic (15 MHz, `RgbPanelProfiles::Basic`), puis 12 et 10 MHz. La sonde redémarre entre deux.
+    inline constexpr std::array<uint32_t, 3> PixelFrequenciesHz{BoardPanel.writeFrequencyHz, 12000000, 10000000};
+
     // Marque écrite avec l'indice de fréquence dans la mémoire RTC gardée à travers `esp_restart()` : sans elle, le contenu de cette mémoire est quelconque.
     inline constexpr uint32_t RetainedMarker = 0x54454152; // "TEAR"
 

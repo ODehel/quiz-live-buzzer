@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <string>
 #include "BoardPanel.h"
 // La sonde jetable vit dans `tools/tearing-probe/` (décision #244) : sa logique pure y est lue par un chemin relatif, hors de `lib/`.
 #include "../../tools/tearing-probe/ProbePlan.h"
@@ -9,6 +10,41 @@ using namespace TearingProbe;
 TEST(TearingProbeBootTest, ASoftwareRestartWithTheMarkerResumesAtTheRetainedFrequency)
 {
     EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, 1), 1u);
+}
+
+// Hors de ce cas, la mesure repart de la première fréquence : mise sous tension ou reset (mémoire RTC quelconque), marque absente, indice hors de la liste.
+struct BootCase
+{
+    const char *name;
+    bool restartedBySoftware;
+    uint32_t retainedMarker;
+    uint32_t retainedIndex;
+};
+
+class TearingProbeBootStartTest : public ::testing::TestWithParam<BootCase>
+{
+};
+
+TEST_P(TearingProbeBootStartTest, TheMeasureStartsAtTheFirstFrequency)
+{
+    const BootCase &boot = GetParam();
+
+    EXPECT_EQ(FrequencyIndexAtBoot(boot.restartedBySoftware, boot.retainedMarker, boot.retainedIndex), 0u);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Boots, TearingProbeBootStartTest,
+    ::testing::Values(BootCase{"PowerOnWithTheMarker", false, RetainedMarker, 1},
+                      BootCase{"RestartWithoutTheMarker", true, RetainedMarker + 1, 1},
+                      BootCase{"RestartPastTheLastFrequency", true, RetainedMarker, static_cast<uint32_t>(PixelFrequenciesHz.size())}),
+    [](const ::testing::TestParamInfo<BootCase> &info) { return std::string(info.param.name); });
+
+// La dernière fréquence de la liste se reprend encore : la borne haute, côté dedans.
+TEST(TearingProbeBootTest, ASoftwareRestartResumesAtTheLastFrequency)
+{
+    const auto last = static_cast<uint32_t>(PixelFrequenciesHz.size() - 1);
+
+    EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, last), last);
 }
 
 int main(int argc, char **argv)
