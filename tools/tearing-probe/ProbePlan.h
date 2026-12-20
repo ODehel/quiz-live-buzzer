@@ -59,6 +59,15 @@ namespace TearingProbe
         return "";
     }
 
+    // L'ordre joué : les deux scénarios à chaque palier.
+    inline constexpr std::array<Stage, 3> Stages{Stage::Off, Stage::Idle, Stage::Traffic};
+
+    // Vrai si le palier se joue Wi-Fi connecté : la sonde le rejoint avant le premier tel palier.
+    inline bool UsesWifi(Stage stage)
+    {
+        return stage != Stage::Off;
+    }
+
     // Une action toutes les 500 ms, la demi-période du clignotement (`RetainingScreen::BlinkHalfPeriodMilliseconds`, privée : valeur recopiée), pendant 10 s.
     inline constexpr unsigned long StepMilliseconds = 500;
     inline constexpr unsigned long ScenarioMilliseconds = 10000;
