@@ -1,13 +1,38 @@
 #include <gtest/gtest.h>
 
+#include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include "ConfigurationMailbox.h"
+#include "TaskLock.h"
+
+// Le verrou entre la tâche Bluetooth et la tâche principale, joué dans une seule tâche : `afterUnlock` simule l'autre tâche, qui attendait le verrou
+// et passe dès qu'il est rendu (une seule fois).
+class FakeTaskLock : public TaskLock
+{
+public:
+    std::function<void()> afterUnlock;
+
+    void lock() override
+    {
+    }
+
+    void unlock() override
+    {
+        if (!afterUnlock)
+            return;
+        const std::function<void()> otherTask = std::move(afterUnlock);
+        afterUnlock = nullptr;
+        otherTask();
+    }
+};
 
 class ConfigurationMailboxTest : public ::testing::Test
 {
 protected:
-    ConfigurationMailbox mailbox;
+    FakeTaskLock lock;
+    ConfigurationMailbox mailbox{lock};
 };
 
 TEST_F(ConfigurationMailboxTest, GivesTheDepositedWrite)
@@ -33,6 +58,17 @@ TEST_F(ConfigurationMailboxTest, KeepsTheLastWriteDepositedBeforeItIsTaken)
     mailbox.Deposit(R"({"wifiSsid":"Bureau"})");
 
     EXPECT_EQ(mailbox.Take(), std::optional<std::string>(R"({"wifiSsid":"Bureau"})"));
+}
+
+// Le dépôt est fait sous le verrou : la tâche principale, qui attendait le verrou, trouve l'écriture dès qu'il est rendu.
+TEST_F(ConfigurationMailboxTest, HoldsTheWriteOnceTheDepositReleasesTheLock)
+{
+    std::optional<std::string> takenByTheMainTask;
+    lock.afterUnlock = [this, &takenByTheMainTask]() { takenByTheMainTask = mailbox.Take(); };
+
+    mailbox.Deposit(R"({"wifiSsid":"Maison"})");
+
+    EXPECT_EQ(takenByTheMainTask, std::optional<std::string>(R"({"wifiSsid":"Maison"})"));
 }
 
 int main(int argc, char **argv)
