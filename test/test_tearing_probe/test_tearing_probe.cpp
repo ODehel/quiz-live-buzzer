@@ -22,6 +22,23 @@ TEST(TearingProbeScenarioTest, TheScenariosAreS1ThenS3)
     EXPECT_STREQ(Label(Scenarios[1]), "S3");
 }
 
+// Les trois paliers, dans l'ordre joué : Wi-Fi coupé, Wi-Fi connecté au repos, Wi-Fi sous un flot UDP.
+TEST(TearingProbeStageTest, TheStagesAreOffThenIdleThenTraffic)
+{
+    ASSERT_EQ(Stages.size(), 3u);
+    EXPECT_EQ(Stages[0], Stage::Off);
+    EXPECT_EQ(Stages[1], Stage::Idle);
+    EXPECT_EQ(Stages[2], Stage::Traffic);
+}
+
+// La sonde rejoint le Wi-Fi avant le premier palier qui s'en sert : tous sauf `off`.
+TEST(TearingProbeStageTest, OnlyTheOffStageIsPlayedWithoutTheWifi)
+{
+    EXPECT_FALSE(UsesWifi(Stage::Off));
+    EXPECT_TRUE(UsesWifi(Stage::Idle));
+    EXPECT_TRUE(UsesWifi(Stage::Traffic));
+}
+
 // Les durées des actions d'un scénario, résumées à sa fin : nombre, plus courte, plus longue, moyenne entière (arrondie vers le bas), en µs.
 TEST(TearingProbeDurationsTest, TheDurationsAreSummedUpByCountMinimumMaximumAndAverage)
 {
