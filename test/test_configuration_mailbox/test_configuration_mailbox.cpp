@@ -1,32 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <functional>
 #include <optional>
 #include <string>
-#include <utility>
 #include "ConfigurationMailbox.h"
-#include "TaskLock.h"
-
-// Le verrou entre la tâche Bluetooth et la tâche principale, joué dans une seule tâche : `afterUnlock` simule l'autre tâche, qui attendait le verrou
-// et passe dès qu'il est rendu (une seule fois).
-class FakeTaskLock : public TaskLock
-{
-public:
-    std::function<void()> afterUnlock;
-
-    void lock() override
-    {
-    }
-
-    void unlock() override
-    {
-        if (!afterUnlock)
-            return;
-        const std::function<void()> otherTask = std::move(afterUnlock);
-        afterUnlock = nullptr;
-        otherTask();
-    }
-};
+#include "../mocks/ConfigurationFakes.h"
 
 class ConfigurationMailboxTest : public ::testing::Test
 {
