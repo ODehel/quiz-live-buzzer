@@ -4,11 +4,13 @@
 #include <ArduinoJson.h>
 #include <optional>
 #include <string>
+#include <vector>
 #include "BluetoothResultNotifier.h"
 #include "BuzzerConfiguration.h"
 #include "Clock.h"
 #include "ConfigurationMailbox.h"
 #include "ConfigurationStore.h"
+#include "ConfigurationValidation.h"
 #include "DelayedRestart.h"
 #include "Restarter.h"
 
@@ -20,6 +22,47 @@ private:
     ConfigurationStore &store;
     BluetoothResultNotifier &notifier;
     DelayedRestart restart;
+
+    // Les champs fautifs parmi les quatre que porte le Bluetooth, dans l'ordre de CA-5 ; l'hôte et le port du hub n'en sont pas (décision #239).
+    static std::vector<ConfigurationField> WrittenFieldsOutOfTheirBounds(const BuzzerConfiguration &configuration)
+    {
+        std::vector<ConfigurationField> invalidFields;
+        for (const ConfigurationField field : InvalidFields(configuration))
+            if (field != ConfigurationField::HubHost && field != ConfigurationField::HubPort)
+                invalidFields.push_back(field);
+        return invalidFields;
+    }
+
+    static const char *KeyOf(ConfigurationField field)
+    {
+        switch (field)
+        {
+        case ConfigurationField::WifiSsid:
+            return "wifiSsid";
+        case ConfigurationField::WifiPassword:
+            return "wifiPassword";
+        case ConfigurationField::HubHost:
+            return "hubHost";
+        case ConfigurationField::HubPort:
+            return "hubPort";
+        case ConfigurationField::AccountName:
+            return "accountName";
+        case ConfigurationField::AccountPassword:
+            return "accountPassword";
+        }
+        return "";
+    }
+
+    void NotifyInvalid(const std::vector<ConfigurationField> &invalidFields)
+    {
+        JsonDocument document;
+        const JsonArray invalid = document["invalid"].to<JsonArray>();
+        for (const ConfigurationField field : invalidFields)
+            invalid.add(KeyOf(field));
+        std::string result;
+        serializeJson(document, result);
+        notifier.Notify(result);
+    }
 
     void Handle(const std::string &written)
     {
@@ -34,6 +77,12 @@ private:
         {
             configuration.accountName = document["accountName"] | noText;
             configuration.accountPassword = document["accountPassword"] | noText;
+        }
+        const std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
+        if (!invalidFields.empty())
+        {
+            NotifyInvalid(invalidFields);
+            return;
         }
         store.Save(configuration);
         notifier.Notify(R"({"saved":true})");
