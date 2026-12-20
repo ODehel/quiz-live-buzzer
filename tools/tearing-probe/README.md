@@ -126,4 +126,6 @@ PROBE DONE
 - La tâche qui jette le flot tourne sur le cœur 0, pas sur celui qui dessine et chronomètre (`loopTask`, cœur 1). Elle ajoute pourtant à la mesure : du temps CPU sur le
   cœur 0 et une copie de chaque datagramme (`parsePacket` alloue 1 460 octets et un tampon par datagramme, a priori en RAM interne : petites allocations), en plus du
   pilote Wi-Fi et de lwIP, qui tournent aussi dans le vrai firmware. Ce que la PSRAM voit de ce trafic (tampons du Wi-Fi et de lwIP) dépend du framework et n'est pas mesuré.
+- La tâche n'est lancée qu'une fois le Wi-Fi rejoint : elle tourne en `idle` et `traffic`, pas en `off`, et interroge le socket toutes les 1 ms (`parsePacket` alloue et
+  libère 1 460 octets même sans datagramme) ; l'écart off/idle mesure donc « Wi-Fi + tâche », pas le Wi-Fi seul, l'écart idle/traffic ne compare que le trafic.
 - Une mesure complète dure environ 6 × 10,5 s, plus la connexion (30 s au plus) et les pauses.
