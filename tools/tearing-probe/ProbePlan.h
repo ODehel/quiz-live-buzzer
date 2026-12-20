@@ -28,7 +28,9 @@ namespace TearingProbe
     // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
     inline std::optional<size_t> NextFrequencyIndex(size_t index)
     {
-        return index;
+        if (index + 1 < PixelFrequenciesHz.size())
+            return index + 1;
+        return std::nullopt;
     }
 }
 
