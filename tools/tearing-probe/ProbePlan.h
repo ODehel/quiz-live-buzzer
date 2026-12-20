@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include "BlinkPhase.h"
 #include "BoardPanel.h"
 
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
@@ -37,6 +38,18 @@ namespace TearingProbe
             return "S3";
         }
         return "";
+    }
+
+    // Une action toutes les 500 ms, la demi-période du clignotement (`RetainingScreen::BlinkHalfPeriodMilliseconds`, privée : valeur recopiée), pendant 10 s.
+    inline constexpr unsigned long StepMilliseconds = 500;
+    inline constexpr unsigned long ScenarioMilliseconds = 10000;
+    inline constexpr size_t StepsPerScenario = ScenarioMilliseconds / StepMilliseconds;
+
+    // La phase dessinée par l'action `step` (à partir de 1) de S1.
+    inline BlinkPhase BlinkPhaseOfStep(size_t step)
+    {
+        (void)step;
+        return BlinkPhase::Lit;
     }
 
     // Les fréquences de pixel mesurées, dans l'ordre : celle du Basic (15 MHz, `RgbPanelProfiles::Basic`), puis 12 et 10 MHz. La sonde redémarre entre deux.

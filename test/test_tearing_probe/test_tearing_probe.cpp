@@ -147,6 +147,21 @@ TEST(TearingProbeLineTest, TheDoneLineEndsTheMeasure)
     EXPECT_EQ(DoneLine(), "PROBE DONE");
 }
 
+// Un scénario dure 10 s, une action toutes les 500 ms (la demi-période du clignotement de `RetainingScreen`) : 20 actions.
+TEST(TearingProbeScheduleTest, AScenarioPlaysTwentyStepsOfFiveHundredMilliseconds)
+{
+    EXPECT_EQ(StepMilliseconds, 500u);
+    EXPECT_EQ(StepsPerScenario, 20u);
+}
+
+// S1 part de l'écran affiché (phase allumée) : la 1re action éteint la zone, la 2e la rallume, et ainsi de suite ; la 20e finit allumée.
+TEST(TearingProbeScheduleTest, TheBlinkStepsAlternateFromOffToLit)
+{
+    EXPECT_EQ(BlinkPhaseOfStep(1), BlinkPhase::Off);
+    EXPECT_EQ(BlinkPhaseOfStep(2), BlinkPhase::Lit);
+    EXPECT_EQ(BlinkPhaseOfStep(StepsPerScenario), BlinkPhase::Lit);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
