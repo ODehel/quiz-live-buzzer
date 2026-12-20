@@ -5,9 +5,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include "BlinkPhase.h"
 #include "BoardPanel.h"
+#include "BuzzerConfiguration.h"
+#include "ConfigurationStore.h"
+#include "StationConnection.h"
 
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
 namespace TearingProbe
@@ -173,6 +177,18 @@ namespace TearingProbe
         NoConfiguration,
         NoConnection
     };
+
+    // Rejoint le Wi-Fi de la configuration enregistrée par le firmware normal, comme lui : `ConfigurationStore::Load` (six champs validés), puis `StationConnection`
+    // (30 s au plus). La configuration est relue, jamais écrite. Sans valeur : le Wi-Fi est rejoint.
+    inline std::optional<WifiFailure> JoinSavedWifi(ConfigurationStore &store, StationConnection &connection)
+    {
+        const std::optional<BuzzerConfiguration> configuration = store.Load();
+        if (!configuration)
+            return WifiFailure::NoConfiguration;
+        if (!connection.Connect(configuration->wifiSsid, configuration->wifiPassword))
+            return WifiFailure::NoConnection;
+        return std::nullopt;
+    }
 
     // Le Wi-Fi non rejoint : `PROBE ERROR WIFI <raison>`, puis la fin de la mesure.
     inline std::string WifiErrorLine(WifiFailure failure)
