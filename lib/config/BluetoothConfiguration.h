@@ -3,6 +3,7 @@
 
 #include <ArduinoJson.h>
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -23,6 +24,9 @@ private:
     ConfigurationStore &store;
     BluetoothResultNotifier &notifier;
     DelayedRestart restart;
+
+    // La taille d'une écriture, au plus, en octets (CA-5) : la taille maximale d'un attribut Bluetooth.
+    static constexpr size_t MaxWriteBytes = 512;
 
     // Les champs fautifs parmi les quatre que porte le Bluetooth, dans l'ordre de CA-5 ; l'hôte et le port du hub n'en sont pas (décision #239).
     static std::vector<ConfigurationField> WrittenFieldsOutOfTheirBounds(const BuzzerConfiguration &configuration)
@@ -58,7 +62,7 @@ private:
     void Handle(const std::string &written)
     {
         JsonDocument document;
-        if (deserializeJson(document, written))
+        if (written.size() > MaxWriteBytes || deserializeJson(document, written))
         {
             NotifyInvalid({ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName, ConfigurationField::AccountPassword});
             return;
