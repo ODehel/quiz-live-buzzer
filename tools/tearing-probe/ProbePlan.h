@@ -40,6 +40,29 @@ namespace TearingProbe
         return "";
     }
 
+    // Le palier de Wi-Fi d'un passage : coupé (jamais démarré), connecté sans trafic, connecté sous un flot UDP envoyé par le PC.
+    enum class Stage
+    {
+        Off,
+        Idle,
+        Traffic
+    };
+
+    // Le nom court d'un palier, celui des lignes `PROBE`.
+    inline const char *Label(Stage stage)
+    {
+        switch (stage)
+        {
+        case Stage::Off:
+            return "off";
+        case Stage::Idle:
+            return "idle";
+        case Stage::Traffic:
+            return "traffic";
+        }
+        return "";
+    }
+
     // Une action toutes les 500 ms, la demi-période du clignotement (`RetainingScreen::BlinkHalfPeriodMilliseconds`, privée : valeur recopiée), pendant 10 s.
     inline constexpr unsigned long StepMilliseconds = 500;
     inline constexpr unsigned long ScenarioMilliseconds = 10000;
@@ -96,36 +119,36 @@ namespace TearingProbe
         return "PROBE START " + std::to_string(frequencyHz);
     }
 
-    // Le début commun des lignes d'un scénario : `PROBE <MOT> <S> <fréquence>`.
-    inline std::string ScenarioLine(const char *keyword, Scenario scenario, uint32_t frequencyHz)
+    // Le début commun des lignes d'un scénario : `PROBE <MOT> <S> <palier>`.
+    inline std::string ScenarioLine(const char *keyword, Scenario scenario, Stage stage)
     {
-        return std::string("PROBE ") + keyword + " " + Label(scenario) + " " + std::to_string(frequencyHz);
+        return std::string("PROBE ") + keyword + " " + Label(scenario) + " " + Label(stage);
     }
 
-    inline std::string WaitLine(Scenario scenario, uint32_t frequencyHz)
+    inline std::string WaitLine(Scenario scenario, Stage stage)
     {
-        return ScenarioLine("WAIT", scenario, frequencyHz);
+        return ScenarioLine("WAIT", scenario, stage);
     }
 
-    inline std::string BeginLine(Scenario scenario, uint32_t frequencyHz)
+    inline std::string BeginLine(Scenario scenario, Stage stage)
     {
-        return ScenarioLine("BEGIN", scenario, frequencyHz);
+        return ScenarioLine("BEGIN", scenario, stage);
     }
 
-    inline std::string StepLine(Scenario scenario, uint32_t frequencyHz, size_t step, uint32_t microseconds)
+    inline std::string StepLine(Scenario scenario, Stage stage, size_t step, uint32_t microseconds)
     {
-        return ScenarioLine("STEP", scenario, frequencyHz) + " i=" + std::to_string(step) + " us=" + std::to_string(microseconds);
+        return ScenarioLine("STEP", scenario, stage) + " i=" + std::to_string(step) + " us=" + std::to_string(microseconds);
     }
 
-    inline std::string EndLine(Scenario scenario, uint32_t frequencyHz, const StepDurations &durations)
+    inline std::string EndLine(Scenario scenario, Stage stage, const StepDurations &durations)
     {
-        return ScenarioLine("END", scenario, frequencyHz) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
+        return ScenarioLine("END", scenario, stage) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
                " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average());
     }
 
-    inline std::string ErrorLine(Scenario scenario, uint32_t frequencyHz, const char *reason)
+    inline std::string ErrorLine(Scenario scenario, Stage stage, const char *reason)
     {
-        return ScenarioLine("ERROR", scenario, frequencyHz) + " " + reason;
+        return ScenarioLine("ERROR", scenario, stage) + " " + reason;
     }
 
     inline std::string DoneLine()

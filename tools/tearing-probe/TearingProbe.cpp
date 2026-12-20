@@ -30,6 +30,8 @@ namespace
     constexpr int BasicBacklightPin = 2;
     // S1 : la zone D (en bas à droite) en évidence, pour que le bandeau du haut, l'en-tête et les cartes du haut restent hors de la région redessinée.
     constexpr size_t BlinkingZone = 3;
+    // Tous les passages se jouent Wi-Fi coupé : le Wi-Fi n'est jamais démarré.
+    constexpr Stage MeasuredStage = Stage::Off;
 
     // Gardés à travers `esp_restart()` (pas à la mise sous tension) : la fréquence suivante à mesurer et sa marque (`FrequencyIndexAtBoot`).
     RTC_NOINIT_ATTR uint32_t retainedMarker;
@@ -105,7 +107,7 @@ namespace
         DrawBackdrop(lcd, "Pause", "Prochain : " + Title(next) + " · " + MegahertzText(frequencyHz), "Réponds dans le script, il relance la mesure");
         while (Serial.available() > 0)
             Serial.read();
-        PrintLine(WaitLine(next, frequencyHz));
+        PrintLine(WaitLine(next, MeasuredStage));
         while (Serial.available() == 0)
             delay(10);
         delay(50); // le reste de la réponse (fin de ligne) arrive : jeté aussi
@@ -117,7 +119,7 @@ namespace
     template <typename Action>
     void PlaySteps(Scenario scenario, uint32_t frequencyHz, Action action)
     {
-        PrintLine(BeginLine(scenario, frequencyHz));
+        PrintLine(BeginLine(scenario, MeasuredStage));
         StepDurations durations;
         TickType_t lastWake = xTaskGetTickCount();
         for (size_t step = 1; step <= StepsPerScenario; ++step)
@@ -127,9 +129,9 @@ namespace
             action(step);
             const auto microseconds = static_cast<uint32_t>(esp_timer_get_time() - start);
             durations.Add(microseconds);
-            PrintLine(StepLine(scenario, frequencyHz, step, microseconds));
+            PrintLine(StepLine(scenario, MeasuredStage, step, microseconds));
         }
-        PrintLine(EndLine(scenario, frequencyHz, durations));
+        PrintLine(EndLine(scenario, MeasuredStage, durations));
     }
 
     // S1 : un vote réel dessiné par `GfxScreen`, puis `RedrawHighlightedZone` en alternant les phases, comme `RetainingScreen` en partie.
@@ -151,7 +153,7 @@ namespace
         const PsramBuffer target = AllocatePsram(FrameBytes);
         if (!source || !target)
         {
-            PrintLine(ErrorLine(Scenario::PsramWrite, frequencyHz, "no-psram"));
+            PrintLine(ErrorLine(Scenario::PsramWrite, MeasuredStage, "no-psram"));
             return;
         }
         memset(source.get(), 0x5A, FrameBytes);
@@ -166,7 +168,7 @@ namespace
         frame.setColorDepth(lcd.getColorDepth());
         if (!frame.createSprite(lcd.width(), lcd.height()))
         {
-            PrintLine(ErrorLine(Scenario::FullScreenPush, frequencyHz, "no-psram"));
+            PrintLine(ErrorLine(Scenario::FullScreenPush, MeasuredStage, "no-psram"));
             return;
         }
         DrawBackdrop(frame, Title(Scenario::FullScreenPush), MegahertzText(frequencyHz), "Image entière envoyée du sprite à la dalle toutes les 500 ms");
