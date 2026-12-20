@@ -81,6 +81,32 @@ TEST(TearingProbeScenarioTest, TheScenariosAreLabelledS1ToS3InTheirPlayingOrder)
     EXPECT_EQ(Scenarios[2], Scenario::FullScreenPush);
 }
 
+// Les durées des actions d'un scénario, résumées à sa fin : nombre, plus courte, plus longue, moyenne entière (arrondie vers le bas), en µs.
+TEST(TearingProbeDurationsTest, TheDurationsAreSummedUpByCountMinimumMaximumAndAverage)
+{
+    StepDurations durations;
+
+    durations.Add(300);
+    durations.Add(100);
+    durations.Add(201);
+
+    EXPECT_EQ(durations.Count(), 3u);
+    EXPECT_EQ(durations.Minimum(), 100u);
+    EXPECT_EQ(durations.Maximum(), 300u);
+    EXPECT_EQ(durations.Average(), 200u);
+}
+
+// Sans action mesurée (scénario interrompu), tout vaut 0 : pas de division par zéro.
+TEST(TearingProbeDurationsTest, NoDurationSumsUpToZeroes)
+{
+    const StepDurations durations;
+
+    EXPECT_EQ(durations.Count(), 0u);
+    EXPECT_EQ(durations.Minimum(), 0u);
+    EXPECT_EQ(durations.Maximum(), 0u);
+    EXPECT_EQ(durations.Average(), 0u);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

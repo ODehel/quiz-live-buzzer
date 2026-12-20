@@ -52,6 +52,21 @@ namespace TearingProbe
         return 0;
     }
 
+    // Les durées des actions d'un scénario, en µs, résumées pour la ligne `PROBE END`.
+    class StepDurations
+    {
+    public:
+        void Add(uint32_t microseconds)
+        {
+            (void)microseconds;
+        }
+
+        size_t Count() const { return 0; }
+        uint32_t Minimum() const { return 0; }
+        uint32_t Maximum() const { return 0; }
+        uint32_t Average() const { return 0; }
+    };
+
     // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
     inline std::optional<size_t> NextFrequencyIndex(size_t index)
     {
