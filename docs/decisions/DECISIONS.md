@@ -4879,3 +4879,28 @@ Alternatives écartées :
 **Conséquences** — aucune ligne de `src/` ni de `lib/` changée. Nouvelles dettes « Clignotement : l'écran entier se déchire à chaque phase » et « Sonde du déchirement : valeurs recopiées, code de la carte sans test ». Le build de la sonde n'a pas tourné dans la session (plateforme espressif32 inaccessible) : la CI de la PR fait foi.
 
 **Fichiers** : `platformio.ini`, `.github/workflows/ci.yml`, `tools/tearing-probe/{TearingProbe.cpp,ProbePlan.h,README.md}`, `test/test_tearing_probe/test_tearing_probe.cpp`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+## #245 — chore(rendering): measure the tearing of the blink with the Wi-Fi on
+
+**Date** : 2026-12-20. **Contexte** — la sonde `esp32-tearing-probe` (décision #244) a mesuré sans Wi-Fi ni hub (smoke de la PR #309) : déchirement seulement sur le vrai clignotement (S1) à 15 MHz, jamais sur l'envoi plein écran (S3), alors que le vrai firmware (PR #308, fermée) déchirait sur l'envoi plein écran. Premier suspect : le Wi-Fi. La sonde évolue pour mesurer avec le Wi-Fi.
+
+**Choix d'Olivier** (2026-12-20, cartes du thread) —
+- **Wi-Fi** : celui déjà enregistré dans le buzzer (configuration gardée par le firmware normal dans `nvs`), relu sans jamais l'écrire ; rien à saisir.
+- **Trafic** : un flot continu de datagrammes UDP envoyé par le PC (script) vers le buzzer, ≈ 1 Mo/s (pire cas) ; le buzzer compte les octets reçus.
+- **Passages** : 15 MHz seulement (celle du Basic), S1 et S3, trois paliers chacun (Wi-Fi coupé, connecté au repos, connecté sous le flot) : 6 passages.
+- **La sonde existante évolue** : S2 et les fréquences de 12 et 10 MHz sont retirés, plus de redémarrage entre fréquences.
+
+**Décision** — contrat dans `tools/tearing-probe/README.md` : `PROBE START`, palier `off` (S1, S3), connexion (`PROBE WIFI <ip> rssi=<dBm>` ou `PROBE ERROR WIFI no-config|no-connection` puis `PROBE DONE`), paliers `idle` et `traffic`, `PROBE DONE` ; les lignes d'un scénario portent le palier à la place de la fréquence, `PROBE END` ajoute `rx=<octets>` ; port UDP **47474**. Logique pure dans `ProbePlan.h` (paliers, ordre, libellés, lignes, `UsesWifi`, `JoinSavedWifi`, `UdpPort`), testée en natif ; mémoire RTC, `FrequencyIndexAtBoot` et `NextFrequencyIndex` retirés.
+
+**Choix de Claude, à relire en PR** —
+- **Réutilisation du firmware normal sans le recopier** : `JoinSavedWifi(ConfigurationStore&, StationConnection&)` lit par `ConfigurationStore::Load` (six champs validés, comme `StartupModeSelector`) et rejoint par `StationConnection` (30 s, état relu toutes les 100 ms) ; adaptateurs `PreferencesConfigurationStorage`, `ArduinoWifiStation`, `ArduinoClock` et `ArduinoSleeper` ajoutés au `build_src_filter` de l'env, sans changement. Une configuration enregistrée mais **invalide** donne `no-config` (le contrat dit « aucune ou illisible ») : le firmware normal ne la jouerait pas non plus.
+- **Réglages Wi-Fi relevés dans `src/main.cpp` et `src/ArduinoWifiStation.cpp`**, reproduits : `WiFi.persistent(false)` avant tout (`WIFI_STORAGE_RAM`), puis `WiFi.begin(ssid, mot de passe)` seul (station par `begin`) ; aucun `WiFi.mode`, `setSleep`, `setTxPower` ni nom d'hôte, donc les défauts du framework 2.0.17 (sommeil du modem `WIFI_PS_MIN_MODEM`, `WiFiGeneric.cpp`).
+- **Drainage UDP par une tâche FreeRTOS** (cœur 0, priorité 1, 4 096 octets de pile) plutôt qu'entre deux actions : elle draine pendant les pauses série et pendant les actions (36 à 48 ms), et `rx` (`std::atomic`, remis à 0 au `BEGIN`, lu au `END`) compte tout ce qui est lu pendant le scénario. Coût sur la mesure : du CPU sur le cœur 0, pas celui qui dessine ; `parsePacket` alloue 1 460 octets et un tampon par datagramme (petites allocations, a priori en RAM interne). Un datagramme est tronqué à 1 460 octets par `WiFiUDP` : le script envoie 1 400 octets au plus.
+- **Écrans** : la pause s'écrit sur deux lignes, « Pause · Wi-Fi + trafic » / « Prochain : S1 · vrai clignotement » (le texte d'exemple sur une ligne mesure 814 à 1 002 px en Oswald 48, plus que les 800 px de la dalle) ; en-tête de S1 « S1 · <palier> », sous-titre de S3 le palier ; écran « Connexion au Wi-Fi » pendant la connexion, « Fin de la mesure · Wi-Fi non rejoint » après un échec.
+- Fakes `FakeWifiStation` et `ClockAdvancingSleeper` déplacés tels quels de `test_configuration_entry` vers `test/mocks/StationFakes.h`, partagés avec `test_tearing_probe`.
+
+**Preuves** — tests natifs hors PlatformIO (plateforme `native` inaccessible depuis la session : googletest 1.17.0 et ArduinoJson 7.4.3 clonés de GitHub, g++ 13.3, `-std=gnu++17 -Wall -Wextra -Werror -Werror=switch`) : 71 suites, 2 450 tests verts ; `test_tearing_probe` 30 tests. Mutants à la main listés dans la PR. Build de `esp32-tearing-probe` et Sonar : la CI seule.
+
+**Conséquences** — aucune ligne de `src/` ni de `lib/` changée. `DEBTS.md` : « Sonde du déchirement : valeurs recopiées » (réglage Wi-Fi recopié, code de la carte) et « Clignotement : l'écran entier se déchire » (mesures avec Wi-Fi à venir par le smoke) mises à jour.
+
+**Fichiers** : `platformio.ini`, `tools/tearing-probe/{TearingProbe.cpp,ProbePlan.h,README.md}`, `test/test_tearing_probe/test_tearing_probe.cpp`, `test/mocks/StationFakes.h` (nouveau), `test/test_configuration_entry/test_configuration_entry.cpp`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.

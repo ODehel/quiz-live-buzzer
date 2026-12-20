@@ -1,7 +1,8 @@
 # Sonde du déchirement de l'écran au clignotement
 
-Firmware jetable (décision #244), pour le CrowPanel 5" **Basic** : il mesure si l'écran se décale ou se dédouble (« déchirement ») selon ce qu'on écrit en PSRAM,
-à trois fréquences de pixel. Il est retiré avec le correctif du déchirement (dette « Clignotement : l'écran entier se déchire à chaque phase » de `DEBTS.md`).
+Firmware jetable (décisions #244 et #245), pour le CrowPanel 5" **Basic** : il mesure si l'écran se décale ou se dédouble (« déchirement ») au clignotement, Wi-Fi coupé,
+Wi-Fi connecté au repos, puis Wi-Fi sous un flot UDP envoyé par le PC. Il est retiré avec le correctif du déchirement (dette « Clignotement : l'écran entier se déchire à
+chaque phase » de `DEBTS.md`).
 
 ```sh
 pio run -e esp32-tearing-probe -t upload
@@ -10,93 +11,119 @@ pio device monitor -e esp32-tearing-probe
 
 Après la mesure, reflasher le firmware normal : `pio run -e esp32 -t upload`.
 
-`TearingProbe.cpp` remplace `src/main.cpp` (exclu de l'env) et reprend `src/Lgfx.h` et `src/GfxScreen.h` sans les changer : seule la fréquence de pixel du bus est changée avant
-`lcd.init()`. Ni Wi-Fi, ni hub, ni tactile, ni bouton : la sonde ne fait que dessiner, chronométrer et écrire sur le port série. Sa logique pure (ordre, fréquences, lignes) est
-dans `ProbePlan.h`, testée en natif par `test/test_tearing_probe`.
+`TearingProbe.cpp` remplace `src/main.cpp` (exclu de l'env) et reprend sans les changer `src/Lgfx.h`, `src/GfxScreen.h` et les adaptateurs du Wi-Fi du firmware normal
+(`PreferencesConfigurationStorage`, `ArduinoWifiStation`, `ArduinoClock`, `ArduinoSleeper`). Ni hub, ni tactile, ni bouton : la sonde dessine, chronomètre, jette le flot UDP
+et écrit sur le port série. Sa logique pure (ordre, paliers, lignes, Wi-Fi par les ports de `lib/`) est dans `ProbePlan.h`, testée en natif par `test/test_tearing_probe`.
+
+## Wi-Fi
+
+- **Le Wi-Fi déjà enregistré** dans le buzzer : la configuration gardée par le firmware normal dans la partition `nvs` (espace `buzzer`, clé `configuration`), lue par
+  `ConfigurationStore::Load` comme au démarrage normal (six champs validés). Elle est **relue, jamais écrite** ; rien à saisir.
+- **Rejoint comme le firmware normal** : `WiFi.persistent(false)` avant tout (le pilote garde ses réglages en RAM, `WIFI_STORAGE_RAM`, il n'écrit rien dans `nvs`), puis
+  `StationConnection` : `WiFi.begin(ssid, mot de passe)` (station), état relu toutes les 100 ms, **30 s au plus**. Aucun autre réglage : ni mode explicite, ni sommeil du
+  modem (défaut du framework 2.0.17 : `WIFI_PS_MIN_MODEM`), ni puissance d'émission, ni nom d'hôte.
+- **Flot UDP** : une fois connectée, la sonde écoute sur le port **47474** (`WiFiUDP`). Une tâche FreeRTOS (cœur 0, celui du pilote Wi-Fi ; priorité 1) lit et jette les
+  datagrammes en continu, pauses comprises, et compte leurs octets. Un datagramme est lu sur **1 460 octets au plus** (`WiFiUDP::parsePacket`, framework 2.0.17) : le
+  reste est perdu et non compté. Le script envoie donc des datagrammes de 1 460 octets ou moins (conseillé : 1 400).
 
 ## Déroulé
 
-Pour chaque fréquence de pixel, dans l'ordre **15 MHz** (celle du Basic aujourd'hui), **12 MHz**, puis **10 MHz** :
+1. Démarrage : `PROBE START 15000000`, la fréquence de pixel du Basic (celle de `src/Lgfx.h`, non changée). Wi-Fi coupé (jamais démarré).
+2. Palier **`off`** : pause + S1, pause + S3.
+3. **Connexion** au Wi-Fi enregistré (écran « Connexion au Wi-Fi »), 30 s au plus.
+   - Succès : la sonde écoute sur le port 47474, puis écrit `PROBE WIFI <ip> rssi=<dBm>`.
+   - Échec : `PROBE ERROR WIFI no-config` (aucune configuration enregistrée, illisible ou invalide) ou `PROBE ERROR WIFI no-connection` (pas connectée en 30 s), puis
+     `PROBE DONE`, écran « Fin de la mesure · Wi-Fi non rejoint » ; plus aucune ligne.
+4. Palier **`idle`** : pause + S1, pause + S3 (connectée, aucun trafic attendu).
+5. Palier **`traffic`** : pause + S1, pause + S3. Le script envoie le flot UDP vers `<ip>:47474` (≈ 1 Mo/s) **avant** l'octet de départ de S1 `traffic` et jusqu'après
+   `PROBE END S3 traffic`.
+6. `PROBE DONE`, écran « Fin de la mesure ».
 
-1. La sonde démarre à cette fréquence et écrit `PROBE START <fréquence>`.
-2. Pour chaque scénario, dans l'ordre S1, S2, S3 :
-   - **Pause** : écran « Pause » (« Prochain : S2 · écriture PSRAM hors image · 15 MHz »), ligne `PROBE WAIT <S> <fréquence>`, puis la sonde **attend un octet** sur le port série
-     (voir « Pause »).
-   - **Scénario** : 10 s, une action toutes les 500 ms (20 actions), chacune chronométrée.
-3. Après S3 : la sonde **redémarre d'elle-même** (`esp_restart()`) sur la fréquence suivante ; après S3 à 10 MHz, elle écrit `PROBE DONE`, affiche « Fin de la mesure » et ne fait plus rien.
+Six passages, une seule mise sous tension : plus de redémarrage. Une mise sous tension, un appui sur RST ou une ouverture du port qui réinitialise la carte (DTR/RTS) font
+tout repartir de `PROBE START`.
 
-Les trois scénarios, sur un écran de fond stable dont le haut ne bouge jamais :
+Les deux scénarios, chacun 10 s, une action toutes les 500 ms (20 actions) :
 
 | Scénario | Écran pendant les 10 s | Action toutes les 500 ms |
 | --- | --- | --- |
-| **S1** vrai clignotement | Un vote réel dessiné par `GfxScreen` : bandeau du haut (`quiz_buzzer_02`), en-tête « S1 · vrai clignotement · 15 MHz », quatre propositions, la zone D (en bas à droite) en évidence | `RedrawHighlightedZone` de la zone D, en alternant éteinte et allumée (la 1re action éteint, la 20e rallume) : exactement le redessin du clignotement en partie |
-| **S2** écriture PSRAM hors image | Écran de la sonde : bandeau or fixe en haut, « S2 · écriture PSRAM hors image », la fréquence, une grille blanche en bas | 768 000 octets (une image entière) copiés d'un tampon en PSRAM dans un autre ; la dalle n'est pas touchée |
-| **S3** envoi plein écran | Le même écran de la sonde (« S3 · envoi plein écran »), dessiné une fois dans un sprite de 800 × 480 en 16 bits en PSRAM | Le sprite entier envoyé à la dalle (`pushSprite`), comme la PR #308 ; le contenu envoyé est identique à celui affiché |
+| **S1** vrai clignotement | Un vote réel dessiné par `GfxScreen` : bandeau du haut (`quiz_buzzer_02`), en-tête « S1 · <palier> » (par ex. « S1 · Wi-Fi + trafic »), quatre propositions, la zone D (en bas à droite) en évidence | `RedrawHighlightedZone` de la zone D, en alternant éteinte et allumée (la 1re action éteint, la 20e rallume) : exactement le redessin du clignotement en partie |
+| **S3** envoi plein écran | Écran de la sonde : bandeau or fixe en haut, « S3 · envoi plein écran », le palier, une grille blanche en bas ; dessiné une fois dans un sprite de 800 × 480 en 16 bits en PSRAM | Le sprite entier envoyé à la dalle (`pushSprite`), comme la PR #308 ; le contenu envoyé est identique à celui affiché |
 
-À regarder sur la vidéo : le bandeau du haut et la grille du bas. Un décalage ou un dédoublement de tout l'écran pendant un scénario est le déchirement ; en S1, seule la zone D
-doit changer.
+Le palier s'écrit sur l'écran « Wi-Fi coupé », « Wi-Fi connecté au repos » ou « Wi-Fi + trafic ». À regarder sur la vidéo : le bandeau du haut et la grille du bas. Un
+décalage ou un dédoublement de tout l'écran pendant un scénario est le déchirement ; en S1, seule la zone D doit changer ; en S3, rien ne doit bouger.
 
 ## Pause
 
-Avant chaque scénario, la sonde jette les octets déjà reçus, écrit `PROBE WAIT <S> <fréquence>`, puis attend sans limite de temps **un octet quelconque** sur le port série
-(conseillé : une fin de ligne `\n`). Dès qu'il arrive, elle attend 50 ms, jette tout ce qui est arrivé entre-temps (le reste d'une ligne comme `O\r\n`) et lance le scénario.
+Avant chaque scénario : écran « Pause · <palier> » / « Prochain : S1 · vrai clignotement » (par ex. « Pause · Wi-Fi + trafic »), la sonde jette les octets série déjà
+reçus, écrit `PROBE WAIT <S> <palier>`, puis attend sans limite de temps **un octet quelconque** sur le port série (conseillé : `\n`). Dès qu'il arrive, elle attend 50 ms,
+jette tout ce qui est arrivé entre-temps (le reste d'une ligne comme `O\r\n`) et lance le scénario. Le flot UDP, lui, continue d'être jeté pendant la pause.
 
-Pour le script : envoyer l'octet **après** avoir lu la ligne `PROBE WAIT` (un octet envoyé avant est jeté) ; le contenu de l'octet n'est pas lu. Le script pose ses questions O/N
-quand il veut, avant d'envoyer l'octet : la sonde l'attend sur l'écran « Pause ». La question sur S3 d'une fréquence arrive alors que la sonde a déjà redémarré et attend
-sur `PROBE WAIT S1 <fréquence suivante>` : les lignes arrivées entre-temps restent dans le tampon du port, à lire ensuite.
+Pour le script : envoyer l'octet **après** avoir lu la ligne `PROBE WAIT` (un octet envoyé avant est jeté) ; le contenu de l'octet n'est pas lu. Le script pose ses questions
+O/N quand il veut, avant d'envoyer l'octet : la sonde l'attend sur l'écran « Pause ».
 
 ## Lignes du port série
 
 115 200 bauds. Chaque ligne de la sonde commence par `PROBE ` ; champs séparés par une espace ; fin de ligne `\r\n` (`Serial.println`). Toute autre ligne (sortie du ROM au
-démarrage et au redémarrage, journaux du framework) est à ignorer. `<S>` vaut `S1`, `S2` ou `S3` ; `<fréquence>` est en Hz (`15000000`, `12000000`, `10000000`) ; les durées
-sont en microsecondes, entières.
+démarrage, journaux du framework et du Wi-Fi) est à ignorer. `<S>` vaut `S1` ou `S3` ; `<palier>` vaut `off`, `idle` ou `traffic` ; les durées sont en microsecondes,
+entières.
 
 | Ligne | Quand |
 | --- | --- |
-| `PROBE START <fréquence>` | Au démarrage, une fois par fréquence |
-| `PROBE WAIT <S> <fréquence>` | Avant chaque scénario : la sonde attend un octet |
-| `PROBE BEGIN <S> <fréquence>` | Début du scénario (l'octet est reçu) |
-| `PROBE STEP <S> <fréquence> i=<n> us=<durée>` | Après chaque action, `n` de 1 à 20, `durée` = durée de l'action seule |
-| `PROBE END <S> <fréquence> n=<nombre> min=<durée> max=<durée> avg=<durée>` | Fin du scénario : nombre d'actions (20), plus courte, plus longue, moyenne arrondie vers le bas |
-| `PROBE ERROR <S> <fréquence> no-psram` | À la place de `BEGIN` … `END` si la PSRAM manque pour S2 ou S3 ; la sonde passe à la pause suivante |
-| `PROBE DONE` | Après S3 à 10 MHz : fin de la mesure, plus aucune ligne |
+| `PROBE START <fréquence>` | Au démarrage, une fois (`15000000`) |
+| `PROBE WAIT <S> <palier>` | Avant chaque scénario : la sonde attend un octet |
+| `PROBE BEGIN <S> <palier>` | Début du scénario (l'octet est reçu) ; le compte des octets UDP repart de 0 |
+| `PROBE STEP <S> <palier> i=<n> us=<durée>` | Après chaque action, `n` de 1 à 20, `durée` = durée de l'action seule |
+| `PROBE END <S> <palier> n=<nombre> min=<durée> max=<durée> avg=<durée> rx=<octets>` | Fin du scénario : nombre d'actions (20), plus courte, plus longue, moyenne arrondie vers le bas, octets UDP reçus depuis `BEGIN` (0 hors trafic attendu) |
+| `PROBE WIFI <ip> rssi=<dBm>` | Après le palier `off`, le Wi-Fi rejoint : adresse IPv4 pointée (destination du flot), puissance reçue (entier négatif) |
+| `PROBE ERROR <S> <palier> no-psram` | À la place de `BEGIN` … `END` si le sprite de S3 ne s'alloue pas ; la sonde passe à la pause suivante |
+| `PROBE ERROR WIFI <raison>` | `no-config` ou `no-connection` : le Wi-Fi n'est pas rejoint, suivie de `PROBE DONE` |
+| `PROBE DONE` | Fin de la mesure, plus aucune ligne |
 
 Expressions régulières (une par ligne, ancrées) :
 
 ```text
 ^PROBE START (\d+)$
-^PROBE WAIT (S[1-3]) (\d+)$
-^PROBE BEGIN (S[1-3]) (\d+)$
-^PROBE STEP (S[1-3]) (\d+) i=(\d+) us=(\d+)$
-^PROBE END (S[1-3]) (\d+) n=(\d+) min=(\d+) max=(\d+) avg=(\d+)$
-^PROBE ERROR (S[1-3]) (\d+) (\S+)$
+^PROBE WAIT (S[13]) (off|idle|traffic)$
+^PROBE BEGIN (S[13]) (off|idle|traffic)$
+^PROBE STEP (S[13]) (off|idle|traffic) i=(\d+) us=(\d+)$
+^PROBE END (S[13]) (off|idle|traffic) n=(\d+) min=(\d+) max=(\d+) avg=(\d+) rx=(\d+)$
+^PROBE WIFI (\d+\.\d+\.\d+\.\d+) rssi=(-?\d+)$
+^PROBE ERROR (S[13]) (off|idle|traffic) no-psram$
+^PROBE ERROR WIFI (no-config|no-connection)$
 ^PROBE DONE$
 ```
 
-Exemple (une fréquence, durées inventées pour l'illustration) :
+Ordre attendu : `START`, [`WAIT S1 off`, `BEGIN`, 20 `STEP`, `END`], [S3 `off`], `WIFI`, [S1 `idle`], [S3 `idle`], [S1 `traffic`], [S3 `traffic`], `DONE`.
+
+Exemple (durées, adresse et octets inventés pour l'illustration) :
 
 ```text
 PROBE START 15000000
-PROBE WAIT S1 15000000
-PROBE BEGIN S1 15000000
-PROBE STEP S1 15000000 i=1 us=41234
+PROBE WAIT S1 off
+PROBE BEGIN S1 off
+PROBE STEP S1 off i=1 us=36123
 …
-PROBE STEP S1 15000000 i=20 us=40987
-PROBE END S1 15000000 n=20 min=40102 max=41234 avg=40655
-PROBE WAIT S2 15000000
+PROBE STEP S1 off i=20 us=36010
+PROBE END S1 off n=20 min=35980 max=36250 avg=36100 rx=0
+PROBE WAIT S3 off
 …
-PROBE END S3 15000000 n=20 min=… max=… avg=…
-PROBE START 12000000
-PROBE WAIT S1 12000000
+PROBE END S3 off n=20 min=… max=… avg=… rx=0
+PROBE WIFI 192.168.1.42 rssi=-61
+PROBE WAIT S1 idle
 …
-PROBE END S3 10000000 n=20 min=… max=… avg=…
+PROBE END S3 idle n=20 min=… max=… avg=… rx=0
+PROBE WAIT S1 traffic
+…
+PROBE END S1 traffic n=20 min=… max=… avg=… rx=9800000
+…
+PROBE END S3 traffic n=20 min=… max=… avg=… rx=…
 PROBE DONE
 ```
 
-## Cadence et redémarrages
+## Cadence et effet de la sonde sur la mesure
 
 - Les actions d'un scénario partent à 500 ms, 1 000 ms, … 10 000 ms après `BEGIN` (`vTaskDelayUntil`) ; une action de plus de 500 ms décale les suivantes.
-- La fréquence suivante est gardée dans la mémoire RTC à travers `esp_restart()`, avec une marque. Une mise sous tension, un appui sur RST, une ouverture du port qui
-  réinitialise la carte (DTR/RTS) ou un plantage font **repartir de 15 MHz** (nouvelle ligne `PROBE START 15000000`). Le script ouvre donc le port avant d'allumer la carte, ou
-  demande un appui sur RST s'il n'a pas vu `PROBE START 15000000`.
-- Une mesure complète dure environ 9 × 10,5 s, plus les pauses.
+- La tâche qui jette le flot tourne sur le cœur 0, pas sur celui qui dessine et chronomètre (`loopTask`, cœur 1). Elle ajoute pourtant à la mesure : du temps CPU sur le
+  cœur 0 et une copie de chaque datagramme (`parsePacket` alloue 1 460 octets et un tampon par datagramme, a priori en RAM interne : petites allocations), en plus du
+  pilote Wi-Fi et de lwIP, qui tournent aussi dans le vrai firmware. Ce que la PSRAM voit de ce trafic (tampons du Wi-Fi et de lwIP) dépend du framework et n'est pas mesuré.
+- Une mesure complète dure environ 6 × 10,5 s, plus la connexion (30 s au plus) et les pauses.
