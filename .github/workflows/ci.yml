@@ -171,6 +171,13 @@ jobs:
           pio run -e esp32-nimble-trial | tee "$RUNNER_TEMP/nimble-trial-build.log"
           { echo "esp32-nimble-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/nimble-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Sonde jetable du déchirement (décision #244), gardée jusqu'au correctif du déchirement : `tools/tearing-probe/TearingProbe.cpp` à la place de `src/main.cpp`.
+      - name: Build the esp32-tearing-probe environment
+        run: |
+          set -o pipefail
+          pio run -e esp32-tearing-probe | tee "$RUNNER_TEMP/tearing-probe-build.log"
+          { echo "esp32-tearing-probe :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/tearing-probe-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Ce que la suppression de la page au téléphone (US-FW-024 CA-10) rendrait à la flash, lu dans l'ELF de `esp32` par les symboles (choix d'Olivier,
       # décision #242 : aucun drapeau dans le code de production). Deux groupes, chaque symbole compté une fois (adresse unique, premier groupe qui le
       # reconnaît, sur son nom qualifié sans les paramètres) ; la RAM non initialisée (types b et B) n'est pas comptée. Approximation par défaut : les chaînes littérales, les tables
