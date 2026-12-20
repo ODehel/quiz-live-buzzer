@@ -53,6 +53,13 @@ TEST_F(BluetoothConfigurationTest, SavesAValidWifiAndAccount)
     EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "", 0, "quiz_buzzer_01", "account-secret"}));
 }
 
+TEST_F(BluetoothConfigurationTest, NotifiesThatAValidWriteIsSaved)
+{
+    Write(ValidWifiAndAccount);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
