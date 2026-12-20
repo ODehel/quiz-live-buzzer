@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <ArduinoJson.h>
+#include <cstddef>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -301,6 +302,29 @@ TEST_F(BluetoothConfigurationTest, AnUnreadableWriteNotifiesTheFourFields)
     Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret")");
 
     EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+// Une écriture valide allongée jusqu'à `size` octets par une clé inconnue (ignorée, CA-5).
+std::string ValidWriteOf(size_t size)
+{
+    const std::string start = ValidWifiAndAccount.substr(0, ValidWifiAndAccount.size() - 1) + R"(,"padding":")";
+    const std::string end = R"("})";
+    return start + std::string(size - start.size() - end.size(), 'x') + end;
+}
+
+// US-FW-024 CA-5 : plus de 512 octets (la taille maximale d'un attribut) rend les quatre champs fautifs.
+TEST_F(BluetoothConfigurationTest, AWriteOf513BytesNotifiesTheFourFields)
+{
+    Write(ValidWriteOf(513));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+TEST_F(BluetoothConfigurationTest, AWriteOf512BytesIsSaved)
+{
+    Write(ValidWriteOf(512));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
 int main(int argc, char **argv)
