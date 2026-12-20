@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <ArduinoJson.h>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <vector>
 #include "../mocks/ConfigurationFakes.h"
@@ -107,6 +109,64 @@ TEST_F(BluetoothConfigurationTest, KeepsTheSavedHubAddress)
     EXPECT_EQ(store.LoadAsSaved()->hubHost, "192.168.1.183");
     EXPECT_EQ(store.LoadAsSaved()->hubPort, 3000);
 }
+
+// Le JSON écrit par Angular, pour les quatre champs donnés.
+std::string WriteOf(const BuzzerConfiguration &fields)
+{
+    JsonDocument document;
+    document["wifiSsid"] = fields.wifiSsid;
+    document["wifiPassword"] = fields.wifiPassword;
+    document["accountName"] = fields.accountName;
+    document["accountPassword"] = fields.accountPassword;
+    std::string written;
+    serializeJson(document, written);
+    return written;
+}
+
+struct WrittenField
+{
+    const char *name;
+    std::string BuzzerConfiguration::*field;
+    std::string value;
+    const char *key;
+};
+
+std::ostream &operator<<(std::ostream &out, const WrittenField &writtenField)
+{
+    return out << writtenField.name;
+}
+
+// Une écriture dont un seul champ est donné, les autres valides (bornes de US-FW-022 CA-7).
+std::string WriteWith(const WrittenField &writtenField)
+{
+    BuzzerConfiguration fields = ValidConfiguration();
+    fields.*writtenField.field = writtenField.value;
+    return WriteOf(fields);
+}
+
+class FieldOutOfItsBoundsTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<WrittenField>
+{
+};
+
+// US-FW-024 CA-5.
+TEST_P(FieldOutOfItsBoundsTest, NotifiesTheInvalidField)
+{
+    Write(WriteWith(GetParam()));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{std::string(R"({"invalid":[")") + GetParam().key + R"("]})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldOutOfItsBoundsTest,
+                         ::testing::Values(WrittenField{"EmptyWifiSsid", &BuzzerConfiguration::wifiSsid, "", "wifiSsid"},
+                                           WrittenField{"WifiSsidOf33Bytes", &BuzzerConfiguration::wifiSsid, std::string(33, 's'), "wifiSsid"},
+                                           WrittenField{"WifiPasswordOf7Bytes", &BuzzerConfiguration::wifiPassword, std::string(7, 'p'), "wifiPassword"},
+                                           WrittenField{"WifiPasswordOf64Bytes", &BuzzerConfiguration::wifiPassword, std::string(64, 'p'), "wifiPassword"},
+                                           WrittenField{"EmptyAccountName", &BuzzerConfiguration::accountName, "", "accountName"},
+                                           WrittenField{"AccountNameOf65Bytes", &BuzzerConfiguration::accountName, std::string(65, 'n'), "accountName"},
+                                           WrittenField{"AccountPasswordOf11Bytes", &BuzzerConfiguration::accountPassword, std::string(11, 'p'), "accountPassword"},
+                                           WrittenField{"AccountPasswordOf73Bytes", &BuzzerConfiguration::accountPassword, std::string(73, 'p'), "accountPassword"}),
+                         [](const ::testing::TestParamInfo<WrittenField> &info)
+                         { return std::string(info.param.name); });
 
 int main(int argc, char **argv)
 {
