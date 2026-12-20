@@ -8,7 +8,6 @@
 #include <NimBLEDevice.h>
 #include <esp_system.h>
 #include <cstdio>
-#include <cstring>
 
 namespace
 {
