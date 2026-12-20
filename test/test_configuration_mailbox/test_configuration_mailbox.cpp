@@ -17,6 +17,15 @@ TEST_F(ConfigurationMailboxTest, GivesTheDepositedWrite)
     EXPECT_EQ(mailbox.Take(), std::optional<std::string>(R"({"wifiSsid":"Maison"})"));
 }
 
+// Une écriture n'est traitée qu'une fois (US-FW-024 CA-11).
+TEST_F(ConfigurationMailboxTest, IsEmptyOnceTheWriteIsTaken)
+{
+    mailbox.Deposit(R"({"wifiSsid":"Maison"})");
+    mailbox.Take();
+
+    EXPECT_EQ(mailbox.Take(), std::nullopt);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
