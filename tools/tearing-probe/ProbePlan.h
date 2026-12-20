@@ -10,6 +10,25 @@
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
 namespace TearingProbe
 {
+    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S2 : une copie d'une image entière dans un autre tampon en PSRAM, écran non touché ;
+    // S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas (comme la PR #308).
+    enum class Scenario
+    {
+        ZoneBlink,
+        PsramWrite,
+        FullScreenPush
+    };
+
+    // L'ordre joué à chaque fréquence.
+    inline constexpr std::array<Scenario, 3> Scenarios{Scenario::ZoneBlink, Scenario::PsramWrite, Scenario::FullScreenPush};
+
+    // Le nom court d'un scénario, celui des lignes `PROBE` et de l'écran.
+    inline const char *Label(Scenario scenario)
+    {
+        (void)scenario;
+        return "";
+    }
+
     // Les fréquences de pixel mesurées, dans l'ordre : celle du Basic (15 MHz, `RgbPanelProfiles::Basic`), puis 12 et 10 MHz. La sonde redémarre entre deux.
     inline constexpr std::array<uint32_t, 3> PixelFrequenciesHz{BoardPanel.writeFrequencyHz, 12000000, 10000000};
 
