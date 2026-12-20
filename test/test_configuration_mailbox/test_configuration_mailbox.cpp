@@ -71,6 +71,18 @@ TEST_F(ConfigurationMailboxTest, DepositsOnlyOnceTheLockIsHeld)
     EXPECT_EQ(mailbox.Take(), std::optional<std::string>(R"({"wifiSsid":"Maison"})"));
 }
 
+// La prise attend le verrou : l'écriture que la tâche Bluetooth, qui le tenait, vient de déposer est celle qui est prise.
+TEST_F(ConfigurationMailboxTest, TakesOnlyOnceTheLockIsHeld)
+{
+    mailbox.Deposit(R"({"wifiSsid":"Maison"})");
+    lock.beforeLock = [this]() { mailbox.Deposit(R"({"wifiSsid":"Bureau"})"); };
+
+    const std::optional<std::string> taken = mailbox.Take();
+
+    EXPECT_EQ(taken, std::optional<std::string>(R"({"wifiSsid":"Bureau"})"));
+    EXPECT_EQ(mailbox.Take(), std::nullopt);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
