@@ -16,6 +16,14 @@ TEST(BluetoothIdentityTest, WithAValidSavedAccountGivesItsName)
     EXPECT_EQ(BluetoothIdentity(ValidConfiguration()), R"({"account":"quiz_buzzer_01"})");
 }
 
+TEST(BluetoothIdentityTest, EscapesTheNameInJson)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.accountName = "quiz\"buzzer\\01";
+
+    EXPECT_EQ(BluetoothIdentity(configuration), R"({"account":"quiz\"buzzer\\01"})");
+}
+
 struct SavedAccount
 {
     const char *name;
