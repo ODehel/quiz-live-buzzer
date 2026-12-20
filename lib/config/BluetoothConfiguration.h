@@ -2,10 +2,9 @@
 #define BLUETOOTH_CONFIGURATION_H
 
 #include <ArduinoJson.h>
-#include <algorithm>
-#include <cstddef>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 #include "BluetoothResultNotifier.h"
 #include "BuzzerConfiguration.h"
@@ -13,10 +12,12 @@
 #include "ConfigurationMailbox.h"
 #include "ConfigurationStore.h"
 #include "ConfigurationValidation.h"
+#include "ConfigurationWrite.h"
 #include "DelayedRestart.h"
 #include "Restarter.h"
 
-// L'écriture `configuration` reçue par Bluetooth (US-FW-024 CA-4 à CA-7), traitée dans la tâche principale (CA-11).
+// L'écriture `configuration` reçue par Bluetooth, traitée dans la tâche principale (US-FW-024 CA-11) : enregistrée en un bloc si elle est valide,
+// le résultat notifié, puis le redémarrage 2 s après (CA-4 à CA-7). La lecture de l'écriture est celle de `ConfigurationWrite`.
 class BluetoothConfiguration
 {
 private:
@@ -24,29 +25,6 @@ private:
     ConfigurationStore &store;
     BluetoothResultNotifier &notifier;
     DelayedRestart restart;
-
-    // La taille d'une écriture, au plus, en octets (CA-5) : la taille maximale d'un attribut Bluetooth.
-    static constexpr size_t MaxWriteBytes = 512;
-
-    // Les champs fautifs parmi les quatre que porte le Bluetooth, dans l'ordre de CA-5 ; l'hôte et le port du hub n'en sont pas (décision #239).
-    static std::vector<ConfigurationField> WrittenFieldsOutOfTheirBounds(const BuzzerConfiguration &configuration)
-    {
-        std::vector<ConfigurationField> invalidFields;
-        for (const ConfigurationField field : InvalidFields(configuration))
-            if (field != ConfigurationField::HubHost && field != ConfigurationField::HubPort)
-                invalidFields.push_back(field);
-        return invalidFields;
-    }
-
-    // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi), chacun une fois.
-    static void MarkTheWholeAccountInvalid(std::vector<ConfigurationField> &invalidFields)
-    {
-        invalidFields.erase(std::remove_if(invalidFields.begin(), invalidFields.end(), [](ConfigurationField field)
-                                           { return field == ConfigurationField::AccountName || field == ConfigurationField::AccountPassword; }),
-                            invalidFields.end());
-        invalidFields.push_back(ConfigurationField::AccountName);
-        invalidFields.push_back(ConfigurationField::AccountPassword);
-    }
 
     void NotifyInvalid(const std::vector<ConfigurationField> &invalidFields)
     {
@@ -59,37 +37,16 @@ private:
         notifier.Notify(result);
     }
 
+    // Une écriture invalide n'enregistre rien et ne touche pas au redémarrage déjà prévu (CA-5, CA-7).
     void Handle(const std::string &written)
     {
-        JsonDocument document;
-        if (written.size() > MaxWriteBytes || deserializeJson(document, written) || !document.is<JsonObject>())
+        const ConfigurationWrite::Reading reading = ConfigurationWrite::Read(written, store.LoadAsSaved());
+        if (const auto *invalidFields = std::get_if<std::vector<ConfigurationField>>(&reading))
         {
-            NotifyInvalid({ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName, ConfigurationField::AccountPassword});
+            NotifyInvalid(*invalidFields);
             return;
         }
-        const std::string noText;
-        // Ce que le Bluetooth ne porte pas (l'hôte et le port du hub, le compte s'il n'est pas écrit) reste tel qu'enregistré.
-        BuzzerConfiguration configuration = store.LoadAsSaved().value_or(BuzzerConfiguration{});
-        configuration.wifiSsid = document[FieldKey(ConfigurationField::WifiSsid)] | noText;
-        configuration.wifiPassword = document[FieldKey(ConfigurationField::WifiPassword)] | noText;
-        const bool isNameWritten = !document[FieldKey(ConfigurationField::AccountName)].isNull();
-        const bool isPasswordWritten = !document[FieldKey(ConfigurationField::AccountPassword)].isNull();
-        const bool isAccountWritten = isNameWritten && isPasswordWritten;
-        if (isAccountWritten)
-        {
-            configuration.accountName = document[FieldKey(ConfigurationField::AccountName)] | noText;
-            configuration.accountPassword = document[FieldKey(ConfigurationField::AccountPassword)] | noText;
-        }
-        std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
-        // Sans compte entier écrit, le compte enregistré n'est gardé que s'il est valide ; un seul de ses deux champs écrit ne compte pas.
-        if (!isAccountWritten && (isNameWritten || isPasswordWritten || !HasValidAccount(configuration)))
-            MarkTheWholeAccountInvalid(invalidFields);
-        if (!invalidFields.empty())
-        {
-            NotifyInvalid(invalidFields);
-            return;
-        }
-        store.Save(configuration);
+        store.Save(std::get<BuzzerConfiguration>(reading));
         notifier.Notify(R"({"saved":true})");
         restart.Schedule();
     }
