@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include "BoardPanel.h"
 
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
@@ -76,6 +77,57 @@ namespace TearingProbe
         uint32_t maximum = 0;
         uint64_t total = 0;
     };
+
+    // Les lignes du port série (`README.md`, « Lignes du port série »).
+    inline std::string StartLine(uint32_t frequencyHz)
+    {
+        (void)frequencyHz;
+        return "";
+    }
+
+    inline std::string WaitLine(Scenario scenario, uint32_t frequencyHz)
+    {
+        (void)scenario;
+        (void)frequencyHz;
+        return "";
+    }
+
+    inline std::string BeginLine(Scenario scenario, uint32_t frequencyHz)
+    {
+        (void)scenario;
+        (void)frequencyHz;
+        return "";
+    }
+
+    inline std::string StepLine(Scenario scenario, uint32_t frequencyHz, size_t step, uint32_t microseconds)
+    {
+        (void)scenario;
+        (void)frequencyHz;
+        (void)step;
+        (void)microseconds;
+        return "";
+    }
+
+    inline std::string EndLine(Scenario scenario, uint32_t frequencyHz, const StepDurations &durations)
+    {
+        (void)scenario;
+        (void)frequencyHz;
+        (void)durations;
+        return "";
+    }
+
+    inline std::string ErrorLine(Scenario scenario, uint32_t frequencyHz, const char *reason)
+    {
+        (void)scenario;
+        (void)frequencyHz;
+        (void)reason;
+        return "";
+    }
+
+    inline std::string DoneLine()
+    {
+        return "";
+    }
 
     // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
     inline std::optional<size_t> NextFrequencyIndex(size_t index)

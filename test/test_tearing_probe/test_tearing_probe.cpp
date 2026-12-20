@@ -107,6 +107,46 @@ TEST(TearingProbeDurationsTest, NoDurationSumsUpToZeroes)
     EXPECT_EQ(durations.Average(), 0u);
 }
 
+// Les lignes du port série, le contrat lu par le script de smoke (`tools/tearing-probe/README.md`) : préfixe `PROBE `, champs séparés par une espace.
+TEST(TearingProbeLineTest, TheStartLineGivesTheFrequency)
+{
+    EXPECT_EQ(StartLine(15000000), "PROBE START 15000000");
+}
+
+TEST(TearingProbeLineTest, TheWaitLineGivesTheNextScenarioAndTheFrequency)
+{
+    EXPECT_EQ(WaitLine(Scenario::PsramWrite, 12000000), "PROBE WAIT S2 12000000");
+}
+
+TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndTheFrequency)
+{
+    EXPECT_EQ(BeginLine(Scenario::ZoneBlink, 15000000), "PROBE BEGIN S1 15000000");
+}
+
+TEST(TearingProbeLineTest, TheStepLineGivesTheStepNumberAndItsDuration)
+{
+    EXPECT_EQ(StepLine(Scenario::FullScreenPush, 10000000, 7, 41234), "PROBE STEP S3 10000000 i=7 us=41234");
+}
+
+TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurations)
+{
+    StepDurations durations;
+    durations.Add(300);
+    durations.Add(100);
+
+    EXPECT_EQ(EndLine(Scenario::ZoneBlink, 15000000, durations), "PROBE END S1 15000000 n=2 min=100 max=300 avg=200");
+}
+
+TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheFrequencyAndTheReason)
+{
+    EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, 15000000, "no-psram"), "PROBE ERROR S3 15000000 no-psram");
+}
+
+TEST(TearingProbeLineTest, TheDoneLineEndsTheMeasure)
+{
+    EXPECT_EQ(DoneLine(), "PROBE DONE");
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
