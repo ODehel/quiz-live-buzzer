@@ -65,12 +65,11 @@ namespace
     }
 
     // La dalle réelle affiche son tampon d'image en continu : tout état intermédiaire écrit dans ce tampon est vu (le « voile noir » du smoke de #305 : le fond violet repeint avant la carte).
-    // Le redessin ne doit donc jamais laisser le fond nu sur la carte de la zone : on lit cinq points de son intérieur après chaque écriture dans la dalle, à chaque phase.
-    void CheckZoneBlinkNeverShowsTheBareBackground(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &screenModel)
+    // Le redessin d'une phase à l'autre ne doit donc montrer, sur la carte de la zone, que la phase d'avant puis la phase d'après : après chaque écriture dans la dalle, chacun des cinq points
+    // de l'intérieur de la carte vaut sa couleur d'avant ou sa couleur d'après, jamais une troisième (fond nu, noir ou autre).
+    void CheckZoneBlinkShowsNothingBetweenThePhases(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &screenModel)
     {
         Scenario scenario(lcd);
-        lcd.fillScreen(Palette::Background);
-        const uint32_t background = lcd.readPixel(0, 0);
         scenario.screen.Display(secondAccount, screenModel);
 
         const ZoneRect card = ZoneGrid(lcd.width(), HeaderBand::Bottom, lcd.height() - HeaderBand::Bottom).FrameAt(*screenModel.highlightedZone);
@@ -79,18 +78,40 @@ namespace
                                  {card.x + card.width - 40, card.y + 40},
                                  {card.x + 40, card.y + card.height - 40},
                                  {card.x + card.width - 40, card.y + card.height - 40}};
-        int bareBackgrounds = 0;
-        lcd.ObserveWrites(
-            [&]
-            {
-                for (const auto &probe : probes)
-                    if (lcd.readPixel(probe[0], probe[1]) == background)
-                        ++bareBackgrounds;
-            });
+        const auto read = [&]
+        {
+            std::vector<uint32_t> values;
+            for (const auto &probe : probes)
+                values.push_back(lcd.readPixel(probe[0], probe[1]));
+            return values;
+        };
+
+        std::vector<uint32_t> lit = read();
         scenario.screen.RedrawHighlightedZone(screenModel, BlinkPhase::Off);
+        const std::vector<uint32_t> off = read();
         scenario.screen.RedrawHighlightedZone(screenModel, BlinkPhase::Lit);
-        lcd.ObserveWrites(nullptr);
-        checks.Expect(bareBackgrounds == 0, name + " : le redessin ne laisse jamais le fond nu sur la carte de la zone");
+
+        struct Transition
+        {
+            BlinkPhase to;
+            const std::vector<uint32_t> &before;
+            const std::vector<uint32_t> &after;
+        };
+        for (const Transition &transition : {Transition{BlinkPhase::Off, lit, off}, Transition{BlinkPhase::Lit, off, lit}})
+        {
+            int strangers = 0;
+            lcd.ObserveWrites(
+                [&]
+                {
+                    const std::vector<uint32_t> seen = read();
+                    for (size_t i = 0; i < seen.size(); ++i)
+                        if (seen[i] != transition.before[i] && seen[i] != transition.after[i])
+                            ++strangers;
+                });
+            scenario.screen.RedrawHighlightedZone(screenModel, transition.to);
+            lcd.ObserveWrites(nullptr);
+            checks.Expect(strangers == 0, name + (transition.to == BlinkPhase::Off ? " (vers l'éteint)" : " (vers l'allumé)") + " : la carte ne passe que de la phase d'avant à la phase d'après");
+        }
     }
 
     // La phase éteinte d'un vote est l'écran « comme si rien n'était choisi » (choix d'Olivier du 2026-12-19) : au pixel près l'écran des propositions sous le même en-tête, sans cadre, sans étiquette
@@ -158,14 +179,14 @@ int main()
     {
         CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
         CheckVoteOffPhaseIsTheScreenWithNothingChosen(checks, lcd, zone);
-        CheckZoneBlinkNeverShowsTheBareBackground(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
+        CheckZoneBlinkShowsNothingBetweenThePhases(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
     }
     // Le résultat : la bonne réponse clignote, la zone du joueur (fausse ou juste, voisine au-dessus, en dessous ou à côté) garde son cadre et son étiquette, dont la pilule déborde dans la région redessinée.
     for (size_t correct = 0; correct < choices.size(); ++correct)
         for (size_t player = 0; player < choices.size(); ++player)
             CheckZoneBlink(checks, lcd, "bonne réponse " + std::string(1, static_cast<char>('A' + correct)) + ", joueur " + std::string(1, static_cast<char>('A' + player)), Result(correct, player));
     CheckZoneBlink(checks, lcd, "bonne réponse A, joueur sans réponse", Result(0, std::nullopt));
-    CheckZoneBlinkNeverShowsTheBareBackground(checks, lcd, "bonne réponse B, joueur D", Result(1, 3));
+    CheckZoneBlinkShowsNothingBetweenThePhases(checks, lcd, "bonne réponse B, joueur D", Result(1, 3));
     CheckZoneRedrawWithoutHighlight(checks, lcd, "aucune zone en évidence", MarkedZonesScreen{"Question 3", choices});
     CheckZoneRedrawWithoutHighlight(checks, lcd, "zone en évidence sans texte", MarkedZonesScreen{"Question 3", {"Oui", "Non"}, 3});
 
