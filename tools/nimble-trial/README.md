@@ -18,4 +18,5 @@ pio device monitor -e esp32-nimble-trial
 - Service `17ace2bd-4c65-40e8-a56d-1dd6de2d238e` :
   - `configuration` `7417d50b-571b-4fe2-bf14-79ebb731c87c` : écriture avec réponse, 512 octets au plus (écriture longue acceptée) ;
   - `result` `197ff8e6-fb4e-408b-b87c-1b15e1fa4266` : lecture et notification ; après chaque écriture, `{"received":N}` (N octets reçus),
-    notifié, et `NIMBLE-TRIAL RECEIVED N` sur le port série.
+    notifié, et `NIMBLE-TRIAL RECEIVED N` sur le port série. La notification part **avant** la réponse à l'écriture (elle est émise
+    depuis le rappel d'écriture) : le client s'abonne à `result` avant d'écrire, sinon il la manque (il peut encore la lire).

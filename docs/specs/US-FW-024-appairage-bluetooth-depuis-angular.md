@@ -1,7 +1,7 @@
 # US-FW-024 — Appairage Bluetooth depuis Angular
 
 - **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
-- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). **Tranche 1 faite le 2026-12-20** (`chore(build): try NimBLE 1.4.x in the flash budget`, décision #242) : **la pile tient** dans la flash du Basic (82,2 % estimés sans la page, 83,2 % avec) ; annonce, MAC Bluetooth et écriture longue depuis Chrome restent à constater à la main (contrôle d'Olivier). Aucun code de production.
+- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). **Tranche 1, le 2026-12-20** (`chore(build): try NimBLE 1.4.x in the flash budget`, décision #242) : **flash mesurée (la pile tient), contrôle à la main sur le Basic en attente** (82,2 % estimés sans la page, 83,2 % avec ; annonce, réponse au scan, MAC Bluetooth et écriture de 512 octets depuis Chrome à constater par Olivier). Aucun code de production.
 - **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
 
 ## User story
@@ -69,7 +69,7 @@
 
 ## Tranche 1 : essai de flash (2026-12-20, décision #242)
 
-Env `esp32-nimble-trial` (`platformio.ini`) : le firmware entier (`src/`, inchangé) plus NimBLE-Arduino **1.4.3** (rôles central et observateur retirés) et `tools/nimble-trial/NimbleTrial.cpp`, démarré par le crochet `initVariant()` du framework, avant `setup()`. Mesures de la CI de la PR #306 (job `esp32-build` 156223742459 ; application de 2 031 616 octets) :
+Env `esp32-nimble-trial` (`platformio.ini`) : le firmware entier (`src/`, inchangé) plus NimBLE-Arduino **1.4.3** (rôles central et observateur retirés) et `tools/nimble-trial/NimbleTrial.cpp`, démarré par le crochet `initVariant()` du framework, avant `setup()`. Mesures de la CI de la PR #306 (job `esp32-build` 156229619006 ; application de 2 031 616 octets) :
 
 | Build | Flash | RAM statique |
 |---|---|---|
