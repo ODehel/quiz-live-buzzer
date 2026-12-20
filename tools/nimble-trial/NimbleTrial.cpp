@@ -56,7 +56,7 @@ namespace
 
     void StartAdvertising()
     {
-        // MAC Bluetooth (base + 2 sur l'ESP32-S3), lue avant la pile : c'est l'adresse publique qu'elle annonce.
+        // MAC Bluetooth (base + 1 sur ce buzzer : framework à deux adresses universelles, constaté le 2026-12-20), lue avant la pile : c'est l'adresse publique qu'elle annonce.
         uint8_t mac[6] = {};
         esp_read_mac(mac, ESP_MAC_BT);
         snprintf(btMacText, sizeof btMacText, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
