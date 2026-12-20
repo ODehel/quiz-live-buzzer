@@ -13,7 +13,8 @@
 #include "ConfigurationStore.h"
 #include "StationConnection.h"
 
-// La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
+// La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `StationConnection`, de `lib/`), testée en
+// natif (`test/test_tearing_probe`).
 namespace TearingProbe
 {
     // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas
