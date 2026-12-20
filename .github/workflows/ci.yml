@@ -173,7 +173,7 @@ jobs:
 
       # Ce que la suppression de la page au téléphone (US-FW-024 CA-10) rendrait à la flash, lu dans l'ELF de `esp32` par les symboles (choix d'Olivier,
       # décision #242 : aucun drapeau dans le code de production). Deux groupes, chaque symbole compté une fois (adresse unique, premier groupe qui le
-      # reconnaît) ; la RAM non initialisée (types b et B) n'est pas comptée. Approximation par défaut : les chaînes littérales, les tables
+      # reconnaît, sur son nom qualifié sans les paramètres) ; la RAM non initialisée (types b et B) n'est pas comptée. Approximation par défaut : les chaînes littérales, les tables
       # anonymes et le code des bibliothèques partagé avec le reste du firmware (WiFi, String, lwIP) n'ont pas de nom de symbole qui s'y rattache.
       #  - bibliothèques : `WebServer` (avec ses gestionnaires de requêtes, `mime::` et les types `HTTPUpload`/`HTTPRaw`) et `DNSServer` ;
       #  - code de la page, lié par elle seule : `ConfigurationPortal`, `ConfigurationRequests`, `ConfigurationPage` (dont `ConfigurationPageHtml`),
@@ -195,7 +195,9 @@ jobs:
               parts = line.rstrip("\n").split(" ", 3)
               if len(parts) < 4 or parts[2] in ("b", "B") or parts[0] in seen:
                   continue
-              group = next((name for name, pattern in groups if pattern.search(parts[3])), None)
+              # Le nom qualifié seul, sans les paramètres : `ConfigurationPortal::PageHandler::raw(WebServer&, …)` est du code de la page.
+              qualified_name = parts[3].split("(", 1)[0]
+              group = next((name for name, pattern in groups if pattern.search(qualified_name)), None)
               if group is None:
                   continue
               seen.add(parts[0])
