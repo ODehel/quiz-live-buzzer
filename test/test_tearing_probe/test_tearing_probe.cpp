@@ -113,19 +113,36 @@ TEST(TearingProbeLineTest, TheStartLineGivesTheFrequency)
     EXPECT_EQ(StartLine(15000000), "PROBE START 15000000");
 }
 
-TEST(TearingProbeLineTest, TheWaitLineGivesTheNextScenarioAndTheFrequency)
+// Chaque ligne d'un scénario nomme son palier de Wi-Fi (`off`, `idle`, `traffic`) à la place de la fréquence, la même pour toute la mesure.
+struct StageCase
 {
-    EXPECT_EQ(WaitLine(Scenario::PsramWrite, 12000000), "PROBE WAIT S2 12000000");
+    Stage stage;
+    const char *label;
+};
+
+class TearingProbeStageLineTest : public ::testing::TestWithParam<StageCase>
+{
+};
+
+TEST_P(TearingProbeStageLineTest, TheWaitLineGivesTheNextScenarioAndItsStage)
+{
+    const StageCase &stage = GetParam();
+
+    EXPECT_EQ(WaitLine(Scenario::ZoneBlink, stage.stage), std::string("PROBE WAIT S1 ") + stage.label);
 }
 
-TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndTheFrequency)
+INSTANTIATE_TEST_SUITE_P(Stages, TearingProbeStageLineTest,
+                         ::testing::Values(StageCase{Stage::Off, "off"}, StageCase{Stage::Idle, "idle"}, StageCase{Stage::Traffic, "traffic"}),
+                         [](const ::testing::TestParamInfo<StageCase> &info) { return std::string(info.param.label); });
+
+TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndItsStage)
 {
-    EXPECT_EQ(BeginLine(Scenario::ZoneBlink, 15000000), "PROBE BEGIN S1 15000000");
+    EXPECT_EQ(BeginLine(Scenario::ZoneBlink, Stage::Idle), "PROBE BEGIN S1 idle");
 }
 
 TEST(TearingProbeLineTest, TheStepLineGivesTheStepNumberAndItsDuration)
 {
-    EXPECT_EQ(StepLine(Scenario::FullScreenPush, 10000000, 7, 41234), "PROBE STEP S3 10000000 i=7 us=41234");
+    EXPECT_EQ(StepLine(Scenario::FullScreenPush, Stage::Traffic, 7, 41234), "PROBE STEP S3 traffic i=7 us=41234");
 }
 
 TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurations)
@@ -134,12 +151,12 @@ TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurations)
     durations.Add(300);
     durations.Add(100);
 
-    EXPECT_EQ(EndLine(Scenario::ZoneBlink, 15000000, durations), "PROBE END S1 15000000 n=2 min=100 max=300 avg=200");
+    EXPECT_EQ(EndLine(Scenario::ZoneBlink, Stage::Off, durations), "PROBE END S1 off n=2 min=100 max=300 avg=200");
 }
 
-TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheFrequencyAndTheReason)
+TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheStageAndTheReason)
 {
-    EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, 15000000, "no-psram"), "PROBE ERROR S3 15000000 no-psram");
+    EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, Stage::Traffic, "no-psram"), "PROBE ERROR S3 traffic no-psram");
 }
 
 TEST(TearingProbeLineTest, TheDoneLineEndsTheMeasure)
