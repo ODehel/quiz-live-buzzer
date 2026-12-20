@@ -1,6 +1,9 @@
 #ifndef GFX_SCREEN_H
 #define GFX_SCREEN_H
 
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
 #include "BannerStyle.h"
 #include "ChoiceCardLayout.h"
 #include "ColoredText.h"
@@ -106,6 +109,8 @@ private:
     static const int rankingRowRadius = 16; // 2 u de la maquette (`.row`)
     static const int stepCornerRadius = 12;
     static const int crownWidth = 32;
+    static const int sendStripRows = 40;  // lignes envoyées à la dalle d'un coup au redessin d'une région
+    static const int sendStripPauseMs = 1; // pause entre deux bandes (carte seulement)
 
     lgfx::LGFX_Device &device;
     lgfx::LGFX_Sprite offscreen;          // la copie hors écran de la dalle où se prépare le redessin d'une région (voir `RedrawHighlightedZone`) : créée à la première utilisation
@@ -221,14 +226,22 @@ private:
         return true;
     }
 
-    // Envoie `region` de `offscreen` à la dalle et rend le dessin à la dalle : un seul envoi, rien d'autre n'est écrit dans son tampon.
+    // Envoie `region` de `offscreen` à la dalle et rend le dessin à la dalle : le fond nu n'y passe jamais. L'envoi se fait par bandes de `sendStripRows` lignes, avec une courte pause entre elles : un envoi
+    // d'un seul bloc saturait la PSRAM qui alimente la dalle et la déchirait (vidéo d'Olivier, smoke de #308). Chaque bande est un rectangle de découpe de la dalle.
     void SendOffscreen(const ZoneRect &region)
     {
         offscreen.unloadFont();
         drawing = &device;
         loadedSmoothFont = -1;
-        device.setClipRect(region.x, region.y, region.width, region.height);
-        offscreen.pushSprite(&device, 0, 0);
+        const int bottom = region.y + region.height;
+        for (int top = region.y; top < bottom; top += sendStripRows)
+        {
+            device.setClipRect(region.x, top, region.width, std::min(sendStripRows, bottom - top));
+            offscreen.pushSprite(&device, 0, 0);
+#ifdef ARDUINO
+            delay(sendStripPauseMs); // laisse la dalle relire son tampon avant la bande suivante
+#endif
+        }
         device.clearClipRect();
     }
 

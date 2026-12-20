@@ -4864,6 +4864,8 @@ Alternatives écartées :
 
 **Décision (choix d'Olivier, carte du 2026-12-20)** : la région est préparée dans une copie hors écran de la dalle (`LGFX_Sprite` de 800 × 480, en PSRAM, créée au premier redessin) puis envoyée à la dalle d'un seul tenant, sous un rectangle de découpe. Le fond n'est plus peint dans la dalle. Écartée : redessiner sans repeindre le fond (coins lissés, étiquette qui déborde et fond sous l'étiquette demandaient des cas particuliers, et les bords lissés ne se mélangent plus à ceux de la phase d'avant). Sans mémoire pour le sprite, le dessin retombe sur la dalle directement (ancien comportement).
 
+**Correction après le premier smoke (vidéo d'Olivier, 2026-12-20)** : l'envoi d'un seul bloc déchirait l'écran du Basic (contenu décalé et dédoublé 1 à 3 images à chaque phase), sans voile noir : le tampon d'image est en PSRAM et se trouvait saturé. Choix d'Olivier (carte) : envoyer par bandes de 40 lignes avec une pause de 1 ms entre elles (`delay`, carte seulement). Aucune mesure sur la dalle : 40 lignes et 1 ms sont un premier essai, invisible du test sur PC (pixels identiques).
+
 **Preuve** : `redraw-check.cpp` (143 vérifications) lit cinq points de la carte après chaque écriture dans la dalle (`MemoryPanel::ObserveWrites`) : chacun vaut sa couleur d’avant ou d’après la phase, jamais une troisième ; rouge avant le correctif, vert après ; un mutant qui remplit la région en noir avant l’envoi est tué (10 échecs) ; les 54 images de référence sont identiques au pixel.
 
 **Fichiers** : `src/GfxScreen.h`, `tools/screen-render/{MemoryPanel.h,redraw-check.cpp}`, `docs/specs/US-FW-016-*.md` (CA-8), `docs/decisions/DECISIONS.md`, `DEBTS.md`.
