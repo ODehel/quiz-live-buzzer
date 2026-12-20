@@ -145,13 +145,14 @@ TEST(TearingProbeLineTest, TheStepLineGivesTheStepNumberAndItsDuration)
     EXPECT_EQ(StepLine(Scenario::FullScreenPush, Stage::Traffic, 7, 41234), "PROBE STEP S3 traffic i=7 us=41234");
 }
 
-TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurations)
+// La fin d'un scénario résume les durées, puis les octets UDP reçus pendant ses 10 s.
+TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurationsAndTheReceivedBytes)
 {
     StepDurations durations;
     durations.Add(300);
     durations.Add(100);
 
-    EXPECT_EQ(EndLine(Scenario::ZoneBlink, Stage::Off, durations), "PROBE END S1 off n=2 min=100 max=300 avg=200");
+    EXPECT_EQ(EndLine(Scenario::ZoneBlink, Stage::Traffic, durations, 9876543), "PROBE END S1 traffic n=2 min=100 max=300 avg=200 rx=9876543");
 }
 
 TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheStageAndTheReason)
