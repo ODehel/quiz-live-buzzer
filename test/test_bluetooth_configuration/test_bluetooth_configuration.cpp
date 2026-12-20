@@ -283,6 +283,16 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, WithoutAValidSavedAccountTe
                          [](const ::testing::TestParamInfo<SavedState> &info)
                          { return std::string(info.param.name); });
 
+const std::string AllFourFieldsInvalid = R"({"invalid":["wifiSsid","wifiPassword","accountName","accountPassword"]})";
+
+// US-FW-024 CA-5 : l'ordre wifiSsid, wifiPassword, accountName, accountPassword, quel que soit celui des clés écrites ; sans compte écrit ni enregistré.
+TEST_F(BluetoothConfigurationTest, NotifiesTheInvalidFieldsInTheOrderOfTheContract)
+{
+    Write(R"({"wifiPassword":"short","wifiSsid":""})");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
