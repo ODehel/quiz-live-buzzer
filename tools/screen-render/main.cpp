@@ -32,6 +32,7 @@ namespace
         const TopBar init = TopBar::ForPlayer("").WithLinkCut();
         // Un compte du hub : le bandeau porte la pastille de sa couleur devant le nom (US-FW-009 CA-9) ; « Léa » n'est pas un compte du hub, son bandeau n'en a pas.
         const TopBar secondAccount = TopBar::ForAccount("quiz_buzzer_02");
+        const TopBar tenthAccount = TopBar::ForAccount("quiz_buzzer_10");
 
         const WaitingScreen waitingForGameMaster{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
         ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Tentative 2/3", 2, 3};
@@ -69,12 +70,18 @@ namespace
         DimmedScreen dimmedRanking;
         dimmedRanking.ranking = rankingScreen;
 
-        const MarkedZonesScreen chosenZone{"Question 3", mcqChoices, 1};
-        const MarkedZonesScreen answerReceived{"Réponse enregistrée", mcqChoices, 1};
+        // Le choix du joueur (US-FW-011 CA-10 à CA-12, US-FW-013 CA-4) : le modèle porte la couleur du joueur, remplie en jeu par `RetainingScreen` depuis son bandeau ; ici celle du compte du bandeau de l'image.
+        const std::optional<uint32_t> colour2 = secondAccount.playerColor;
+        const std::optional<uint32_t> colour10 = tenthAccount.playerColor;
+        const MarkedZonesScreen chosenZone{"Question 3", mcqChoices, 1, std::nullopt, "", true, colour2};
+        const MarkedZonesScreen chosenBottomZone{"Question 3", mcqChoices, 2, std::nullopt, "", true, colour10}; // la pilule déborde sur la carte du dessus ; l'encre est blanche sur la couleur 10
+        const MarkedZonesScreen chosenZoneWithoutColour{"Question 3", mcqChoices, 1, std::nullopt, "", true, std::nullopt}; // un compte hors de `quiz_buzzer_01` à `10` : marque blanche (US-FW-009 CA-9)
+        const MarkedZonesScreen answerReceived{"Réponse enregistrée", mcqChoices, 1, std::nullopt, "", true, colour2};
         const MarkedZonesScreen wrongAnswerResult{
-            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}}, mcqChoices, 0, 1};
+            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}}, mcqChoices, 0, 1, "", false, colour2};
         const MarkedZonesScreen correctAnswerResult{
-            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Gold}}, mcqChoices, 0};
+            ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"A", Palette::Gold}}, mcqChoices, 0, 0, "", false, colour2};
+        const MarkedZonesScreen unansweredResult{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}}, mcqChoices, 0, std::nullopt, "", false, colour2}; // le joueur n'a pas répondu (qcm-08)
         // D6 (US-FW-022) : la chaîne `WIFI:` du point d'accès (CA-12, 44 octets, version 3), la plus longue chaîne dessinée (CA-1, 321 octets, version 11), le titre seul (CA-2).
         // `scripts/read-qr-codes.py` relit ces QR contre sa propre table : les chaînes y sont écrites une seconde fois, exprès.
         constexpr std::size_t LongestQrTextBytes = 321;
@@ -97,14 +104,18 @@ namespace
             {"question-title-cut", player, QuestionTitleScreen{"Question 3", wideTitle}},
             {"mcq-choices", player, ZonesScreen{mcqChoices, "Question 3"}},
             {"mcq-choices-player-colour", secondAccount, ZonesScreen{mcqChoices, "Question 3"}}, // la couleur 2, celle des maquettes (`qcm-02-choices.html`)
-            {"mcq-highlighted", player, chosenZone},
-            {"mcq-highlighted-off", player, chosenZone, true},
-            {"mcq-answer-received", player, answerReceived},
-            {"mcq-answer-received-off", player, answerReceived, true},
-            {"mcq-result", player, wrongAnswerResult},
-            {"mcq-result-off", player, wrongAnswerResult, true},
-            {"mcq-result-correct", player, correctAnswerResult}, // le joueur a bon : la bonne zone en or, aucun cadre rouge (US-FW-013 CA-4)
-            {"mcq-result-correct-off", player, correctAnswerResult, true},
+            {"mcq-highlighted", secondAccount, chosenZone},
+            {"mcq-highlighted-off", secondAccount, chosenZone, true},
+            {"mcq-highlighted-bottom-colour-10", tenthAccount, chosenBottomZone},
+            {"mcq-highlighted-bottom-colour-10-off", tenthAccount, chosenBottomZone, true},
+            {"mcq-highlighted-without-colour", player, chosenZoneWithoutColour},
+            {"mcq-answer-received", secondAccount, answerReceived},
+            {"mcq-answer-received-off", secondAccount, answerReceived, true},
+            {"mcq-result", secondAccount, wrongAnswerResult}, // la bonne réponse en or, la zone du joueur à son cadre et à son étiquette (US-FW-013 CA-4)
+            {"mcq-result-off", secondAccount, wrongAnswerResult, true},
+            {"mcq-result-correct", secondAccount, correctAnswerResult}, // le joueur a juste : la carte or porte son cadre et son étiquette
+            {"mcq-result-correct-off", secondAccount, correctAnswerResult, true},
+            {"mcq-result-unanswered", secondAccount, unansweredResult}, // sans réponse du joueur : aucune marque
             {"mcq-result-no-proposal", player,
              TextScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"B", Palette::Pink}}}}, // aucune proposition retenue : le texte en deux lignes (US-FW-013 CA-6)
             {"speed-opening", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge"}},

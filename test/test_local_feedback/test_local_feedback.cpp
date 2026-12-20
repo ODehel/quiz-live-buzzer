@@ -18,7 +18,7 @@ TEST_P(AcknowledgeAnswerTest, AcknowledgeAnswerHighlightsTheChosenZoneWithoutTex
     BuzzedState buzzedState;
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{MarkedZonesScreen{"", {}, GetParam().second}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{MarkedZonesScreen{"", {}, GetParam().second, std::nullopt, "", true}})).Times(1);
 
     screenLocalFeedback.AcknowledgeAnswer(GetParam().first);
 }
@@ -117,7 +117,7 @@ TEST(ScreenLocalFeedbackTest, ATopBarChangedAfterConstructionIsTheOneShownByTheN
     ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
     visibleTopBar.Set(TopBar::ForPlayer("Camille"));
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{MarkedZonesScreen{"", {}, 0}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("Camille"), ScreenModel{MarkedZonesScreen{"", {}, 0, std::nullopt, "", true}})).Times(1);
 
     screenLocalFeedback.AcknowledgeAnswer('A');
 }

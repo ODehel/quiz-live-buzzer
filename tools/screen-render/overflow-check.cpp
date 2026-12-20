@@ -155,6 +155,7 @@ namespace
     }
 
     const TopBar player = TopBar::ForPlayer("Léa");
+    const TopBar coloredPlayer = TopBar::ForAccount("quiz_buzzer_02");
 
     // La coupure (bandeau « Connexion perdue · Tentative 2/3 ») sur le dernier écran atténué : le champ `field` de `DimmedScreen` prend `value`.
     template <typename Field, typename Value>
@@ -205,6 +206,13 @@ namespace
     void CheckChoices(Judge &judge, const MemoryDevice &lcd)
     {
         const std::vector<Region> frames = CardFrames(lcd, HeaderBand::Bottom);
+        // La pilule déborde de `ChoiceTagOverhang` px au-dessus de la carte choisie : le texte extrême d'une autre carte (celle du dessus, pour une carte du bas) est dessous, il peut en changer la part recouverte.
+        std::vector<Region> framesWithTag = frames;
+        for (Region &frame : framesWithTag)
+        {
+            frame.y -= ZoneGrid::ChoiceTagOverhang;
+            frame.height += ZoneGrid::ChoiceTagOverhang;
+        }
         const std::vector<Region> lostFrames = CardFrames(lcd, ConnectionLostScreen::DimmedTop);
         const std::vector<std::string> shortChoices(ZoneGrid::ZoneCount, shortText);
         for (const Extreme &choice : Choices())
@@ -214,12 +222,60 @@ namespace
                 const std::string where = " (carte " + std::string(1, static_cast<char>('A' + position)) + ")";
                 const std::vector<std::string> texts = ChoicesWith(position, choice.text);
                 judge.Confined("propositions" + where, choice, player, ZonesScreen{shortChoices, "Question 3"}, ZonesScreen{texts, "Question 3"}, frames);
-                judge.Confined("proposition choisie" + where, choice, player, MarkedZonesScreen{"Réponse enregistrée", shortChoices, position},
-                               MarkedZonesScreen{"Réponse enregistrée", texts, position}, frames);
+                // Le vote (US-FW-011 CA-10) : la carte choisie porte son cadre ; la pilule de son étiquette déborde de la carte, la différence est donc jugée sur les cadres élargis de la bande de la pilule.
+                judge.Confined("proposition choisie" + where, choice, coloredPlayer, MarkedZonesScreen{"Réponse enregistrée", shortChoices, position, std::nullopt, "", true, coloredPlayer.playerColor},
+                               MarkedZonesScreen{"Réponse enregistrée", texts, position, std::nullopt, "", true, coloredPlayer.playerColor}, framesWithTag);
                 judge.Confined("coupure sur les propositions" + where, choice, player.WithLinkCut(), LostOver(&DimmedScreen::zoneTexts, shortChoices), LostOver(&DimmedScreen::zoneTexts, texts), lostFrames);
             }
             const std::vector<std::string> allExtreme(ZoneGrid::ZoneCount, choice.text);
             judge.Confined("propositions (quatre cartes)", choice, player, ZonesScreen{shortChoices, "Question 3"}, ZonesScreen{allExtreme, "Question 3"}, frames);
+        }
+    }
+
+    // --- L'étiquette « Ton choix » à cheval sur le bord haut de la carte (US-FW-011 CA-10) : ce qu'elle recouvre. L'encre d'un texte sous la pilule est ce qui change entre l'écran et le même écran sans ce texte.
+    // Les propositions vraisemblables (jusqu'aux 40 caractères du hub, en mots) n'y laissent aucun pixel d'encre ; l'en-tête, centré dans sa bande, y laisse le pied de ses lettres : borné, et dit en dette.
+    // Un mot de 40 « W » (coupé par « … »), qui remplit la carte, n'est pas jugé : il est recouvert, comme n'importe quel texte qui remplit la carte jusqu'à son bord haut.
+    constexpr int maxHeaderInkUnderTheTag = 90; // mesuré : 82 px sous l'en-tête « Bonne réponse : A · Votre réponse : A », sur la carte A (le pied de « Votre ») ; 36 px sous « Réponse enregistrée »
+
+    int InkUnder(MemoryDevice &lcd, const Region &region, const ScreenModel &withText, const ScreenModel &withoutText)
+    {
+        Scenario with(lcd);
+        with.screen.Display(coloredPlayer, withText);
+        const Pixels drawn = Capture(lcd);
+        Scenario without(lcd);
+        without.screen.Display(coloredPlayer, withoutText);
+        const Difference difference = Compare(drawn, Capture(lcd), lcd.width(), region);
+        return difference.total - difference.outside;
+    }
+
+    void CheckChoiceTag(Checks &checks, MemoryDevice &lcd)
+    {
+        const ProportionalTextMeasurer measurer = MakeMeasurer();
+        const ZoneGrid grid(lcd.width(), HeaderBand::Bottom, lcd.height() - HeaderBand::Bottom);
+        const int labelWidth = measurer.Width(ChoiceMark::TagLabel, GfxFonts::Oswald30);
+        const std::vector<std::string> noTexts(ZoneGrid::ZoneCount, "");
+        const std::vector<std::vector<std::string>> propositions{
+            {"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"},
+            {"Le théorème de Pythagore énoncé", "La loi de la gravitation univ.", "Une phrase de vingt-huit lettres", "Un texte de quarante caractères au maximum ici"},
+            {"Wolfgang Amadeus Mozart (1756)", "Ludwig van Beethoven (1770)", "Johann Sebastian Bach (1685)", "Frédéric Chopin (1810) pianiste"},
+            {"Oui", "Non", "Peut-être", "Je ne sais pas"},
+            {"Mots de quatre lettres mots de six", "Une très longue proposition de réponse qui", "Court", "Quarante caractères tout rond pour voir !!"}};
+        std::vector<std::string> headers{"Question 3", "Question 12", "Réponse enregistrée", "Bonne réponse : A"};
+        for (char correct = 'A'; correct <= 'D'; ++correct)
+            for (char answered = 'A'; answered <= 'D'; ++answered)
+                headers.push_back(std::string("Bonne réponse : ") + correct + " · Votre réponse : " + answered);
+        for (size_t zone = 0; zone < ZoneGrid::ZoneCount; ++zone)
+        {
+            const ZoneRect tag = grid.ChoiceTagAt(zone, labelWidth);
+            const Region region{tag.x, tag.y, tag.width, tag.height};
+            const std::string where = " (carte " + std::string(1, static_cast<char>('A' + zone)) + ")";
+            for (const std::vector<std::string> &texts : propositions)
+                checks.Expect(InkUnder(lcd, region, ZonesScreen{texts, ""}, ZonesScreen{noTexts, ""}) == 0, "l'étiquette ne recouvre aucune encre de proposition (« " + texts[zone] + " »)" + where);
+            for (const std::string &header : headers)
+            {
+                const int ink = InkUnder(lcd, region, ZonesScreen{noTexts, header}, ZonesScreen{noTexts, ""});
+                checks.Expect(ink <= maxHeaderInkUnderTheTag, "l'étiquette ne recouvre que le pied de l'en-tête « " + header + " »" + where);
+            }
         }
     }
 
@@ -321,6 +377,7 @@ int main()
 
     CheckTitles(judge, lcd);
     CheckChoices(judge, lcd);
+    CheckChoiceTag(checks, lcd);
     CheckAnswers(judge, lcd);
     CheckNames(judge, lcd);
 

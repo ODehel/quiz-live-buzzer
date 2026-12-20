@@ -12,11 +12,26 @@ namespace
     const std::vector<std::string> choices{"Claude Monet", "Édouard Manet", "Pierre-Auguste Renoir", "Paul Cézanne"};
     const std::string speedTitle = "Quel fleuve traverse Orléans, Tours et Nantes avant de rejoindre l’océan Atlantique ?";
 
+    // La région que le redessin de la zone peut changer : sa cellule, et la bande de `ChoiceTagOverhang` px au-dessus d'elle où l'étiquette « Ton choix » déborde (sur l'en-tête, ou sur la carte du dessus).
     Region CellOf(const MemoryDevice &lcd, size_t zone)
     {
         const int areaTop = HeaderBand::Bottom;
         const ZoneRect cell = ZoneGrid(lcd.width(), areaTop, lcd.height() - areaTop).At(zone);
-        return {cell.x, cell.y, cell.width, cell.height};
+        return {cell.x, cell.y - ZoneGrid::ChoiceTagOverhang, cell.width, cell.height + ZoneGrid::ChoiceTagOverhang};
+    }
+
+    // Les écrans du joueur `quiz_buzzer_02` : le vote (la zone choisie clignote, c'est le choix du joueur) et le résultat (la bonne réponse clignote, la zone du joueur est marquée).
+    const TopBar secondAccount = TopBar::ForAccount("quiz_buzzer_02");
+    const std::optional<uint32_t> colour2 = secondAccount.playerColor;
+
+    MarkedZonesScreen Vote(size_t zone)
+    {
+        return MarkedZonesScreen{"Réponse enregistrée", choices, zone, std::nullopt, "", true, colour2};
+    }
+
+    MarkedZonesScreen Result(size_t correct, std::optional<size_t> player)
+    {
+        return MarkedZonesScreen{"Bonne réponse : A · Votre réponse : B", choices, correct, player, "", false, colour2};
     }
 
     Region BannerOf(const MemoryDevice &lcd)
@@ -27,7 +42,7 @@ namespace
     // Le redessin de la zone en évidence : `screenModel` affiché, puis la phase `Off`, puis `Lit`.
     void CheckZoneBlink(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &screenModel)
     {
-        const TopBar topBar = TopBar::ForPlayer("Léa");
+        const TopBar topBar = secondAccount;
         const Region cell = CellOf(lcd, *screenModel.highlightedZone);
         Scenario scenario(lcd);
         scenario.screen.Display(topBar, screenModel);
@@ -47,6 +62,23 @@ namespace
 
         scenario.screen.RedrawHighlightedZone(screenModel, BlinkPhase::Lit);
         checks.Expect(Compare(displayed, Capture(lcd), lcd.width(), cell).total == 0, name + " : le retour à la phase allumée redonne exactement l'écran affiché");
+    }
+
+    // La phase éteinte d'un vote est l'écran « comme si rien n'était choisi » (choix d'Olivier du 2026-12-19) : au pixel près l'écran des propositions sous le même en-tête, sans cadre, sans étiquette
+    // et avec l'en-tête restitué sous la bande où l'étiquette débordait.
+    void CheckVoteOffPhaseIsTheScreenWithNothingChosen(Checks &checks, MemoryDevice &lcd, size_t zone)
+    {
+        const std::string name = "zone " + std::to_string(zone) + " choisie";
+        Scenario withChoice(lcd);
+        withChoice.screen.Display(secondAccount, Vote(zone));
+        withChoice.screen.RedrawHighlightedZone(Vote(zone), BlinkPhase::Off);
+        const Pixels off = Capture(lcd);
+
+        Scenario nothingChosen(lcd);
+        nothingChosen.screen.Display(secondAccount, ZonesScreen{choices, "Réponse enregistrée"});
+        const Pixels expected = Capture(lcd);
+
+        checks.Expect(Compare(expected, off, lcd.width(), {0, 0, 0, 0}).total == 0, name + " : éteinte, l'écran est identique à celui où rien n'est choisi (étiquette et cadre effacés, en-tête restitué)");
     }
 
     // Aucune zone en évidence, ou une zone absente du texte : rien n'est repeint, à aucune phase.
@@ -94,8 +126,15 @@ int main()
     Checks checks;
 
     for (size_t zone = 0; zone < choices.size(); ++zone)
-        CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie", MarkedZonesScreen{"Réponse enregistrée", choices, zone});
-    CheckZoneBlink(checks, lcd, "bonne réponse A, réponse fausse B", MarkedZonesScreen{"Bonne réponse : A · Votre réponse : B", choices, 0, 1});
+    {
+        CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
+        CheckVoteOffPhaseIsTheScreenWithNothingChosen(checks, lcd, zone);
+    }
+    // Le résultat : la bonne réponse clignote, la zone du joueur (fausse ou juste, voisine au-dessus, en dessous ou à côté) garde son cadre et son étiquette, dont la pilule déborde dans la région redessinée.
+    for (size_t correct = 0; correct < choices.size(); ++correct)
+        for (size_t player = 0; player < choices.size(); ++player)
+            CheckZoneBlink(checks, lcd, "bonne réponse " + std::string(1, static_cast<char>('A' + correct)) + ", joueur " + std::string(1, static_cast<char>('A' + player)), Result(correct, player));
+    CheckZoneBlink(checks, lcd, "bonne réponse A, joueur sans réponse", Result(0, std::nullopt));
     CheckZoneRedrawWithoutHighlight(checks, lcd, "aucune zone en évidence", MarkedZonesScreen{"Question 3", choices});
     CheckZoneRedrawWithoutHighlight(checks, lcd, "zone en évidence sans texte", MarkedZonesScreen{"Question 3", {"Oui", "Non"}, 3});
 

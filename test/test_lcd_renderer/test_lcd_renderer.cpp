@@ -800,7 +800,7 @@ TEST(LcdRendererTest, McqQuestionResultShowsTheOneLineHeaderWithTheCorrectZoneHi
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser};
 
-    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(InitTopBar, ScreenModel{MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, 1, ExpectedTexts::McqResultWithoutZones("B", "B")}})).Times(1);
 
     lcdRenderer.Apply(HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"));
 }
@@ -1093,7 +1093,7 @@ INSTANTIATE_TEST_SUITE_P(
         ChangingScreenCase{HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Quel fleuve ?"), QuestionTitleScreen{"Question 3", "Quel fleuve ?"}, false},
         ChangingScreenCase{HubMessage{"question_choices"}.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), ZonesScreen{FourChoices, "Question"}, false},
         ChangingScreenCase{HubMessage{"answer_received"}, MarkedZonesScreen{"Réponse enregistrée"}, true},
-        ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")}, false},
+        ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, 1, ExpectedTexts::McqResultWithoutZones("B", "B")}, false},
         ChangingScreenCase{HubMessage{"question_result"}.WithCorrectAnswer("Paris").WithCorrect(true), SpeedResultScreen{"Validé", "Bonne réponse", "Paris", SpeedVerdict::Validated}, false},
         ChangingScreenCase{HubMessage{"buzz_accepted"}, StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"}, false},
         ChangingScreenCase{HubMessage{"buzz_locked"}.WithBuzzerUsername("Alice"), StatusBannerScreen{"Alice", " a buzzé", "", ""}, false},

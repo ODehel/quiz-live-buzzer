@@ -216,14 +216,14 @@ TEST(ScreenPresenterQuestionChoicesTest, LeavesTheScreenUnchangedWithoutChoices)
 }
 
 // US-FW-013 CA-2, CA-3, CA-5 : le résultat MCQ garde la mise en page de la question (en-tête d'une ligne, zones à leur place, bonne réponse en évidence) ; le texte en deux lignes est celui du repli sans propositions (CA-6).
-// Les zones sont laissées vides : `RetainingScreen` les remplit. Un joueur qui a la bonne réponse n'a pas de zone marquée (CA-4).
+// Les zones sont laissées vides : `RetainingScreen` les remplit. Un joueur qui a la bonne réponse a sa zone marquée, qui est celle de la bonne réponse (CA-4 réécrit).
 TEST(ScreenPresenterQuestionResultTest, McqResultOfAPlayerWhoWasRightPresentsTheOneLineHeaderAndTheCorrectZoneHighlighted)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_result"}.WithCorrectAnswer("B").WithPlayerAnswer("B"), false);
 
-    const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, std::nullopt, ExpectedTexts::McqResultWithoutZones("B", "B")};
+    const ScreenModel expected = MarkedZonesScreen{ExpectedTexts::McqResultHeader("B", "B"), {}, 1, 1, ExpectedTexts::McqResultWithoutZones("B", "B")};
     EXPECT_EQ(expected, screen);
 }
 
@@ -350,7 +350,7 @@ TEST_P(TappedAnswerTest, PresentsTheChosenZoneWithoutText)
 
     const ScreenModel screen = presenter.ScreenForTappedAnswer(GetParam().first);
 
-    const ScreenModel expected = MarkedZonesScreen{"", {}, GetParam().second};
+    const ScreenModel expected = MarkedZonesScreen{"", {}, GetParam().second, std::nullopt, "", true}; // le choix du joueur, pas la bonne réponse (US-FW-011 CA-10)
     EXPECT_EQ(expected, screen);
 }
 

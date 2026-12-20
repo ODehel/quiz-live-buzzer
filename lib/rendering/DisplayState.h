@@ -71,10 +71,11 @@ public:
         return McqResultText(message, " · ");
     }
 
-    // La zone du joueur d'un résultat MCQ (US-FW-013 CA-4), lue dans le message seul : celle de son `player_answer`.
+    // La zone du joueur d'un résultat MCQ (US-FW-013 CA-4), lue dans le message seul : celle de son `player_answer`, juste ou fausse (la carte or de la bonne réponse porte alors sa marque) ;
+    // sans réponse du joueur, aucune.
     int PlayerZoneFor(const HubMessage &message) const
     {
-        if (!IsMcqResult(message) || message.PlayerAnswer() == message.CorrectAnswer() || !IsLetterAnswer(message.PlayerAnswer()))
+        if (!IsMcqResult(message) || !IsLetterAnswer(message.PlayerAnswer()))
             return NoZone;
         return ZoneIndexForAnswer(message.PlayerAnswer()[0]);
     }
