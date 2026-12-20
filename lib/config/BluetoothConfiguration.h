@@ -1,0 +1,44 @@
+#ifndef BLUETOOTH_CONFIGURATION_H
+#define BLUETOOTH_CONFIGURATION_H
+
+#include <ArduinoJson.h>
+#include <optional>
+#include <string>
+#include "BluetoothResultNotifier.h"
+#include "BuzzerConfiguration.h"
+#include "Clock.h"
+#include "ConfigurationMailbox.h"
+#include "ConfigurationStore.h"
+#include "DelayedRestart.h"
+#include "Restarter.h"
+
+// L'écriture `configuration` reçue par Bluetooth (US-FW-024 CA-4 à CA-7), traitée dans la tâche principale (CA-11).
+class BluetoothConfiguration
+{
+private:
+    ConfigurationMailbox &mailbox;
+    ConfigurationStore &store;
+    BluetoothResultNotifier &notifier;
+    DelayedRestart restart;
+
+public:
+    BluetoothConfiguration(ConfigurationMailbox &mailbox, ConfigurationStore &store, BluetoothResultNotifier &notifier, Clock &clock, Restarter &restarter)
+        : mailbox(mailbox), store(store), notifier(notifier), restart(clock, restarter)
+    {
+    }
+
+    // Appelé à chaque tour de la tâche principale.
+    void Poll()
+    {
+        const std::optional<std::string> written = mailbox.Take();
+        if (!written)
+            return;
+        JsonDocument document;
+        deserializeJson(document, *written);
+        const std::string noText;
+        store.Save(BuzzerConfiguration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
+                                       document["accountName"] | noText, document["accountPassword"] | noText});
+    }
+};
+
+#endif
