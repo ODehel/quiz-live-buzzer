@@ -178,6 +178,9 @@ namespace TearingProbe
         NoConnection
     };
 
+    // Le port UDP où la sonde reçoit, puis jette, le flot envoyé par le script, dès le Wi-Fi rejoint.
+    inline constexpr uint16_t UdpPort = 47474;
+
     // Rejoint le Wi-Fi de la configuration enregistrée par le firmware normal, comme lui : `ConfigurationStore::Load` (six champs validés), puis `StationConnection`
     // (30 s au plus). La configuration est relue, jamais écrite. Sans valeur : le Wi-Fi est rejoint.
     inline std::optional<WifiFailure> JoinSavedWifi(ConfigurationStore &store, StationConnection &connection)
