@@ -78,55 +78,47 @@ namespace TearingProbe
         uint64_t total = 0;
     };
 
-    // Les lignes du port série (`README.md`, « Lignes du port série »).
+    // Les lignes du port série (`README.md`, « Lignes du port série ») : préfixe `PROBE `, mot-clé, puis les champs séparés par une espace.
     inline std::string StartLine(uint32_t frequencyHz)
     {
-        (void)frequencyHz;
-        return "";
+        return "PROBE START " + std::to_string(frequencyHz);
+    }
+
+    // Le début commun des lignes d'un scénario : `PROBE <MOT> <S> <fréquence>`.
+    inline std::string ScenarioLine(const char *keyword, Scenario scenario, uint32_t frequencyHz)
+    {
+        return std::string("PROBE ") + keyword + " " + Label(scenario) + " " + std::to_string(frequencyHz);
     }
 
     inline std::string WaitLine(Scenario scenario, uint32_t frequencyHz)
     {
-        (void)scenario;
-        (void)frequencyHz;
-        return "";
+        return ScenarioLine("WAIT", scenario, frequencyHz);
     }
 
     inline std::string BeginLine(Scenario scenario, uint32_t frequencyHz)
     {
-        (void)scenario;
-        (void)frequencyHz;
-        return "";
+        return ScenarioLine("BEGIN", scenario, frequencyHz);
     }
 
     inline std::string StepLine(Scenario scenario, uint32_t frequencyHz, size_t step, uint32_t microseconds)
     {
-        (void)scenario;
-        (void)frequencyHz;
-        (void)step;
-        (void)microseconds;
-        return "";
+        return ScenarioLine("STEP", scenario, frequencyHz) + " i=" + std::to_string(step) + " us=" + std::to_string(microseconds);
     }
 
     inline std::string EndLine(Scenario scenario, uint32_t frequencyHz, const StepDurations &durations)
     {
-        (void)scenario;
-        (void)frequencyHz;
-        (void)durations;
-        return "";
+        return ScenarioLine("END", scenario, frequencyHz) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
+               " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average());
     }
 
     inline std::string ErrorLine(Scenario scenario, uint32_t frequencyHz, const char *reason)
     {
-        (void)scenario;
-        (void)frequencyHz;
-        (void)reason;
-        return "";
+        return ScenarioLine("ERROR", scenario, frequencyHz) + " " + reason;
     }
 
     inline std::string DoneLine()
     {
-        return "";
+        return "PROBE DONE";
     }
 
     // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
