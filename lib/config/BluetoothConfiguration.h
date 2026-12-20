@@ -62,7 +62,7 @@ private:
     void Handle(const std::string &written)
     {
         JsonDocument document;
-        if (written.size() > MaxWriteBytes || deserializeJson(document, written))
+        if (written.size() > MaxWriteBytes || deserializeJson(document, written) || !document.is<JsonObject>())
         {
             NotifyInvalid({ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName, ConfigurationField::AccountPassword});
             return;
