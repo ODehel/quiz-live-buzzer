@@ -77,24 +77,33 @@ public:
     }
 };
 
-// Le verrou entre la tâche Bluetooth et la tâche principale, joué dans une seule tâche : `afterUnlock` simule l'autre tâche, qui attendait le verrou
-// et passe dès qu'il est rendu (une seule fois).
+// Le verrou entre la tâche Bluetooth et la tâche principale, joué dans une seule tâche, chaque simulation une seule fois :
+// `beforeLock` simule l'autre tâche, qui tenait le verrou et finit son passage avant que `lock` ne rende la main ;
+// `afterUnlock` simule l'autre tâche, qui attendait le verrou et passe dès qu'il est rendu.
 class FakeTaskLock : public TaskLock
 {
+private:
+    static void RunOnce(std::function<void()> &otherTask)
+    {
+        if (!otherTask)
+            return;
+        const std::function<void()> once = std::move(otherTask);
+        otherTask = nullptr;
+        once();
+    }
+
 public:
+    std::function<void()> beforeLock;
     std::function<void()> afterUnlock;
 
     void lock() override
     {
+        RunOnce(beforeLock);
     }
 
     void unlock() override
     {
-        if (!afterUnlock)
-            return;
-        const std::function<void()> otherTask = std::move(afterUnlock);
-        afterUnlock = nullptr;
-        otherTask();
+        RunOnce(afterUnlock);
     }
 };
 
