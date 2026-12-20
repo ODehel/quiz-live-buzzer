@@ -234,9 +234,10 @@ private:
         drawing = &device;
         loadedSmoothFont = -1;
         const int bottom = region.y + region.height;
-        for (int top = region.y; top < bottom; top += sendStripRows)
+        const int stripRows = sendStripRows; // une copie : `std::min` prend des références, et une constante statique qu'on référence doit être définie hors de la classe (échec d'édition de liens à -O0)
+        for (int top = region.y; top < bottom; top += stripRows)
         {
-            device.setClipRect(region.x, top, region.width, std::min(sendStripRows, bottom - top));
+            device.setClipRect(region.x, top, region.width, std::min(stripRows, bottom - top));
             offscreen.pushSprite(&device, 0, 0);
 #ifdef ARDUINO
             delay(sendStripPauseMs); // laisse la dalle relire son tampon avant la bande suivante
