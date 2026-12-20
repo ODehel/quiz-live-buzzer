@@ -343,6 +343,62 @@ TEST_P(NotAnObjectTest, NotifiesTheFourFields)
 
 INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, NotAnObjectTest, ::testing::Values(R"(["Bureau","bureau-secret"])", R"("Bureau")", "42", "null"));
 
+// US-FW-024 CA-7 : une écriture valide pendant l'attente réenregistre et repousse le redémarrage de 2 s.
+TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitPostponesTheRestart)
+{
+    Write(ValidWifiAndAccount);
+    clock.Advance(1500);
+    Write(ValidWifiOnly);
+
+    clock.Advance(1999);
+    bluetooth.Poll();
+    EXPECT_EQ(restarter.restartCount, 0);
+    clock.Advance(1);
+    bluetooth.Poll();
+    EXPECT_EQ(restarter.restartCount, 1);
+}
+
+TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitIsSavedAgain)
+{
+    Write(ValidWifiAndAccount);
+    clock.Advance(1500);
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(storage.writeCount, 2);
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->wifiSsid, "Bureau");
+}
+
+// Choix de Claude (constat reporté d'office) : une écriture invalide pendant l'attente n'enregistre rien et ne touche pas au redémarrage
+// déjà prévu, qui applique la dernière écriture valide (CA-5 : « aucun redémarrage » de son fait).
+TEST_F(BluetoothConfigurationTest, AnInvalidWriteDuringTheWaitKeepsTheRestartAlreadyPlanned)
+{
+    Write(ValidWifiAndAccount);
+    clock.Advance(1500);
+    Write(R"({"wifiSsid":""})");
+
+    clock.Advance(500);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 1);
+}
+
+TEST_F(BluetoothConfigurationTest, NotifiesNothingWithoutAWrite)
+{
+    bluetooth.Poll();
+
+    EXPECT_TRUE(notifier.notified.empty());
+}
+
+TEST_F(BluetoothConfigurationTest, NeverRestartsWithoutAWrite)
+{
+    clock.Advance(2000);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
