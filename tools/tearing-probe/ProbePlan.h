@@ -59,6 +59,21 @@ namespace TearingProbe
         return "";
     }
 
+    // Le nom d'un palier sur l'écran de la sonde (pause et scénario), pour le retrouver sur la vidéo.
+    inline const char *StageTitle(Stage stage)
+    {
+        switch (stage)
+        {
+        case Stage::Off:
+            return "Wi-Fi coupé";
+        case Stage::Idle:
+            return "Wi-Fi connecté au repos";
+        case Stage::Traffic:
+            return "Wi-Fi + trafic";
+        }
+        return "";
+    }
+
     // L'ordre joué : les deux scénarios à chaque palier.
     inline constexpr std::array<Stage, 3> Stages{Stage::Off, Stage::Idle, Stage::Traffic};
 
