@@ -21,24 +21,30 @@ private:
     BluetoothResultNotifier &notifier;
     DelayedRestart restart;
 
+    void Handle(const std::string &written)
+    {
+        JsonDocument document;
+        deserializeJson(document, written);
+        const std::string noText;
+        store.Save(BuzzerConfiguration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
+                                       document["accountName"] | noText, document["accountPassword"] | noText});
+        notifier.Notify(R"({"saved":true})");
+        restart.Schedule();
+    }
+
 public:
     BluetoothConfiguration(ConfigurationMailbox &mailbox, ConfigurationStore &store, BluetoothResultNotifier &notifier, Clock &clock, Restarter &restarter)
         : mailbox(mailbox), store(store), notifier(notifier), restart(clock, restarter)
     {
     }
 
-    // Appelé à chaque tour de la tâche principale.
+    // Appelé à chaque tour de la tâche principale : traite l'écriture déposée, puis redémarre quand le délai est écoulé.
     void Poll()
     {
         const std::optional<std::string> written = mailbox.Take();
-        if (!written)
-            return;
-        JsonDocument document;
-        deserializeJson(document, *written);
-        const std::string noText;
-        store.Save(BuzzerConfiguration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
-                                       document["accountName"] | noText, document["accountPassword"] | noText});
-        notifier.Notify(R"({"saved":true})");
+        if (written)
+            Handle(*written);
+        restart.Poll();
     }
 };
 
