@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <array>
 #include <optional>
 #include <string>
 #include "BoardPanel.h"
@@ -6,6 +7,14 @@
 #include "../../tools/tearing-probe/ProbePlan.h"
 
 using namespace TearingProbe;
+
+// Les fréquences validées par Olivier, dans l'ordre : 15 MHz (celle du Basic aujourd'hui), puis 12 et 10 MHz.
+TEST(TearingProbeFrequencyTest, TheFrequenciesAreTheBasicOneThenTwelveThenTenMegahertz)
+{
+    constexpr std::array<uint32_t, 3> expected{15000000, 12000000, 10000000};
+
+    EXPECT_EQ(PixelFrequenciesHz, expected);
+}
 
 // Après un `esp_restart()` de la sonde, la mémoire RTC porte la marque et l'indice de la fréquence suivante : on la reprend.
 TEST(TearingProbeBootTest, ASoftwareRestartWithTheMarkerResumesAtTheRetainedFrequency)
