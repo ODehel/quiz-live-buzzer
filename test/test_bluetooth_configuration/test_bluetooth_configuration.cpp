@@ -241,6 +241,48 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, HalfAccountTest,
                          [](const ::testing::TestParamInfo<HalfAccount> &info)
                          { return std::string(info.param.name); });
 
+struct SavedState
+{
+    const char *name;
+    std::optional<BuzzerConfiguration> saved;
+};
+
+std::ostream &operator<<(std::ostream &out, const SavedState &savedState)
+{
+    return out << savedState.name;
+}
+
+BuzzerConfiguration WithSavedAccount(const std::string &accountName, const std::string &accountPassword)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.accountName = accountName;
+    configuration.accountPassword = accountPassword;
+    return configuration;
+}
+
+// US-FW-024 CA-5 : aucun compte écrit et aucun compte valide enregistré, les deux champs du compte sont fautifs.
+class WithoutAValidSavedAccountTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<SavedState>
+{
+};
+
+TEST_P(WithoutAValidSavedAccountTest, AWifiAloneNotifiesBothAccountFields)
+{
+    if (GetParam().saved)
+        store.Save(*GetParam().saved);
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["accountName","accountPassword"]})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, WithoutAValidSavedAccountTest,
+                         ::testing::Values(SavedState{"NothingSaved", std::nullopt},
+                                           SavedState{"EmptySavedAccount", WithSavedAccount("", "")},
+                                           SavedState{"SavedNameOutOfItsBounds", WithSavedAccount(std::string(65, 'n'), "account-secret")},
+                                           SavedState{"SavedPasswordOutOfItsBounds", WithSavedAccount("quiz_buzzer_01", std::string(11, 'p'))}),
+                         [](const ::testing::TestParamInfo<SavedState> &info)
+                         { return std::string(info.param.name); });
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
