@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 
 // L'écriture `configuration` reçue par Bluetooth, déposée par la tâche Bluetooth et prise par la tâche principale (US-FW-024 CA-11).
 class ConfigurationMailbox
@@ -16,9 +17,12 @@ public:
         written = write;
     }
 
+    // L'écriture déposée, une seule fois ; aucune : sans valeur.
     std::optional<std::string> Take()
     {
-        return written;
+        std::optional<std::string> taken = std::move(written);
+        written.reset();
+        return taken;
     }
 };
 
