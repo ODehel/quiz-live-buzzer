@@ -29,6 +29,16 @@ TEST_F(BluetoothWindowTest, TurnsTheBluetoothOffAtTheFirstAuthSuccess)
     EXPECT_EQ(radio.turnOffCount, 1);
 }
 
+// Une coupure en partie (US-FW-015) puis une reconnexion amènent un nouvel `auth_success` : la pile, déjà libérée, n'est pas arrêtée une seconde fois.
+TEST_F(BluetoothWindowTest, DoesNotTurnTheBluetoothOffAgainAtALaterAuthSuccess)
+{
+    window.OnAuthSuccess();
+
+    window.OnAuthSuccess();
+
+    EXPECT_EQ(radio.turnOffCount, 1);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
