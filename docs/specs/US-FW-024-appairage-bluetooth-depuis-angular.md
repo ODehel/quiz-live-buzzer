@@ -1,7 +1,7 @@
 # US-FW-024 — Appairage Bluetooth depuis Angular
 
 - **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
-- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). **Tranche 1, le 2026-12-20** (`chore(build): try NimBLE 1.4.x in the flash budget`, décision #242) : **flash mesurée (la pile tient), contrôle à la main sur le Basic en attente** (82,2 % estimés sans la page, 83,2 % avec ; annonce, réponse au scan, MAC Bluetooth et écriture de 512 octets depuis Chrome à constater par Olivier). Aucun code de production.
+- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). **Tranche 1, le 2026-12-20** (`chore(build): try NimBLE 1.4.x in the flash budget`, décision #242) : **flash mesurée (la pile tient), contrôle à la main fait sur le Basic le 2026-12-20** (82,2 % estimés sans la page, 83,2 % avec ; annonce, réponse au scan, nom, écriture de 512 octets et notification constatés depuis Chrome 158 sous Windows : 11 assertions sur 12 ; la seule en échec, MAC Bluetooth = base + 2, est une erreur de la spec, corrigée dans le contrat ; artefacts sur la dalle au démarrage avec l'essai seulement, en dette). Aucun code de production.
 - **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
 
 ## User story
@@ -33,7 +33,7 @@
 
 ## Contrat Bluetooth (choix de Claude, constats reportés d'office : démarrage, hors partie jouée)
 
-- **Nom** : `BuzzOLive-XXXX`, XXXX = les 4 derniers chiffres hexadécimaux, en majuscules, de l'adresse MAC **Bluetooth** du buzzer (sur l'ESP32-S3 : MAC de base + 2, lue par `esp_read_mac(…, ESP_MAC_BT)`, avant même d'initialiser la pile). L'annonce (31 octets au plus) porte les drapeaux et l'**UUID du service** (21 octets) ; le **nom** va dans la **réponse au scan** (16 octets), que Chrome lit pour sa liste.
+- **Nom** : `BuzzOLive-XXXX`, XXXX = les 4 derniers chiffres hexadécimaux, en majuscules, de l'adresse MAC **Bluetooth** du buzzer (MAC de base + 1 sur ce buzzer, constaté le 2026-12-20 : le framework Arduino 2.0.17 est configuré à deux adresses universelles, où station Wi-Fi = base et Bluetooth = base + 1 ; la règle « + 2 » est celle de quatre adresses ; toujours lue par `esp_read_mac(…, ESP_MAC_BT)`, avant même d'initialiser la pile). L'annonce (31 octets au plus) porte les drapeaux et l'**UUID du service** (21 octets) ; le **nom** va dans la **réponse au scan** (16 octets), que Chrome lit pour sa liste.
 - **Un service** à UUID propre au projet (tiré à la tranche 2, écrit dans cette US et dans celle d'Angular), annoncé pour que Chrome filtre la liste sur lui (`requestDevice({filters:[{services:[…]}]})`).
 - **Trois caractéristiques** :
   - `identity` (lecture) : JSON `{"account":"quiz_buzzer_03"}`, ou `{"account":null}` sans compte enregistré ; **jamais** de mot de passe ni de Wi-Fi ;
@@ -82,7 +82,28 @@ Env `esp32-nimble-trial` (`platformio.ini`) : le firmware entier (`src/`, inchan
 
 **Conclusion : la pile tient.** Même avec la page, l'essai laisse 341 479 octets libres (16,8 %). L'estimation sans la page est **par défaut** : la somme des symboles ne compte ni les chaînes littérales (le HTML de la page), ni les tables anonymes, ni le code partagé avec le reste du firmware ; la vraie économie de CA-10 est un peu plus grande. La RAM statique ne dit pas le tas que le contrôleur et l'hôte NimBLE prennent à l'initialisation (non mesuré).
 
-**Reste à constater à la main** sur le Basic avec Chrome (contrôle d'Olivier) : l'annonce et la réponse au scan, le nom `BuzzOLive-XXXX` face à la MAC Bluetooth imprimée, l'écriture longue de 512 octets (Prepare/Execute), la notification de `result`, et le firmware qui joue normalement pendant l'annonce (coexistence Wi-Fi et Bluetooth).
+**Contrôle à la main** (Olivier, 2026-12-20, 15 h 17 à 15 h 31 ; CrowPanel Basic sur COM4, Chrome 158 sous Windows, branche à `765e465`, firmware normal de `main` `8bde0eb` remis ensuite ; script PowerShell 7 et page de test hors dépôt) : **11 PASS, 1 FAIL, 0 SKIP sur 12 assertions**, 2 observations.
+
+| Assertion | Résultat |
+|---|---|
+| Build de `esp32-nimble-trial` | PASS |
+| Flash de l'essai | PASS |
+| Ligne série `NIMBLE-TRIAL BT-MAC 3C:DC:75:60:6A:C1` | PASS |
+| Ligne série `NIMBLE-TRIAL ADVERTISING BuzzOLive-6AC1` | PASS |
+| Nom = 4 derniers chiffres hexadécimaux de la MAC Bluetooth | PASS |
+| MAC Bluetooth = MAC de base + 2 (base lue par esptool : `3C:DC:75:60:6A:C0`) | **FAIL** : base + 1 |
+| Chrome filtre la liste sur l'UUID du service (annonce) | PASS |
+| `device.name` lu par la page = `BuzzOLive-6AC1` | PASS |
+| Écriture de 512 octets avec réponse, sans erreur | PASS |
+| Notification `{"received":512}` | PASS |
+| Ligne série `NIMBLE-TRIAL RECEIVED 512` | PASS |
+| Firmware normal de `main` reflashé | PASS |
+
+- **O2, nom dans la liste de Chrome** : oui (`BuzzOLive-6AC1`) : la réponse au scan est lue.
+- **O1, écran au démarrage** : non, « il y a des artefacts avant l'affichage habituel » ; Olivier confirme qu'ils n'apparaissent pas avec le firmware normal. Cause non cherchée : dette « NimBLE : artefacts sur la dalle avant l'écran habituel au démarrage (essai seulement) ».
+- **A06, classement : erreur de la spec, pas du code.** ESP-IDF v4.4.7, `components/esp_hw_support/port/esp32s3/Kconfig.mac` : avec deux adresses universelles (`ESP32S3_UNIVERSAL_MAC_ADDRESSES_TWO`), station Wi-Fi = base + 0 et Bluetooth = base + 1 ; « + 2 » est la règle à quatre adresses (défaut de l'ESP32 classique). Le constat montre que le framework du buzzer est à deux adresses ; le code lit `esp_read_mac(ESP_MAC_BT)` et il est juste. Le contrat Bluetooth est corrigé.
+- **Écriture longue** : 512 octets passent avec les 12 blocs `msys_1` par défaut, MTU négocié par Chrome (la page ne voit pas comment Chrome découpe l'écriture).
+- **Non vérifié par ce contrôle** : la taille de l'annonce et de la réponse au scan (31 octets chacune) n'est pas mesurée ; le firmware n'a pas joué de partie (ni hub, ni coexistence Wi-Fi et Bluetooth) ; écriture de plus de 512 octets et JSON réels (tranches 3 et 5) ; Edge et autres navigateurs. Aucun CA de US-FW-024 n'est tenu par cet essai.
 
 **Contrat d'essai, provisoire** (`tools/nimble-trial/README.md`) : lignes série `NIMBLE-TRIAL BT-MAC …`, `NIMBLE-TRIAL ADVERTISING BuzzOLive-XXXX`, `NIMBLE-TRIAL RECEIVED N` ; service `17ace2bd-4c65-40e8-a56d-1dd6de2d238e`, `configuration` `7417d50b-571b-4fe2-bf14-79ebb731c87c` (écriture avec réponse, 512 octets), `result` `197ff8e6-fb4e-408b-b87c-1b15e1fa4266` (lecture, notification, `{"received":N}`). Pas de caractéristique `identity`, annonce permanente (relancée à chaque déconnexion) : CA-2 et CA-3 sont pour les tranches 3 et 5. Ces UUID peuvent être repris par la tranche 3 ; rien ne l'impose.
 
