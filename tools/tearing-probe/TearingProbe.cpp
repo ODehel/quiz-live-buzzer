@@ -131,7 +131,7 @@ namespace
             durations.Add(microseconds);
             PrintLine(StepLine(scenario, MeasuredStage, step, microseconds));
         }
-        PrintLine(EndLine(scenario, MeasuredStage, durations));
+        PrintLine(EndLine(scenario, MeasuredStage, durations, 0)); // Wi-Fi coupé : aucun octet reçu
     }
 
     // S1 : un vote réel dessiné par `GfxScreen`, puis `RedrawHighlightedZone` en alternant les phases, comme `RetainingScreen` en partie.

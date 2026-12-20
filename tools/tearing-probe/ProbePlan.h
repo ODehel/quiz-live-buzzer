@@ -140,10 +140,11 @@ namespace TearingProbe
         return ScenarioLine("STEP", scenario, stage) + " i=" + std::to_string(step) + " us=" + std::to_string(microseconds);
     }
 
-    inline std::string EndLine(Scenario scenario, Stage stage, const StepDurations &durations)
+    // `receivedBytes` : les octets UDP reçus pendant le scénario.
+    inline std::string EndLine(Scenario scenario, Stage stage, const StepDurations &durations, uint32_t receivedBytes)
     {
         return ScenarioLine("END", scenario, stage) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
-               " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average());
+               " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average()) + " rx=" + std::to_string(receivedBytes);
     }
 
     inline std::string ErrorLine(Scenario scenario, Stage stage, const char *reason)
