@@ -15,8 +15,7 @@ namespace TearingProbe
     {
         (void)restartedBySoftware;
         (void)retainedMarker;
-        (void)retainedIndex;
-        return 0;
+        return retainedIndex;
     }
 }
 
