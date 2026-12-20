@@ -26,8 +26,15 @@ private:
         JsonDocument document;
         deserializeJson(document, written);
         const std::string noText;
-        store.Save(BuzzerConfiguration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
-                                       document["accountName"] | noText, document["accountPassword"] | noText});
+        BuzzerConfiguration configuration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
+                                          document["accountName"] | noText, document["accountPassword"] | noText};
+        const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
+        if (document["accountName"].isNull() && saved)
+        {
+            configuration.accountName = saved->accountName;
+            configuration.accountPassword = saved->accountPassword;
+        }
+        store.Save(configuration);
         notifier.Notify(R"({"saved":true})");
         restart.Schedule();
     }
