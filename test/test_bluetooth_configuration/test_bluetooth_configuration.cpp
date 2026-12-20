@@ -399,6 +399,40 @@ TEST_F(BluetoothConfigurationTest, NeverRestartsWithoutAWrite)
     EXPECT_EQ(restarter.restartCount, 0);
 }
 
+// US-FW-024 CA-5 : les clés inconnues sont ignorées, y compris l'hôte et le port du hub, que le contrat ne porte pas.
+TEST_F(BluetoothConfigurationTest, IgnoresAHubAddressInTheWrite)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubHost":"10.0.0.1","hubPort":80})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubHost, "192.168.1.183");
+    EXPECT_EQ(store.LoadAsSaved()->hubPort, 3000);
+}
+
+// Choix de Claude (constat reporté d'office) : un champ d'un autre type qu'un texte est lu vide, donc hors bornes, comme le bloc enregistré (US-FW-022 CA-8).
+TEST_F(BluetoothConfigurationTest, AFieldThatIsNotATextIsInvalid)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":12345678,"wifiPassword":"bureau-secret"})");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["wifiSsid"]})"});
+}
+
+// Choix de Claude (constat reporté d'office) : un champ du compte à null n'est pas écrit ; deux à null gardent le compte enregistré (CA-4).
+TEST_F(BluetoothConfigurationTest, AnAccountWrittenAsNullKeepsTheSavedAccount)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":null,"accountPassword":null})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_01");
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
