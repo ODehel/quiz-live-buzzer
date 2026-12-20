@@ -48,8 +48,7 @@ namespace TearingProbe
     // La phase dessinée par l'action `step` (à partir de 1) de S1.
     inline BlinkPhase BlinkPhaseOfStep(size_t step)
     {
-        (void)step;
-        return BlinkPhase::Lit;
+        return step % 2 == 1 ? BlinkPhase::Off : BlinkPhase::Lit;
     }
 
     // Les fréquences de pixel mesurées, dans l'ordre : celle du Basic (15 MHz, `RgbPanelProfiles::Basic`), puis 12 et 10 MHz. La sonde redémarre entre deux.
