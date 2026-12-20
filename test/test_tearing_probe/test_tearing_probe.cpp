@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <optional>
 #include <string>
 #include "BoardPanel.h"
 // La sonde jetable vit dans `tools/tearing-probe/` (décision #244) : sa logique pure y est lue par un chemin relatif, hors de `lib/`.
@@ -45,6 +46,18 @@ TEST(TearingProbeBootTest, ASoftwareRestartResumesAtTheLastFrequency)
     const auto last = static_cast<uint32_t>(PixelFrequenciesHz.size() - 1);
 
     EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, last), last);
+}
+
+// Après les trois scénarios d'une fréquence, la sonde passe à la suivante (redémarrage), puis s'arrête après la dernière.
+TEST(TearingProbeFrequencyTest, TheNextFrequencyFollowsInTheList)
+{
+    EXPECT_EQ(NextFrequencyIndex(0), std::optional<size_t>{1});
+    EXPECT_EQ(NextFrequencyIndex(1), std::optional<size_t>{2});
+}
+
+TEST(TearingProbeFrequencyTest, NoFrequencyFollowsTheLastOne)
+{
+    EXPECT_EQ(NextFrequencyIndex(PixelFrequenciesHz.size() - 1), std::nullopt);
 }
 
 int main(int argc, char **argv)

@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include "BoardPanel.h"
 
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
@@ -22,6 +23,12 @@ namespace TearingProbe
         if (restartedBySoftware && retainedMarker == RetainedMarker && retainedIndex < PixelFrequenciesHz.size())
             return retainedIndex;
         return 0;
+    }
+
+    // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
+    inline std::optional<size_t> NextFrequencyIndex(size_t index)
+    {
+        return index;
     }
 }
 
