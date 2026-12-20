@@ -3,8 +3,6 @@
 // `PROBE ...` sur le port série : le contrat lu par le script de smoke est `README.md`. `src/Lgfx.h` et `src/GfxScreen.h` sont repris tels quels ; seule la fréquence de pixel
 // du bus est changée, avant `lcd.init()`, par la configuration publique de `LGFX`. Retirée avec le correctif du déchirement.
 #include <Arduino.h>
-#include <esp_attr.h>
-#include <esp_system.h>
 #include <esp_timer.h>
 #include <optional>
 #include <string>
@@ -27,10 +25,6 @@ namespace
     constexpr size_t BlinkingZone = 3;
     // Tous les passages se jouent Wi-Fi coupé : le Wi-Fi n'est jamais démarré.
     constexpr Stage MeasuredStage = Stage::Off;
-
-    // Gardés à travers `esp_restart()` (pas à la mise sous tension) : la fréquence suivante à mesurer et sa marque (`FrequencyIndexAtBoot`).
-    RTC_NOINIT_ATTR uint32_t retainedMarker;
-    RTC_NOINIT_ATTR uint32_t retainedIndex;
 
     LGFX lcd;
     GfxScreen gfxScreen{lcd};
@@ -157,38 +151,23 @@ namespace
     }
 }
 
-// Toute la mesure d'une fréquence tient dans `setup()` : les trois scénarios, chacun après sa pause, puis le redémarrage sur la fréquence suivante, ou la fin.
+// Toute la mesure tient dans `setup()` : les scénarios, chacun après sa pause, puis la fin.
 void setup()
 {
     Serial.begin(115200);
     pinMode(BasicBacklightPin, OUTPUT);
     digitalWrite(BasicBacklightPin, HIGH);
-
-    const size_t index = FrequencyIndexAtBoot(esp_reset_reason() == ESP_RST_SW, retainedMarker, retainedIndex);
-    retainedMarker = 0; // un redémarrage qui ne vient pas de la sonde (plantage, reset) repart de la première fréquence
-    const uint32_t frequencyHz = PixelFrequenciesHz[index];
-    lgfx::Bus_RGB::config_t bus = lcd._bus_instance.config();
-    bus.freq_write = frequencyHz;
-    lcd._bus_instance.config(bus);
     lcd.init();
-    PrintLine(StartLine(frequencyHz));
+    PrintLine(StartLine(PixelFrequencyHz));
 
     for (const Scenario scenario : Scenarios)
     {
-        WaitForGo(scenario, frequencyHz);
-        Play(scenario, frequencyHz);
+        WaitForGo(scenario, PixelFrequencyHz);
+        Play(scenario, PixelFrequencyHz);
     }
 
-    const std::optional<size_t> next = NextFrequencyIndex(index);
-    if (next)
-    {
-        retainedIndex = static_cast<uint32_t>(*next);
-        retainedMarker = RetainedMarker;
-        Serial.flush();
-        esp_restart();
-    }
     PrintLine(DoneLine());
-    DrawBackdrop(lcd, "Fin de la mesure", "Toutes les fréquences sont mesurées", "Débrancher, puis reflasher le firmware normal (env esp32)");
+    DrawBackdrop(lcd, "Fin de la mesure", "Tous les passages sont mesurés", "Débrancher, puis reflasher le firmware normal (env esp32)");
 }
 
 void loop()
