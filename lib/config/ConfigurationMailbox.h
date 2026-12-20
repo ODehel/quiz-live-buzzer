@@ -26,9 +26,10 @@ public:
         written = write;
     }
 
-    // L'écriture déposée, une seule fois ; aucune : sans valeur.
+    // Appelé par la tâche principale : l'écriture déposée, une seule fois ; aucune : sans valeur.
     std::optional<std::string> Take()
     {
+        const std::lock_guard<TaskLock> guard(taskLock);
         std::optional<std::string> taken = std::move(written);
         written.reset();
         return taken;
