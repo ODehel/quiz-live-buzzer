@@ -60,6 +60,27 @@ TEST_F(BluetoothConfigurationTest, NotifiesThatAValidWriteIsSaved)
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
+TEST_F(BluetoothConfigurationTest, RestartsTwoSecondsAfterAValidWrite)
+{
+    Write(ValidWifiAndAccount);
+
+    clock.Advance(2000);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 1);
+}
+
+// Le temps que la notification parte (US-FW-024 CA-4).
+TEST_F(BluetoothConfigurationTest, DoesNotRestartBeforeTwoSecondsAfterAValidWrite)
+{
+    Write(ValidWifiAndAccount);
+
+    clock.Advance(1999);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
