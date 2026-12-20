@@ -118,6 +118,12 @@ TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheStageAndTheReason)
     EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, Stage::Traffic, "no-psram"), "PROBE ERROR S3 traffic no-psram");
 }
 
+// Le Wi-Fi rejoint : l'adresse IPv4 de la sonde, pointée (celle où le script envoie le flot UDP), et la puissance reçue en dBm.
+TEST(TearingProbeLineTest, TheWifiLineGivesTheAddressAndTheSignalStrength)
+{
+    EXPECT_EQ(WifiLine({192, 168, 0, 255}, -61), "PROBE WIFI 192.168.0.255 rssi=-61");
+}
+
 TEST(TearingProbeLineTest, TheDoneLineEndsTheMeasure)
 {
     EXPECT_EQ(DoneLine(), "PROBE DONE");
