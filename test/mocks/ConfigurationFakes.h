@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -11,6 +12,7 @@
 #include "ConfigurationStorage.h"
 #include "RandomSource.h"
 #include "Restarter.h"
+#include "TaskLock.h"
 
 // Une configuration dont les six champs sont dans leurs bornes (US-FW-022 CA-7).
 inline BuzzerConfiguration ValidConfiguration()
@@ -72,6 +74,36 @@ public:
         const uint32_t value = values[next];
         next = (next + 1) % values.size();
         return value;
+    }
+};
+
+// Le verrou entre la tâche Bluetooth et la tâche principale, joué dans une seule tâche, chaque simulation une seule fois :
+// `beforeLock` simule l'autre tâche, qui tenait le verrou et finit son passage avant que `lock` ne rende la main ;
+// `afterUnlock` simule l'autre tâche, qui attendait le verrou et passe dès qu'il est rendu.
+class FakeTaskLock : public TaskLock
+{
+private:
+    static void RunOnce(std::function<void()> &otherTask)
+    {
+        if (!otherTask)
+            return;
+        const std::function<void()> once = std::move(otherTask);
+        otherTask = nullptr;
+        once();
+    }
+
+public:
+    std::function<void()> beforeLock;
+    std::function<void()> afterUnlock;
+
+    void lock() override
+    {
+        RunOnce(beforeLock);
+    }
+
+    void unlock() override
+    {
+        RunOnce(afterUnlock);
     }
 };
 

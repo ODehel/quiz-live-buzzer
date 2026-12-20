@@ -1,0 +1,452 @@
+#include <gtest/gtest.h>
+
+#include <ArduinoJson.h>
+#include <cstddef>
+#include <optional>
+#include <ostream>
+#include <string>
+#include <vector>
+#include "../mocks/ConfigurationFakes.h"
+#include "../mocks/LoginFakes.h"
+#include "BluetoothConfiguration.h"
+#include "BluetoothResultNotifier.h"
+#include "ConfigurationMailbox.h"
+#include "ConfigurationStore.h"
+
+// Garde les notifications de `result`, dans l'ordre.
+class FakeBluetoothResultNotifier : public BluetoothResultNotifier
+{
+public:
+    std::vector<std::string> notified;
+
+    void Notify(const std::string &result) override
+    {
+        notified.push_back(result);
+    }
+};
+
+class BluetoothConfigurationTest : public ::testing::Test
+{
+protected:
+    FakeConfigurationStorage storage;
+    ConfigurationStore store{storage};
+    FakeTaskLock lock;
+    ConfigurationMailbox mailbox{lock};
+    FakeBluetoothResultNotifier notifier;
+    FakeClock clock;
+    FakeRestarter restarter;
+    BluetoothConfiguration bluetooth{mailbox, store, notifier, clock, restarter};
+
+    // Une écriture reçue par la tâche Bluetooth, puis le tour suivant de la tâche principale.
+    void Write(const std::string &written)
+    {
+        mailbox.Deposit(written);
+        bluetooth.Poll();
+    }
+};
+
+const std::string ValidWifiAndAccount =
+    R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})";
+
+// Sans configuration enregistrée, l'hôte et le port du hub restent vides (décision #239 : le bloc garde ses six clés, ces deux-là ignorées).
+TEST_F(BluetoothConfigurationTest, SavesAValidWifiAndAccount)
+{
+    Write(ValidWifiAndAccount);
+
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "", 0, "quiz_buzzer_01", "account-secret"}));
+}
+
+TEST_F(BluetoothConfigurationTest, NotifiesThatAValidWriteIsSaved)
+{
+    Write(ValidWifiAndAccount);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+TEST_F(BluetoothConfigurationTest, RestartsTwoSecondsAfterAValidWrite)
+{
+    Write(ValidWifiAndAccount);
+
+    clock.Advance(2000);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 1);
+}
+
+// Le temps que la notification parte (US-FW-024 CA-4).
+TEST_F(BluetoothConfigurationTest, DoesNotRestartBeforeTwoSecondsAfterAValidWrite)
+{
+    Write(ValidWifiAndAccount);
+
+    clock.Advance(1999);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
+const std::string ValidWifiOnly = R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret"})";
+
+// US-FW-024 CA-4 : le Wi-Fi est remplacé, le compte gardé.
+TEST_F(BluetoothConfigurationTest, KeepsTheSavedAccountWhenOnlyTheWifiIsWritten)
+{
+    BuzzerConfiguration saved = ValidConfiguration();
+    saved.hubHost = "";
+    saved.hubPort = 0;
+    store.Save(saved);
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "", 0, "quiz_buzzer_01", "account-secret"}));
+}
+
+// Décision #239 : le bloc garde ses six clés ; l'hôte et le port du hub, que le Bluetooth ne porte pas, restent tels qu'enregistrés.
+TEST_F(BluetoothConfigurationTest, KeepsTheSavedHubAddress)
+{
+    store.Save(ValidConfiguration());
+
+    Write(ValidWifiAndAccount);
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubHost, "192.168.1.183");
+    EXPECT_EQ(store.LoadAsSaved()->hubPort, 3000);
+}
+
+// US-FW-024 CA-4 : un compte écrit remplace le compte enregistré, même valide.
+TEST_F(BluetoothConfigurationTest, ReplacesAValidSavedAccountWithTheWrittenOne)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":"quiz_buzzer_02","accountPassword":"other-account-secret"})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_02");
+    EXPECT_EQ(store.LoadAsSaved()->accountPassword, "other-account-secret");
+}
+
+// Le JSON écrit par Angular, pour les quatre champs donnés.
+std::string WriteOf(const BuzzerConfiguration &fields)
+{
+    JsonDocument document;
+    document["wifiSsid"] = fields.wifiSsid;
+    document["wifiPassword"] = fields.wifiPassword;
+    document["accountName"] = fields.accountName;
+    document["accountPassword"] = fields.accountPassword;
+    std::string written;
+    serializeJson(document, written);
+    return written;
+}
+
+struct WrittenField
+{
+    const char *name;
+    std::string BuzzerConfiguration::*field;
+    std::string value;
+    const char *key;
+};
+
+std::ostream &operator<<(std::ostream &out, const WrittenField &writtenField)
+{
+    return out << writtenField.name;
+}
+
+// Une écriture dont un seul champ est donné, les autres valides (bornes de US-FW-022 CA-7).
+std::string WriteWith(const WrittenField &writtenField)
+{
+    BuzzerConfiguration fields = ValidConfiguration();
+    fields.*writtenField.field = writtenField.value;
+    return WriteOf(fields);
+}
+
+class FieldOutOfItsBoundsTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<WrittenField>
+{
+};
+
+// US-FW-024 CA-5.
+TEST_P(FieldOutOfItsBoundsTest, NotifiesTheInvalidField)
+{
+    Write(WriteWith(GetParam()));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{std::string(R"({"invalid":[")") + GetParam().key + R"("]})"});
+}
+
+TEST_P(FieldOutOfItsBoundsTest, SavesNothing)
+{
+    Write(WriteWith(GetParam()));
+
+    EXPECT_EQ(storage.writeCount, 0);
+}
+
+TEST_P(FieldOutOfItsBoundsTest, NeverRestarts)
+{
+    Write(WriteWith(GetParam()));
+
+    clock.Advance(2000);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldOutOfItsBoundsTest,
+                         ::testing::Values(WrittenField{"EmptyWifiSsid", &BuzzerConfiguration::wifiSsid, "", "wifiSsid"},
+                                           WrittenField{"WifiSsidOf33Bytes", &BuzzerConfiguration::wifiSsid, std::string(33, 's'), "wifiSsid"},
+                                           WrittenField{"WifiPasswordOf7Bytes", &BuzzerConfiguration::wifiPassword, std::string(7, 'p'), "wifiPassword"},
+                                           WrittenField{"WifiPasswordOf64Bytes", &BuzzerConfiguration::wifiPassword, std::string(64, 'p'), "wifiPassword"},
+                                           WrittenField{"EmptyAccountName", &BuzzerConfiguration::accountName, "", "accountName"},
+                                           WrittenField{"AccountNameOf65Bytes", &BuzzerConfiguration::accountName, std::string(65, 'n'), "accountName"},
+                                           WrittenField{"AccountPasswordOf11Bytes", &BuzzerConfiguration::accountPassword, std::string(11, 'p'), "accountPassword"},
+                                           WrittenField{"AccountPasswordOf73Bytes", &BuzzerConfiguration::accountPassword, std::string(73, 'p'), "accountPassword"}),
+                         [](const ::testing::TestParamInfo<WrittenField> &info)
+                         { return std::string(info.param.name); });
+
+class FieldWithinItsBoundsTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<WrittenField>
+{
+};
+
+TEST_P(FieldWithinItsBoundsTest, IsSaved)
+{
+    Write(WriteWith(GetParam()));
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ((*store.LoadAsSaved()).*GetParam().field, GetParam().value);
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldWithinItsBoundsTest,
+                         ::testing::Values(WrittenField{"WifiSsidOf1Byte", &BuzzerConfiguration::wifiSsid, "s", "wifiSsid"},
+                                           WrittenField{"WifiSsidOf32Bytes", &BuzzerConfiguration::wifiSsid, std::string(32, 's'), "wifiSsid"},
+                                           WrittenField{"WifiPasswordOf8Bytes", &BuzzerConfiguration::wifiPassword, std::string(8, 'p'), "wifiPassword"},
+                                           WrittenField{"WifiPasswordOf63Bytes", &BuzzerConfiguration::wifiPassword, std::string(63, 'p'), "wifiPassword"},
+                                           WrittenField{"AccountNameOf1Byte", &BuzzerConfiguration::accountName, "n", "accountName"},
+                                           WrittenField{"AccountNameOf64Bytes", &BuzzerConfiguration::accountName, std::string(64, 'n'), "accountName"},
+                                           WrittenField{"AccountPasswordOf12Bytes", &BuzzerConfiguration::accountPassword, std::string(12, 'p'), "accountPassword"},
+                                           WrittenField{"AccountPasswordOf72Bytes", &BuzzerConfiguration::accountPassword, std::string(72, 'p'), "accountPassword"}),
+                         [](const ::testing::TestParamInfo<WrittenField> &info)
+                         { return std::string(info.param.name); });
+
+struct HalfAccount
+{
+    const char *name;
+    std::string written;
+};
+
+std::ostream &operator<<(std::ostream &out, const HalfAccount &halfAccount)
+{
+    return out << halfAccount.name;
+}
+
+// US-FW-024 CA-5 : un seul des deux champs du compte, même valide, rend les deux fautifs ; le compte enregistré n'y supplée pas.
+class HalfAccountTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<HalfAccount>
+{
+};
+
+TEST_P(HalfAccountTest, NotifiesBothAccountFields)
+{
+    store.Save(ValidConfiguration());
+
+    Write(GetParam().written);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["accountName","accountPassword"]})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, HalfAccountTest,
+                         ::testing::Values(HalfAccount{"NameOnly", R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":"quiz_buzzer_02"})"},
+                                           HalfAccount{"PasswordOnly", R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountPassword":"another-secret"})"}),
+                         [](const ::testing::TestParamInfo<HalfAccount> &info)
+                         { return std::string(info.param.name); });
+
+struct SavedState
+{
+    const char *name;
+    std::optional<BuzzerConfiguration> saved;
+};
+
+std::ostream &operator<<(std::ostream &out, const SavedState &savedState)
+{
+    return out << savedState.name;
+}
+
+BuzzerConfiguration WithSavedAccount(const std::string &accountName, const std::string &accountPassword)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.accountName = accountName;
+    configuration.accountPassword = accountPassword;
+    return configuration;
+}
+
+// US-FW-024 CA-5 : aucun compte écrit et aucun compte valide enregistré, les deux champs du compte sont fautifs.
+class WithoutAValidSavedAccountTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<SavedState>
+{
+};
+
+TEST_P(WithoutAValidSavedAccountTest, AWifiAloneNotifiesBothAccountFields)
+{
+    if (GetParam().saved)
+        store.Save(*GetParam().saved);
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["accountName","accountPassword"]})"});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, WithoutAValidSavedAccountTest,
+                         ::testing::Values(SavedState{"NothingSaved", std::nullopt},
+                                           SavedState{"EmptySavedAccount", WithSavedAccount("", "")},
+                                           SavedState{"SavedNameOutOfItsBounds", WithSavedAccount(std::string(65, 'n'), "account-secret")},
+                                           SavedState{"SavedPasswordOutOfItsBounds", WithSavedAccount("quiz_buzzer_01", std::string(11, 'p'))}),
+                         [](const ::testing::TestParamInfo<SavedState> &info)
+                         { return std::string(info.param.name); });
+
+const std::string AllFourFieldsInvalid = R"({"invalid":["wifiSsid","wifiPassword","accountName","accountPassword"]})";
+
+// US-FW-024 CA-5 : l'ordre wifiSsid, wifiPassword, accountName, accountPassword, quel que soit celui des clés écrites ; sans compte écrit ni enregistré.
+TEST_F(BluetoothConfigurationTest, NotifiesTheInvalidFieldsInTheOrderOfTheContract)
+{
+    Write(R"({"wifiPassword":"short","wifiSsid":""})");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+// US-FW-024 CA-5 : un JSON illisible rend les quatre champs fautifs, même avec un compte valide enregistré.
+TEST_F(BluetoothConfigurationTest, AnUnreadableWriteNotifiesTheFourFields)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret")");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+// Une écriture valide allongée jusqu'à `size` octets par une clé inconnue (ignorée, CA-5).
+std::string ValidWriteOf(size_t size)
+{
+    const std::string start = ValidWifiAndAccount.substr(0, ValidWifiAndAccount.size() - 1) + R"(,"padding":")";
+    const std::string end = R"("})";
+    return start + std::string(size - start.size() - end.size(), 'x') + end;
+}
+
+// US-FW-024 CA-5 : plus de 512 octets (la taille maximale d'un attribut) rend les quatre champs fautifs.
+TEST_F(BluetoothConfigurationTest, AWriteOf513BytesNotifiesTheFourFields)
+{
+    Write(ValidWriteOf(513));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+TEST_F(BluetoothConfigurationTest, AWriteOf512BytesIsSaved)
+{
+    Write(ValidWriteOf(512));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+// Choix de Claude (constat reporté d'office) : un JSON lisible qui n'est pas un objet n'est pas l'écriture du contrat, il est illisible (CA-5).
+class NotAnObjectTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<const char *>
+{
+};
+
+TEST_P(NotAnObjectTest, NotifiesTheFourFields)
+{
+    store.Save(ValidConfiguration());
+
+    Write(GetParam());
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, NotAnObjectTest, ::testing::Values(R"(["Bureau","bureau-secret"])", R"("Bureau")", "42", "null"));
+
+// US-FW-024 CA-7 : une écriture valide pendant l'attente réenregistre et repousse le redémarrage de 2 s.
+TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitPostponesTheRestart)
+{
+    Write(ValidWifiAndAccount);
+    clock.Advance(1500);
+    Write(ValidWifiOnly);
+
+    clock.Advance(1999);
+    bluetooth.Poll();
+    EXPECT_EQ(restarter.restartCount, 0);
+    clock.Advance(1);
+    bluetooth.Poll();
+    EXPECT_EQ(restarter.restartCount, 1);
+}
+
+TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitIsSavedAgain)
+{
+    Write(ValidWifiAndAccount);
+    clock.Advance(1500);
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(storage.writeCount, 2);
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->wifiSsid, "Bureau");
+}
+
+// Choix de Claude (constat reporté d'office) : une écriture invalide pendant l'attente n'enregistre rien et ne touche pas au redémarrage
+// déjà prévu, qui applique la dernière écriture valide (CA-5 : « aucun redémarrage » de son fait).
+TEST_F(BluetoothConfigurationTest, AnInvalidWriteDuringTheWaitKeepsTheRestartAlreadyPlanned)
+{
+    Write(ValidWifiAndAccount);
+    clock.Advance(1500);
+    Write(R"({"wifiSsid":""})");
+
+    clock.Advance(500);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 1);
+}
+
+TEST_F(BluetoothConfigurationTest, NotifiesNothingWithoutAWrite)
+{
+    bluetooth.Poll();
+
+    EXPECT_TRUE(notifier.notified.empty());
+}
+
+TEST_F(BluetoothConfigurationTest, NeverRestartsWithoutAWrite)
+{
+    clock.Advance(2000);
+    bluetooth.Poll();
+
+    EXPECT_EQ(restarter.restartCount, 0);
+}
+
+// US-FW-024 CA-5 : les clés inconnues sont ignorées, y compris l'hôte et le port du hub, que le contrat ne porte pas.
+TEST_F(BluetoothConfigurationTest, IgnoresAHubAddressInTheWrite)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubHost":"10.0.0.1","hubPort":80})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubHost, "192.168.1.183");
+    EXPECT_EQ(store.LoadAsSaved()->hubPort, 3000);
+}
+
+// Choix de Claude (constat reporté d'office) : un champ d'un autre type qu'un texte est lu vide, donc hors bornes, comme le bloc enregistré (US-FW-022 CA-8).
+TEST_F(BluetoothConfigurationTest, AFieldThatIsNotATextIsInvalid)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":12345678,"wifiPassword":"bureau-secret"})");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["wifiSsid"]})"});
+}
+
+// Choix de Claude (constat reporté d'office) : un champ du compte à null n'est pas écrit ; deux à null gardent le compte enregistré (CA-4).
+TEST_F(BluetoothConfigurationTest, AnAccountWrittenAsNullKeepsTheSavedAccount)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":null,"accountPassword":null})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_01");
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}

@@ -4823,3 +4823,37 @@ Alternatives écartées :
 - **Non vérifié** : taille de l'annonce et de la réponse au scan, partie jouée (coexistence Wi-Fi et Bluetooth), écriture au-delà de 512 octets et JSON réels, autres navigateurs que Chrome.
 
 **Fichiers** : `platformio.ini`, `tools/nimble-trial/{NimbleTrial.cpp,README.md}`, `.github/workflows/ci.yml`, `docs/specs/US-FW-024-appairage-bluetooth-depuis-angular.md`, `docs/specs/README.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+## #243 — chore(config): configure the buzzer over Bluetooth
+
+**Date** : 2026-12-20. **Contexte** — tranche 3 de US-FW-024 (décision #239) : la tranche 1 a montré que la pile Bluetooth tient (décision #242) ; la logique de la fenêtre, de l'identité et de l'écriture (CA-2 à CA-7) s'écrit en `lib/`, dormante, testée en natif, avant l'écran Angular (tranche 4) et le câblage (tranche 5).
+
+**Choix d'Olivier** (2026-12-20, cartes du thread) —
+- **UUID** : ceux de l'essai deviennent définitifs (service `17ace2bd-4c65-40e8-a56d-1dd6de2d238e`, `configuration` `7417d50b-571b-4fe2-bf14-79ebb731c87c`, `result` `197ff8e6-fb4e-408b-b87c-1b15e1fa4266`) ; `identity` = `32978cd4-0cb9-4943-a2ae-befb29ef4546` (nouveau). Écrits dans le contrat de US-FW-024 ; aucun dans le code (aucun test ni usage ne les lit avant l'adaptateur de la tranche 5).
+- **La boîte aux lettres de CA-11 dans cette tranche**, sa logique seule en `lib/` : le rappel Bluetooth dépose, la tâche principale traite par un `Poll`. Les appels de `Poll` dans `setup()` et `loop()` restent pour la tranche 5.
+
+**Décision** — code dormant en `lib/config/`, rien d'appelé depuis `src/` :
+- `BluetoothWindow` + port `BluetoothRadio` (CA-2) : le premier `OnAuthSuccess` appelle `TurnOff()`, jamais plus ; aucune autre entrée.
+- `BluetoothIdentity(saved)` (CA-3) : `{"account":"<nom>"}` ou `{"account":null}`, JSON écrit par ArduinoJson.
+- `ConfigurationWrite::Read(written, saved)` (CA-4 à CA-6) : la configuration à enregistrer ou les champs fautifs (`std::variant`), partant de la configuration **telle qu'enregistrée** (`LoadAsSaved`) : Wi-Fi remplacé, compte remplacé s'il est écrit en entier, hôte et port du hub gardés (bloc à six clés, #239).
+- `BluetoothConfiguration` + port `BluetoothResultNotifier` (CA-4 à CA-7, CA-11) : `Poll()` prend l'écriture déposée, enregistre en un bloc, notifie `result`, programme le redémarrage, puis redémarre quand le délai est écoulé.
+- `ConfigurationMailbox` + port `TaskLock` (CA-11) : `Deposit` et `Take` sous le verrou, une écriture à la fois, la dernière gagne.
+- `DelayedRestart` : le délai de 2 s écrit une fois, partagé avec `ConfigurationPage` (son constructeur ne change pas : `src/main.cpp` intact).
+- `HasLengthWithin`, `HasValidAccount` et `FieldKey` (`ConfigurationValidation.h`) : la règle de longueur, le « compte valide enregistré » (identité et CA-5) et le nom JSON de chaque champ (bloc enregistré et contrat Bluetooth) écrits une fois ; `ConfigurationStore::Keys` disparaît.
+
+**Choix de Claude, à relire en PR** (démarrage et configuration, hors partie jouée : constats reportés d'office, US-FW-024 constats 8 à 12) —
+- `identity` vaut `null` quand le compte enregistré est **hors bornes** (pas seulement absent) : même règle que « aucun compte valide enregistré » de CA-5.
+- Un JSON lisible qui **n'est pas un objet** est illisible (les quatre champs) ; un champ d'un **autre type** qu'un texte est lu vide, donc fautif ; un champ du compte à **`null`** n'est pas écrit.
+- Une **écriture invalide pendant les 2 s** n'enregistre rien et laisse le redémarrage déjà prévu (CA-7 ne le dit que pour l'écriture valide) : il applique la dernière écriture valide.
+- Hôte et port du hub **gardés** tant que la configuration a six champs ; US-FW-022 constat 23 (« réécrits sans eux ») attend la tranche 5. Conséquence (revue) : sur un buzzer neuf, sans bloc, l'écriture enregistre `hubHost` vide et `hubPort` `0`, bloc que `ConfigurationStore::Load()` (six champs validés) rejetterait : à traiter par la tranche 5 (configuration à quatre champs).
+- Un **JSON suivi de déchets** (`{…}xyz`) est accepté : `deserializeJson` s'arrête au premier objet (constat 12 de US-FW-024, trouvé en revue) ; comportement gardé, non figé par test.
+- `TaskLock::lock()`/`unlock()` en minuscules : l'exigence « BasicLockable » de la bibliothèque standard, pour `std::lock_guard`. Le verrou est un mutex FreeRTOS à la tranche 5 (pas une section critique : `std::string` alloue).
+- Découpage : `ConfigurationWrite` (lire et valider) séparé de `BluetoothConfiguration` (orchestrer) ; une classe par port.
+
+**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0 et ArduinoJson 7.4.3 clonés de GitHub, g++ 13.3, `-std=gnu++17 -Wall -Wextra -Werror -Werror=switch`) : 70 suites, 2 417 tests verts (66 suites et 2 338 tests avant ; 4 suites nouvelles, 79 tests). Couverture hors CI (gcovr) des en-têtes touchés de `lib/config/` : 98 % des lignes. Mutants à la main listés dans la PR. Build `esp32`, couverture de la CI et Sonar : la CI seule.
+
+**Itération de revue** — mutants survivants trouvés par une revue indépendante, tués par trois tests nés verts : compte valide enregistré jamais remplacé (`ConfigurationWrite::Read`, test `ReplacesAValidSavedAccountWithTheWrittenOne`) ; affectation de `Deposit` avant le verrou et prise de `Take` avant un verrou vide (`FakeTaskLock::beforeLock` simule l'autre tâche qui tenait le verrou ; tests `DepositsOnlyOnceTheLockIsHeld`, `TakesOnlyOnceTheLockIsHeld`). 70 suites, 2 420 tests verts. Écriture invalide pendant les 2 s (constat 10) : **confirmée par Olivier** le 2026-12-20 (carte du thread : le redémarrage reste prévu), comportement inchangé.
+
+**Conséquences** — aucune ligne de `src/` changée. US-FW-024 : statut, contrat (UUID, `identity`, écriture), section « Tranche 3 », constats 8 à 12 ; US-FW-022 constat 4 (nom du délai) ; index des specs. `DEBTS.md` : « Configuration : code en retard sur le recadrage » mise à jour ; nouvelles dettes « Bluetooth : logique dormante, verrou joué dans une seule tâche », « Bluetooth : `identity` non relue après un enregistrement » et « Configuration : `FieldKey` partagé par le bloc `nvs` et le contrat Bluetooth ».
+
+**Fichiers** : `lib/config/{BluetoothConfiguration,BluetoothIdentity,BluetoothRadio,BluetoothResultNotifier,BluetoothWindow,ConfigurationMailbox,ConfigurationWrite,DelayedRestart,TaskLock}.h` (nouveaux), `lib/config/{ConfigurationPage,ConfigurationStore,ConfigurationValidation}.h`, `test/mocks/ConfigurationFakes.h`, suites `test_bluetooth_configuration`, `test_bluetooth_identity`, `test_bluetooth_window`, `test_configuration_mailbox` (nouvelles), `docs/specs/US-FW-024-appairage-bluetooth-depuis-angular.md`, `docs/specs/US-FW-022-parametrage-par-point-dacces.md`, `docs/specs/README.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
