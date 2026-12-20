@@ -4857,3 +4857,13 @@ Alternatives écartées :
 **Conséquences** — aucune ligne de `src/` changée. US-FW-024 : statut, contrat (UUID, `identity`, écriture), section « Tranche 3 », constats 8 à 12 ; US-FW-022 constat 4 (nom du délai) ; index des specs. `DEBTS.md` : « Configuration : code en retard sur le recadrage » mise à jour ; nouvelles dettes « Bluetooth : logique dormante, verrou joué dans une seule tâche », « Bluetooth : `identity` non relue après un enregistrement » et « Configuration : `FieldKey` partagé par le bloc `nvs` et le contrat Bluetooth ».
 
 **Fichiers** : `lib/config/{BluetoothConfiguration,BluetoothIdentity,BluetoothRadio,BluetoothResultNotifier,BluetoothWindow,ConfigurationMailbox,ConfigurationWrite,DelayedRestart,TaskLock}.h` (nouveaux), `lib/config/{ConfigurationPage,ConfigurationStore,ConfigurationValidation}.h`, `test/mocks/ConfigurationFakes.h`, suites `test_bluetooth_configuration`, `test_bluetooth_identity`, `test_bluetooth_window`, `test_configuration_mailbox` (nouvelles), `docs/specs/US-FW-024-appairage-bluetooth-depuis-angular.md`, `docs/specs/US-FW-022-parametrage-par-point-dacces.md`, `docs/specs/README.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+## #244 — fix(rendering): blink without a black veil
+
+**Contexte** : au smoke de #305 (2026-12-19), Olivier voit sur le Basic un petit voile très rapide à chaque phase du clignotement, au vote et au résultat. `RedrawHighlightedZone` repeignait la région en fond violet puis la carte directement dans le tampon d'image que la dalle affiche en continu : le fond nu y passait un instant. Cause **non constatée sur la dalle** (seulement lue dans le code et reproduite en pixels sur PC) : le smoke de cette PR tranche.
+
+**Décision (choix d'Olivier, carte du 2026-12-20)** : la région est préparée dans une copie hors écran de la dalle (`LGFX_Sprite` de 800 × 480, en PSRAM, créée au premier redessin) puis envoyée à la dalle d'un seul tenant, sous un rectangle de découpe. Le fond n'est plus peint dans la dalle. Écartée : redessiner sans repeindre le fond (coins lissés, étiquette qui déborde et fond sous l'étiquette demandaient des cas particuliers, et les bords lissés ne se mélangent plus à ceux de la phase d'avant). Sans mémoire pour le sprite, le dessin retombe sur la dalle directement (ancien comportement).
+
+**Preuve** : `redraw-check.cpp` (138 vérifications) lit cinq points de la carte après chaque écriture dans la dalle (`MemoryPanel::ObserveWrites`) : rouge avant le correctif (5 échecs), vert après ; les 54 images de référence sont identiques au pixel.
+
+**Fichiers** : `src/GfxScreen.h`, `tools/screen-render/{MemoryPanel.h,redraw-check.cpp}`, `docs/specs/US-FW-016-*.md` (CA-8), `docs/decisions/DECISIONS.md`, `DEBTS.md`.
