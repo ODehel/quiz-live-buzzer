@@ -15,12 +15,13 @@ namespace TearingProbe
     // Marque écrite avec l'indice de fréquence dans la mémoire RTC gardée à travers `esp_restart()` : sans elle, le contenu de cette mémoire est quelconque.
     inline constexpr uint32_t RetainedMarker = 0x54454152; // "TEAR"
 
-    // L'indice de la fréquence à mesurer au démarrage.
+    // L'indice de la fréquence à mesurer au démarrage : celui que la sonde a retenu avant son `esp_restart()`, sinon la première fréquence
+    // (mise sous tension ou reset : la mémoire RTC n'est pas fiable ; marque absente ; indice hors de la liste).
     inline size_t FrequencyIndexAtBoot(bool restartedBySoftware, uint32_t retainedMarker, uint32_t retainedIndex)
     {
-        (void)restartedBySoftware;
-        (void)retainedMarker;
-        return retainedIndex;
+        if (restartedBySoftware && retainedMarker == RetainedMarker && retainedIndex < PixelFrequenciesHz.size())
+            return retainedIndex;
+        return 0;
     }
 }
 
