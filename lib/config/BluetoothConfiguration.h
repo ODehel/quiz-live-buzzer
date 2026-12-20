@@ -26,13 +26,14 @@ private:
         JsonDocument document;
         deserializeJson(document, written);
         const std::string noText;
-        BuzzerConfiguration configuration{document["wifiSsid"] | noText, document["wifiPassword"] | noText, "", 0,
-                                          document["accountName"] | noText, document["accountPassword"] | noText};
-        const std::optional<BuzzerConfiguration> saved = store.LoadAsSaved();
-        if (document["accountName"].isNull() && saved)
+        // Ce que le Bluetooth ne porte pas (l'hôte et le port du hub, le compte s'il n'est pas écrit) reste tel qu'enregistré.
+        BuzzerConfiguration configuration = store.LoadAsSaved().value_or(BuzzerConfiguration{});
+        configuration.wifiSsid = document["wifiSsid"] | noText;
+        configuration.wifiPassword = document["wifiPassword"] | noText;
+        if (!document["accountName"].isNull())
         {
-            configuration.accountName = saved->accountName;
-            configuration.accountPassword = saved->accountPassword;
+            configuration.accountName = document["accountName"] | noText;
+            configuration.accountPassword = document["accountPassword"] | noText;
         }
         store.Save(configuration);
         notifier.Notify(R"({"saved":true})");
