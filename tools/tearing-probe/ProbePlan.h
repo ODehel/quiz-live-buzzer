@@ -152,6 +152,26 @@ namespace TearingProbe
                std::to_string(address[3]) + " rssi=" + std::to_string(rssi);
     }
 
+    // Pourquoi la sonde n'a pas rejoint le Wi-Fi : aucune configuration enregistrée valide, ou pas connectée en 30 s.
+    enum class WifiFailure
+    {
+        NoConfiguration,
+        NoConnection
+    };
+
+    // Le Wi-Fi non rejoint : `PROBE ERROR WIFI <raison>`, puis la fin de la mesure.
+    inline std::string WifiErrorLine(WifiFailure failure)
+    {
+        switch (failure)
+        {
+        case WifiFailure::NoConfiguration:
+            return "PROBE ERROR WIFI no-config";
+        case WifiFailure::NoConnection:
+            return "PROBE ERROR WIFI no-connection";
+        }
+        return "";
+    }
+
     inline std::string DoneLine()
     {
         return "PROBE DONE";
