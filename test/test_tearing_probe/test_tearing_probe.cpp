@@ -76,6 +76,7 @@ struct StageCase
 {
     Stage stage;
     const char *label;
+    const char *title;
 };
 
 class TearingProbeStageLineTest : public ::testing::TestWithParam<StageCase>
@@ -89,8 +90,17 @@ TEST_P(TearingProbeStageLineTest, TheWaitLineGivesTheNextScenarioAndItsStage)
     EXPECT_EQ(WaitLine(Scenario::ZoneBlink, stage.stage), std::string("PROBE WAIT S1 ") + stage.label);
 }
 
+// L'écran nomme le palier en clair (« Prochain : S1 · vrai clignotement · Wi-Fi + trafic »), pour le retrouver sur la vidéo.
+TEST_P(TearingProbeStageLineTest, TheStageHasATitleOnTheScreen)
+{
+    const StageCase &stage = GetParam();
+
+    EXPECT_EQ(std::string(StageTitle(stage.stage)), stage.title);
+}
+
 INSTANTIATE_TEST_SUITE_P(Stages, TearingProbeStageLineTest,
-                         ::testing::Values(StageCase{Stage::Off, "off"}, StageCase{Stage::Idle, "idle"}, StageCase{Stage::Traffic, "traffic"}),
+                         ::testing::Values(StageCase{Stage::Off, "off", "Wi-Fi coupé"}, StageCase{Stage::Idle, "idle", "Wi-Fi connecté au repos"},
+                                           StageCase{Stage::Traffic, "traffic", "Wi-Fi + trafic"}),
                          [](const ::testing::TestParamInfo<StageCase> &info) { return std::string(info.param.label); });
 
 TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndItsStage)
