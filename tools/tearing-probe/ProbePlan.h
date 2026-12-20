@@ -1,6 +1,7 @@
 #ifndef TEARING_PROBE_PROBE_PLAN_H
 #define TEARING_PROBE_PROBE_PLAN_H
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -58,13 +59,22 @@ namespace TearingProbe
     public:
         void Add(uint32_t microseconds)
         {
-            (void)microseconds;
+            minimum = count == 0 ? microseconds : std::min(minimum, microseconds);
+            maximum = std::max(maximum, microseconds);
+            total += microseconds;
+            ++count;
         }
 
-        size_t Count() const { return 0; }
-        uint32_t Minimum() const { return 0; }
-        uint32_t Maximum() const { return 0; }
-        uint32_t Average() const { return 0; }
+        size_t Count() const { return count; }
+        uint32_t Minimum() const { return minimum; }
+        uint32_t Maximum() const { return maximum; }
+        uint32_t Average() const { return count == 0 ? 0 : static_cast<uint32_t>(total / count); }
+
+    private:
+        size_t count = 0;
+        uint32_t minimum = 0;
+        uint32_t maximum = 0;
+        uint64_t total = 0;
     };
 
     // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
