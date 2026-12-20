@@ -2,6 +2,7 @@
 #define BLUETOOTH_CONFIGURATION_H
 
 #include <ArduinoJson.h>
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -33,9 +34,12 @@ private:
         return invalidFields;
     }
 
-    // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi).
+    // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi), chacun une fois.
     static void MarkTheWholeAccountInvalid(std::vector<ConfigurationField> &invalidFields)
     {
+        invalidFields.erase(std::remove_if(invalidFields.begin(), invalidFields.end(), [](ConfigurationField field)
+                                           { return field == ConfigurationField::AccountName || field == ConfigurationField::AccountPassword; }),
+                            invalidFields.end());
         invalidFields.push_back(ConfigurationField::AccountName);
         invalidFields.push_back(ConfigurationField::AccountPassword);
     }
@@ -62,13 +66,15 @@ private:
         configuration.wifiPassword = document[FieldKey(ConfigurationField::WifiPassword)] | noText;
         const bool isNameWritten = !document[FieldKey(ConfigurationField::AccountName)].isNull();
         const bool isPasswordWritten = !document[FieldKey(ConfigurationField::AccountPassword)].isNull();
-        if (isNameWritten && isPasswordWritten)
+        const bool isAccountWritten = isNameWritten && isPasswordWritten;
+        if (isAccountWritten)
         {
             configuration.accountName = document[FieldKey(ConfigurationField::AccountName)] | noText;
             configuration.accountPassword = document[FieldKey(ConfigurationField::AccountPassword)] | noText;
         }
         std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
-        if (isNameWritten != isPasswordWritten)
+        // Sans compte entier écrit, le compte enregistré n'est gardé que s'il est valide ; un seul de ses deux champs écrit ne compte pas.
+        if (!isAccountWritten && (isNameWritten || isPasswordWritten || !HasValidAccount(configuration)))
             MarkTheWholeAccountInvalid(invalidFields);
         if (!invalidFields.empty())
         {
