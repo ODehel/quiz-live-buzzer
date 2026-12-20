@@ -4857,3 +4857,25 @@ Alternatives écartées :
 **Conséquences** — aucune ligne de `src/` changée. US-FW-024 : statut, contrat (UUID, `identity`, écriture), section « Tranche 3 », constats 8 à 12 ; US-FW-022 constat 4 (nom du délai) ; index des specs. `DEBTS.md` : « Configuration : code en retard sur le recadrage » mise à jour ; nouvelles dettes « Bluetooth : logique dormante, verrou joué dans une seule tâche », « Bluetooth : `identity` non relue après un enregistrement » et « Configuration : `FieldKey` partagé par le bloc `nvs` et le contrat Bluetooth ».
 
 **Fichiers** : `lib/config/{BluetoothConfiguration,BluetoothIdentity,BluetoothRadio,BluetoothResultNotifier,BluetoothWindow,ConfigurationMailbox,ConfigurationWrite,DelayedRestart,TaskLock}.h` (nouveaux), `lib/config/{ConfigurationPage,ConfigurationStore,ConfigurationValidation}.h`, `test/mocks/ConfigurationFakes.h`, suites `test_bluetooth_configuration`, `test_bluetooth_identity`, `test_bluetooth_window`, `test_configuration_mailbox` (nouvelles), `docs/specs/US-FW-024-appairage-bluetooth-depuis-angular.md`, `docs/specs/US-FW-022-parametrage-par-point-dacces.md`, `docs/specs/README.md`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
+
+## #244 — chore(rendering): measure the tearing of the blink on the panel
+
+**Date** : 2026-12-20. **Contexte** — la PR #308 (fermée sans fusion) préparait la région du clignotement dans un sprite de 800 × 480 en PSRAM puis l'envoyait à la dalle : sur le Basic, à chaque phase, tout l'écran se décale ou se dédouble 1 à 3 images puis revient (vidéos d'Olivier) ; l'envoi par bandes de 40 lignes avec 1 ms de pause n'y change rien. L'hypothèse d'un débit de PSRAM insuffisant (tampon d'image de LovyanGFX 1.3.0 en PSRAM, relu par DMA à 15 MHz) n'est pas prouvée : on mesure avant de corriger.
+
+**Choix d'Olivier** (2026-12-20, cartes du thread) —
+- **Une sonde firmware, dans le dépôt, env à part** : `[env:esp32-tearing-probe]` (`extends = env:esp32`), sources dans `tools/tearing-probe/`, `src/` intact, l'env `esp32` inchangé ; construite par le job CI `esp32-build` ; retirée avec le correctif du déchirement.
+- **Scénarios et fréquence de pixel** : S1 vrai clignotement (`GfxScreen::RedrawHighlightedZone`, phases alternées), S2 écriture d'une image entière en PSRAM hors du tampon d'image, S3 envoi plein écran d'un sprite en PSRAM (comme #308) ; chacun 10 s, une action toutes les 500 ms ; à 15, 12 puis 10 MHz, la sonde redémarrant d'elle-même entre deux.
+- **Constat au smoke** : vidéo et réponse O/N par scénario, au script qui lit le port série. Périmètre validé tel quel.
+- **Dette du déchirement** écrite dans cette PR.
+
+**Choix de Claude, à relire en PR** —
+- `TearingProbe.cpp` **remplace** `src/main.cpp` (`build_src_filter = -<*> +<../tools/tearing-probe/TearingProbe.cpp>`, comme `screen-render`) et inclut `src/Lgfx.h` et `src/GfxScreen.h` tels quels. La fréquence est changée **sans copier `LGFX`** : `_bus_instance` est public, sa configuration est relue, `freq_write` changé, puis rendue avant `lcd.init()` (LovyanGFX 1.3.0, `Bus_RGB::config(const config_t&)` ne fait que copier ; la fréquence est lue par `init()`).
+- **Indice de fréquence en mémoire RTC** (`RTC_NOINIT_ATTR`, avec une marque), repris seulement après un `esp_restart()` (`esp_reset_reason() == ESP_RST_SW`) : toute autre remise à zéro repart de 15 MHz. Écarté : NVS, qui survivrait à la mise sous tension et laisserait la sonde bloquée sur « Fin de la mesure ».
+- **Pause par un octet sur le port série** (ligne `PROBE WAIT`, attente sans limite) plutôt qu'une attente fixe : Olivier répond à son rythme, le script n'a aucune course contre une minuterie.
+- Lignes `PROBE START|WAIT|BEGIN|STEP|END|ERROR|DONE`, contrat dans `tools/tearing-probe/README.md` ; `ERROR … no-psram` si un tampon de S2 ou le sprite de S3 ne s'alloue pas.
+- S1 met en évidence la zone D (en bas à droite) d'un vote : le bandeau du haut, l'en-tête et les cartes du haut restent hors de la région redessinée. S2 et S3 dessinent un écran de la sonde : bandeau or fixe, titre en Oswald 48, grille blanche en bas, pour voir un décalage.
+- Logique pure (ordre, fréquences, reprise, lignes, résumé des durées, phase de S1) dans `tools/tearing-probe/ProbePlan.h`, testée en natif (`test/test_tearing_probe`, chemin relatif) : hors de `lib/`, pour que le code jetable ne compte ni dans la couverture ni dans Sonar.
+
+**Conséquences** — aucune ligne de `src/` ni de `lib/` changée. Nouvelles dettes « Clignotement : l'écran entier se déchire à chaque phase » et « Sonde du déchirement : valeurs recopiées, code de la carte sans test ». Le build de la sonde n'a pas tourné dans la session (plateforme espressif32 inaccessible) : la CI de la PR fait foi.
+
+**Fichiers** : `platformio.ini`, `.github/workflows/ci.yml`, `tools/tearing-probe/{TearingProbe.cpp,ProbePlan.h,README.md}`, `test/test_tearing_probe/test_tearing_probe.cpp`, `docs/decisions/DECISIONS.md`, `DEBTS.md`.
