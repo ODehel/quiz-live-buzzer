@@ -153,12 +153,62 @@ jobs:
             exit 1
           fi
 
+      # Occupation de la flash et de la RAM recopiée dans le résumé du run : la référence de l'essai NimBLE (US-FW-024 tranche 1, décision #242).
       - name: Build the esp32 environment
-        run: pio run -e esp32
+        run: |
+          set -o pipefail
+          pio run -e esp32 | tee "$RUNNER_TEMP/esp32-build.log"
+          { echo "esp32 :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Code dormant (la carte n'est pas encore là) : le build prouve seulement que le profil de l'Advance compile.
       - name: Build the esp32-advance environment
         run: pio run -e esp32-advance
+
+      # Essai jetable (US-FW-024 tranche 1, décision #242), gardé jusqu'à la tranche 5 : le firmware entier plus NimBLE-Arduino 1.4.3 et une annonce.
+      - name: Build the esp32-nimble-trial environment
+        run: |
+          set -o pipefail
+          pio run -e esp32-nimble-trial | tee "$RUNNER_TEMP/nimble-trial-build.log"
+          { echo "esp32-nimble-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/nimble-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Ce que la suppression de la page au téléphone (US-FW-024 CA-10) rendrait à la flash, lu dans l'ELF de `esp32` par les symboles (choix d'Olivier,
+      # décision #242 : aucun drapeau dans le code de production). Deux groupes, chaque symbole compté une fois (adresse unique, premier groupe qui le
+      # reconnaît) ; la RAM non initialisée (types b et B) n'est pas comptée. Approximation par défaut : les chaînes littérales, les tables
+      # anonymes et le code des bibliothèques partagé avec le reste du firmware (WiFi, String, lwIP) n'ont pas de nom de symbole qui s'y rattache.
+      #  - bibliothèques : `WebServer` (avec ses gestionnaires de requêtes, `mime::` et les types `HTTPUpload`/`HTTPRaw`) et `DNSServer` ;
+      #  - code de la page, lié par elle seule : `ConfigurationPortal`, `ConfigurationRequests`, `ConfigurationPage` (dont `ConfigurationPageHtml`),
+      #    `FormBodyBuffer`, `ConfigurationForm` et `FormField`, `WiFiAccessPoint` et la classe `WiFiAPClass` du framework (le point d'accès disparaît aussi).
+      #    `ConfigurationValidation` et `ConfigurationStore` sont exclus : le Bluetooth les reprend (US-FW-024 CA-5, CA-7).
+      - name: Measure the symbols of the configuration page
+        run: |
+          nm_tool="$HOME/.platformio/packages/toolchain-xtensa-esp32s3/bin/xtensa-esp32s3-elf-nm"
+          "$nm_tool" --size-sort -S -C .pio/build/esp32/firmware.elf > "$RUNNER_TEMP/esp32-symbols.txt"
+          python3 - "$RUNNER_TEMP/esp32-symbols.txt" > "$RUNNER_TEMP/page-symbols.txt" <<'PY'
+          import re, sys
+          groups = [
+              ("libraries", re.compile(r"WebServer|RequestHandler|mime::|HTTPUpload|HTTPRaw|DNSServer")),
+              ("page", re.compile(r"ConfigurationPortal|ConfigurationRequests|ConfigurationPage|FormBodyBuffer|ConfigurationForm|FormField|WiFiAccessPoint|WiFiAPClass")),
+          ]
+          totals = {name: [0, 0] for name, _ in groups}
+          seen = set()
+          for line in open(sys.argv[1], encoding="utf-8"):
+              parts = line.rstrip("\n").split(" ", 3)
+              if len(parts) < 4 or parts[2] in ("b", "B") or parts[0] in seen:
+                  continue
+              group = next((name for name, pattern in groups if pattern.search(parts[3])), None)
+              if group is None:
+                  continue
+              seen.add(parts[0])
+              size = int(parts[1], 16)
+              totals[group][0] += size
+              totals[group][1] += 1
+              print(f"{group:<9} {size:7d}  {parts[3]}")
+          print(f"Symbols of WebServer and DNSServer: {totals['libraries'][0]} bytes ({totals['libraries'][1]} symbols)")
+          print(f"Symbols of the page code: {totals['page'][0]} bytes ({totals['page'][1]} symbols)")
+          print(f"Total: {totals['libraries'][0] + totals['page'][0]} bytes")
+          PY
+          cat "$RUNNER_TEMP/page-symbols.txt"
+          tail -n 3 "$RUNNER_TEMP/page-symbols.txt" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
   # comparés au pixel exact aux références de tools/screen-render/references (décision #217) et publiés en artefact.
