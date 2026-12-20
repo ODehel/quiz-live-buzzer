@@ -1,6 +1,4 @@
 #include <gtest/gtest.h>
-#include <array>
-#include <optional>
 #include <string>
 #include "BoardPanel.h"
 // La sonde jetable vit dans `tools/tearing-probe/` (décision #244) : sa logique pure y est lue par un chemin relatif, hors de `lib/`.
@@ -8,65 +6,10 @@
 
 using namespace TearingProbe;
 
-// Les fréquences validées par Olivier, dans l'ordre : 15 MHz (celle du Basic aujourd'hui), puis 12 et 10 MHz.
-TEST(TearingProbeFrequencyTest, TheFrequenciesAreTheBasicOneThenTwelveThenTenMegahertz)
+// Une seule fréquence de pixel, celle du Basic (15 MHz) : la sonde ne redémarre plus entre deux fréquences.
+TEST(TearingProbeFrequencyTest, TheFrequencyIsTheOneOfTheBasic)
 {
-    constexpr std::array<uint32_t, 3> expected{15000000, 12000000, 10000000};
-
-    EXPECT_EQ(PixelFrequenciesHz, expected);
-}
-
-// Après un `esp_restart()` de la sonde, la mémoire RTC porte la marque et l'indice de la fréquence suivante : on la reprend.
-TEST(TearingProbeBootTest, ASoftwareRestartWithTheMarkerResumesAtTheRetainedFrequency)
-{
-    EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, 1), 1u);
-}
-
-// Hors de ce cas, la mesure repart de la première fréquence : mise sous tension ou reset (mémoire RTC quelconque), marque absente, indice hors de la liste.
-struct BootCase
-{
-    const char *name;
-    bool restartedBySoftware;
-    uint32_t retainedMarker;
-    uint32_t retainedIndex;
-};
-
-class TearingProbeBootStartTest : public ::testing::TestWithParam<BootCase>
-{
-};
-
-TEST_P(TearingProbeBootStartTest, TheMeasureStartsAtTheFirstFrequency)
-{
-    const BootCase &boot = GetParam();
-
-    EXPECT_EQ(FrequencyIndexAtBoot(boot.restartedBySoftware, boot.retainedMarker, boot.retainedIndex), 0u);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    Boots, TearingProbeBootStartTest,
-    ::testing::Values(BootCase{"PowerOnWithTheMarker", false, RetainedMarker, 1},
-                      BootCase{"RestartWithoutTheMarker", true, RetainedMarker + 1, 1},
-                      BootCase{"RestartPastTheLastFrequency", true, RetainedMarker, static_cast<uint32_t>(PixelFrequenciesHz.size())}),
-    [](const ::testing::TestParamInfo<BootCase> &info) { return std::string(info.param.name); });
-
-// La dernière fréquence de la liste se reprend encore : la borne haute, côté dedans.
-TEST(TearingProbeBootTest, ASoftwareRestartResumesAtTheLastFrequency)
-{
-    const auto last = static_cast<uint32_t>(PixelFrequenciesHz.size() - 1);
-
-    EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, last), last);
-}
-
-// Après les trois scénarios d'une fréquence, la sonde passe à la suivante (redémarrage), puis s'arrête après la dernière.
-TEST(TearingProbeFrequencyTest, TheNextFrequencyFollowsInTheList)
-{
-    EXPECT_EQ(NextFrequencyIndex(0), std::optional<size_t>{1});
-    EXPECT_EQ(NextFrequencyIndex(1), std::optional<size_t>{2});
-}
-
-TEST(TearingProbeFrequencyTest, NoFrequencyFollowsTheLastOne)
-{
-    EXPECT_EQ(NextFrequencyIndex(PixelFrequenciesHz.size() - 1), std::nullopt);
+    EXPECT_EQ(PixelFrequencyHz, 15000000u);
 }
 
 // Les deux scénarios, dans l'ordre joué à chaque palier : le vrai clignotement (S1), puis l'envoi plein écran (S3). S2 est retiré.
