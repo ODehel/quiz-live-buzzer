@@ -77,6 +77,9 @@ namespace
         const MarkedZonesScreen chosenBottomZone{"Question 3", mcqChoices, 2, std::nullopt, "", true, colour10}; // la pilule déborde sur la carte du dessus ; l'encre est blanche sur la couleur 10
         const MarkedZonesScreen chosenZoneWithoutColour{"Question 3", mcqChoices, 1, std::nullopt, "", true, std::nullopt}; // un compte hors de `quiz_buzzer_01` à `10` : marque blanche (US-FW-009 CA-9)
         const MarkedZonesScreen answerReceived{"Réponse enregistrée", mcqChoices, 1, std::nullopt, "", true, colour2};
+        // Le chrono de l'en-tête (US-FW-011 CA-7, CA-12) : le modèle porte la seconde courante, que `RetainingScreen` fait avancer en jeu.
+        const MarkedZonesScreen chosenZoneUnderCountdown{"Question 3", mcqChoices, 1, std::nullopt, "", true, colour2, Countdown{4, 30}};
+        const MarkedZonesScreen answerReceivedUnderCountdown{"Réponse enregistrée", mcqChoices, 1, std::nullopt, "", true, colour2, Countdown{17, 30}};
         const MarkedZonesScreen wrongAnswerResult{
             ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {" · Votre réponse : ", Palette::White}, {"B", Palette::Pink}}, mcqChoices, 0, 1, "", false, colour2};
         const MarkedZonesScreen correctAnswerResult{
@@ -111,6 +114,14 @@ namespace
             {"mcq-highlighted-without-colour", player, chosenZoneWithoutColour},
             {"mcq-answer-received", secondAccount, answerReceived},
             {"mcq-answer-received-off", secondAccount, answerReceived, true},
+            {"mcq-countdown", secondAccount, ZonesScreen{mcqChoices, "Question 3", Countdown{10, 30}}}, // blanc, un tiers du temps total : aussi l'écran d'une reconnexion à 10 s de la fin
+            {"mcq-countdown-full", secondAccount, ZonesScreen{mcqChoices, "Question 3", Countdown{60, 60}}}, // l'anneau plein, la plus longue valeur du hub
+            {"mcq-countdown-urgent", secondAccount, ZonesScreen{mcqChoices, "Question 3", Countdown{5, 30}}}, // rose à 5 s
+            {"mcq-countdown-zero", secondAccount, ZonesScreen{mcqChoices, "Question 3", Countdown{0, 30}}}, // l'anneau vide, qui reste jusqu'au message suivant
+            {"mcq-countdown-highlighted", secondAccount, chosenZoneUnderCountdown}, // l'étiquette de la carte B passe devant le chrono et en cache le bas (choix d'Olivier du 2026-12-21)
+            {"mcq-countdown-highlighted-off", secondAccount, chosenZoneUnderCountdown, true},
+            {"mcq-countdown-answer-received", secondAccount, answerReceivedUnderCountdown},
+            {"mcq-countdown-answer-received-off", secondAccount, answerReceivedUnderCountdown, true},
             {"mcq-result", secondAccount, wrongAnswerResult}, // la bonne réponse en or, la zone du joueur à son cadre et à son étiquette (US-FW-013 CA-4)
             {"mcq-result-off", secondAccount, wrongAnswerResult, true},
             {"mcq-result-correct", secondAccount, correctAnswerResult}, // le joueur a juste : la carte or porte son cadre et son étiquette
