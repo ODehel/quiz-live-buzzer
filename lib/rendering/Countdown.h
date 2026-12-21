@@ -1,6 +1,7 @@
 #ifndef COUNTDOWN_H
 #define COUNTDOWN_H
 
+#include <algorithm>
 #include <optional>
 
 // Le chrono d'une question (US-FW-011 CA-7, décision #246), en objet valeur : il ne lit aucune horloge et ne se dessine pas. `At` rend le même chrono à l'heure du tour.
@@ -16,8 +17,8 @@ private:
     std::optional<unsigned long> startedAt = std::nullopt;
 
 public:
-    // `startingSeconds` : ce qu'il reste au départ ; `totalSeconds` : le temps de la question, que l'anneau plein représente.
-    Countdown(int startingSeconds, int totalSeconds) : startingSeconds(startingSeconds), totalSeconds(totalSeconds), seconds(startingSeconds)
+    // `startingSeconds` : ce qu'il reste au départ (négatif : 0, le hub n'en envoie pas) ; `totalSeconds` : le temps de la question, que l'anneau plein représente.
+    Countdown(int startingSeconds, int totalSeconds) : startingSeconds(std::max(startingSeconds, 0)), totalSeconds(totalSeconds), seconds(this->startingSeconds)
     {
     }
 
@@ -27,14 +28,16 @@ public:
         return seconds;
     }
 
-    // Le temps écoulé est une différence non signée (US-FW-016 CA-1).
+    // Le temps écoulé est une différence non signée (US-FW-016 CA-1) ; à 0 s le chrono est arrêté, il ne relit plus l'heure.
     Countdown At(unsigned long nowMilliseconds) const
     {
+        if (seconds == 0)
+            return *this;
         Countdown current = *this;
         if (!startedAt)
             current.startedAt = nowMilliseconds;
         const unsigned long elapsedSeconds = (nowMilliseconds - *current.startedAt) / MillisecondsPerSecond;
-        current.seconds = startingSeconds - static_cast<int>(elapsedSeconds);
+        current.seconds = elapsedSeconds < static_cast<unsigned long>(startingSeconds) ? startingSeconds - static_cast<int>(elapsedSeconds) : 0;
         return current;
     }
 };
