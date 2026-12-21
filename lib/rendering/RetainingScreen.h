@@ -16,7 +16,8 @@
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
 // propositions, leur en-tête et la zone en évidence (la dernière zone choisie ou la bonne réponse d'un résultat), et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde
 // plus aucun état. Elles sont effacées quand `LcdRenderer` le demande (`RetainedZonesEraser`, US-FW-013 CA-6) : un résultat MCQ sans propositions retenues est alors un texte plein écran.
-// C'est aussi l'animateur de US-FW-016 (CA-3) : il retient le dernier écran qui clignote et sa phase, que `Animate` fait avancer à chaque tour.
+// C'est aussi l'animateur de US-FW-016 (CA-3) : `Animate` fait avancer à chaque tour la phase du dernier écran, s'il clignote, et le chrono qu'il porte (US-FW-011 CA-7) : le dernier écran
+// retenu montre donc toujours la seconde courante, et l'écran qui le suit la reprend.
 class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser, public ScreenAnimator
 {
 private:
@@ -181,26 +182,16 @@ public:
                    screenModel);
     }
 
-    // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase.
+    // Un tour : la phase du clignotement et la seconde du chrono sont calculées d'abord, l'une sans l'autre (US-FW-016 CA-7), puis ce qui a changé est redessiné. Quand les deux changent au même tour,
+    // chaque redessin reçoit donc déjà l'écran et la phase du tour : leurs régions peuvent se toucher (CA-8).
     void Animate(unsigned long nowMilliseconds) override
     {
-        if (!blinks)
-            return;
-        if (blinkStartPending)
-        {
-            blinkStart = nowMilliseconds;
-            blinkStartPending = false;
-        }
-        const unsigned long elapsed = nowMilliseconds - blinkStart;
-        const BlinkPhase phase = (elapsed / BlinkHalfPeriodMilliseconds) % 2 == 0 ? BlinkPhase::Lit : BlinkPhase::Off;
-        if (phase == drawnPhase)
-            return;
-        drawnPhase = phase;
-        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, phase); },
-                              [this, phase](const StatusBannerScreen &banner) { regionRedrawer.RedrawBanner(banner, phase); },
-                              [this, phase](const SpeedResultScreen &banner) { regionRedrawer.RedrawBanner(banner, phase); },
-                              [](const auto &) {}},
-                   lastScreen);
+        const bool phaseChanged = AdvanceBlink(nowMilliseconds);
+        const bool secondChanged = AdvanceCountdown(nowMilliseconds);
+        if (secondChanged)
+            RedrawCountdown();
+        if (phaseChanged)
+            RedrawBlink();
     }
 
 private:
@@ -209,6 +200,48 @@ private:
         blinks = true;
         blinkStartPending = true;
         drawnPhase = BlinkPhase::Lit;
+    }
+
+    // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase. Rend vrai si elle a changé.
+    bool AdvanceBlink(unsigned long nowMilliseconds)
+    {
+        if (!blinks)
+            return false;
+        if (blinkStartPending)
+        {
+            blinkStart = nowMilliseconds;
+            blinkStartPending = false;
+        }
+        const unsigned long elapsed = nowMilliseconds - blinkStart;
+        const BlinkPhase phase = (elapsed / BlinkHalfPeriodMilliseconds) % 2 == 0 ? BlinkPhase::Lit : BlinkPhase::Off;
+        const bool changed = phase != drawnPhase;
+        drawnPhase = phase;
+        return changed;
+    }
+
+    // Le chrono de l'écran affiché, à l'heure du tour. Rend vrai si la seconde affichée a changé.
+    bool AdvanceCountdown(unsigned long nowMilliseconds)
+    {
+        ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen);
+        if (question == nullptr || !question->countdown)
+            return false;
+        const int shownSeconds = question->countdown->Seconds();
+        question->countdown = question->countdown->At(nowMilliseconds);
+        return question->countdown->Seconds() != shownSeconds;
+    }
+
+    void RedrawBlink()
+    {
+        std::visit(Overloaded{[this](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, drawnPhase); },
+                              [this](const StatusBannerScreen &banner) { regionRedrawer.RedrawBanner(banner, drawnPhase); },
+                              [this](const SpeedResultScreen &banner) { regionRedrawer.RedrawBanner(banner, drawnPhase); },
+                              [](const auto &) {}},
+                   lastScreen);
+    }
+
+    void RedrawCountdown()
+    {
+        regionRedrawer.RedrawCountdown(std::get<ZonesScreen>(lastScreen));
     }
 
     // Un écran de rapidité (ouverture, « À toi ! », « X a buzzé ») n'est atténué que par son titre retenu, dans la zone de 800 x 280 px (US-FW-015 CA-2, décision #115) :
