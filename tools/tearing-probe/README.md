@@ -1,7 +1,7 @@
-# Sonde du déchirement de l'écran au clignotement
+# Sonde du déchirement de l'écran au clignotement et au chrono
 
-Firmware jetable (décisions #244 et #245), pour le CrowPanel 5" **Basic** : il mesure si l'écran se décale ou se dédouble (« déchirement ») au clignotement, Wi-Fi coupé,
-Wi-Fi connecté au repos, puis Wi-Fi sous un flot UDP envoyé par le PC. Il est retiré avec le correctif du déchirement (dette « Clignotement : l'écran entier se déchire à
+Firmware jetable (décisions #244, #245 et #247), pour le CrowPanel 5" **Basic** : il chronomètre les redessins partiels du jeu (le clignotement d'une carte et le chrono de l'en-tête,
+US-FW-011 CA-15) et montre si l'écran s'y décale ou s'y dédouble (« déchirement »), Wi-Fi coupé, Wi-Fi connecté au repos, puis Wi-Fi sous un flot UDP envoyé par le PC. Il est retiré avec le correctif du déchirement (dette « Clignotement : l'écran entier se déchire à
 chaque phase » de `DEBTS.md`).
 
 ```sh
@@ -29,28 +29,32 @@ et écrit sur le port série. Sa logique pure (ordre, paliers, lignes, Wi-Fi par
 ## Déroulé
 
 1. Démarrage : `PROBE START 15000000`, la fréquence de pixel du Basic (celle de `src/Lgfx.h`, non changée). Wi-Fi coupé (jamais démarré).
-2. Palier **`off`** : pause + S1, pause + S3.
+2. Palier **`off`** : pause + S1, pause + S4, pause + S5.
 3. **Connexion** au Wi-Fi enregistré (écran « Connexion au Wi-Fi »), 30 s au plus.
    - Succès : la sonde écoute sur le port 47474, puis écrit `PROBE WIFI <ip> rssi=<dBm>`.
    - Échec : `PROBE ERROR WIFI no-config` (aucune configuration enregistrée, illisible ou invalide) ou `PROBE ERROR WIFI no-connection` (pas connectée en 30 s), puis
      `PROBE DONE`, écran « Fin de la mesure · Wi-Fi non rejoint » ; plus aucune ligne.
-4. Palier **`idle`** : pause + S1, pause + S3 (connectée, aucun trafic attendu).
-5. Palier **`traffic`** : pause + S1, pause + S3. Le script envoie le flot UDP vers `<ip>:47474` (≈ 1 Mo/s) **avant** l'octet de départ de S1 `traffic` et jusqu'après
-   `PROBE END S3 traffic`.
+4. Palier **`idle`** : pause + S1, pause + S4, pause + S5 (connectée, aucun trafic attendu).
+5. Palier **`traffic`** : pause + S1, pause + S4, pause + S5. Le script envoie le flot UDP vers `<ip>:47474` (≈ 1 Mo/s) **avant** l'octet de départ de S1 `traffic` et jusqu'après
+   `PROBE END S5 traffic`.
 6. `PROBE DONE`, écran « Fin de la mesure ».
 
-Six passages, une seule mise sous tension : plus de redémarrage. Une mise sous tension, un appui sur RST ou une ouverture du port qui réinitialise la carte (DTR/RTS) font
+Neuf passages, une seule mise sous tension : plus de redémarrage. Une mise sous tension, un appui sur RST ou une ouverture du port qui réinitialise la carte (DTR/RTS) font
 tout repartir de `PROBE START`.
 
-Les deux scénarios, chacun 10 s, une action toutes les 500 ms (20 actions) :
+Les trois scénarios, chacun 10 s, une action toutes les 500 ms (20 actions) :
 
 | Scénario | Écran pendant les 10 s | Action toutes les 500 ms |
 | --- | --- | --- |
 | **S1** vrai clignotement | Un vote réel dessiné par `GfxScreen` : bandeau du haut (`quiz_buzzer_02`), en-tête « S1 · <palier> » (par ex. « S1 · Wi-Fi + trafic »), quatre propositions, la zone D (en bas à droite) en évidence | `RedrawHighlightedZone` de la zone D, en alternant éteinte et allumée (la 1re action éteint, la 20e rallume) : exactement le redessin du clignotement en partie |
-| **S3** envoi plein écran | Écran de la sonde : bandeau or fixe en haut, « S3 · envoi plein écran », le palier, une grille blanche en bas ; dessiné une fois dans un sprite de 800 × 480 en 16 bits en PSRAM | Le sprite entier envoyé à la dalle (`pushSprite`), comme la PR #308 ; le contenu envoyé est identique à celui affiché |
+| **S4** chrono seul | L'écran réel des propositions : bandeau du haut, en-tête « S4 · <palier> » et son chrono (20 s sur 20), quatre propositions | `RedrawCountdown` à la seconde suivante : 19, 18, … 0 (rose de 5 à 0) ; seule la région du chrono (118 × 45 px) est redessinée |
+| **S5** chrono et clignotement ensemble | Un vote réel, la zone **B** choisie, et son chrono (20 s sur 20) : l'étiquette « Ton choix » passe devant le chrono | Le pire cas d'un tour de jeu, dans la même mesure : `RedrawCountdown` à la seconde suivante, puis `RedrawHighlightedZone` de la zone B dans l'autre phase (la 1re action éteint) |
 
-Le palier s'écrit sur l'écran « Wi-Fi coupé », « Wi-Fi connecté au repos » ou « Wi-Fi + trafic ». À regarder sur la vidéo : le bandeau du haut et la grille du bas. Un
-décalage ou un dédoublement de tout l'écran pendant un scénario est le déchirement ; en S1, seule la zone D doit changer ; en S3, rien ne doit bouger.
+Le palier s'écrit sur l'écran « Wi-Fi coupé », « Wi-Fi connecté au repos » ou « Wi-Fi + trafic ». À regarder sur la vidéo : le bandeau du haut et les cartes qui ne changent pas. Un
+décalage ou un dédoublement de tout l'écran pendant un scénario est le déchirement ; en S1, seule la zone D doit changer ; en S4, seul le chrono ; en S5, le chrono et la zone B.
+
+S2 (copie en PSRAM hors image) et S3 (envoi plein écran d'un sprite) sont retirés, leurs résultats sont consignés (décision #245). La grille du bas n'est plus que sur les écrans de pause.
+Aucun seuil de durée n'est fixé : la durée se consigne, elle ne s'asserte pas.
 
 ## Pause
 
@@ -64,7 +68,7 @@ O/N quand il veut, avant d'envoyer l'octet : la sonde l'attend sur l'écran « P
 ## Lignes du port série
 
 115 200 bauds. Chaque ligne de la sonde commence par `PROBE ` ; champs séparés par une espace ; fin de ligne `\r\n` (`Serial.println`). Toute autre ligne (sortie du ROM au
-démarrage, journaux du framework et du Wi-Fi) est à ignorer. `<S>` vaut `S1` ou `S3` ; `<palier>` vaut `off`, `idle` ou `traffic` ; les durées sont en microsecondes,
+démarrage, journaux du framework et du Wi-Fi) est à ignorer. `<S>` vaut `S1`, `S4` ou `S5` ; `<palier>` vaut `off`, `idle` ou `traffic` ; les durées sont en microsecondes,
 entières.
 
 | Ligne | Quand |
@@ -75,7 +79,6 @@ entières.
 | `PROBE STEP <S> <palier> i=<n> us=<durée>` | Après chaque action, `n` de 1 à 20, `durée` = durée de l'action seule |
 | `PROBE END <S> <palier> n=<nombre> min=<durée> max=<durée> avg=<durée> rx=<octets>` | Fin du scénario : nombre d'actions (20), plus courte, plus longue, moyenne arrondie vers le bas, octets UDP reçus depuis `BEGIN` (0 hors trafic attendu) |
 | `PROBE WIFI <ip> rssi=<dBm>` | Après le palier `off`, le Wi-Fi rejoint : adresse IPv4 pointée (destination du flot), puissance reçue (entier négatif) |
-| `PROBE ERROR <S> <palier> no-psram` | À la place de `BEGIN` … `END` si le sprite de S3 ne s'alloue pas ; la sonde passe à la pause suivante |
 | `PROBE ERROR WIFI <raison>` | `no-config` ou `no-connection` : le Wi-Fi n'est pas rejoint, suivie de `PROBE DONE` |
 | `PROBE DONE` | Fin de la mesure, plus aucune ligne |
 
@@ -83,17 +86,16 @@ Expressions régulières (une par ligne, ancrées) :
 
 ```text
 ^PROBE START (\d+)$
-^PROBE WAIT (S[13]) (off|idle|traffic)$
-^PROBE BEGIN (S[13]) (off|idle|traffic)$
-^PROBE STEP (S[13]) (off|idle|traffic) i=(\d+) us=(\d+)$
-^PROBE END (S[13]) (off|idle|traffic) n=(\d+) min=(\d+) max=(\d+) avg=(\d+) rx=(\d+)$
+^PROBE WAIT (S[145]) (off|idle|traffic)$
+^PROBE BEGIN (S[145]) (off|idle|traffic)$
+^PROBE STEP (S[145]) (off|idle|traffic) i=(\d+) us=(\d+)$
+^PROBE END (S[145]) (off|idle|traffic) n=(\d+) min=(\d+) max=(\d+) avg=(\d+) rx=(\d+)$
 ^PROBE WIFI (\d+\.\d+\.\d+\.\d+) rssi=(-?\d+)$
-^PROBE ERROR (S[13]) (off|idle|traffic) no-psram$
 ^PROBE ERROR WIFI (no-config|no-connection)$
 ^PROBE DONE$
 ```
 
-Ordre attendu : `START`, [`WAIT S1 off`, `BEGIN`, 20 `STEP`, `END`], [S3 `off`], `WIFI`, [S1 `idle`], [S3 `idle`], [S1 `traffic`], [S3 `traffic`], `DONE`.
+Ordre attendu : `START`, [`WAIT S1 off`, `BEGIN`, 20 `STEP`, `END`], [S4 `off`], [S5 `off`], `WIFI`, [S1 `idle`], [S4 `idle`], [S5 `idle`], [S1 `traffic`], [S4 `traffic`], [S5 `traffic`], `DONE`.
 
 Exemple (durées, adresse et octets inventés pour l'illustration) :
 
@@ -105,18 +107,18 @@ PROBE STEP S1 off i=1 us=36123
 …
 PROBE STEP S1 off i=20 us=36010
 PROBE END S1 off n=20 min=35980 max=36250 avg=36100 rx=0
-PROBE WAIT S3 off
+PROBE WAIT S4 off
 …
-PROBE END S3 off n=20 min=… max=… avg=… rx=0
+PROBE END S5 off n=20 min=… max=… avg=… rx=0
 PROBE WIFI 192.168.1.42 rssi=-61
 PROBE WAIT S1 idle
 …
-PROBE END S3 idle n=20 min=… max=… avg=… rx=0
+PROBE END S5 idle n=20 min=… max=… avg=… rx=0
 PROBE WAIT S1 traffic
 …
 PROBE END S1 traffic n=20 min=… max=… avg=… rx=9800000
 …
-PROBE END S3 traffic n=20 min=… max=… avg=… rx=…
+PROBE END S5 traffic n=20 min=… max=… avg=… rx=…
 PROBE DONE
 ```
 
@@ -128,4 +130,4 @@ PROBE DONE
   pilote Wi-Fi et de lwIP, qui tournent aussi dans le vrai firmware. Ce que la PSRAM voit de ce trafic (tampons du Wi-Fi et de lwIP) dépend du framework et n'est pas mesuré.
 - La tâche n'est lancée qu'une fois le Wi-Fi rejoint : elle tourne en `idle` et `traffic`, pas en `off`, et interroge le socket toutes les 1 ms (`parsePacket` alloue et
   libère 1 460 octets même sans datagramme) ; l'écart off/idle mesure donc « Wi-Fi + tâche », pas le Wi-Fi seul, l'écart idle/traffic ne compare que le trafic.
-- Une mesure complète dure environ 6 × 10,5 s, plus la connexion (30 s au plus) et les pauses.
+- Une mesure complète dure environ 9 × 10,5 s, plus la connexion (30 s au plus) et les pauses.

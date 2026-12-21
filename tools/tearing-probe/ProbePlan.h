@@ -11,22 +11,24 @@
 #include "BoardPanel.h"
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStore.h"
+#include "Countdown.h"
 #include "StationConnection.h"
 
 // La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `StationConnection`, de `lib/`), testée en
 // natif (`test/test_tearing_probe`).
 namespace TearingProbe
 {
-    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas
-    // (comme la PR #308). S2 (copie en PSRAM hors image) est retiré : il ne déchirait pas sans Wi-Fi (décision #245).
+    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S4 : le chrono de l'en-tête seul (`RedrawCountdown`, US-FW-011 CA-15) ; S5 : les deux dans la même action, le pire cas d'un tour
+    // de jeu (la carte B, dont l'étiquette passe devant le chrono). S2 et S3 sont retirés, leurs résultats consignés (décision #245).
     enum class Scenario
     {
         ZoneBlink,
-        FullScreenPush
+        CountdownTick,
+        CountdownAndBlink
     };
 
     // L'ordre joué à chaque palier.
-    inline constexpr std::array<Scenario, 2> Scenarios{Scenario::ZoneBlink, Scenario::FullScreenPush};
+    inline constexpr std::array<Scenario, 3> Scenarios{Scenario::ZoneBlink, Scenario::CountdownTick, Scenario::CountdownAndBlink};
 
     // Le nom court d'un scénario, celui des lignes `PROBE` et de l'écran.
     inline const char *Label(Scenario scenario)
@@ -35,8 +37,10 @@ namespace TearingProbe
         {
         case Scenario::ZoneBlink:
             return "S1";
-        case Scenario::FullScreenPush:
-            return "S3";
+        case Scenario::CountdownTick:
+            return "S4";
+        case Scenario::CountdownAndBlink:
+            return "S5";
         }
         return "";
     }
@@ -79,7 +83,7 @@ namespace TearingProbe
         return "";
     }
 
-    // L'ordre joué : les deux scénarios à chaque palier.
+    // L'ordre joué : les trois scénarios à chaque palier.
     inline constexpr std::array<Stage, 3> Stages{Stage::Off, Stage::Idle, Stage::Traffic};
 
     // Vrai si le palier se joue Wi-Fi connecté : la sonde le rejoint avant le premier tel palier.
@@ -93,10 +97,17 @@ namespace TearingProbe
     inline constexpr unsigned long ScenarioMilliseconds = 10000;
     inline constexpr size_t StepsPerScenario = ScenarioMilliseconds / StepMilliseconds;
 
-    // La phase dessinée par l'action `step` (à partir de 1) de S1.
+    // La phase dessinée par l'action `step` (à partir de 1) de S1 et de S5.
     inline BlinkPhase BlinkPhaseOfStep(size_t step)
     {
         return step % 2 == 1 ? BlinkPhase::Off : BlinkPhase::Lit;
+    }
+
+    // Le chrono après l'action `step` de S4 et de S5 : 20 s à l'affichage (`step` 0), une seconde de moins à chaque action, 0 s à la dernière.
+    inline Countdown CountdownOfStep(size_t step)
+    {
+        constexpr int total = static_cast<int>(StepsPerScenario);
+        return Countdown{total - static_cast<int>(step), total};
     }
 
     // La fréquence de pixel mesurée, celle du Basic (`RgbPanelProfiles::Basic`, 15 MHz), que `src/Lgfx.h` donne déjà au bus : la sonde ne la change pas.
@@ -158,11 +169,6 @@ namespace TearingProbe
     {
         return ScenarioLine("END", scenario, stage) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
                " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average()) + " rx=" + std::to_string(receivedBytes);
-    }
-
-    inline std::string ErrorLine(Scenario scenario, Stage stage, const char *reason)
-    {
-        return ScenarioLine("ERROR", scenario, stage) + " " + reason;
     }
 
     // Le Wi-Fi rejoint : `PROBE WIFI <a.b.c.d> rssi=<dBm>`.
