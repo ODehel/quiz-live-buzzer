@@ -23,6 +23,7 @@
 #include "TappableZonesScreen.h"
 #include "LoginOutcomeDisplay.h"
 #include "../mocks/ScreenMocks.h"
+#include "../mocks/CountdownAdjusterMocks.h"
 #include "../mocks/RetainedZonesEraserMocks.h"
 #include "ScreenLocalFeedback.h"
 #include "../mocks/ExpectedTexts.h"
@@ -675,7 +676,8 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndIsRenderedWithTheModeOfBeforeT
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -699,7 +701,8 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndReceivedByAnArmedBuzzerOnceEli
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -728,7 +731,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedMcqBuz
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -752,7 +756,8 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedSpeedB
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -781,7 +786,8 @@ protected:
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -942,7 +948,8 @@ protected:
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -997,7 +1004,8 @@ protected:
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1036,7 +1044,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessIsRenderedWithTheUsernameOf
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1059,7 +1068,8 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessThenGameResumedAreRenderedA
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1085,7 +1095,8 @@ TEST(ConnectionEventHandlerRenderingTest, ThirdFailedReconnectionShowsTheOutOfGa
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1124,7 +1135,7 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -1361,7 +1372,7 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
     FakeAsyncLogin login;
     FakeClock clock;
@@ -1659,7 +1670,8 @@ protected:
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
     testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser};
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -2001,7 +2013,7 @@ protected:
     BuzzedState buzzedState;
     ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -2064,6 +2076,19 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentKeepsTheCountdownOfTheQues
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question", running}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
+}
+
+// US-FW-011 CA-8, de la trame à la région redessinée : la question et son choix restent, le chrono seul est recalé.
+TEST_F(UnsentPressRenderingTest, ATimerTickAdjustsTheCountdownOfTheQuestionOnScreen)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"],\"time_limit\":30}");
+    retainingScreen.Animate(1000);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+
+    handler.OnMessageReceived("{\"type\":\"timer_tick\",\"remaining_seconds\":25}");
+
+    EXPECT_EQ(retainingScreen.LastScreen(), (ScreenModel{ZonesScreen{fourZones, "Question", Countdown{25, 30}}}));
 }
 
 TEST_F(UnsentPressRenderingTest, AnAnswerThatIsSentLeavesTheChosenZoneAndTheZonesInactive)
@@ -2378,7 +2403,7 @@ protected:
     BuzzedState buzzedState;
     ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
@@ -2816,7 +2841,7 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     VisibleTopBar visibleTopBar;
     BuzzedState buzzedState;
-    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+    LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
     ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;

@@ -6,6 +6,7 @@
 #include <variant>
 #include "ArmedModeReader.h"
 #include "BuzzedState.h"
+#include "CountdownAdjuster.h"
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
 #include "OutOfGameDisplay.h"
@@ -22,6 +23,7 @@ private:
     VisibleTopBar &visibleTopBar;
     BuzzedState &buzzedState;
     RetainedZonesEraser &retainedZonesEraser;
+    CountdownAdjuster &countdownAdjuster;
     ScreenPresenter presenter;
     // Le dernier écran d'ouverture rendu : le titre et le numéro de la question, que `buzz_unlocked` ne porte pas (US-FW-012 CA-7, CA-11).
     std::optional<SpeedOpeningScreen> retainedOpening;
@@ -30,8 +32,10 @@ private:
     std::string retainedQuestionHeader;
 
 public:
-    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState, RetainedZonesEraser &retainedZonesEraser)
-        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState), retainedZonesEraser(retainedZonesEraser)
+    LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState, RetainedZonesEraser &retainedZonesEraser,
+                CountdownAdjuster &countdownAdjuster)
+        : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState), retainedZonesEraser(retainedZonesEraser),
+          countdownAdjuster(countdownAdjuster)
     {
     }
 
