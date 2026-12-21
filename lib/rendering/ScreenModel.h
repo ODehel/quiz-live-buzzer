@@ -208,6 +208,12 @@ struct MarkedZonesScreen
     std::optional<uint32_t> playerColor = std::nullopt;
     std::optional<Countdown> countdown = std::nullopt;
 
+    // Un résultat : la zone en évidence est la bonne réponse, non le choix du joueur. L'appui et l'accusé, eux, sont encore la question.
+    bool IsResult() const
+    {
+        return highlightedZone.has_value() && !highlightedIsChoice;
+    }
+
     bool operator==(const MarkedZonesScreen &other) const
     {
         return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&

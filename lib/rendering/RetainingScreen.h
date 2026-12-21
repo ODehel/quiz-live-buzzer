@@ -102,8 +102,10 @@ public:
                            const ColoredText header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            // La coupure peint la zone retenue en or estompé, choix d'un vote ou bonne réponse (dette : `DimmedScreen` ne retient qu'une zone).
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
+                           // L'appui et l'accusé poursuivent le chrono de l'écran qu'ils remplacent, à la seconde qu'il montrait (US-FW-011 CA-12) ; un résultat n'en a pas (US-FW-013 CA-5).
+                           const std::optional<Countdown> countdown = markedZonesScreen.IsResult() ? std::nullopt : ShownCountdown();
                            // `RegionRedrawer` ne reçoit pas le bandeau du haut : la couleur du joueur (US-FW-009 CA-9) voyage dans le modèle.
-                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor};
+                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor, countdown};
                            Forward(topBar, completed);
                            if (completed.highlightedZone)
                                StartBlinking();
@@ -199,7 +201,6 @@ private:
     {
         blinks = true;
         blinkStartPending = true;
-        drawnPhase = BlinkPhase::Lit;
     }
 
     // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase. Rend vrai si elle a changé.
@@ -219,15 +220,31 @@ private:
         return changed;
     }
 
+    // Où le dernier écran porte son chrono ; `nullptr` : c'est un écran qui n'en a jamais.
+    std::optional<Countdown> *CountdownOfLastScreen()
+    {
+        if (ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen))
+            return &question->countdown;
+        if (MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen))
+            return &answered->countdown;
+        return nullptr;
+    }
+
+    std::optional<Countdown> ShownCountdown()
+    {
+        const std::optional<Countdown> *countdown = CountdownOfLastScreen();
+        return countdown ? *countdown : std::nullopt;
+    }
+
     // Le chrono de l'écran affiché, à l'heure du tour. Rend vrai si la seconde affichée a changé.
     bool AdvanceCountdown(unsigned long nowMilliseconds)
     {
-        ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen);
-        if (question == nullptr || !question->countdown)
+        const std::optional<Countdown> shown = ShownCountdown();
+        if (!shown)
             return false;
-        const int shownSeconds = question->countdown->Seconds();
-        question->countdown = question->countdown->At(nowMilliseconds);
-        return question->countdown->Seconds() != shownSeconds;
+        const Countdown current = shown->At(nowMilliseconds);
+        *CountdownOfLastScreen() = current;
+        return current.Seconds() != shown->Seconds();
     }
 
     void RedrawBlink()
@@ -241,7 +258,10 @@ private:
 
     void RedrawCountdown()
     {
-        regionRedrawer.RedrawCountdown(std::get<ZonesScreen>(lastScreen));
+        std::visit(Overloaded{[this](const ZonesScreen &question) { regionRedrawer.RedrawCountdown(question); },
+                              [this](const MarkedZonesScreen &answered) { regionRedrawer.RedrawCountdown(answered, drawnPhase); },
+                              [](const auto &) {}},
+                   lastScreen);
     }
 
     // Un écran de rapidité (ouverture, « À toi ! », « X a buzzé ») n'est atténué que par son titre retenu, dans la zone de 800 x 280 px (US-FW-015 CA-2, décision #115) :
@@ -258,6 +278,7 @@ private:
     {
         lastScreen = screenModel;
         blinks = false;
+        drawnPhase = BlinkPhase::Lit;
         screen.Display(topBar, screenModel);
     }
 };
