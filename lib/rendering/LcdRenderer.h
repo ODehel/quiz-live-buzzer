@@ -45,6 +45,9 @@ public:
         // (US-FW-012 CA-10, CA-17, décision #112). Le drapeau est lu avant le dispatch : `buzz_invalidated` lui-même est rendu normalement.
         if (armedModeReader.IsInvalidated() && (message.Type() == "buzz_locked" || message.Type() == "buzz_unlocked"))
             return;
+        // Un `timer_tick` ne produit aucun écran (US-FW-011 CA-8, US-FW-012 CA-4) : il ne recale que le chrono de l'écran affiché.
+        if (message.Type() == "timer_tick" && message.HasRemainingSeconds())
+            countdownAdjuster.AdjustCountdown(message.RemainingSeconds());
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
         const ScreenModel screenModel = presenter.ScreenFor(message, ScreenContext{armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader, topBar.playerName});
