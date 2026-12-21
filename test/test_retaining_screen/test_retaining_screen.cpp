@@ -1132,6 +1132,96 @@ TEST_F(CountdownAfterTheAnswerTest, ASecondAndAPhaseThatChangeInTheSameTurnAreBo
     screen.Animate(Start + 1000);
 }
 
+// Nés verts (contrat), chacun muté.
+// US-FW-002 CA-10 : l'appui qui n'est pas parti rend la question d'avant ; son chrono a continué, il ne repart pas de sa valeur de départ.
+TEST_F(CountdownAfterTheAnswerTest, TheQuestionRestoredAfterAnUnsentTapContinuesItsCountdown)
+{
+    AskTheQuestionAtStart();
+    screen.Animate(Start + 7400);
+    const ScreenModel beforeTheTap = screen.LastScreen();
+    screen.Display(topBar, tapOnB);
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{QuestionWith(ThirtySecondsAfter(7400))})).Times(1);
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(ThirtySecondsAfter(8000)))).Times(1);
+
+    screen.Display(topBar, beforeTheTap);
+    screen.Animate(Start + 7400);
+    screen.Animate(Start + 8000);
+}
+
+// US-FW-016 CA-7 : une seconde du chrono ne décale pas la phase du clignotement.
+TEST_F(CountdownAfterTheAnswerTest, TheSecondsOfTheCountdownDoNotShiftTheBlink)
+{
+    AskTheQuestionAtStart();
+    screen.Animate(Start + 700);
+    screen.Display(topBar, tapOnB);
+    screen.Animate(Start + 700);
+    screen.Animate(Start + 1000);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(_, BlinkPhase::Off)).Times(1);
+
+    screen.Animate(Start + 1199);
+    screen.Animate(Start + 1200);
+}
+
+// À « 0 s », plus rien n'est redessiné ; l'écran reste, son chrono avec (US-FW-011 CA-7).
+TEST_F(CountdownRetainingTest, TheCountdownStaysAtZeroWithoutBeingRedrawn)
+{
+    AskTheQuestionAtStart();
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(ThirtySecondsAfter(30000)))).Times(1);
+
+    for (unsigned long elapsed = 30000; elapsed <= 40000; elapsed += 250)
+        screen.Animate(Start + elapsed);
+}
+
+// Une question sans durée n'a pas de chrono, ni maintenant ni après la réponse.
+TEST_F(CountdownAfterTheAnswerTest, AQuestionWithoutACountdownHasNoneAfterTheTap)
+{
+    screen.Display(topBar, QuestionWith(std::nullopt));
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Question 3", std::nullopt)})).Times(1);
+    EXPECT_CALL(redrawer, RedrawCountdown(_, _)).Times(0);
+
+    screen.Display(topBar, tapOnB);
+    screen.Animate(Start);
+    screen.Animate(Start + 5000);
+}
+
+// US-FW-011 CA-7, US-FW-015 CA-1 : l'écran qui remplace la question emporte son chrono : plus aucun redessin, et l'accusé reçu ensuite n'en reprend pas.
+class ScreenThatEndsTheCountdownTest : public CountdownAfterTheAnswerTest, public ::testing::WithParamInterface<ScreenModel>
+{
+};
+
+TEST_P(ScreenThatEndsTheCountdownTest, NothingIsCountedAnymore)
+{
+    AskTheQuestionAtStart();
+    screen.Display(topBar, GetParam());
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const ZonesScreen &>())).Times(0);
+    EXPECT_CALL(redrawer, RedrawCountdown(_, _)).Times(0);
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt, std::nullopt, "", false, topBar.playerColor}})).Times(1);
+
+    for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
+        screen.Animate(Start + elapsed);
+    screen.Display(topBar, acknowledgment);
+    screen.Animate(Start + 6000);
+}
+
+INSTANTIATE_TEST_SUITE_P(ScreensWithoutACountdown, ScreenThatEndsTheCountdownTest,
+                         ::testing::Values(ScreenModel{QuestionTitleScreen{"Question 4", "Capitales"}}, ScreenModel{TimeUpScreen{"Question 3"}}, ScreenModel{LostScreen(1)},
+                                           ScreenModel{OutOfGameScreen{"Hors jeu", "cause", "sortie"}}, ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}));
+
+// US-FW-011 CA-7, US-FW-015 CA-7 : un seul chrono à la fois ; la question suivante, ou la même rejouée à la reconnexion, remplace le chrono et prend pour départ l'heure de son tour.
+TEST_F(CountdownRetainingTest, AReplayedQuestionStartsItsOwnCountdown)
+{
+    AskTheQuestionAtStart();
+    screen.Animate(Start + 5000);
+    screen.Display(CutTopBar, LostScreen(1));
+    const Countdown replayed = Countdown{10, 30};
+    screen.Display(topBar, QuestionWith(replayed));
+    screen.Animate(Start + 20300);
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(replayed.At(Start + 20300).At(Start + 21300)))).Times(1);
+
+    screen.Animate(Start + 21299);
+    screen.Animate(Start + 21300);
+}
+
 // US-FW-016 CA-8 : l'animateur redessine par le `RegionRedrawer` qu'on lui donne, jamais par le `Screen` (décision du 2026-12-16).
 TEST(RetainingScreenRedrawTest, AnimateRedrawsThroughTheRegionRedrawerAndNotThroughTheScreen)
 {

@@ -2048,6 +2048,24 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsBackTheNumberedHeade
     buzzerBehavior.OnMcqPressed('C');
 }
 
+// Né vert (contrat, muté) : du JSON du hub à l'écran, avec les vrais producteurs. 7,4 s après la question, l'appui qui ne part pas montre « 23 s » puis rend la question à « 23 s » : son chrono ne repart pas de 30.
+TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentKeepsTheCountdownOfTheQuestionRunning)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"],\"time_limit\":30}");
+    retainingScreen.Animate(1000);
+    retainingScreen.Animate(8400);
+    ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
+    const Countdown running = Countdown{30, 30}.At(1000).At(8400);
+    ASSERT_EQ(running.Seconds(), 23);
+
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0], running}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question", running}})).Times(1);
+
+    buzzerBehavior.OnMcqPressed('C');
+}
+
 TEST_F(UnsentPressRenderingTest, AnAnswerThatIsSentLeavesTheChosenZoneAndTheZonesInactive)
 {
     ArmAnMcqQuestion();
