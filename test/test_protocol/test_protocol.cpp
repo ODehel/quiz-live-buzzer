@@ -78,7 +78,7 @@ const std::map<std::string, std::set<std::string>> ReadTypes = {
     {"question_media", {"question_index", "media", "url"}},
     {"question_title", {"question_index", "title"}},
     {"question_open", {"question_index"}},
-    {"question_choices", {"question_index", "choices"}},
+    {"question_choices", {"question_index", "choices", "time_limit"}},
     {"answer_received", {}},
     {"timer_end", {}},
     {"question_result", {"correct_answer", "correct", "points_earned"}},
@@ -96,7 +96,7 @@ const std::set<std::string> IgnoredTypes = {"game_state_sync", "token_expired", 
 
 // Champs de premier niveau que MessageDeserializer range dans le HubMessage.
 const std::set<std::string> ReadKeys = {"type", "remaining_seconds", "buzzer_username", "participant_name", "username", "title", "question_index", "choices",
-                                        "correct_answer", "correct", "player_answer", "points_earned", "ranking", "quiz_name", "question_count"};
+                                        "correct_answer", "correct", "player_answer", "points_earned", "ranking", "quiz_name", "question_count", "time_limit"};
 
 // Champs que le firmware lit seulement pour un type : `sound_id` d'un son système, `media` et `url` d'une image ou d'un son de question, `url` d'un jingle.
 bool IsReadForType(const std::string &key, const std::string &type)
@@ -106,7 +106,7 @@ bool IsReadForType(const std::string &key, const std::string &type)
 }
 
 // Champs que le firmware ignore à dessein (le hub les envoie, aucun écran ne les montre).
-const std::set<std::string> IgnoredKeys = {"role", "expires_in", "player_count", "question_type", "time_limit", "started_at", "cumulative_score", "status",
+const std::set<std::string> IgnoredKeys = {"role", "expires_in", "player_count", "question_type", "started_at", "cumulative_score", "status",
                                            "game_id", "quiz_id", "participants", "connected_buzzers", "participant_order", "code", "message", "sound_id"};
 
 // Les champs du HubMessage lus égalent ceux de la trame : `true` si le champ est bien celui de l'exemple.
@@ -114,6 +114,8 @@ bool ReadValueMatches(const HubMessage &message, const std::string &key, JsonVar
 {
     if (key == "remaining_seconds")
         return message.HasRemainingSeconds() && message.RemainingSeconds() == value.as<int>();
+    if (key == "time_limit")
+        return message.HasTimeLimit() && message.TimeLimit() == value.as<int>();
     if (key == "buzzer_username")
         return message.HasBuzzerUsername() && message.BuzzerUsername() == value.as<std::string>();
     if (key == "participant_name")
