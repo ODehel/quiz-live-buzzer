@@ -11,9 +11,9 @@ struct CountdownStyle
     uint32_t remaining; // le texte et la part de l'anneau qui reste
     uint32_t track;     // la part écoulée de l'anneau
 
-    static CountdownStyle For(const Countdown &)
+    static CountdownStyle For(const Countdown &countdown)
     {
-        return {Palette::White, Palette::White};
+        return {countdown.IsUrgent() ? Palette::Pink : Palette::White, Palette::CountdownTrack};
     }
 };
 
