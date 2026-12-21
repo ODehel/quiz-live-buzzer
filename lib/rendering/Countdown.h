@@ -56,6 +56,12 @@ public:
         return current;
     }
 
+    // Le même chrono, reparti de `remainingSeconds` au prochain `At` (`timer_tick`, US-FW-011 CA-8) ; l'anneau reste la part du même temps total.
+    Countdown AdjustedTo(int remainingSeconds) const
+    {
+        return Countdown{remainingSeconds, totalSeconds};
+    }
+
     bool operator==(const Countdown &other) const
     {
         return startingSeconds == other.startingSeconds && totalSeconds == other.totalSeconds && seconds == other.seconds && startedAt == other.startedAt;

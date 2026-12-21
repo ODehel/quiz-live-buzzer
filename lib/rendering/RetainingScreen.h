@@ -197,8 +197,16 @@ public:
             RedrawBlink();
     }
 
-    void AdjustCountdown(int) override
+    // US-FW-011 CA-8 : la nouvelle valeur est montrée tout de suite, son décompte part du prochain tour. Ni l'écran ni la phase du clignotement ne changent.
+    void AdjustCountdown(int remainingSeconds) override
     {
+        std::optional<Countdown> *countdown = CountdownOfLastScreen();
+        if (!countdown)
+            return;
+        const std::optional<Countdown> shown = *countdown;
+        *countdown = shown ? shown->AdjustedTo(remainingSeconds) : Countdown{remainingSeconds, remainingSeconds};
+        if (!shown || shown->Seconds() != (*countdown)->Seconds())
+            RedrawCountdown();
     }
 
 private:
@@ -225,12 +233,12 @@ private:
         return changed;
     }
 
-    // Où le dernier écran porte son chrono ; `nullptr` : c'est un écran qui n'en a jamais.
+    // Où le dernier écran porte son chrono ; `nullptr` : c'est un écran qui n'en a jamais, dont le résultat d'une question à choix multiples.
     std::optional<Countdown> *CountdownOfLastScreen()
     {
         if (ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen))
             return &question->countdown;
-        if (MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen))
+        if (MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen); answered && !answered->IsResult())
             return &answered->countdown;
         return nullptr;
     }
