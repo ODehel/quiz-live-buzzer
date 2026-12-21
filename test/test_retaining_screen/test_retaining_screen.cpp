@@ -967,6 +967,69 @@ TEST_F(BlinkingZoneTest, TheRedrawOfTheChosenZoneCarriesTheColourOfThePlayerAndT
     screen.Animate(Start + 500);
 }
 
+// US-FW-011 CA-7, CA-15, US-FW-016 CA-7 : le chrono de l'en-tête vit sans message du hub ; sa seule région est redessinée, au seul changement de la seconde affichée.
+class CountdownRetainingTest : public RetainingScreenTest
+{
+protected:
+    static constexpr unsigned long Start = 10000;
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_02");
+
+    // La question telle qu'elle part vers l'écran, son chrono de 30 s à l'heure `Start + elapsed` d'un tour (départ à `Start`).
+    static Countdown ThirtySecondsAfter(unsigned long elapsed)
+    {
+        return Countdown{30, 30}.At(Start).At(Start + elapsed);
+    }
+
+    static ZonesScreen QuestionWith(const std::optional<Countdown> &countdown)
+    {
+        return ZonesScreen{FourZones, "Question 3", countdown};
+    }
+
+    void AskTheQuestionAtStart()
+    {
+        screen.Display(topBar, QuestionWith(Countdown{30, 30}));
+        screen.Animate(Start);
+    }
+};
+
+TEST_F(CountdownRetainingTest, TheCountdownIsRedrawnWhenItsSecondChanges)
+{
+    AskTheQuestionAtStart();
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(ThirtySecondsAfter(1000)))).Times(1);
+
+    screen.Animate(Start + 1000);
+}
+
+TEST_F(CountdownRetainingTest, NothingIsRedrawnWhileTheSecondShownStaysTheSame)
+{
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const ZonesScreen &>())).Times(0);
+
+    AskTheQuestionAtStart();
+    screen.Animate(Start + 999);
+}
+
+// Un second tour dans la même seconde ne redessine rien de plus, et l'horloge ne repart pas à chaque redessin.
+TEST_F(CountdownRetainingTest, EachSecondIsRedrawnOnce)
+{
+    AskTheQuestionAtStart();
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(ThirtySecondsAfter(1400)))).Times(1);
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(ThirtySecondsAfter(2000)))).Times(1);
+
+    screen.Animate(Start + 1400);
+    screen.Animate(Start + 1999);
+    screen.Animate(Start + 2000);
+}
+
+// Un tour très long (un appel réseau) saute des secondes : un seul redessin, à la valeur du tour.
+TEST_F(CountdownRetainingTest, ALongTurnRedrawsOnlyTheLastSecond)
+{
+    AskTheQuestionAtStart();
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(ThirtySecondsAfter(4700)))).Times(1);
+
+    screen.Animate(Start + 4700);
+}
+
 // US-FW-016 CA-8 : l'animateur redessine par le `RegionRedrawer` qu'on lui donne, jamais par le `Screen` (décision du 2026-12-16).
 TEST(RetainingScreenRedrawTest, AnimateRedrawsThroughTheRegionRedrawerAndNotThroughTheScreen)
 {
