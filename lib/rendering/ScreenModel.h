@@ -8,6 +8,7 @@
 #include <vector>
 #include "BoardPanel.h"
 #include "ColoredText.h"
+#include "Countdown.h"
 #include "SpeedVerdict.h"
 #include "TopBar.h"
 #include "WaitingSymbol.h"
@@ -76,7 +77,7 @@ struct TimeUpScreen
     }
 };
 
-// Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
+// Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche et le chrono `countdown` à droite (CA-7 ; vide : pas de chrono).
 struct ZonesScreen
 {
     // Hauteur de l'en-tête, sous le bandeau du haut : les zones occupent la dalle moins le bandeau et cet en-tête (US-FW-011 CA-4).
@@ -85,10 +86,11 @@ struct ZonesScreen
 
     std::vector<std::string> zoneTexts;
     std::string headerText = {};
+    std::optional<Countdown> countdown = std::nullopt;
 
     bool operator==(const ZonesScreen &other) const
     {
-        return zoneTexts == other.zoneTexts && headerText == other.headerText;
+        return zoneTexts == other.zoneTexts && headerText == other.headerText && countdown == other.countdown;
     }
 };
 

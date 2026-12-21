@@ -925,7 +925,7 @@ TEST_F(QuestionTitleThenChoicesTest, ShowsTheZonesAndArmsAMcqBuzzerLeftArmedInSp
 // Le `question_index` de `question_choices` (le hub l'émet) numérote l'en-tête des propositions, du JSON reçu à l'écran (US-FW-011 CA-3).
 TEST_F(ConnectedBuzzerTest, QuestionChoicesWithItsQuestionIndexShowsTheZonesUnderAHeaderNumberedFromIt)
 {
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question 3"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question 3", Countdown{30, 30}}})).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"Paris\",\"Lyon\",\"Nice\",\"Lille\"],\"started_at\":\"2026-11-30T10:00:00.000Z\",\"time_limit\":30}");
 }

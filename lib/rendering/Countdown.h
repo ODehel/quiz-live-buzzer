@@ -55,6 +55,11 @@ public:
         current.seconds = elapsedSeconds < static_cast<unsigned long>(startingSeconds) ? startingSeconds - static_cast<int>(elapsedSeconds) : 0;
         return current;
     }
+
+    bool operator==(const Countdown &other) const
+    {
+        return startingSeconds == other.startingSeconds && totalSeconds == other.totalSeconds && seconds == other.seconds && startedAt == other.startedAt;
+    }
 };
 
 #endif
