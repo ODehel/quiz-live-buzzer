@@ -10,6 +10,7 @@ class Countdown
 {
 private:
     static constexpr unsigned long MillisecondsPerSecond = 1000;
+    static constexpr int UrgentSeconds = 5;
 
     int startingSeconds;
     int totalSeconds;
@@ -26,6 +27,20 @@ public:
     int Seconds() const
     {
         return seconds;
+    }
+
+    // Les dernières secondes, où le chrono passe en rose.
+    bool IsUrgent() const
+    {
+        return seconds <= UrgentSeconds;
+    }
+
+    // La part de l'anneau, de 0 à 1 : la seconde affichée sur le temps total de la question. Un total plus petit que ce qui reste (le hub n'en envoie pas) donne un anneau plein.
+    float RemainingShare() const
+    {
+        if (seconds == 0)
+            return 0.0f;
+        return seconds < totalSeconds ? static_cast<float>(seconds) / static_cast<float>(totalSeconds) : 1.0f;
     }
 
     // Le temps écoulé est une différence non signée (US-FW-016 CA-1) ; à 0 s le chrono est arrêté, il ne relit plus l'heure.
