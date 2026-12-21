@@ -4962,7 +4962,7 @@ Alternatives écartées :
 
 **Choix de Claude, à relire en PR** —
 - Départ du décompte : l'heure du tour où l'écran est affiché (premier `Animate`), comme le clignotement.
-- Épaisseur de l'anneau (5 px, 4/36 du diamètre), piste (`#8e6df7`, `--track`) et écart de 12 px lus dans la maquette ; l'anneau se vide dans le sens horaire depuis le haut, par secondes affichées. Tracé par `fillArc` de LovyanGFX, sans lissage.
+- Épaisseur de l'anneau (5 px, 4/36 du diamètre), piste (`#8e6df7`, `--track`) et écart de 12 px lus dans la maquette ; la part restante part du haut et s'étend dans le sens horaire (son extrémité recule donc vers le haut en se vidant, comme la maquette), par secondes affichées. Tracé par `fillArc` de LovyanGFX, sans lissage.
 - Valeurs que le hub n'envoie pas : durée négative, « 0 s » ; reste supérieur au total, anneau plein ; `remaining_seconds` sans `time_limit` entier, la base est la valeur de départ.
 - `timer_tick` (dormant) : port `CountdownAdjuster`, distinct de `Screen` ; la valeur est montrée aussitôt et décompte à partir du prochain tour. Il amorce un chrono absent, son total est alors sa valeur.
 - Une seconde et une phase au même tour : les deux valeurs sont calculées d'abord, puis le chrono et la carte sont redessinés ; le bas du chrono est peint deux fois quand la carte est la B.
