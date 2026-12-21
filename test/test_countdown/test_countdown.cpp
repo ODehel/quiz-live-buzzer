@@ -99,6 +99,16 @@ TEST(CountdownTest, TheRingIsNeverMoreThanFullNorLessThanEmpty)
     EXPECT_FLOAT_EQ((Countdown{-3, -3}.RemainingShare()), 0.0f);
 }
 
+// Né vert (contrat, US-FW-016 CA-1) : la durée est une différence non signée, exacte quand le compteur déborde (32 bits sur l'ESP32, la largeur d'`unsigned long` ici).
+TEST(CountdownTest, KeepsItsPaceWhenTheMillisecondCounterOverflows)
+{
+    const unsigned long beforeOverflow = std::numeric_limits<unsigned long>::max() - 99;
+    const Countdown countdown = Countdown{30, 30}.At(beforeOverflow);
+
+    EXPECT_EQ(countdown.At(beforeOverflow + 999).Seconds(), 30);
+    EXPECT_EQ(countdown.At(beforeOverflow + 1000).Seconds(), 29);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
