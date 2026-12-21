@@ -211,7 +211,7 @@ struct MarkedZonesScreen
     bool operator==(const MarkedZonesScreen &other) const
     {
         return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&
-               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor;
+               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor && countdown == other.countdown;
     }
 };
 
