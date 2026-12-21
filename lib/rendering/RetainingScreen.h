@@ -29,10 +29,9 @@ private:
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
-    // Le dernier écran affiché s'il clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5), son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
+    // Le dernier écran affiché clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5) : son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
     // donc celle du tour où l'écran est affiché (CA-3).
-    using BlinkingScreen = std::variant<MarkedZonesScreen, StatusBannerScreen, SpeedResultScreen>;
-    std::optional<BlinkingScreen> blinkingScreen;
+    bool blinks = false;
     bool blinkStartPending = false;
     unsigned long blinkStart = 0;
     BlinkPhase drawnPhase = BlinkPhase::Lit;
@@ -106,7 +105,7 @@ public:
                            const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor};
                            Forward(topBar, completed);
                            if (completed.highlightedZone)
-                               StartBlinking(completed);
+                               StartBlinking();
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
@@ -126,7 +125,7 @@ public:
                            DimTitleOnly(statusBannerScreen.title);
                            Forward(topBar, statusBannerScreen);
                            if (statusBannerScreen.IsYourTurn())
-                               StartBlinking(statusBannerScreen);
+                               StartBlinking();
                        },
                        [this, &topBar](const BuzzSentScreen &buzzSentScreen)
                        {
@@ -141,7 +140,7 @@ public:
                            dimmed.answer = speedResultScreen.answer;
                            Forward(topBar, speedResultScreen);
                            if (speedResultScreen.verdict == SpeedVerdict::Validated)
-                               StartBlinking(speedResultScreen);
+                               StartBlinking();
                        },
                        [this, &topBar](const TimeUpScreen &timeUpScreen)
                        {
@@ -185,7 +184,7 @@ public:
     // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase.
     void Animate(unsigned long nowMilliseconds) override
     {
-        if (!blinkingScreen)
+        if (!blinks)
             return;
         if (blinkStartPending)
         {
@@ -198,14 +197,16 @@ public:
             return;
         drawnPhase = phase;
         std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, phase); },
-                              [this, phase](const auto &banner) { regionRedrawer.RedrawBanner(banner, phase); }},
-                   *blinkingScreen);
+                              [this, phase](const StatusBannerScreen &banner) { regionRedrawer.RedrawBanner(banner, phase); },
+                              [this, phase](const SpeedResultScreen &banner) { regionRedrawer.RedrawBanner(banner, phase); },
+                              [](const auto &) {}},
+                   lastScreen);
     }
 
 private:
-    void StartBlinking(const BlinkingScreen &shown)
+    void StartBlinking()
     {
-        blinkingScreen = shown;
+        blinks = true;
         blinkStartPending = true;
         drawnPhase = BlinkPhase::Lit;
     }
@@ -223,7 +224,7 @@ private:
     void Forward(const TopBar &topBar, const ScreenModel &screenModel)
     {
         lastScreen = screenModel;
-        blinkingScreen.reset();
+        blinks = false;
         screen.Display(topBar, screenModel);
     }
 };
