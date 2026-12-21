@@ -65,7 +65,7 @@ struct QuestionTitleScreen
 };
 
 // « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3), à `timer_end` d'un mode armé : sous le bandeau du haut, l'en-tête `headerText` (« Question N », avec son trait comme l'écran d'ouverture),
-// puis, centrés dans la bande restante, l'anneau rose vide (pas de chrono : décision #99) et `text` (« Trop tard ») en 48 px. Ni zones, ni chrono, ni zone tactile.
+// puis, centrés dans la bande restante, l'anneau rose vide (pas de chrono : décision #246) et `text` (« Trop tard ») en 48 px. Ni zones, ni chrono, ni zone tactile.
 struct TimeUpScreen
 {
     std::string headerText;
