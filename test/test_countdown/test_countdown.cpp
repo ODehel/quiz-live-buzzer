@@ -59,6 +59,46 @@ TEST(CountdownTest, ShowsZeroForANegativeStartingValue)
     EXPECT_EQ((Countdown{-3, 30}.At(Start).Seconds()), 0);
 }
 
+// L'urgence : 5 s affichées ou moins, « 0 s » compris.
+TEST(CountdownTest, IsUrgentFromFiveSecondsDown)
+{
+    EXPECT_FALSE(StartedFrom(6).IsUrgent());
+    EXPECT_TRUE(StartedFrom(5).IsUrgent());
+    EXPECT_TRUE(StartedFrom(0).IsUrgent());
+}
+
+// L'urgence suit la seconde affichée, pas la valeur de départ.
+TEST(CountdownTest, BecomesUrgentWhenItShowsFiveSeconds)
+{
+    EXPECT_FALSE(StartedFrom(30).At(Start + 24999).IsUrgent());
+    EXPECT_TRUE(StartedFrom(30).At(Start + 25000).IsUrgent());
+}
+
+// L'anneau montre la part du temps TOTAL qui reste (choix d'Olivier du 2026-12-21), y compris au rejeu d'une question déjà entamée : 10 s restantes sur 30, un tiers.
+TEST(CountdownTest, TheRingIsTheShareOfTheTotalTimeThatIsLeft)
+{
+    EXPECT_FLOAT_EQ((Countdown{30, 30}.RemainingShare()), 1.0f);
+    EXPECT_FLOAT_EQ((Countdown{10, 30}.RemainingShare()), 1.0f / 3);
+}
+
+// L'anneau se vide avec la seconde affichée.
+TEST(CountdownTest, TheRingEmptiesWithTheSecondsShown)
+{
+    EXPECT_FLOAT_EQ(StartedFrom(20).At(Start + 4999).RemainingShare(), 0.8f);
+    EXPECT_FLOAT_EQ(StartedFrom(20).At(Start + 5000).RemainingShare(), 0.75f);
+    EXPECT_FLOAT_EQ(StartedFrom(20).At(Start + 20000).RemainingShare(), 0.0f);
+}
+
+// Constats reportés d'office (le hub n'en envoie pas) : plus de temps restant que de temps total, l'anneau est plein ; à 0 s il est vide, quel que soit le total.
+TEST(CountdownTest, TheRingIsNeverMoreThanFullNorLessThanEmpty)
+{
+    EXPECT_FLOAT_EQ((Countdown{40, 30}.RemainingShare()), 1.0f);
+    EXPECT_FLOAT_EQ((Countdown{10, 0}.RemainingShare()), 1.0f);
+    EXPECT_FLOAT_EQ((Countdown{10, -5}.RemainingShare()), 1.0f);
+    EXPECT_FLOAT_EQ((Countdown{0, 0}.RemainingShare()), 0.0f);
+    EXPECT_FLOAT_EQ((Countdown{-3, -3}.RemainingShare()), 0.0f);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
