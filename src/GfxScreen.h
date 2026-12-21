@@ -187,6 +187,14 @@ public:
         lcd.clearClipRect();
     }
 
+    void RedrawCountdown(const ZonesScreen &) override
+    {
+    }
+
+    void RedrawCountdown(const MarkedZonesScreen &, BlinkPhase) override
+    {
+    }
+
     // Le redessin du bandeau d'état de 800 × 60 px, sous le bandeau du haut (US-FW-016 CA-8, CA-9) : le fond de la phase, puis le texte (et la coche de « Validé ») ; ni `fillScreen`, ni le titre, ni le pied.
     // Le `fillRect` du fond couvre tout le bandeau : le texte de la phase d'avant n'y survit pas.
     void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) override

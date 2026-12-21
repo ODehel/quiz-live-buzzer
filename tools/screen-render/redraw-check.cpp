@@ -1,9 +1,10 @@
-// Vérifie en pixels le redessin partiel du clignotement de `GfxScreen` (US-FW-016 CA-8, et le confinement et la phase de CA-9 ; les couleurs de CA-9 et la règle de l'animateur de CA-5 ne sont pas vues ici), sur la dalle en mémoire de `MemoryPanel.h`.
+// Vérifie en pixels les redessins partiels de `GfxScreen` : le chrono de l'en-tête (US-FW-011 CA-15) et le clignotement (US-FW-016 CA-8, et le confinement et la phase de CA-9 ; les couleurs de CA-9 et la règle de l'animateur de CA-5 ne sont pas vues ici), sur la dalle en mémoire de `MemoryPanel.h`.
 // Les images de référence (`references/`) ne couvrent que `Display` ; ici on prouve ce qu'elles ne disent pas : le redessin ne touche que sa région, change vraiment la phase,
 // et revenir à la phase allumée redonne exactement l'écran complet. Code de sortie 1 si une vérification échoue (chacune est nommée).
 // `GfxScreen.h` est inclus ici même si `ScreenChecks.h` l'inclut : le scanneur de dépendances de PlatformIO ne suit pas les en-têtes de `tools/` et ne trouverait pas les bibliothèques de `lib/`.
 #include "GfxScreen.h"
 #include "ScreenChecks.h"
+#include <utility>
 
 using namespace ScreenChecks;
 
@@ -24,9 +25,9 @@ namespace
     const TopBar secondAccount = TopBar::ForAccount("quiz_buzzer_02");
     const std::optional<uint32_t> colour2 = secondAccount.playerColor;
 
-    MarkedZonesScreen Vote(size_t zone)
+    MarkedZonesScreen Vote(size_t zone, const std::optional<Countdown> &countdown = std::nullopt)
     {
-        return MarkedZonesScreen{"Réponse enregistrée", choices, zone, std::nullopt, "", true, colour2};
+        return MarkedZonesScreen{"Réponse enregistrée", choices, zone, std::nullopt, "", true, colour2, countdown};
     }
 
     MarkedZonesScreen Result(size_t correct, std::optional<size_t> player)
@@ -81,6 +82,92 @@ namespace
         checks.Expect(Compare(expected, off, lcd.width(), {0, 0, 0, 0}).total == 0, name + " : éteinte, l'écran est identique à celui où rien n'est choisi (étiquette et cadre effacés, en-tête restitué)");
     }
 
+    // La région du chrono (US-FW-011 CA-15), en pixels de la spec et non lue dans le code qui dessine : l'anneau de 44 px centré en y 90, un écart de 12 px et la largeur de « 60 s » jusqu'à la marge de droite (x 790).
+    constexpr Region countdownRegion{672, 68, 118, 45};
+
+    ZonesScreen Question(const std::optional<Countdown> &countdown)
+    {
+        return ZonesScreen{choices, "Question 3", countdown};
+    }
+
+    Pixels PixelsOf(MemoryDevice &lcd, const ScreenModel &screenModel)
+    {
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, screenModel);
+        return Capture(lcd);
+    }
+
+    // L'écran complet montre le chrono dans sa région et nulle part ailleurs, à chaque valeur du hub (0 à 60 s).
+    void CheckCountdownStaysInItsRegion(Checks &checks, MemoryDevice &lcd)
+    {
+        const Pixels without = PixelsOf(lcd, Question(std::nullopt));
+        for (int seconds = 0; seconds <= 60; ++seconds)
+        {
+            const Difference countdown = Compare(without, PixelsOf(lcd, Question(Countdown{seconds, 60})), lcd.width(), countdownRegion);
+            checks.Expect(countdown.total > 0, "chrono à " + std::to_string(seconds) + " s : dessiné");
+            checks.Expect(countdown.outside == 0, "chrono à " + std::to_string(seconds) + " s : aucun pixel hors de sa région");
+        }
+    }
+
+    // De la seconde `before` à la seconde `after` : le seul redessin du chrono donne l'écran complet de la nouvelle valeur, sans toucher un pixel hors de sa région.
+    void CheckCountdownRedraw(Checks &checks, MemoryDevice &lcd, int before, int after)
+    {
+        const std::string name = "chrono de " + std::to_string(before) + " à " + std::to_string(after) + " s";
+        const Pixels expected = PixelsOf(lcd, Question(Countdown{after, 30}));
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, Question(Countdown{before, 30}));
+        const Pixels displayed = Capture(lcd);
+
+        scenario.screen.RedrawCountdown(Question(Countdown{after, 30}));
+
+        const Pixels redrawn = Capture(lcd);
+        checks.Expect(Compare(displayed, redrawn, lcd.width(), countdownRegion).outside == 0, name + " : aucun pixel ne change hors de la région");
+        checks.Expect(Compare(expected, redrawn, lcd.width(), countdownRegion).total == 0, name + " : redessiné, l'écran est identique à l'écran complet");
+    }
+
+    // Après la réponse, le chrono et la carte choisie sont redessinés chacun à son tour, et leurs régions se touchent quand la carte est la B (choix d'Olivier du 2026-12-21, planche C) : l'étiquette allumée passe devant
+    // le chrono, l'étiquette éteinte en rend le bas. À chaque étape, l'écran est au pixel près l'écran complet de la seconde et de la phase courantes : aucun chrono périmé, aucune étiquette effacée.
+    void CheckCountdownAndBlink(Checks &checks, MemoryDevice &lcd, size_t zone)
+    {
+        const std::string name = "zone " + std::to_string(zone) + " choisie avec chrono";
+        const auto lit = [&](int seconds) { return PixelsOf(lcd, Vote(zone, Countdown{seconds, 30})); };
+        const auto off = [&](int seconds) { return PixelsOf(lcd, ZonesScreen{choices, "Réponse enregistrée", Countdown{seconds, 30}}); };
+        const Pixels lit7 = lit(7), off7 = off(7), off6 = off(6), lit6 = lit(6), lit5 = lit(5), off4 = off(4);
+        Scenario scenario(lcd);
+        const auto expect = [&](const Pixels &expected, const std::string &step)
+        { checks.Expect(Compare(expected, Capture(lcd), lcd.width(), {0, 0, 0, 0}).total == 0, name + " : " + step); };
+
+        scenario.screen.Display(secondAccount, Vote(zone, Countdown{8, 30}));
+        scenario.screen.RedrawCountdown(Vote(zone, Countdown{7, 30}), BlinkPhase::Lit);
+        expect(lit7, "le chrono redessiné, étiquette allumée");
+        scenario.screen.RedrawHighlightedZone(Vote(zone, Countdown{7, 30}), BlinkPhase::Off);
+        expect(off7, "la phase éteinte garde le chrono à sa valeur courante");
+        scenario.screen.RedrawCountdown(Vote(zone, Countdown{6, 30}), BlinkPhase::Off);
+        expect(off6, "le chrono redessiné, étiquette éteinte");
+        scenario.screen.RedrawHighlightedZone(Vote(zone, Countdown{6, 30}), BlinkPhase::Lit);
+        expect(lit6, "la phase allumée repasse devant le chrono à sa valeur courante");
+        scenario.screen.RedrawCountdown(Vote(zone, Countdown{5, 30}), BlinkPhase::Lit);
+        expect(lit5, "le chrono passe en rose sous l'étiquette allumée");
+        // La seconde et la phase changent au même tour : l'ordre de l'animateur (`RetainingScreen::Animate`), chrono puis zone, chacun avec les valeurs du tour.
+        scenario.screen.RedrawCountdown(Vote(zone, Countdown{4, 30}), BlinkPhase::Off);
+        scenario.screen.RedrawHighlightedZone(Vote(zone, Countdown{4, 30}), BlinkPhase::Off);
+        expect(off4, "la seconde et la phase qui changent ensemble");
+    }
+
+    // Un écran sans chrono : son redessin ne peint rien, à aucune phase.
+    void CheckCountdownRedrawWithoutCountdown(Checks &checks, MemoryDevice &lcd)
+    {
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, Question(std::nullopt));
+        const Pixels question = Capture(lcd);
+        scenario.screen.RedrawCountdown(Question(std::nullopt));
+        checks.Expect(Compare(question, Capture(lcd), lcd.width(), {0, 0, 0, 0}).total == 0, "question sans chrono : aucun pixel ne change");
+        scenario.screen.Display(secondAccount, Vote(1));
+        const Pixels vote = Capture(lcd);
+        scenario.screen.RedrawCountdown(Vote(1), BlinkPhase::Off);
+        checks.Expect(Compare(vote, Capture(lcd), lcd.width(), {0, 0, 0, 0}).total == 0, "vote sans chrono : aucun pixel ne change");
+    }
+
     // Aucune zone en évidence, ou une zone absente du texte : rien n'est repeint, à aucune phase.
     void CheckZoneRedrawWithoutHighlight(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &screenModel)
     {
@@ -130,6 +217,16 @@ int main()
         CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
         CheckVoteOffPhaseIsTheScreenWithNothingChosen(checks, lcd, zone);
     }
+    CheckCountdownStaysInItsRegion(checks, lcd);
+    for (const auto &[before, after] : std::vector<std::pair<int, int>>{{30, 29}, {10, 9}, {6, 5}, {1, 0}, {23, 15}, {4, 25}})
+        CheckCountdownRedraw(checks, lcd, before, after);
+    for (size_t zone = 0; zone < choices.size(); ++zone)
+    {
+        CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
+        CheckCountdownAndBlink(checks, lcd, zone);
+    }
+    CheckCountdownRedrawWithoutCountdown(checks, lcd);
+
     // Le résultat : la bonne réponse clignote, la zone du joueur (fausse ou juste, voisine au-dessus, en dessous ou à côté) garde son cadre et son étiquette, dont la pilule déborde dans la région redessinée.
     for (size_t correct = 0; correct < choices.size(); ++correct)
         for (size_t player = 0; player < choices.size(); ++player)
