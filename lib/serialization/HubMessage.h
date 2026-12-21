@@ -28,6 +28,8 @@ private:
     std::string type;
     bool hasRemainingSeconds = false;
     int remainingSeconds = 0;
+    bool hasTimeLimit = false;
+    int timeLimit = 0;
     bool hasBuzzerUsername = false;
     std::string buzzerUsername;
     bool hasParticipantName = false;
@@ -64,6 +66,12 @@ private:
     {
         hasRemainingSeconds = true;
         remainingSeconds = seconds;
+    }
+
+    void SetTimeLimit(int seconds)
+    {
+        hasTimeLimit = true;
+        timeLimit = seconds;
     }
 
     void SetBuzzerUsername(std::string username)
@@ -182,6 +190,23 @@ public:
     int RemainingSeconds() const
     {
         return remainingSeconds;
+    }
+
+    HubMessage WithTimeLimit(int seconds) const
+    {
+        HubMessage copy = *this;
+        copy.SetTimeLimit(seconds);
+        return copy;
+    }
+
+    bool HasTimeLimit() const
+    {
+        return hasTimeLimit;
+    }
+
+    int TimeLimit() const
+    {
+        return timeLimit;
     }
 
     HubMessage WithBuzzerUsername(std::string username) const
