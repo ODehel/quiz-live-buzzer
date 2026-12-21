@@ -197,6 +197,34 @@ TEST(ScreenPresenterQuestionChoicesTest, PresentsTheQuestionNumberFromTheMessage
     EXPECT_EQ(expected, screen);
 }
 
+// Le chrono de l'en-tête (US-FW-011 CA-3, CA-7) : d'où il part et le temps total que son anneau représente.
+static std::optional<Countdown> CountdownOf(const HubMessage &questionChoices)
+{
+    const ScreenModel screen = ScreenOf(ScreenPresenter{}, questionChoices.WithChoices({"Paris", "Lyon", "Nice", "Lille"}), false);
+    return std::get<ZonesScreen>(screen).countdown;
+}
+
+TEST(ScreenPresenterCountdownTest, TheCountdownOfAQuestionStartsAtItsTimeLimit)
+{
+    EXPECT_EQ(CountdownOf(HubMessage{"question_choices"}.WithTimeLimit(30)), (Countdown{30, 30}));
+}
+
+// Le rejeu du hub à la reconnexion porte les deux : le chrono part de ce qui reste, l'anneau montre la part du temps total (choix d'Olivier du 2026-12-21, US-FW-015 CA-7).
+TEST(ScreenPresenterCountdownTest, TheCountdownOfAReplayedQuestionStartsAtTheRemainingSecondsOfTheTimeLimit)
+{
+    EXPECT_EQ(CountdownOf(HubMessage{"question_choices"}.WithTimeLimit(30).WithRemainingSeconds(10)), (Countdown{10, 30}));
+}
+
+TEST(ScreenPresenterCountdownTest, TheRemainingSecondsAloneAreTheTotalTimeToo)
+{
+    EXPECT_EQ(CountdownOf(HubMessage{"question_choices"}.WithRemainingSeconds(10)), (Countdown{10, 10}));
+}
+
+TEST(ScreenPresenterCountdownTest, AQuestionWithNeitherDurationHasNoCountdown)
+{
+    EXPECT_EQ(CountdownOf(HubMessage{"question_choices"}), std::nullopt);
+}
+
 TEST(ScreenPresenterQuestionChoicesTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArmed)
 {
     ScreenPresenter presenter;

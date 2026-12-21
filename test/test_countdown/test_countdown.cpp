@@ -109,6 +109,22 @@ TEST(CountdownTest, KeepsItsPaceWhenTheMillisecondCounterOverflows)
     EXPECT_EQ(countdown.At(beforeOverflow + 1000).Seconds(), 29);
 }
 
+// Deux chronos sont égaux s'ils montrent la même chose et la montreront encore : même départ, même total, même heure de départ, même seconde. Un test par champ.
+TEST(CountdownEqualityTest, TwoCountdownsWithTheSameFieldsAreEqual)
+{
+    EXPECT_TRUE((Countdown{30, 30}) == (Countdown{30, 30}));
+    EXPECT_TRUE(StartedFrom(30).At(Start + 2000) == StartedFrom(30).At(Start + 2500));
+}
+
+TEST(CountdownEqualityTest, CountdownsThatDifferByOneFieldAreNotEqual)
+{
+    EXPECT_FALSE((Countdown{30, 30}) == (Countdown{29, 30}));
+    EXPECT_FALSE((Countdown{30, 30}) == (Countdown{30, 31}));
+    EXPECT_FALSE((Countdown{30, 30}) == (Countdown{30, 30}.At(Start)));
+    EXPECT_FALSE(StartedFrom(30) == StartedFrom(30).At(Start + 1000));
+    EXPECT_FALSE((Countdown{30, 30}.At(Start).At(Start + 1000)) == (Countdown{29, 30}.At(Start)));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

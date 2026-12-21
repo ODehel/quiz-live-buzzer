@@ -51,6 +51,11 @@ TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
     EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1"}) == (ZonesScreen{{"Paris", "Lyon"}, "Question 2"}));
 }
 
+TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheCountdownAreNotEqual)
+{
+    EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1", Countdown{30, 30}}) == (ZonesScreen{{"Paris", "Lyon"}, "Question 1", Countdown{10, 30}}));
+}
+
 TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
 {
     EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 2", "Capitale de la France ?", "Appuie !"}));
