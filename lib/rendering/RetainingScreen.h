@@ -5,6 +5,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include "CountdownAdjuster.h"
 #include "LastScreenReader.h"
 #include "Overloaded.h"
 #include "RegionRedrawer.h"
@@ -18,7 +19,7 @@
 // plus aucun état. Elles sont effacées quand `LcdRenderer` le demande (`RetainedZonesEraser`, US-FW-013 CA-6) : un résultat MCQ sans propositions retenues est alors un texte plein écran.
 // C'est aussi l'animateur de US-FW-016 (CA-3) : `Animate` fait avancer à chaque tour la phase du dernier écran, s'il clignote, et le chrono qu'il porte (US-FW-011 CA-7) : le dernier écran
 // retenu montre donc toujours la seconde courante, et l'écran qui le suit la reprend.
-class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser, public ScreenAnimator
+class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser, public ScreenAnimator, public CountdownAdjuster
 {
 private:
     Screen &screen;
@@ -194,6 +195,10 @@ public:
             RedrawCountdown();
         if (phaseChanged)
             RedrawBlink();
+    }
+
+    void AdjustCountdown(int) override
+    {
     }
 
 private:

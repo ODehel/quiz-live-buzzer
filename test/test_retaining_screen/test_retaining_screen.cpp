@@ -1222,6 +1222,84 @@ TEST_F(CountdownRetainingTest, AReplayedQuestionStartsItsOwnCountdown)
     screen.Animate(Start + 21300);
 }
 
+// US-FW-011 CA-8 (règle dormante, décision #246 : le hub n'émet pas `timer_tick`) : le chrono passe à la valeur du hub et reprend son décompte ; l'écran n'est pas remplacé.
+// L'anneau reste la part du temps total de la question.
+TEST_F(CountdownRetainingTest, AnAdjustedCountdownIsRedrawnAloneAndGoesOnFromTheNewValue)
+{
+    AskTheQuestionAtStart();
+    screen.Animate(Start + 7000);
+    const Countdown adjusted = Countdown{15, 30};
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(inner, Display(_, _)).Times(0);
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(adjusted))).Times(1);
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(adjusted.At(Start + 7200).At(Start + 8200)))).Times(1);
+
+    screen.AdjustCountdown(15);
+    screen.Animate(Start + 7200);
+    screen.Animate(Start + 8199);
+    screen.Animate(Start + 8200);
+}
+
+TEST_F(CountdownRetainingTest, ACountdownAdjustedToTheSecondItShowsIsNotRedrawn)
+{
+    AskTheQuestionAtStart();
+    screen.Animate(Start + 7000);
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const ZonesScreen &>())).Times(0);
+
+    screen.AdjustCountdown(23);
+    screen.Animate(Start + 7500);
+}
+
+// US-FW-011 CA-7 : une question affichée sans chrono (ni `remaining_seconds` ni `time_limit`) l'est jusqu'au premier `timer_tick`, dont la valeur est alors le temps total.
+TEST_F(CountdownRetainingTest, AQuestionWithoutACountdownGetsOneFromTheAdjustment)
+{
+    screen.Display(topBar, QuestionWith(std::nullopt));
+    screen.Animate(Start);
+    EXPECT_CALL(redrawer, RedrawCountdown(QuestionWith(Countdown{25, 25}))).Times(1);
+
+    screen.AdjustCountdown(25);
+}
+
+TEST_F(CountdownAfterTheAnswerTest, AnAdjustmentAfterTheTapDoesNotShiftTheBlink)
+{
+    AskTheQuestionAtStart();
+    screen.Display(topBar, tapOnB);
+    screen.Animate(Start);
+    screen.Animate(Start + 500);
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(redrawer, RedrawCountdown(AnsweredWith("Question 3", Countdown{12, 30}), BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(AnsweredWith("Question 3", Countdown{12, 30}.At(Start + 1000)), BlinkPhase::Lit)).Times(1);
+
+    screen.AdjustCountdown(12);
+    screen.Animate(Start + 1000);
+}
+
+// US-FW-011 CA-8 : sur tout autre écran, le recalage ne fait rien ; le résultat d'une question à choix multiples (US-FW-013 CA-5) en est un.
+TEST_P(ScreenThatEndsTheCountdownTest, AnAdjustmentIsIgnored)
+{
+    AskTheQuestionAtStart();
+    screen.Display(topBar, GetParam());
+    const ScreenModel shown = screen.LastScreen();
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const ZonesScreen &>())).Times(0);
+    EXPECT_CALL(redrawer, RedrawCountdown(_, _)).Times(0);
+
+    screen.AdjustCountdown(25);
+    screen.Animate(Start + 1000);
+
+    EXPECT_EQ(screen.LastScreen(), shown);
+}
+
+TEST_F(CountdownAfterTheAnswerTest, AnAdjustmentIsIgnoredOnTheResult)
+{
+    AskTheQuestionAtStart();
+    screen.Display(topBar, resultB);
+    EXPECT_CALL(redrawer, RedrawCountdown(_, _)).Times(0);
+
+    screen.AdjustCountdown(25);
+
+    EXPECT_EQ(std::get<MarkedZonesScreen>(screen.LastScreen()).countdown, std::nullopt);
+}
+
 // US-FW-016 CA-8 : l'animateur redessine par le `RegionRedrawer` qu'on lui donne, jamais par le `Screen` (décision du 2026-12-16).
 TEST(RetainingScreenRedrawTest, AnimateRedrawsThroughTheRegionRedrawerAndNotThroughTheScreen)
 {
