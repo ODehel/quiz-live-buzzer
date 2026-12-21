@@ -1,84 +1,46 @@
 #include <gtest/gtest.h>
-#include <array>
-#include <optional>
 #include <string>
 #include "BoardPanel.h"
+#include "ConfigurationStore.h"
+#include "StationConnection.h"
+#include "../mocks/ConfigurationFakes.h"
+#include "../mocks/StationFakes.h"
 // La sonde jetable vit dans `tools/tearing-probe/` (décision #244) : sa logique pure y est lue par un chemin relatif, hors de `lib/`.
 #include "../../tools/tearing-probe/ProbePlan.h"
 
 using namespace TearingProbe;
 
-// Les fréquences validées par Olivier, dans l'ordre : 15 MHz (celle du Basic aujourd'hui), puis 12 et 10 MHz.
-TEST(TearingProbeFrequencyTest, TheFrequenciesAreTheBasicOneThenTwelveThenTenMegahertz)
+// Une seule fréquence de pixel, celle du Basic (15 MHz) : la sonde ne redémarre plus entre deux fréquences.
+TEST(TearingProbeFrequencyTest, TheFrequencyIsTheOneOfTheBasic)
 {
-    constexpr std::array<uint32_t, 3> expected{15000000, 12000000, 10000000};
-
-    EXPECT_EQ(PixelFrequenciesHz, expected);
+    EXPECT_EQ(PixelFrequencyHz, 15000000u);
 }
 
-// Après un `esp_restart()` de la sonde, la mémoire RTC porte la marque et l'indice de la fréquence suivante : on la reprend.
-TEST(TearingProbeBootTest, ASoftwareRestartWithTheMarkerResumesAtTheRetainedFrequency)
+// Les deux scénarios, dans l'ordre joué à chaque palier : le vrai clignotement (S1), puis l'envoi plein écran (S3). S2 est retiré.
+TEST(TearingProbeScenarioTest, TheScenariosAreS1ThenS3)
 {
-    EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, 1), 1u);
-}
-
-// Hors de ce cas, la mesure repart de la première fréquence : mise sous tension ou reset (mémoire RTC quelconque), marque absente, indice hors de la liste.
-struct BootCase
-{
-    const char *name;
-    bool restartedBySoftware;
-    uint32_t retainedMarker;
-    uint32_t retainedIndex;
-};
-
-class TearingProbeBootStartTest : public ::testing::TestWithParam<BootCase>
-{
-};
-
-TEST_P(TearingProbeBootStartTest, TheMeasureStartsAtTheFirstFrequency)
-{
-    const BootCase &boot = GetParam();
-
-    EXPECT_EQ(FrequencyIndexAtBoot(boot.restartedBySoftware, boot.retainedMarker, boot.retainedIndex), 0u);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    Boots, TearingProbeBootStartTest,
-    ::testing::Values(BootCase{"PowerOnWithTheMarker", false, RetainedMarker, 1},
-                      BootCase{"RestartWithoutTheMarker", true, RetainedMarker + 1, 1},
-                      BootCase{"RestartPastTheLastFrequency", true, RetainedMarker, static_cast<uint32_t>(PixelFrequenciesHz.size())}),
-    [](const ::testing::TestParamInfo<BootCase> &info) { return std::string(info.param.name); });
-
-// La dernière fréquence de la liste se reprend encore : la borne haute, côté dedans.
-TEST(TearingProbeBootTest, ASoftwareRestartResumesAtTheLastFrequency)
-{
-    const auto last = static_cast<uint32_t>(PixelFrequenciesHz.size() - 1);
-
-    EXPECT_EQ(FrequencyIndexAtBoot(true, RetainedMarker, last), last);
-}
-
-// Après les trois scénarios d'une fréquence, la sonde passe à la suivante (redémarrage), puis s'arrête après la dernière.
-TEST(TearingProbeFrequencyTest, TheNextFrequencyFollowsInTheList)
-{
-    EXPECT_EQ(NextFrequencyIndex(0), std::optional<size_t>{1});
-    EXPECT_EQ(NextFrequencyIndex(1), std::optional<size_t>{2});
-}
-
-TEST(TearingProbeFrequencyTest, NoFrequencyFollowsTheLastOne)
-{
-    EXPECT_EQ(NextFrequencyIndex(PixelFrequenciesHz.size() - 1), std::nullopt);
-}
-
-// Les trois scénarios, dans l'ordre joué à chaque fréquence : le vrai clignotement, l'écriture en PSRAM hors image, l'envoi plein écran.
-TEST(TearingProbeScenarioTest, TheScenariosAreLabelledS1ToS3InTheirPlayingOrder)
-{
-    ASSERT_EQ(Scenarios.size(), 3u);
-    EXPECT_STREQ(Label(Scenarios[0]), "S1");
-    EXPECT_STREQ(Label(Scenarios[1]), "S2");
-    EXPECT_STREQ(Label(Scenarios[2]), "S3");
+    ASSERT_EQ(Scenarios.size(), 2u);
     EXPECT_EQ(Scenarios[0], Scenario::ZoneBlink);
-    EXPECT_EQ(Scenarios[1], Scenario::PsramWrite);
-    EXPECT_EQ(Scenarios[2], Scenario::FullScreenPush);
+    EXPECT_EQ(Scenarios[1], Scenario::FullScreenPush);
+    EXPECT_STREQ(Label(Scenarios[0]), "S1");
+    EXPECT_STREQ(Label(Scenarios[1]), "S3");
+}
+
+// Les trois paliers, dans l'ordre joué : Wi-Fi coupé, Wi-Fi connecté au repos, Wi-Fi sous un flot UDP.
+TEST(TearingProbeStageTest, TheStagesAreOffThenIdleThenTraffic)
+{
+    ASSERT_EQ(Stages.size(), 3u);
+    EXPECT_EQ(Stages[0], Stage::Off);
+    EXPECT_EQ(Stages[1], Stage::Idle);
+    EXPECT_EQ(Stages[2], Stage::Traffic);
+}
+
+// La sonde rejoint le Wi-Fi avant le premier palier qui s'en sert : tous sauf `off`.
+TEST(TearingProbeStageTest, OnlyTheOffStageIsPlayedWithoutTheWifi)
+{
+    EXPECT_FALSE(UsesWifi(Stage::Off));
+    EXPECT_TRUE(UsesWifi(Stage::Idle));
+    EXPECT_TRUE(UsesWifi(Stage::Traffic));
 }
 
 // Les durées des actions d'un scénario, résumées à sa fin : nombre, plus courte, plus longue, moyenne entière (arrondie vers le bas), en µs.
@@ -113,34 +75,90 @@ TEST(TearingProbeLineTest, TheStartLineGivesTheFrequency)
     EXPECT_EQ(StartLine(15000000), "PROBE START 15000000");
 }
 
-TEST(TearingProbeLineTest, TheWaitLineGivesTheNextScenarioAndTheFrequency)
+// Chaque ligne d'un scénario nomme son palier de Wi-Fi (`off`, `idle`, `traffic`) à la place de la fréquence, la même pour toute la mesure.
+struct StageCase
 {
-    EXPECT_EQ(WaitLine(Scenario::PsramWrite, 12000000), "PROBE WAIT S2 12000000");
+    Stage stage;
+    const char *label;
+    const char *title;
+};
+
+class TearingProbeStageLineTest : public ::testing::TestWithParam<StageCase>
+{
+};
+
+TEST_P(TearingProbeStageLineTest, TheWaitLineGivesTheNextScenarioAndItsStage)
+{
+    const StageCase &stage = GetParam();
+
+    EXPECT_EQ(WaitLine(Scenario::ZoneBlink, stage.stage), std::string("PROBE WAIT S1 ") + stage.label);
 }
 
-TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndTheFrequency)
+// L'écran nomme le palier en clair (« Prochain : S1 · vrai clignotement · Wi-Fi + trafic »), pour le retrouver sur la vidéo.
+TEST_P(TearingProbeStageLineTest, TheStageHasATitleOnTheScreen)
 {
-    EXPECT_EQ(BeginLine(Scenario::ZoneBlink, 15000000), "PROBE BEGIN S1 15000000");
+    const StageCase &stage = GetParam();
+
+    EXPECT_EQ(std::string(StageTitle(stage.stage)), stage.title);
+}
+
+INSTANTIATE_TEST_SUITE_P(Stages, TearingProbeStageLineTest,
+                         ::testing::Values(StageCase{Stage::Off, "off", "Wi-Fi coupé"}, StageCase{Stage::Idle, "idle", "Wi-Fi connecté au repos"},
+                                           StageCase{Stage::Traffic, "traffic", "Wi-Fi + trafic"}),
+                         [](const ::testing::TestParamInfo<StageCase> &info) { return std::string(info.param.label); });
+
+TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndItsStage)
+{
+    EXPECT_EQ(BeginLine(Scenario::ZoneBlink, Stage::Idle), "PROBE BEGIN S1 idle");
 }
 
 TEST(TearingProbeLineTest, TheStepLineGivesTheStepNumberAndItsDuration)
 {
-    EXPECT_EQ(StepLine(Scenario::FullScreenPush, 10000000, 7, 41234), "PROBE STEP S3 10000000 i=7 us=41234");
+    EXPECT_EQ(StepLine(Scenario::FullScreenPush, Stage::Traffic, 7, 41234), "PROBE STEP S3 traffic i=7 us=41234");
 }
 
-TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurations)
+// La fin d'un scénario résume les durées, puis les octets UDP reçus pendant ses 10 s.
+TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurationsAndTheReceivedBytes)
 {
     StepDurations durations;
     durations.Add(300);
     durations.Add(100);
 
-    EXPECT_EQ(EndLine(Scenario::ZoneBlink, 15000000, durations), "PROBE END S1 15000000 n=2 min=100 max=300 avg=200");
+    EXPECT_EQ(EndLine(Scenario::ZoneBlink, Stage::Traffic, durations, 9876543), "PROBE END S1 traffic n=2 min=100 max=300 avg=200 rx=9876543");
 }
 
-TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheFrequencyAndTheReason)
+TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheStageAndTheReason)
 {
-    EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, 15000000, "no-psram"), "PROBE ERROR S3 15000000 no-psram");
+    EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, Stage::Traffic, "no-psram"), "PROBE ERROR S3 traffic no-psram");
 }
+
+// Le Wi-Fi rejoint : l'adresse IPv4 de la sonde, pointée (celle où le script envoie le flot UDP), et la puissance reçue en dBm.
+TEST(TearingProbeLineTest, TheWifiLineGivesTheAddressAndTheSignalStrength)
+{
+    EXPECT_EQ(WifiLine({192, 168, 0, 255}, -61), "PROBE WIFI 192.168.0.255 rssi=-61");
+}
+
+// Le Wi-Fi non rejoint : aucune configuration enregistrée lisible, ou pas connecté en 30 s. La mesure s'arrête là.
+struct WifiFailureCase
+{
+    WifiFailure failure;
+    const char *line;
+};
+
+class TearingProbeWifiFailureLineTest : public ::testing::TestWithParam<WifiFailureCase>
+{
+};
+
+TEST_P(TearingProbeWifiFailureLineTest, TheWifiErrorLineGivesTheReason)
+{
+    const WifiFailureCase &failure = GetParam();
+
+    EXPECT_EQ(WifiErrorLine(failure.failure), failure.line);
+}
+
+INSTANTIATE_TEST_SUITE_P(Failures, TearingProbeWifiFailureLineTest,
+                         ::testing::Values(WifiFailureCase{WifiFailure::NoConfiguration, "PROBE ERROR WIFI no-config"},
+                                           WifiFailureCase{WifiFailure::NoConnection, "PROBE ERROR WIFI no-connection"}));
 
 TEST(TearingProbeLineTest, TheDoneLineEndsTheMeasure)
 {
@@ -160,6 +178,89 @@ TEST(TearingProbeScheduleTest, TheBlinkStepsAlternateFromOffToLit)
     EXPECT_EQ(BlinkPhaseOfStep(1), BlinkPhase::Off);
     EXPECT_EQ(BlinkPhaseOfStep(2), BlinkPhase::Lit);
     EXPECT_EQ(BlinkPhaseOfStep(StepsPerScenario), BlinkPhase::Lit);
+}
+
+// Le port où la sonde reçoit le flot UDP du script, une fois le Wi-Fi rejoint (`tools/tearing-probe/README.md`).
+TEST(TearingProbeTrafficTest, TheProbeListensOnUdpPort47474)
+{
+    EXPECT_EQ(UdpPort, 47474u);
+}
+
+// Le Wi-Fi de la sonde : celui de la configuration enregistrée par le firmware normal, rejoint comme lui (même `StationConnection`, 30 s au plus).
+class TearingProbeWifiTest : public ::testing::Test
+{
+protected:
+    FakeConfigurationStorage storage;
+    ConfigurationStore store{storage};
+    FakeClock clock;
+    ClockAdvancingSleeper sleeper{clock};
+};
+
+TEST_F(TearingProbeWifiTest, JoinsTheSavedWifi)
+{
+    store.Save(ValidConfiguration());
+    FakeWifiStation wifi{clock, 29900};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), std::nullopt);
+    EXPECT_EQ(wifi.begunSsid, "Maison");
+    EXPECT_EQ(wifi.begunPassword, "wifi-secret");
+}
+
+// La configuration est relue, jamais écrite : le bloc enregistré reste tel quel.
+TEST_F(TearingProbeWifiTest, NeverWritesTheSavedConfiguration)
+{
+    store.Save(ValidConfiguration());
+    const std::optional<std::string> saved = storage.block;
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    JoinSavedWifi(store, connection);
+
+    EXPECT_EQ(storage.writeCount, 1);
+    EXPECT_EQ(storage.block, saved);
+}
+
+TEST_F(TearingProbeWifiTest, FailsWithoutASavedConfiguration)
+{
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConfiguration);
+    EXPECT_EQ(wifi.begunSsid, std::nullopt);
+}
+
+TEST_F(TearingProbeWifiTest, FailsWithAnUnreadableSavedConfiguration)
+{
+    storage.block = "{not json";
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConfiguration);
+    EXPECT_EQ(wifi.begunSsid, std::nullopt);
+}
+
+// Comme le firmware normal (`ConfigurationStore::Load`, six champs validés) : une configuration invalide n'est pas jouée, son Wi-Fi n'est pas essayé.
+TEST_F(TearingProbeWifiTest, FailsWithAnInvalidSavedConfiguration)
+{
+    BuzzerConfiguration invalid = ValidConfiguration();
+    invalid.hubPort = 0;
+    store.Save(invalid);
+    FakeWifiStation wifi{clock, 0};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConfiguration);
+    EXPECT_EQ(wifi.begunSsid, std::nullopt);
+}
+
+TEST_F(TearingProbeWifiTest, FailsWhenTheWifiIsNotJoinedWithinThirtySeconds)
+{
+    store.Save(ValidConfiguration());
+    FakeWifiStation wifi{clock, 60000};
+    StationConnection connection{wifi, clock, sleeper};
+
+    EXPECT_EQ(JoinSavedWifi(store, connection), WifiFailure::NoConnection);
+    EXPECT_EQ(clock.NowMilliseconds(), 30000u);
 }
 
 int main(int argc, char **argv)

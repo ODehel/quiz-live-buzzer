@@ -9,21 +9,24 @@
 #include <string>
 #include "BlinkPhase.h"
 #include "BoardPanel.h"
+#include "BuzzerConfiguration.h"
+#include "ConfigurationStore.h"
+#include "StationConnection.h"
 
-// La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino, testée en natif (`test/test_tearing_probe`).
+// La logique pure de la sonde de déchirement (`TearingProbe.cpp`) : sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `StationConnection`, de `lib/`), testée en
+// natif (`test/test_tearing_probe`).
 namespace TearingProbe
 {
-    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S2 : une copie d'une image entière dans un autre tampon en PSRAM, écran non touché ;
-    // S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas (comme la PR #308).
+    // S1 : le vrai clignotement de `GfxScreen` (`RedrawHighlightedZone`) ; S3 : une image entière préparée dans un sprite en PSRAM, envoyée à la dalle à chaque pas
+    // (comme la PR #308). S2 (copie en PSRAM hors image) est retiré : il ne déchirait pas sans Wi-Fi (décision #245).
     enum class Scenario
     {
         ZoneBlink,
-        PsramWrite,
         FullScreenPush
     };
 
-    // L'ordre joué à chaque fréquence.
-    inline constexpr std::array<Scenario, 3> Scenarios{Scenario::ZoneBlink, Scenario::PsramWrite, Scenario::FullScreenPush};
+    // L'ordre joué à chaque palier.
+    inline constexpr std::array<Scenario, 2> Scenarios{Scenario::ZoneBlink, Scenario::FullScreenPush};
 
     // Le nom court d'un scénario, celui des lignes `PROBE` et de l'écran.
     inline const char *Label(Scenario scenario)
@@ -32,12 +35,57 @@ namespace TearingProbe
         {
         case Scenario::ZoneBlink:
             return "S1";
-        case Scenario::PsramWrite:
-            return "S2";
         case Scenario::FullScreenPush:
             return "S3";
         }
         return "";
+    }
+
+    // Le palier de Wi-Fi d'un passage : coupé (jamais démarré), connecté sans trafic, connecté sous un flot UDP envoyé par le PC.
+    enum class Stage
+    {
+        Off,
+        Idle,
+        Traffic
+    };
+
+    // Le nom court d'un palier, celui des lignes `PROBE`.
+    inline const char *Label(Stage stage)
+    {
+        switch (stage)
+        {
+        case Stage::Off:
+            return "off";
+        case Stage::Idle:
+            return "idle";
+        case Stage::Traffic:
+            return "traffic";
+        }
+        return "";
+    }
+
+    // Le nom d'un palier sur l'écran de la sonde (pause et scénario), pour le retrouver sur la vidéo.
+    inline const char *StageTitle(Stage stage)
+    {
+        switch (stage)
+        {
+        case Stage::Off:
+            return "Wi-Fi coupé";
+        case Stage::Idle:
+            return "Wi-Fi connecté au repos";
+        case Stage::Traffic:
+            return "Wi-Fi + trafic";
+        }
+        return "";
+    }
+
+    // L'ordre joué : les deux scénarios à chaque palier.
+    inline constexpr std::array<Stage, 3> Stages{Stage::Off, Stage::Idle, Stage::Traffic};
+
+    // Vrai si le palier se joue Wi-Fi connecté : la sonde le rejoint avant le premier tel palier.
+    inline bool UsesWifi(Stage stage)
+    {
+        return stage != Stage::Off;
     }
 
     // Une action toutes les 500 ms, la demi-période du clignotement (`RetainingScreen::BlinkHalfPeriodMilliseconds`, privée : valeur recopiée), pendant 10 s.
@@ -51,20 +99,8 @@ namespace TearingProbe
         return step % 2 == 1 ? BlinkPhase::Off : BlinkPhase::Lit;
     }
 
-    // Les fréquences de pixel mesurées, dans l'ordre : celle du Basic (15 MHz, `RgbPanelProfiles::Basic`), puis 12 et 10 MHz. La sonde redémarre entre deux.
-    inline constexpr std::array<uint32_t, 3> PixelFrequenciesHz{BoardPanel.writeFrequencyHz, 12000000, 10000000};
-
-    // Marque écrite avec l'indice de fréquence dans la mémoire RTC gardée à travers `esp_restart()` : sans elle, le contenu de cette mémoire est quelconque.
-    inline constexpr uint32_t RetainedMarker = 0x54454152; // "TEAR"
-
-    // L'indice de la fréquence à mesurer au démarrage : celui que la sonde a retenu avant son `esp_restart()`, sinon la première fréquence
-    // (mise sous tension ou reset : la mémoire RTC n'est pas fiable ; marque absente ; indice hors de la liste).
-    inline size_t FrequencyIndexAtBoot(bool restartedBySoftware, uint32_t retainedMarker, uint32_t retainedIndex)
-    {
-        if (restartedBySoftware && retainedMarker == RetainedMarker && retainedIndex < PixelFrequenciesHz.size())
-            return retainedIndex;
-        return 0;
-    }
+    // La fréquence de pixel mesurée, celle du Basic (`RgbPanelProfiles::Basic`, 15 MHz), que `src/Lgfx.h` donne déjà au bus : la sonde ne la change pas.
+    inline constexpr uint32_t PixelFrequencyHz = BoardPanel.writeFrequencyHz;
 
     // Les durées des actions d'un scénario, en µs, résumées pour la ligne `PROBE END`.
     class StepDurations
@@ -96,49 +132,84 @@ namespace TearingProbe
         return "PROBE START " + std::to_string(frequencyHz);
     }
 
-    // Le début commun des lignes d'un scénario : `PROBE <MOT> <S> <fréquence>`.
-    inline std::string ScenarioLine(const char *keyword, Scenario scenario, uint32_t frequencyHz)
+    // Le début commun des lignes d'un scénario : `PROBE <MOT> <S> <palier>`.
+    inline std::string ScenarioLine(const char *keyword, Scenario scenario, Stage stage)
     {
-        return std::string("PROBE ") + keyword + " " + Label(scenario) + " " + std::to_string(frequencyHz);
+        return std::string("PROBE ") + keyword + " " + Label(scenario) + " " + Label(stage);
     }
 
-    inline std::string WaitLine(Scenario scenario, uint32_t frequencyHz)
+    inline std::string WaitLine(Scenario scenario, Stage stage)
     {
-        return ScenarioLine("WAIT", scenario, frequencyHz);
+        return ScenarioLine("WAIT", scenario, stage);
     }
 
-    inline std::string BeginLine(Scenario scenario, uint32_t frequencyHz)
+    inline std::string BeginLine(Scenario scenario, Stage stage)
     {
-        return ScenarioLine("BEGIN", scenario, frequencyHz);
+        return ScenarioLine("BEGIN", scenario, stage);
     }
 
-    inline std::string StepLine(Scenario scenario, uint32_t frequencyHz, size_t step, uint32_t microseconds)
+    inline std::string StepLine(Scenario scenario, Stage stage, size_t step, uint32_t microseconds)
     {
-        return ScenarioLine("STEP", scenario, frequencyHz) + " i=" + std::to_string(step) + " us=" + std::to_string(microseconds);
+        return ScenarioLine("STEP", scenario, stage) + " i=" + std::to_string(step) + " us=" + std::to_string(microseconds);
     }
 
-    inline std::string EndLine(Scenario scenario, uint32_t frequencyHz, const StepDurations &durations)
+    // `receivedBytes` : les octets UDP reçus pendant le scénario.
+    inline std::string EndLine(Scenario scenario, Stage stage, const StepDurations &durations, uint32_t receivedBytes)
     {
-        return ScenarioLine("END", scenario, frequencyHz) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
-               " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average());
+        return ScenarioLine("END", scenario, stage) + " n=" + std::to_string(durations.Count()) + " min=" + std::to_string(durations.Minimum()) +
+               " max=" + std::to_string(durations.Maximum()) + " avg=" + std::to_string(durations.Average()) + " rx=" + std::to_string(receivedBytes);
     }
 
-    inline std::string ErrorLine(Scenario scenario, uint32_t frequencyHz, const char *reason)
+    inline std::string ErrorLine(Scenario scenario, Stage stage, const char *reason)
     {
-        return ScenarioLine("ERROR", scenario, frequencyHz) + " " + reason;
+        return ScenarioLine("ERROR", scenario, stage) + " " + reason;
+    }
+
+    // Le Wi-Fi rejoint : `PROBE WIFI <a.b.c.d> rssi=<dBm>`.
+    inline std::string WifiLine(const std::array<uint8_t, 4> &address, int32_t rssi)
+    {
+        return "PROBE WIFI " + std::to_string(address[0]) + "." + std::to_string(address[1]) + "." + std::to_string(address[2]) + "." +
+               std::to_string(address[3]) + " rssi=" + std::to_string(rssi);
+    }
+
+    // Pourquoi la sonde n'a pas rejoint le Wi-Fi : aucune configuration enregistrée valide, ou pas connectée en 30 s.
+    enum class WifiFailure
+    {
+        NoConfiguration,
+        NoConnection
+    };
+
+    // Le port UDP où la sonde reçoit, puis jette, le flot envoyé par le script, dès le Wi-Fi rejoint.
+    inline constexpr uint16_t UdpPort = 47474;
+
+    // Rejoint le Wi-Fi de la configuration enregistrée par le firmware normal, comme lui : `ConfigurationStore::Load` (six champs validés), puis `StationConnection`
+    // (30 s au plus). La configuration est relue, jamais écrite. Sans valeur : le Wi-Fi est rejoint.
+    inline std::optional<WifiFailure> JoinSavedWifi(ConfigurationStore &store, StationConnection &connection)
+    {
+        const std::optional<BuzzerConfiguration> configuration = store.Load();
+        if (!configuration)
+            return WifiFailure::NoConfiguration;
+        if (!connection.Connect(configuration->wifiSsid, configuration->wifiPassword))
+            return WifiFailure::NoConnection;
+        return std::nullopt;
+    }
+
+    // Le Wi-Fi non rejoint : `PROBE ERROR WIFI <raison>`, puis la fin de la mesure.
+    inline std::string WifiErrorLine(WifiFailure failure)
+    {
+        switch (failure)
+        {
+        case WifiFailure::NoConfiguration:
+            return "PROBE ERROR WIFI no-config";
+        case WifiFailure::NoConnection:
+            return "PROBE ERROR WIFI no-connection";
+        }
+        return "";
     }
 
     inline std::string DoneLine()
     {
         return "PROBE DONE";
-    }
-
-    // L'indice de la fréquence mesurée après `index`, aucun après la dernière.
-    inline std::optional<size_t> NextFrequencyIndex(size_t index)
-    {
-        if (index + 1 < PixelFrequenciesHz.size())
-            return index + 1;
-        return std::nullopt;
     }
 }
 
