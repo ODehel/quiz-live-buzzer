@@ -1266,12 +1266,15 @@ TEST_F(CountdownAfterTheAnswerTest, AnAdjustmentAfterTheTapDoesNotShiftTheBlink)
     screen.Display(topBar, tapOnB);
     screen.Animate(Start);
     screen.Animate(Start + 500);
+    ::testing::MockFunction<void()> endOfThePhase;
     ::testing::InSequence inSequence;
     EXPECT_CALL(redrawer, RedrawCountdown(AnsweredWith("Question 3", Countdown{12, 30}), BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(endOfThePhase, Call()).Times(1);
     EXPECT_CALL(redrawer, RedrawHighlightedZone(AnsweredWith("Question 3", Countdown{12, 30}.At(Start + 700).At(Start + 1000)), BlinkPhase::Lit)).Times(1);
 
     screen.AdjustCountdown(12);
     screen.Animate(Start + 700);
+    endOfThePhase.Call();
     screen.Animate(Start + 1000);
 }
 
