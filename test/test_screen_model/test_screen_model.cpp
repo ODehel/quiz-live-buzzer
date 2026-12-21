@@ -124,6 +124,16 @@ MarkedZonesScreen ReferenceMarkedZones()
 }
 } // namespace
 
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheCountdownAreNotEqual)
+{
+    MarkedZonesScreen thirtySeconds{"Question 1", {"Paris", "Lyon"}, 1};
+    MarkedZonesScreen tenSeconds = thirtySeconds;
+    thirtySeconds.countdown = Countdown{30, 30};
+    tenSeconds.countdown = Countdown{10, 30};
+
+    EXPECT_FALSE(thirtySeconds == tenSeconds);
+}
+
 TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
 {
     MarkedZonesScreen other = ReferenceMarkedZones();

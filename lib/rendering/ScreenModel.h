@@ -195,6 +195,7 @@ struct SpeedResultScreen
 // `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune. `highlightedIsChoice` : la zone en évidence est le CHOIX du joueur (vote : carte blanche, cadre et étiquette
 // de sa couleur, rien d'estompé), non la bonne réponse (résultat : or) ; laissé par l'appui local, retenu par `RetainingScreen` avec la zone. `playerZone` : la zone du joueur d'un résultat, juste ou fausse,
 // qui porte le cadre et l'étiquette (US-FW-013 CA-4). `playerColor` : la couleur du joueur (US-FW-009 CA-9), remplie par `RetainingScreen` depuis le bandeau du haut ; vide hors des dix comptes du hub.
+// `countdown` : le chrono de la question, à droite de l'en-tête (US-FW-011 CA-7, CA-12) ; laissé vide par les producteurs, `RetainingScreen` y poursuit celui de l'écran d'avant, sauf sur un résultat (US-FW-013 CA-5).
 // `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
 struct MarkedZonesScreen
 {
@@ -205,6 +206,7 @@ struct MarkedZonesScreen
     ColoredText textWithoutZones = {};
     bool highlightedIsChoice = false;
     std::optional<uint32_t> playerColor = std::nullopt;
+    std::optional<Countdown> countdown = std::nullopt;
 
     bool operator==(const MarkedZonesScreen &other) const
     {
