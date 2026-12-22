@@ -7,8 +7,8 @@
 #include "BoardPanel.h"
 #include "../probe-common/ProbeBasics.h"
 
-// La logique pure propre à la sonde de déchirement (`TearingProbe.cpp`), testée en natif (`test/test_tearing_probe`). Ce qu'elle partage avec la sonde de l'Advance
-// (`tools/shift-probe/`) : cadence, durées, lignes du port série, Wi-Fi, est dans `ProbeBasics.h`.
+// La logique pure propre à la sonde de déchirement (`TearingProbe.cpp`), testée en natif (`test/test_tearing_probe`). Cadence, durées, lignes du
+// port série et Wi-Fi sont dans `ProbeBasics.h`.
 namespace TearingProbe
 {
     using namespace ProbeBasics;
