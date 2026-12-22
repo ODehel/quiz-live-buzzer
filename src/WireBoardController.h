@@ -7,7 +7,7 @@
 // Le contrôleur de la CrowPanel Advance 5.0, cartes V1.2, V1.3 et V1.5, en I²C sur `Wire` : ampli du haut-parleur (US-FW-021 CA-13 ;
 // décision #187) et rétro-éclairage (décision #198), d'après les exemples officiels d'Elecrow : adresse 0x30, sur le bus que le
 // toucher GT911 (0x5D) partage ; ses broches sont celles du profil tactile de la carte (`TouchPanelProfiles::Advance`), passées au constructeur. Câblé par `main.cpp` pour l'env `esp32-advance` seulement (décision #200) : `setup()`
-// ouvre le bus avec `Begin`, puis attend que les deux puces répondent (`BoardWakeUp`, décision #249), puis `Backlight::SwitchOn`, puis le toucher. Jamais exécuté sur la carte (dettes « Ampli du haut-parleur »). Sur la dalle
+// ouvre le bus avec `Begin`, puis attend que les deux puces répondent (`BoardWakeUp`, décision #249), puis `Backlight::SwitchOn`, puis le toucher. Constaté sur une V1.5 (bus et rétro-éclairage) ; l'ampli, pas encore (dettes « Ampli du haut-parleur »). Sur la dalle
 // du Basic (`esp32`), les GPIO 15 et 16 sont des lignes du bus RGB : rien ne le construit.
 class WireBoardController : public BoardController
 {
