@@ -5,6 +5,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include "CountdownAdjuster.h"
 #include "LastScreenReader.h"
 #include "Overloaded.h"
 #include "RegionRedrawer.h"
@@ -16,8 +17,9 @@
 // effectivement affiché, quel qu'en soit le producteur, pour que l'écran de coupure l'atténue (US-FW-015 CA-2). Il retient aussi les dernières
 // propositions, leur en-tête et la zone en évidence (la dernière zone choisie ou la bonne réponse d'un résultat), et les transmet aux écrans qui s'y redessinent : l'adaptateur n'en garde
 // plus aucun état. Elles sont effacées quand `LcdRenderer` le demande (`RetainedZonesEraser`, US-FW-013 CA-6) : un résultat MCQ sans propositions retenues est alors un texte plein écran.
-// C'est aussi l'animateur de US-FW-016 (CA-3) : il retient le dernier écran qui clignote et sa phase, que `Animate` fait avancer à chaque tour.
-class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser, public ScreenAnimator
+// C'est aussi l'animateur de US-FW-016 (CA-3) : `Animate` fait avancer à chaque tour la phase du dernier écran, s'il clignote, et le chrono qu'il porte (US-FW-011 CA-7) : le dernier écran
+// retenu montre donc toujours la seconde courante, et l'écran qui le suit la reprend.
+class RetainingScreen : public Screen, public LastScreenReader, public RetainedZonesEraser, public ScreenAnimator, public CountdownAdjuster
 {
 private:
     Screen &screen;
@@ -29,10 +31,9 @@ private:
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
-    // Le dernier écran affiché s'il clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5), son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
+    // Le dernier écran affiché clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5) : son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
     // donc celle du tour où l'écran est affiché (CA-3).
-    using BlinkingScreen = std::variant<MarkedZonesScreen, StatusBannerScreen, SpeedResultScreen>;
-    std::optional<BlinkingScreen> blinkingScreen;
+    bool blinks = false;
     bool blinkStartPending = false;
     unsigned long blinkStart = 0;
     BlinkPhase drawnPhase = BlinkPhase::Lit;
@@ -102,11 +103,13 @@ public:
                            const ColoredText header = markedZonesScreen.headerText.empty() ? zonesHeader : markedZonesScreen.headerText;
                            // La coupure peint la zone retenue en or estompé, choix d'un vote ou bonne réponse (dette : `DimmedScreen` ne retient qu'une zone).
                            dimmed = DimmedScreen{"", zoneTexts, chosenZone};
+                           // L'appui et l'accusé poursuivent le chrono de l'écran qu'ils remplacent, à la seconde qu'il montrait (US-FW-011 CA-12) ; un résultat n'en a pas (US-FW-013 CA-5).
+                           const std::optional<Countdown> countdown = markedZonesScreen.IsResult() ? std::nullopt : ShownCountdown();
                            // `RegionRedrawer` ne reçoit pas le bandeau du haut : la couleur du joueur (US-FW-009 CA-9) voyage dans le modèle.
-                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor};
+                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor, countdown};
                            Forward(topBar, completed);
                            if (completed.highlightedZone)
-                               StartBlinking(completed);
+                               StartBlinking();
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
@@ -126,7 +129,7 @@ public:
                            DimTitleOnly(statusBannerScreen.title);
                            Forward(topBar, statusBannerScreen);
                            if (statusBannerScreen.IsYourTurn())
-                               StartBlinking(statusBannerScreen);
+                               StartBlinking();
                        },
                        [this, &topBar](const BuzzSentScreen &buzzSentScreen)
                        {
@@ -141,7 +144,7 @@ public:
                            dimmed.answer = speedResultScreen.answer;
                            Forward(topBar, speedResultScreen);
                            if (speedResultScreen.verdict == SpeedVerdict::Validated)
-                               StartBlinking(speedResultScreen);
+                               StartBlinking();
                        },
                        [this, &topBar](const TimeUpScreen &timeUpScreen)
                        {
@@ -182,11 +185,42 @@ public:
                    screenModel);
     }
 
-    // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase.
+    // Un tour : la phase du clignotement et la seconde du chrono sont calculées d'abord, l'une sans l'autre (US-FW-016 CA-7), puis ce qui a changé est redessiné. Quand les deux changent au même tour,
+    // chaque redessin reçoit donc déjà l'écran et la phase du tour : leurs régions peuvent se toucher (CA-8).
     void Animate(unsigned long nowMilliseconds) override
     {
-        if (!blinkingScreen)
+        const bool phaseChanged = AdvanceBlink(nowMilliseconds);
+        const bool secondChanged = AdvanceCountdown(nowMilliseconds);
+        if (secondChanged)
+            RedrawCountdown();
+        if (phaseChanged)
+            RedrawBlink();
+    }
+
+    // US-FW-011 CA-8 : la nouvelle valeur est montrée tout de suite, son décompte part du prochain tour. Ni l'écran ni la phase du clignotement ne changent.
+    void AdjustCountdown(int remainingSeconds) override
+    {
+        std::optional<Countdown> *countdown = CountdownOfLastScreen();
+        if (!countdown)
             return;
+        const std::optional<Countdown> shown = *countdown;
+        *countdown = shown ? shown->AdjustedTo(remainingSeconds) : Countdown{remainingSeconds, remainingSeconds};
+        if (!shown || shown->Seconds() != (*countdown)->Seconds())
+            RedrawCountdown();
+    }
+
+private:
+    void StartBlinking()
+    {
+        blinks = true;
+        blinkStartPending = true;
+    }
+
+    // CA-4 : 500 ms allumé, 500 ms éteint, sans fin ; la phase se calcule sur le temps écoulé (différence non signée, CA-1), donc un tour long saute une phase. Rend vrai si elle a changé.
+    bool AdvanceBlink(unsigned long nowMilliseconds)
+    {
+        if (!blinks)
+            return false;
         if (blinkStartPending)
         {
             blinkStart = nowMilliseconds;
@@ -194,20 +228,53 @@ public:
         }
         const unsigned long elapsed = nowMilliseconds - blinkStart;
         const BlinkPhase phase = (elapsed / BlinkHalfPeriodMilliseconds) % 2 == 0 ? BlinkPhase::Lit : BlinkPhase::Off;
-        if (phase == drawnPhase)
-            return;
+        const bool changed = phase != drawnPhase;
         drawnPhase = phase;
-        std::visit(Overloaded{[this, phase](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, phase); },
-                              [this, phase](const auto &banner) { regionRedrawer.RedrawBanner(banner, phase); }},
-                   *blinkingScreen);
+        return changed;
     }
 
-private:
-    void StartBlinking(const BlinkingScreen &shown)
+    // Où le dernier écran porte son chrono ; `nullptr` : c'est un écran qui n'en a jamais, dont le résultat d'une question à choix multiples.
+    std::optional<Countdown> *CountdownOfLastScreen()
     {
-        blinkingScreen = shown;
-        blinkStartPending = true;
-        drawnPhase = BlinkPhase::Lit;
+        if (ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen))
+            return &question->countdown;
+        if (MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen); answered && !answered->IsResult())
+            return &answered->countdown;
+        return nullptr;
+    }
+
+    std::optional<Countdown> ShownCountdown()
+    {
+        const std::optional<Countdown> *countdown = CountdownOfLastScreen();
+        return countdown ? *countdown : std::nullopt;
+    }
+
+    // Le chrono de l'écran affiché, à l'heure du tour. Rend vrai si la seconde affichée a changé.
+    bool AdvanceCountdown(unsigned long nowMilliseconds)
+    {
+        const std::optional<Countdown> shown = ShownCountdown();
+        if (!shown)
+            return false;
+        const Countdown current = shown->At(nowMilliseconds);
+        *CountdownOfLastScreen() = current;
+        return current.Seconds() != shown->Seconds();
+    }
+
+    void RedrawBlink()
+    {
+        std::visit(Overloaded{[this](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, drawnPhase); },
+                              [this](const StatusBannerScreen &banner) { regionRedrawer.RedrawBanner(banner, drawnPhase); },
+                              [this](const SpeedResultScreen &banner) { regionRedrawer.RedrawBanner(banner, drawnPhase); },
+                              [](const auto &) {}},
+                   lastScreen);
+    }
+
+    void RedrawCountdown()
+    {
+        std::visit(Overloaded{[this](const ZonesScreen &question) { regionRedrawer.RedrawCountdown(question); },
+                              [this](const MarkedZonesScreen &answered) { regionRedrawer.RedrawCountdown(answered, drawnPhase); },
+                              [](const auto &) {}},
+                   lastScreen);
     }
 
     // Un écran de rapidité (ouverture, « À toi ! », « X a buzzé ») n'est atténué que par son titre retenu, dans la zone de 800 x 280 px (US-FW-015 CA-2, décision #115) :
@@ -223,7 +290,8 @@ private:
     void Forward(const TopBar &topBar, const ScreenModel &screenModel)
     {
         lastScreen = screenModel;
-        blinkingScreen.reset();
+        blinks = false;
+        drawnPhase = BlinkPhase::Lit;
         screen.Display(topBar, screenModel);
     }
 };

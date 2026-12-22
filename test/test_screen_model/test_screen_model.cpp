@@ -51,6 +51,11 @@ TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
     EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1"}) == (ZonesScreen{{"Paris", "Lyon"}, "Question 2"}));
 }
 
+TEST(ZonesScreenEqualityTest, ScreensThatDifferByTheCountdownAreNotEqual)
+{
+    EXPECT_FALSE((ZonesScreen{{"Paris", "Lyon"}, "Question 1", Countdown{30, 30}}) == (ZonesScreen{{"Paris", "Lyon"}, "Question 1", Countdown{10, 30}}));
+}
+
 TEST(SpeedOpeningScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
 {
     EXPECT_FALSE((SpeedOpeningScreen{"Question 1", "Capitale de la France ?", "Appuie !"}) == (SpeedOpeningScreen{"Question 2", "Capitale de la France ?", "Appuie !"}));
@@ -118,6 +123,16 @@ MarkedZonesScreen ReferenceMarkedZones()
     return MarkedZonesScreen{"Question 1", {"Paris", "Lyon", "Nice"}, 1, 0, "Paris"};
 }
 } // namespace
+
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheCountdownAreNotEqual)
+{
+    MarkedZonesScreen thirtySeconds{"Question 1", {"Paris", "Lyon"}, 1};
+    MarkedZonesScreen tenSeconds = thirtySeconds;
+    thirtySeconds.countdown = Countdown{30, 30};
+    tenSeconds.countdown = Countdown{10, 30};
+
+    EXPECT_FALSE(thirtySeconds == tenSeconds);
+}
 
 TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheHeaderTextAreNotEqual)
 {

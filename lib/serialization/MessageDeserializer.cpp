@@ -99,6 +99,8 @@ std::optional<HubMessage> MessageDeserializer::Parse(const std::string &json) co
         message.SetUrl(doc["url"].as<std::string>());
     if (doc["remaining_seconds"].is<int>())
         message.SetRemainingSeconds(doc["remaining_seconds"].as<int>());
+    if (doc["time_limit"].is<int>())
+        message.SetTimeLimit(doc["time_limit"].as<int>());
     if (doc["buzzer_username"].is<const char *>())
         message.SetBuzzerUsername(doc["buzzer_username"].as<std::string>());
     if (doc["participant_name"].is<const char *>())

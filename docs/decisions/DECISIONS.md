@@ -4949,3 +4949,28 @@ Alternatives écartées :
 - Aucune ligne de `src/`, `lib/`, `test/` ni `scripts/` changée ; les maquettes ne sont pas touchées (écarts listés en PR : anneau or, « le chrono continue » de `speed-02`, « passe au rouge » des fiches `qcm-02b` et `speed-01c`).
 
 **Fichiers** : `docs/decisions/DECISIONS.md`, `docs/specs/US-FW-011-question-a-choix-multiples-a-lecran.md`, `docs/specs/US-FW-012-question-de-rapidite-a-lecran.md`, `docs/specs/US-FW-015-coupure-elimination-et-refus-a-lecran.md`, `docs/specs/US-FW-016-animer-lecran.md`, `docs/specs/US-FW-018-classement-final-et-fin-de-partie.md`, `docs/specs/README.md`, `docs/CDC-FIRMWARE-BUZZER.md`, `docs/design/CHARTE-GRAPHIQUE.md`, `DEBTS.md`.
+
+## #247 — feat(rendering): show the countdown on the multiple-choice screens
+
+**Date** : 2026-12-21. **Contexte** — la décision #246 a spécifié le chrono du buzzer et laissé au `feat` la base de l'anneau, la géométrie exacte et les valeurs que le hub n'envoie pas. Première des deux tranches : les questions à choix multiples (US-FW-011 CA-3, CA-7, CA-8, CA-12, CA-14, CA-15 ; US-FW-016 CA-7, CA-8, CA-10 ; US-FW-015 CA-1, CA-7).
+
+**Choix d'Olivier** (2026-12-21, cartes du thread) —
+- **Place : planche C, à droite et aligné.** Anneau de 44 px centré dans l'en-tête comme « Question N » (y 90), texte « N s » en Oswald 38 px aligné à droite à la marge de 10 px, largeur réservée à « 60 s » : l'anneau ne bouge pas quand le nombre passe de deux chiffres à un. Sous la carte B choisie, l'étiquette « Ton choix » passe devant le chrono et en cache le bas ; éteinte, le bas réapparaît : voulu.
+- **Anneau : la part du temps total** (`time_limit`) qui reste, y compris à la reconnexion (10 s sur 30 : un tiers).
+
+**Décision** — le chrono est un objet valeur (`Countdown`) **porté par le modèle d'écran** (`ZonesScreen`, `MarkedZonesScreen`), avec son heure de départ. `RetainingScreen::Animate` avance celui du dernier écran retenu : l'appui, l'accusé et la restitution d'un appui non envoyé reprennent donc le même décompte, à la seconde courante, sans état à part ; un écran qui n'en porte pas l'arrête. `RegionRedrawer::RedrawCountdown` repeint la seule région (118 × 45 px) sous découpe, dans l'ordre de l'écran complet ; `RedrawHighlightedZone` redessine aussi le chrono, puisque les régions se touchent.
+
+**Choix de Claude, à relire en PR** —
+- Départ du décompte : l'heure du tour où l'écran est affiché (premier `Animate`), comme le clignotement.
+- Épaisseur de l'anneau (5 px, 4/36 du diamètre), piste (`#8e6df7`, `--track`) et écart de 12 px lus dans la maquette ; la part restante part du haut et s'étend dans le sens horaire (son extrémité recule donc vers le haut en se vidant, comme la maquette), par secondes affichées. Tracé par `fillArc` de LovyanGFX, sans lissage.
+- Valeurs que le hub n'envoie pas : durée négative, « 0 s » ; reste supérieur au total, anneau plein ; `remaining_seconds` sans `time_limit` entier, la base est la valeur de départ.
+- `timer_tick` (dormant) : port `CountdownAdjuster`, distinct de `Screen` ; la valeur est montrée aussitôt et décompte à partir du prochain tour. Il amorce un chrono absent, son total est alors sa valeur.
+- Une seconde et une phase au même tour : les deux valeurs sont calculées d'abord, puis le chrono et la carte sont redessinés ; le bas du chrono est peint deux fois quand la carte est la B.
+- `RetainingScreen` ne garde plus de copie de l'écran qui clignote : elle montrerait une seconde périmée.
+- Sonde `esp32-tearing-probe` : S3 retiré (résultats dans #245), S4 (chrono seul) et S5 (chrono et carte B dans la même action) ajoutés ; un `GfxScreen` neuf par passage, sinon il croit chargée une police que l'écran de pause a changée.
+
+**Preuves** — tests natifs hors PlatformIO (registre inaccessible depuis la session : googletest 1.17.0, ArduinoJson 7.4.3, g++ 13.3, `-Wall -Wextra -Werror`) : 74 suites, 2 517 tests verts ; `redraw-check` 313 vérifications, `overflow-check` 474 ; 62 références (8 nouvelles, les 54 autres inchangées). Mutants à la main listés dans la PR. Builds ESP32, taille flash et Sonar : la CI seule. Smoke du 2026-12-22 (Basic, vrai hub, puis sonde) : 57/57 assertions, 18 observations sur 21 conformes, dont les 15 de la partie. Redessin du chrono 2,5 / 2,7 / 3,4 ms, chrono et carte B 37,4 / 39,5 / 45,5 ms (Wi-Fi coupé / repos / trafic). **Trois passages de la sonde déchirent l'écran** : chrono et carte au repos et sous trafic, chrono seul sous trafic. Aucun CA ne fixe de seuil : consigné dans la dette « Clignotement : l'écran entier se déchire », à corriger dans une session `fix(rendering)`.
+
+**Conséquences** — la dette « Chrono : spécifié, rien d'implémenté » devient « Chrono : écrans SPEED à faire ». `fake-hub.ps1` : `question_choices` porte `time_limit` (touches `d`, `f`), la touche `0` rejoue une question à 10 s sur 30. Suite : `feat(rendering): show the countdown on the speed screens`.
+
+**Fichiers** : `lib/rendering/` (`Countdown.h`, `CountdownAdjuster.h`, `CountdownLayout.h`, `CountdownStyle.h` nouveaux ; `DisplayState.h`, `LcdRenderer.h`, `Palette.h`, `RegionRedrawer.h`, `RetainingScreen.h`, `ScreenModel.h`, `ScreenPresenter.h`), `lib/serialization/`, `src/GfxScreen.h`, `src/main.cpp`, `tools/screen-render/`, `tools/tearing-probe/`, `scripts/fake-hub.ps1`, `platformio.ini`, `test/`, specs US-FW-011, 012, 015, 016, 018, charte § 9, `DEBTS.md`.

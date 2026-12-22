@@ -5,6 +5,8 @@
 #include "ChoiceCardLayout.h"
 #include "ColoredText.h"
 #include "ConfigurationLayout.h"
+#include "CountdownLayout.h"
+#include "CountdownStyle.h"
 #include "GameIntroLayout.h"
 #include "GfxFontMetrics.h"
 #include "GfxFonts.h"
@@ -103,6 +105,7 @@ private:
     static const int podiumRankFontSize = 1;
     // Le classement intermédiaire (US-FW-017 CA-9) : l'en-tête de 60 px comme celui du podium, puis les lignes de `RankingLayout` (76 px de haut, coins de 16 px), tout en 30 px (Oswald, la plus petite police).
     static const int rankingFontSize = GfxFonts::Oswald30;
+    static const int countdownFontSize = 1; // Oswald 38 px, la taille de « Question N » (US-FW-011 CA-7)
     static const int rankingRowRadius = 16; // 2 u de la maquette (`.row`)
     static const int stepCornerRadius = 12;
     static const int crownWidth = 32;
@@ -114,6 +117,7 @@ private:
     ProportionalTextMeasurer measurer;
     PodiumLayout podiumLayout;
     RankingLayout rankingLayout;
+    CountdownLayout countdownLayout;
 
 public:
     GfxScreen(lgfx::LGFX_Device &lcd)
@@ -124,7 +128,8 @@ public:
                     ReadFontMetrics(OswaldRegular38, QuizLineSpacingPercent),
                     ReadFontMetrics(OswaldRegular30, QuizLineSpacingPercent)}),
           podiumLayout(measurer, podiumNameFontSize),
-          rankingLayout(measurer, rankingFontSize)
+          rankingLayout(measurer, rankingFontSize),
+          countdownLayout(measurer, countdownFontSize)
     {
     }
 
@@ -139,7 +144,7 @@ public:
                        [this, &topBar](const QuestionTitleScreen &titleScreen) { ShowQuestionTitle(topBar, titleScreen); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
-                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, MarksOf(markedZonesScreen)); },
+                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, MarksOf(markedZonesScreen), markedZonesScreen.countdown); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
@@ -158,7 +163,7 @@ public:
 
     // Le redessin d'une région (US-FW-016 CA-8) : la cellule de la zone en évidence, sous l'en-tête, et la bande de `ZoneGrid::ChoiceTagOverhang` px au-dessus d'elle, où déborde l'étiquette « Ton choix »
     // (l'en-tête pour une carte du haut, le bas de la carte du dessus pour une carte du bas). La région est repeinte du fond puis de ce qu'elle contient, dans l'ordre de l'écran complet, sous un rectangle de
-    // découpe : l'en-tête, les cartes qui la touchent (la zone dans la phase `phase`, `ZoneStyle`, CA-9 ; `phase` ne change que la zone qui clignote, les voisines sont telles qu'elles sont), puis les étiquettes, dont celle d'une voisine qui déborde dans la cellule.
+    // découpe : l'en-tête et son chrono à sa valeur courante, les cartes qui la touchent (la zone dans la phase `phase`, `ZoneStyle`, CA-9 ; `phase` ne change que la zone qui clignote, les voisines sont telles qu'elles sont), puis les étiquettes, dont celle d'une voisine qui déborde dans la cellule.
     // Ni `fillScreen`, ni le bandeau du haut, ni rien hors de la région : la dalle n'a qu'un tampon d'image, un écran noir entier y passerait. Le fond est repeint d'abord pour que les bords lissés
     // ne se mélangent pas à ceux de la phase d'avant ; un pixel de la région est donc repeint, jamais « corrigé ».
     void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
@@ -174,7 +179,7 @@ public:
         lcd.setClipRect(region.x, region.y, region.width, region.height);
         lcd.fillRect(region.x, region.y, region.width, region.height, Palette::Background);
         if (region.y < HeaderBand::Bottom)
-            DrawQuestionHeader(screenModel.headerText, topBarHeight);
+            DrawQuestionHeader(screenModel.headerText, screenModel.countdown, topBarHeight);
         const ChoiceCardPlacement placement = PlaceChoiceCards(grid, screenModel.zoneTexts, shown);
         for (size_t i = 0; i < shown; ++i)
         {
@@ -185,6 +190,18 @@ public:
         for (size_t i = 0; i < shown; ++i)
             DrawChoiceTagIfMarked(grid, i, ZoneStyle::For(i, marks, false, phase));
         lcd.clearClipRect();
+    }
+
+    // Le redessin du chrono (US-FW-011 CA-15, US-FW-016 CA-8), sous découpe et dans l'ordre de l'écran complet, comme celui de la zone : le fond de l'en-tête, le chrono, puis l'étiquette « Ton choix » de la carte B,
+    // qui passe devant lui à la phase allumée. Ni le texte de l'en-tête ni les cartes ne sont dans sa région (`CountdownLayout`).
+    void RedrawCountdown(const ZonesScreen &screenModel) override
+    {
+        RedrawCountdownUnderTags(screenModel.countdown, ZoneMarks{}, BlinkPhase::Lit);
+    }
+
+    void RedrawCountdown(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
+    {
+        RedrawCountdownUnderTags(screenModel.countdown, MarksOf(screenModel), phase);
     }
 
     // Le redessin du bandeau d'état de 800 × 60 px, sous le bandeau du haut (US-FW-016 CA-8, CA-9) : le fond de la phase, puis le texte (et la coche de « Validé ») ; ni `fillScreen`, ni le titre, ni le pied.
@@ -680,7 +697,7 @@ private:
         return topBarHeight;
     }
 
-    // L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-5, CA-15) : sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99)
+    // L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-5, CA-15) : sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche ; le chrono de US-FW-012 CA-3 n'y est pas encore dessiné, voir DEBTS.md)
     // séparé de la bande par un trait, la zone du titre (800 x 280 px, texte centré) puis le pied de 80 px. Les hauteurs sont celles de `SpeedOpeningScreen`, partagées
     // avec les écrans qui porteront la même zone du titre (« À toi ! », « X a buzzé »).
     void ShowSpeedOpening(const TopBar &topBar, const SpeedOpeningScreen &screen)
@@ -712,7 +729,7 @@ private:
         lcd.drawFastHLine(0, top + HeaderBand::Height - 1, lcd.width(), Palette::White);
     }
 
-    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décisions #118 et #129 S7) : sous le bandeau du haut, l'en-tête de 60 px sur `#4a27d6` avec son trait, « Buzz envoyé » en or précédé d'une coche, sans chrono (décision #99),
+    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décisions #118 et #129 S7) : sous le bandeau du haut, l'en-tête de 60 px sur `#4a27d6` avec son trait, « Buzz envoyé » en or précédé d'une coche (le chrono figé de US-FW-012 CA-3 n'y est pas encore dessiné, voir DEBTS.md),
     // puis dans la bande restante le bouton enfoncé de 120 px (disque rouge plat, anneau blanc, halo or) au-dessus du libellé en 38 px lavande. Le groupe (bouton, écart, ligne du libellé) est centré sur la hauteur de la bande,
     // le bouton et le libellé sur la largeur de la dalle ; la taille du libellé (celle des pieds), l'écart et ce centrage sont des choix de session (la spec ne donne que les 120 px). Le titre n'est pas redessiné.
     void ShowBuzzSent(const TopBar &topBar, const BuzzSentScreen &screen)
@@ -837,21 +854,22 @@ private:
         lcd.drawString(label.c_str(), x, y);
     }
 
-    // Sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, sans chrono : décision #99), puis une zone par texte en grille 2x2 dans la bande restante :
+    // Sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche, le chrono à droite : US-FW-011 CA-3), puis une zone par texte en grille 2x2 dans la bande restante :
     // A en haut à gauche, B en haut à droite, C en bas à gauche, D en bas à droite (`ZoneGrid`, le même découpage que les zones tactiles de `TappableZonesScreen`).
     // Au-delà de quatre textes, les suivants ne sont pas dessinés.
     void ShowZones(const TopBar &topBar, const ZonesScreen &screen)
     {
-        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, ZoneMarks{});
+        ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, ZoneMarks{}, screen.countdown);
     }
 
     // La mise en page de la question, reprise par l'appui local (« Question N »), l'accusé (« Réponse enregistrée ») et le résultat d'une question à choix multiples (l'en-tête sur une ligne) :
     // mêmes bandeau du haut, en-tête de 60 px et zones de 400 x 180 px au même endroit, donc sans saut (US-FW-011 CA-12, US-FW-013 CA-5, décision #118) ; au vote la zone choisie est une carte blanche à son cadre
     // et à son étiquette, au résultat la bonne réponse est en or, les autres estompées, et la zone du joueur porte son cadre et son étiquette (US-FW-013 CA-4, `ZoneStyle`). Remplace les décisions #16 et #17 pour ces écrans.
-    void ShowZonesUnderHeader(const TopBar &topBar, const ColoredText &headerText, const std::vector<std::string> &zoneTexts, const ZoneMarks &marks)
+    void ShowZonesUnderHeader(const TopBar &topBar, const ColoredText &headerText, const std::vector<std::string> &zoneTexts, const ZoneMarks &marks,
+                              const std::optional<Countdown> &countdown)
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
-        DrawQuestionHeader(headerText, headerTop);
+        DrawQuestionHeader(headerText, countdown, headerTop);
         DrawZones(ZonesUnderHeader(), zoneTexts, marks);
     }
 
@@ -861,11 +879,45 @@ private:
         return {screenModel.highlightedZone, screenModel.highlightedIsChoice, screenModel.playerZone, ChoiceMark::For(screenModel.playerColor)};
     }
 
-    // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118).
-    void DrawQuestionHeader(const ColoredText &text, int top)
+    // L'en-tête de 60 px qui commence à `top`, sur `#4a27d6` : son texte à gauche, sans trait (les cadres des zones en tiennent lieu, décision #118), et le chrono à droite, si l'écran en a un.
+    void DrawQuestionHeader(const ColoredText &text, const std::optional<Countdown> &countdown, int top)
     {
         DrawHeaderBand(top);
         DrawLeftAlignedBandText(text, top + ZonesScreen::HeaderHeight / 2);
+        if (countdown)
+            DrawCountdown(*countdown);
+    }
+
+    // Le chrono (US-FW-011 CA-7), à la place de `CountdownLayout` et dans les couleurs de `CountdownStyle` : la piste de l'anneau, la part qui reste (depuis le haut, dans le sens horaire), puis « N s ».
+    void DrawCountdown(const Countdown &countdown)
+    {
+        constexpr float topAngle = 270.0f; // LovyanGFX compte les angles depuis la droite, dans le sens horaire
+        const CountdownBox box = countdownLayout.Compute(countdown);
+        const CountdownStyle style = CountdownStyle::For(countdown);
+        const auto drawArc = [this, &box](float sweep, uint32_t color)
+        { lcd.fillArc(box.ringCenterX, box.ringCenterY, CountdownLayout::RingRadius, CountdownLayout::RingInnerRadius, topAngle, topAngle + sweep, color); };
+        drawArc(360.0f, style.track);
+        if (countdown.RemainingShare() > 0.0f)
+            drawArc(360.0f * countdown.RemainingShare(), style.remaining);
+        UseFont(countdownFontSize);
+        lcd.setTextSize(1);
+        lcd.setTextColor(style.remaining);
+        lcd.setTextDatum(middle_right);
+        lcd.drawString(box.text.c_str(), box.textRight, box.ringCenterY);
+    }
+
+    void RedrawCountdownUnderTags(const std::optional<Countdown> &countdown, const ZoneMarks &marks, BlinkPhase phase)
+    {
+        if (!countdown)
+            return;
+        const ZoneRect region = countdownLayout.Compute(*countdown).region;
+        lcd.setClipRect(region.x, region.y, region.width, region.height);
+        DrawHeaderBand(topBarHeight);
+        DrawCountdown(*countdown);
+        const ZoneGrid grid = ZonesUnderHeader();
+        for (size_t i = 0; i < zoneCount; ++i)
+            DrawChoiceTagIfMarked(grid, i, ZoneStyle::For(i, marks, false, phase));
+        lcd.clearClipRect();
     }
 
     // Le texte d'un bandeau de 60 px (en-tête des propositions, bandeau de coupure) : 38 px, aligné à gauche (marge de 10 px, ou `left`), centré sur `middleY`, chaque morceau de sa couleur

@@ -107,7 +107,7 @@ WebSocketPayloadSocketWriter payloadSocketWriter{client};
 WebSocketMessageSender messageSender{MessageSerializer{}, client};
 PhysicalButtonReader physicalButtonReader{pinBuzzReader};
 BuzzerBehavior buzzerBehavior{messageSender, localFeedback};
-LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen};
+LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
 // La configuration avec laquelle le buzzer joue (Wi-Fi, hub, compte : US-FW-022 CA-8), lue dans la partition `nvs` par `setup()`. Seule source de l'adresse du hub
 // et du compte : le login et le WebSocket la lisent quand ils servent, après `setup()`.
 BuzzerConfiguration buzzerConfiguration;

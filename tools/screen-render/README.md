@@ -55,11 +55,14 @@ Un changement voulu du dessin fait échouer la comparaison : c'est attendu. Pour
 Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR dans un dossier, puis
 `python3 scripts/compare-screens.py <dossier> --update`.
 
-## Vérifier le redessin du clignotement
+## Vérifier les redessins partiels : le clignotement et le chrono
 
-Les références montrent `Display` (phase allumée) et, pour les six écrans qui clignotent (`mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `mcq-result-correct`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
+Les références montrent `Display` (phase allumée) et, pour les écrans qui clignotent (`mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `mcq-result-correct`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
 ne changent aucun pixel hors de leur région (la cellule de la zone et la bande de 18 px au-dessus, où déborde l'étiquette « Ton choix » ; ou le bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
 la phase éteinte d'un vote est l'écran où rien n'est choisi, le résultat garde la marque du joueur sur sa zone voisine ou à côté, et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
+
+Il prouve de même le redessin du chrono de l'en-tête (US-FW-011 CA-15, `RedrawCountdown`) : à chaque valeur de 0 à 60 s, le chrono reste dans sa région (118 × 45 px, x 672 à 790, y 68 à 113) ; d'une seconde à l'autre, rien ne change hors d'elle et
+l'écran redessiné est au pixel près l'écran complet de la nouvelle valeur. Sous la carte B choisie, dont l'étiquette passe devant le chrono, une suite de secondes et de phases donne à chaque pas l'écran complet de la seconde et de la phase courantes : ni chrono périmé, ni étiquette effacée.
 
 ```sh
 pio run -e screen-redraw-check
@@ -102,10 +105,10 @@ La lecture par zxing-cpp sur l'image exacte de la dalle en mémoire ne prouve pa
 - **Références validées à l'œil, une fois** : la comparaison prouve que rien n'a bougé depuis la référence, pas que la référence est juste.
   Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même, ainsi que `question-title-cut` (titre coupé par « … », décision #224).
   Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225),
-  et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références ; `mcq-highlighted`, `mcq-answer-received`, `mcq-result` et `mcq-result-correct` (avec leurs `-off`) sont redessinés le 2026-12-19 (cadre et étiquette du joueur, décision #241), avec quatre nouvelles : `mcq-highlighted-bottom-colour-10` (et son `-off`), `mcq-highlighted-without-colour`, `mcq-result-unanswered` : 54 références.
+  et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références ; `mcq-highlighted`, `mcq-answer-received`, `mcq-result` et `mcq-result-correct` (avec leurs `-off`) sont redessinés le 2026-12-19 (cadre et étiquette du joueur, décision #241), avec quatre nouvelles : `mcq-highlighted-bottom-colour-10` (et son `-off`), `mcq-highlighted-without-colour`, `mcq-result-unanswered` : 54 références ; et les huit `mcq-countdown*` du 2026-12-21 (le chrono de l'en-tête, décision #247) : 62 références.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
-- **Écrans figés** : un seul état par image. Les six écrans qui clignotent ont leur phase éteinte (`*-off`), mais ni la suite du clignotement dans le temps, ni le redessin du seul bandeau de coupure (`bannerOnly`) n'ont d'image.
+- **Écrans figés** : un seul état par image. Les écrans qui clignotent ont leur phase éteinte (`*-off`), mais ni la suite du clignotement dans le temps, ni le redessin du seul bandeau de coupure (`bannerOnly`) n'ont d'image.
 - **Données saisies à la main** : les modèles sont construits ici, pas par `ScreenPresenter` à partir de messages du hub. Les libellés fixes sont recopiés de `DisplayState` ; s'ils changent là-bas, cette galerie ne suit pas.
 - **Windows** : l'env ne se construit pas ; passer par WSL ou par l'artefact de la CI.
 - **Avertissements** : le dossier `tools/` n'est pas dans la liste blanche de `scripts/compiler-warnings.py` (`-Wall -Wextra -Werror`) : les en-têtes de LovyanGFX pour Linux lèvent `-Wunused-parameter`. Le code de l'outil compile sans avertissement avec `-Wall -Wextra -Wno-unused-parameter`.

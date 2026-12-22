@@ -2,6 +2,7 @@
 #include <string>
 #include "BoardPanel.h"
 #include "ConfigurationStore.h"
+#include "Countdown.h"
 #include "StationConnection.h"
 #include "../mocks/ConfigurationFakes.h"
 #include "../mocks/StationFakes.h"
@@ -16,14 +17,16 @@ TEST(TearingProbeFrequencyTest, TheFrequencyIsTheOneOfTheBasic)
     EXPECT_EQ(PixelFrequencyHz, 15000000u);
 }
 
-// Les deux scénarios, dans l'ordre joué à chaque palier : le vrai clignotement (S1), puis l'envoi plein écran (S3). S2 est retiré.
-TEST(TearingProbeScenarioTest, TheScenariosAreS1ThenS3)
+// Les trois scénarios, dans l'ordre joué à chaque palier : le vrai clignotement (S1), le chrono seul (S4), le chrono et le clignotement ensemble (S5). S2 et S3 sont retirés.
+TEST(TearingProbeScenarioTest, TheScenariosAreS1ThenS4ThenS5)
 {
-    ASSERT_EQ(Scenarios.size(), 2u);
+    ASSERT_EQ(Scenarios.size(), 3u);
     EXPECT_EQ(Scenarios[0], Scenario::ZoneBlink);
-    EXPECT_EQ(Scenarios[1], Scenario::FullScreenPush);
+    EXPECT_EQ(Scenarios[1], Scenario::CountdownTick);
+    EXPECT_EQ(Scenarios[2], Scenario::CountdownAndBlink);
     EXPECT_STREQ(Label(Scenarios[0]), "S1");
-    EXPECT_STREQ(Label(Scenarios[1]), "S3");
+    EXPECT_STREQ(Label(Scenarios[1]), "S4");
+    EXPECT_STREQ(Label(Scenarios[2]), "S5");
 }
 
 // Les trois paliers, dans l'ordre joué : Wi-Fi coupé, Wi-Fi connecté au repos, Wi-Fi sous un flot UDP.
@@ -114,7 +117,7 @@ TEST(TearingProbeLineTest, TheBeginLineGivesTheScenarioAndItsStage)
 
 TEST(TearingProbeLineTest, TheStepLineGivesTheStepNumberAndItsDuration)
 {
-    EXPECT_EQ(StepLine(Scenario::FullScreenPush, Stage::Traffic, 7, 41234), "PROBE STEP S3 traffic i=7 us=41234");
+    EXPECT_EQ(StepLine(Scenario::CountdownTick, Stage::Traffic, 7, 41234), "PROBE STEP S4 traffic i=7 us=41234");
 }
 
 // La fin d'un scénario résume les durées, puis les octets UDP reçus pendant ses 10 s.
@@ -125,11 +128,6 @@ TEST(TearingProbeLineTest, TheEndLineSumsUpTheDurationsAndTheReceivedBytes)
     durations.Add(100);
 
     EXPECT_EQ(EndLine(Scenario::ZoneBlink, Stage::Traffic, durations, 9876543), "PROBE END S1 traffic n=2 min=100 max=300 avg=200 rx=9876543");
-}
-
-TEST(TearingProbeLineTest, TheErrorLineGivesTheScenarioTheStageAndTheReason)
-{
-    EXPECT_EQ(ErrorLine(Scenario::FullScreenPush, Stage::Traffic, "no-psram"), "PROBE ERROR S3 traffic no-psram");
 }
 
 // Le Wi-Fi rejoint : l'adresse IPv4 de la sonde, pointée (celle où le script envoie le flot UDP), et la puissance reçue en dBm.
@@ -178,6 +176,14 @@ TEST(TearingProbeScheduleTest, TheBlinkStepsAlternateFromOffToLit)
     EXPECT_EQ(BlinkPhaseOfStep(1), BlinkPhase::Off);
     EXPECT_EQ(BlinkPhaseOfStep(2), BlinkPhase::Lit);
     EXPECT_EQ(BlinkPhaseOfStep(StepsPerScenario), BlinkPhase::Lit);
+}
+
+// S4 et S5 : le chrono affiche 20 s, puis chaque action le fait passer à la seconde suivante ; la 20e action finit à 0 s. Chaque valeur est différente de la précédente : chaque action redessine.
+TEST(TearingProbeScheduleTest, TheCountdownStepsGoFromTwentySecondsDownToZero)
+{
+    EXPECT_EQ(CountdownOfStep(0), (Countdown{20, 20}));
+    EXPECT_EQ(CountdownOfStep(1), (Countdown{19, 20}));
+    EXPECT_EQ(CountdownOfStep(StepsPerScenario), (Countdown{0, 20}));
 }
 
 // Le port où la sonde reçoit le flot UDP du script, une fois le Wi-Fi rejoint (`tools/tearing-probe/README.md`).

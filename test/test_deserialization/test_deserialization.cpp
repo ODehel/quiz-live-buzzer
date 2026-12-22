@@ -13,6 +13,32 @@ TEST(MessageDeserializerTest, ParsedQuestionChoicesMessageIsTypeQuestionChoices)
     EXPECT_EQ(deserializer.Parse("{\"type\":\"question_choices\"}")->Type(), "question_choices");
 }
 
+// US-FW-011 CA-7 : le chrono part de `time_limit`, un nombre entier de secondes ; un champ absent ou d'un autre type n'est pas une durée.
+TEST(MessageDeserializerTest, ParsedQuestionChoicesHasItsTimeLimit)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"question_choices\",\"time_limit\":30}").value();
+
+    EXPECT_TRUE(message.HasTimeLimit());
+    EXPECT_EQ(message.TimeLimit(), 30);
+}
+
+class UnusableTimeLimitTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(UnusableTimeLimitTest, ParsedQuestionChoicesHasNoTimeLimit)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse(GetParam())->HasTimeLimit());
+}
+
+INSTANTIATE_TEST_SUITE_P(AbsentOrNotAnInteger, UnusableTimeLimitTest,
+                         ::testing::Values(std::string{"{\"type\":\"question_choices\"}"}, std::string{"{\"type\":\"question_choices\",\"time_limit\":\"30\"}"},
+                                           std::string{"{\"type\":\"question_choices\",\"time_limit\":2.5}"}, std::string{"{\"type\":\"question_choices\",\"time_limit\":null}"}));
+
 TEST(MessageDeserializerTest, ParsedTimerTickHasItsRemainingSeconds)
 {
     MessageDeserializer deserializer;

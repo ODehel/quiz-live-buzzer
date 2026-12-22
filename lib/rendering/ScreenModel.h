@@ -8,6 +8,7 @@
 #include <vector>
 #include "BoardPanel.h"
 #include "ColoredText.h"
+#include "Countdown.h"
 #include "SpeedVerdict.h"
 #include "TopBar.h"
 #include "WaitingSymbol.h"
@@ -64,7 +65,7 @@ struct QuestionTitleScreen
 };
 
 // « Trop tard » (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3), à `timer_end` d'un mode armé : sous le bandeau du haut, l'en-tête `headerText` (« Question N », avec son trait comme l'écran d'ouverture),
-// puis, centrés dans la bande restante, l'anneau rose vide (pas de chrono : décision #99) et `text` (« Trop tard ») en 48 px. Ni zones, ni chrono, ni zone tactile.
+// puis, centrés dans la bande restante, l'anneau rose vide (pas de chrono : décision #246) et `text` (« Trop tard ») en 48 px. Ni zones, ni chrono, ni zone tactile.
 struct TimeUpScreen
 {
     std::string headerText;
@@ -76,7 +77,7 @@ struct TimeUpScreen
     }
 };
 
-// Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche.
+// Les propositions d'une question, une zone tactile par texte, sous un en-tête (US-FW-011 CA-3) qui porte `headerText` à gauche et le chrono `countdown` à droite (CA-7 ; vide : pas de chrono).
 struct ZonesScreen
 {
     // Hauteur de l'en-tête, sous le bandeau du haut : les zones occupent la dalle moins le bandeau et cet en-tête (US-FW-011 CA-4).
@@ -85,10 +86,11 @@ struct ZonesScreen
 
     std::vector<std::string> zoneTexts;
     std::string headerText = {};
+    std::optional<Countdown> countdown = std::nullopt;
 
     bool operator==(const ZonesScreen &other) const
     {
-        return zoneTexts == other.zoneTexts && headerText == other.headerText;
+        return zoneTexts == other.zoneTexts && headerText == other.headerText && countdown == other.countdown;
     }
 };
 
@@ -193,6 +195,7 @@ struct SpeedResultScreen
 // `highlightedZone` vide : la zone en évidence retenue (celle de l'appui local), sinon aucune. `highlightedIsChoice` : la zone en évidence est le CHOIX du joueur (vote : carte blanche, cadre et étiquette
 // de sa couleur, rien d'estompé), non la bonne réponse (résultat : or) ; laissé par l'appui local, retenu par `RetainingScreen` avec la zone. `playerZone` : la zone du joueur d'un résultat, juste ou fausse,
 // qui porte le cadre et l'étiquette (US-FW-013 CA-4). `playerColor` : la couleur du joueur (US-FW-009 CA-9), remplie par `RetainingScreen` depuis le bandeau du haut ; vide hors des dix comptes du hub.
+// `countdown` : le chrono de la question, à droite de l'en-tête (US-FW-011 CA-7, CA-12) ; laissé vide par les producteurs, `RetainingScreen` y poursuit celui de l'écran d'avant, sauf sur un résultat (US-FW-013 CA-5).
 // `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
 struct MarkedZonesScreen
 {
@@ -203,11 +206,18 @@ struct MarkedZonesScreen
     ColoredText textWithoutZones = {};
     bool highlightedIsChoice = false;
     std::optional<uint32_t> playerColor = std::nullopt;
+    std::optional<Countdown> countdown = std::nullopt;
+
+    // Un résultat : la zone en évidence est la bonne réponse, non le choix du joueur. L'appui et l'accusé, eux, sont encore la question.
+    bool IsResult() const
+    {
+        return highlightedZone.has_value() && !highlightedIsChoice;
+    }
 
     bool operator==(const MarkedZonesScreen &other) const
     {
         return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&
-               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor;
+               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor && countdown == other.countdown;
     }
 };
 

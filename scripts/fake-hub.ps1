@@ -18,6 +18,9 @@
     the podium), [x] 8 players with one participant without a seat (below the podium), [y] 4 players with names of
     50 characters (below the podium), [z] 4 players at "0 pts" with no buzzer_username at all (no seat). Send them
     to an idle buzzer: an armed buzzer ignores intermediate_ranking.
+    Keys [d] [f] send question_choices with time_limit 30: the countdown runs from 30 s (US-FW-011 CA-7). Key [0] replays the
+    question as the hub does to a buzzer that reconnects (US-FW-015 CA-7): 10 s left of 30. Key [5] adjusts the countdown on
+    screen to 25 s (US-FW-011 CA-8; the real hub never sends timer_tick).
     Keys [k] [l] [n] [o] send frames the buzzer must ignore without any visible effect (US-FW-004 CA-12):
     a binary frame, a ping, an unsolicited pong and a text message split into three fragments. The binary
     frame and the fragments carry a valid {"type":"timer_end"}: if the buzzer ever read them as a text
@@ -79,6 +82,14 @@ function New-RankingJson($Lines) {
 $chloe = 'Chlo' + [char]0xE9 # keeps the file ASCII-only
 $longName = 'Marie-Charlotte de la Tour dAuvergne-Lauragais VI.' # 50 characters
 
+# A question_choices of 30 s with the fields of the hub contract (choicesOf of default-game-pilot.ts). -RemainingSeconds is the field the hub adds
+# when it replays the question to a buzzer that reconnects: the countdown starts from it, the ring is its share of time_limit.
+function New-ChoicesJson([string]$ChoicesJson, [int]$RemainingSeconds = -1) {
+    $startedAt = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+    $remaining = if ($RemainingSeconds -ge 0) { ',"remaining_seconds":' + $RemainingSeconds } else { '' }
+    return '{"type":"question_choices","question_index":2,"choices":' + $ChoicesJson + ',"started_at":"' + $startedAt + '","time_limit":30' + $remaining + '}'
+}
+
 $menu = @(
     @{ Key = '1'; Label = 'question_title : Question 5, titre court'
        Json = '{"type":"question_title","question_index":4,"title":"Combien de c\u0153urs a une pieuvre ?"}' },
@@ -104,12 +115,18 @@ $menu = @(
        Json = '{"type":"game_resumed"}' },
     @{ Key = 'c'; Label = 'timer_end'
        Json = '{"type":"timer_end"}' },
-    @{ Key = 'd'; Label = 'question_choices : Paris, Lyon, Nice, Lille'
-       Json = '{"type":"question_choices","choices":["Paris","Lyon","Nice","Lille"]}' },
+    @{ Key = 'd'; Label = 'question_choices : Paris, Lyon, Nice, Lille, chrono de 30 s'
+       Json = (New-ChoicesJson '["Paris","Lyon","Nice","Lille"]') },
     @{ Key = 'e'; Label = 'auth_success (renvoi)'
        Json = '{"type":"auth_success","username":"buzzer-test","role":"buzzer","expires_in":3600}' },
-    @{ Key = 'f'; Label = 'question_choices : une proposition de 36 caracteres'
-       Json = '{"type":"question_choices","choices":["Paris","Cr\u00e8me br\u00fbl\u00e9e au caramel de Normandie","Nice","Lille"]}' },
+    @{ Key = 'f'; Label = 'question_choices : une proposition de 36 caracteres, chrono de 30 s'
+       Json = (New-ChoicesJson '["Paris","Cr\u00e8me br\u00fbl\u00e9e au caramel de Normandie","Nice","Lille"]') },
+    @{ Key = '0'; Label = 'rejeu d une question a choix : game_resumed, question_title, question_choices a 10 s sur 30'
+       Action = {
+           Send-Ws '{"type":"game_resumed"}'
+           Send-Ws '{"type":"question_title","question_index":2,"title":"Quelle ville est la capitale de la France ?"}'
+           Send-Ws (New-ChoicesJson '["Paris","Lyon","Nice","Lille"]' 10)
+       } },
     @{ Key = 'g'; Label = 'question_result : MCQ, bonne reponse B, reponse du joueur C'
        Json = '{"type":"question_result","correct_answer":"B","correct":false,"player_answer":"C"}' },
     @{ Key = 'h'; Label = 'question_result : MCQ, bonne reponse B, pas de reponse du joueur'

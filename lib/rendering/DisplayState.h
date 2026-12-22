@@ -1,9 +1,11 @@
 #ifndef DISPLAY_STATE_H
 #define DISPLAY_STATE_H
 
+#include <optional>
 #include <string>
 #include <vector>
 #include "ColoredText.h"
+#include "Countdown.h"
 #include "HubMessage.h"
 #include "Palette.h"
 #include "SpeedVerdict.h"
@@ -54,6 +56,16 @@ public:
         if (!message.HasQuestionIndex())
             return QuestionLabelWithoutNumber();
         return QuestionLabel(message.QuestionIndex());
+    }
+
+    // Le chrono de l'en-tête (US-FW-011 CA-7) : il part de `remaining_seconds` (la question rejouée à la reconnexion), sinon de `time_limit`, qui est aussi le temps total de l'anneau ;
+    // sans `time_limit`, le total est la valeur de départ ; sans l'un ni l'autre, pas de chrono.
+    std::optional<Countdown> CountdownFor(const HubMessage &message) const
+    {
+        if (!message.HasRemainingSeconds() && !message.HasTimeLimit())
+            return std::nullopt;
+        const int startingSeconds = message.HasRemainingSeconds() ? message.RemainingSeconds() : message.TimeLimit();
+        return Countdown{startingSeconds, message.HasTimeLimit() ? message.TimeLimit() : startingSeconds};
     }
 
     int HighlightedZoneFor(const HubMessage &message) const
