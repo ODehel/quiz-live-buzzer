@@ -5044,3 +5044,38 @@ Alternatives écartées :
 **Conséquences** — `DEBTS.md` : « Ampli du haut-parleur : séquence d'Elecrow quand 0x30 ne répond pas » et « Env `esp32-advance` : démarrage et bouton jamais exécutés » soldées ; « dalle jamais allumée » devient « l'image se décale en jeu ». CDC du boîtier, Q3 : IO44 constaté, ordre des broches d'UART0-IN ; Q4 : V1.5.
 
 **Fichiers** : `lib/board/` (`BoardWakeUp.h`, `BoardReadiness.h`, `BoardReadinessMessage.h`, `I2cDevice.h`, `TouchInterruptLine.h`), `lib/rendering/RgbPanelProfile.h`, `src/` (`WireI2cDevice.*`, `ArduinoTouchInterruptLine.*`, `WireBoardController.*`, `main.cpp`), `test/test_board_wake_up/`, `test/test_rgb_panel_profile/`, `platformio.ini` et `.github/workflows/ci.yml` (commentaires), US-FW-005, US-FW-021, `hardware/enclosure/CDC-boitier.md`, `DEBTS.md`.
+
+
+## #250 — chore(rendering): measure the image shift on the CrowPanel Advance
+
+**Date** : 2026-12-22. **Contexte** — sur la CrowPanel Advance V1.5, l'image se décale en jeu, même au repos une fois le Wi-Fi connecté (smoke de la PR #314, décision #249, dette « l'image se décale en jeu »). Premier suspect : le DMA de la dalle lit l'image en PSRAM, que le Wi-Fi et le dessin sollicitent aussi. On mesure avant de corriger, comme pour le Basic (décisions #244 et #245).
+
+**Choix d'Olivier** (2026-12-22, carte du thread) — « 16, 12 MHz et tampon rapide » : trois réglages comparés sur la carte, sous Wi-Fi ; la sonde montre, son œil juge.
+
+**Décision** —
+- `direct16` puis `direct12` : LovyanGFX 1.3.0, Arduino 2.0.17, env racine `esp32-advance-shift-probe`. `bounce16` : pilote RGB de l'ESP-IDF 5.5.4 avec bounce buffer, Arduino 3.3.9 (pioarduino 55.03.39), projet à part `tools/bounce-trial/`.
+- Par réglage, quatre passages de 10 s : S0 (image fixe) et S5 (chrono et clignotement), Wi-Fi au repos puis sous un flot UDP. Contrat du port série : `tools/shift-probe/README.md`.
+- Le firmware du jeu (`src/`, `lib/`, envs `esp32` et `esp32-advance`) ne change pas ; la sonde du Basic garde son contrat.
+
+**Choix de Claude, à relire en PR** —
+- **Projet à part** : deux versions de la plateforme ne doivent pas partager un dossier de paquets ; `PLATFORMIO_CORE_DIR` à lui, job et cache CI à lui.
+- **Même dessin** : `GfxScreen` et les passages sont les mêmes fichiers ; seule la dalle change (`BouncePanel`, posée sur le tampon du pilote, même base que `Panel_RGB`).
+- **Mêmes signaux**, lus dans les deux sources (`EspRgbSignals.h`, testé en natif) : le front de l'horloge que LovyanGFX règle par `pclk_idle_high` est `pclk_active_neg` pour l'ESP-IDF ; les deux moitiés du bus de données sont échangées, LovyanGFX rangeant l'octet fort d'abord ; HSYNC et VSYNC par `idle_low`, l'inverse de la polarité.
+- **Bounce buffer de 20 lignes** (deux tampons, 64 000 octets de SRAM) : le choix d'Elecrow pour cette carte ; la FAQ LCD d'Espressif conseille 10 lignes et dit « plus grand est meilleur ». Pour savoir si la méthode marche, on lui donne ses chances ; la taille se réduira au correctif.
+- **Cache** : le CPU relit le tampon par le cache où il l'écrit, rien à synchroniser (le pilote ne le fait pas non plus avec un bounce buffer).
+- **Redémarrage entre `direct16` et `direct12`** reconnu par sa seule cause (`ESP_RST_SW`), sans drapeau en mémoire RTC : la sonde n'en demande pas d'autre.
+- **Partage** : `tools/probe-common/` (logique pure et code de la carte), tiré de la sonde du Basic, dont les 30 tests passent sans changement.
+
+**Limites de l'essai** —
+- Les bibliothèques précompilées d'Arduino 3.3.9 ont une ligne de cache de données de 32 octets et n'exécutent pas le code depuis la PSRAM ; avec un bounce buffer, la FAQ LCD d'Espressif demande 64 octets et ce mode. `CONFIG_LCD_RGB_RESTART_IN_VSYNC` y est actif. Une image stable serait donc probante ; une image instable ne condamnerait pas le bounce buffer.
+- `bounce16` change le pilote **et** la version d'Arduino : l'écart avec `direct16` ne s'attribue pas à l'un des deux seul.
+
+**Ce que fait Elecrow** (dépôt au commit 4c0866ff) — la démo d'usine de la V1.2 (`factory_sourcecode/V1.2`, binaire V1.2 et V1.3) dessine par LovyanGFX à 21 MHz, sans bounce buffer. Son binaire porte la même version de bibliothèques (lib-builder 64f25bc, ESP-IDF v5.1.4-358-gbd2b9390ef) que leur paquet `ESP32S3_120M`, donc la PSRAM à 120 MHz, qu'Espressif dit expérimentale. Le Wi-Fi n'y démarre que par des tests du port série. Sa fluidité ne dit donc rien de notre cas.
+
+**Écartés** — la PSRAM à 120 MHz (expérimentale) ; Arduino 4 ; passer le jeu à Arduino 3 avant de savoir si cela sert ; recompiler l'ESP-IDF avec 64 octets de ligne de cache (à rouvrir si `bounce16` est instable).
+
+**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) ; mutants à la main listés dans la PR. `bounce-trial` compilé en session avec sa vraie plateforme ; les deux sondes de la racine, avec Arduino 3.3.9 seulement : leur vraie plateforme (6.12.0) est à la charge de la CI. **Rien n'a tourné sur la carte** : smoke à jouer.
+
+**Conséquences** — `DEBTS.md` : la dette du décalage reste ouverte (outil prêt, aucune mesure) ; nouvelle dette « Sonde de l'Advance et essai du bounce buffer ». Les deux programmes se retirent avec le correctif.
+
+**Fichiers** : `tools/shift-probe/`, `tools/bounce-trial/`, `tools/probe-common/` (nouveaux), `tools/tearing-probe/{TearingProbe.cpp,ProbePlan.h,README.md}`, `test/test_shift_probe/`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.

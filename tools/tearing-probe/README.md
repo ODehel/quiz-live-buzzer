@@ -14,6 +14,7 @@ Après la mesure, reflasher le firmware normal : `pio run -e esp32 -t upload`.
 `TearingProbe.cpp` remplace `src/main.cpp` (exclu de l'env) et reprend sans les changer `src/Lgfx.h`, `src/GfxScreen.h` et les adaptateurs du Wi-Fi du firmware normal
 (`PreferencesConfigurationStorage`, `ArduinoWifiStation`, `ArduinoClock`, `ArduinoSleeper`). Ni hub, ni tactile, ni bouton : la sonde dessine, chronomètre, jette le flot UDP
 et écrit sur le port série. Sa logique pure (ordre, paliers, lignes, Wi-Fi par les ports de `lib/`) est dans `ProbePlan.h`, testée en natif par `test/test_tearing_probe`.
+Ce qu'elle partage avec la sonde de l'Advance (`tools/shift-probe/`) est dans `tools/probe-common/` : `ProbeBasics.h` (logique pure), `ProbeDevice.h` (code de la carte).
 
 ## Wi-Fi
 
