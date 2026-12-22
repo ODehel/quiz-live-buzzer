@@ -58,11 +58,12 @@ private:
         SleepWithinTimeout(pauseMilliseconds, begunAt);
     }
 
-    // La dernière séquence est écourtée pour que la dernière lecture tombe à la fin du délai, jamais après.
+    // La dernière séquence est écourtée pour que la dernière lecture tombe à la fin du délai ; seul un bus bloqué (50 ms par envoi de `Wire`) peut la retarder.
     void SleepWithinTimeout(unsigned long milliseconds, unsigned long begunAt)
     {
-        const unsigned long remaining = TimeoutMilliseconds - (clock.NowMilliseconds() - begunAt);
-        sleeper.Sleep(std::min(milliseconds, remaining));
+        const unsigned long elapsed = clock.NowMilliseconds() - begunAt;
+        if (elapsed < TimeoutMilliseconds)
+            sleeper.Sleep(std::min(milliseconds, TimeoutMilliseconds - elapsed));
     }
 };
 
