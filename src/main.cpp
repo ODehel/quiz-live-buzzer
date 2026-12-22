@@ -3,6 +3,7 @@
 #include <string>
 #include <WebSocketsClient.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <vector>
 #include "LcdRenderer.h"
 #include "ArduinoGpioPinReader.h"
@@ -194,7 +195,8 @@ void EnterConfigurationMode()
     configurationMode = true;
     WiFi.mode(WIFI_AP);
     MacAddress mac{};
-    WiFi.softAPmacAddress(mac.data());
+    // Lue dans le pilote : avec Arduino 3.3.9, `WiFi.softAPmacAddress` lit une copie remplie plus tard, à l'événement du démarrage, donc parfois encore à zéro ici (deux buzzers auraient le même nom).
+    esp_wifi_get_mac(WIFI_IF_AP, mac.data());
     configurationModeEntry.Enter(mac);
     configurationPortal.Begin();
     // La MAC lue par le point d'accès, pour comparer au contrôle à la main ses 4 derniers chiffres au nom `BuzzOLive-XXXX` (constat 17).
