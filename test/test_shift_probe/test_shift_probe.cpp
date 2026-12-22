@@ -3,7 +3,7 @@
 #include <string>
 // Les sondes jetables vivent dans `tools/` : leur logique pure y est lue par un chemin relatif, hors de `lib/`.
 #include "../../tools/shift-probe/ShiftPlan.h"
-#include "../../tools/bounce-trial/src/EspRgbSignals.h"
+#include "../../tools/bounce-trial/EspRgbSignals.h"
 
 using namespace ShiftProbe;
 
@@ -53,6 +53,13 @@ TEST(ShiftProbePassageTest, TheHeaderNamesTheScenarioTheSettingAndTheStage)
 {
     EXPECT_EQ(Header(Scenario::StillImage, Direct12, Stage::Idle), "S0 · direct12 · Wi-Fi au repos");
     EXPECT_EQ(Header(Scenario::CountdownAndBlink, Bounce16, Stage::Traffic), "S5 · bounce16 · Wi-Fi + trafic");
+}
+
+// L'écran de pause annonce le passage suivant en clair.
+TEST(ShiftProbePassageTest, ThePauseNamesTheNextScenario)
+{
+    EXPECT_EQ(Title(Scenario::StillImage), "S0 · image fixe");
+    EXPECT_EQ(Title(Scenario::CountdownAndBlink), "S5 · chrono et clignotement");
 }
 
 TEST(ShiftProbeLineTest, TheLinesOfAPassageNameItsScenarioAndItsStage)

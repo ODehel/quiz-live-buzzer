@@ -51,6 +51,20 @@ namespace ShiftProbe
         return "";
     }
 
+    // Le nom d'un scénario sur l'écran de pause.
+    inline std::string Title(Scenario scenario)
+    {
+        const std::string label = Label(scenario);
+        switch (scenario)
+        {
+        case Scenario::StillImage:
+            return label + " · image fixe";
+        case Scenario::CountdownAndBlink:
+            return label + " · chrono et clignotement";
+        }
+        return label;
+    }
+
     // Le palier de Wi-Fi d'un passage : connecté sans trafic, ou sous le flot UDP du PC.
     enum class Stage
     {
