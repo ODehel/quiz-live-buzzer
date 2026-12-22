@@ -133,6 +133,19 @@ TEST_F(BoardWakeUpTest, ASilentBoardIsWokenUpThenReadAgain)
     EXPECT_EQ(journal.events, (Events{"0 ms: command 250", "0 ms: line low", "120 ms: line released"}));
 }
 
+// La séquence entière est rejouée à chaque tour, et une seule puce muette suffit à la lancer : ici le tactile, que la commande 250 réveille.
+TEST_F(BoardWakeUpTest, TheWholeSequenceIsReplayedWhileTheTouchAloneIsSilent)
+{
+    touchDevice.answersFrom = 440;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_TRUE(readiness.IsReady());
+    EXPECT_EQ(readiness.elapsedMilliseconds, 440u);
+    EXPECT_EQ(journal.events, (Events{"0 ms: command 250", "0 ms: line low", "120 ms: line released",
+                                      "220 ms: command 250", "220 ms: line low", "340 ms: line released"}));
+}
+
 // Décision #249 : l'attente dure 5 s au plus, tout juste ; au-delà le démarrage continue sans la carte.
 TEST_F(BoardWakeUpTest, ASilentBoardIsGivenUpAfterFiveSeconds)
 {
@@ -175,7 +188,7 @@ TEST_F(BoardWakeUpTest, ABoardThatAnswersJustAfterTheTimeoutIsNotReady)
     EXPECT_FALSE(boardWakeUp.WaitUntilReady().IsReady());
 }
 
-// Il faut les deux puces : celle qui manque est nommée, et la carte est réveillée même si l'autre répond.
+// Il faut les deux puces : celle qui manque est nommée.
 TEST_F(BoardWakeUpTest, ASilentTouchAloneKeepsTheBoardFromBeingReady)
 {
     touchDevice.answersFrom = Never;
