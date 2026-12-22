@@ -221,8 +221,7 @@ private:
         const ChoiceCardPlacement placement = PlaceChoiceCards(grid, screenModel.zoneTexts, shown);
         for (size_t i = 0; i < shown; ++i)
         {
-            const ZoneRect card = grid.At(i);
-            if (card.y < region.y + region.height && card.y + card.height > region.y && card.x < region.x + region.width && card.x + card.width > region.x)
+            if (grid.At(i).Intersects(region))
                 DrawZone(grid, placement, screenModel.zoneTexts[i], ZoneStyle::For(i, marks, false, phase), i);
         }
         for (size_t i = 0; i < shown; ++i)
