@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include "../mocks/LoginFakes.h"
@@ -65,7 +67,10 @@ private:
     Journal &journal;
 };
 
-// Une puce du bus qui répond à partir de l'instant donné, sur l'horloge du test (0 : dès la mise sous tension).
+constexpr unsigned long Never = std::numeric_limits<unsigned long>::max();
+
+// Une puce du bus qui répond à partir de l'instant donné, sur l'horloge du test (0 : dès la mise sous tension). Lue encore après une minute simulée,
+// elle lève une exception : une attente sans fin fait échouer le test au lieu de le bloquer.
 class FakeI2cDevice : public I2cDevice
 {
 public:
@@ -75,6 +80,8 @@ public:
 
     bool Answers() override
     {
+        if (clock.NowMilliseconds() > 60000)
+            throw std::runtime_error("the board is still read after one minute");
         return clock.NowMilliseconds() >= answersFrom;
     }
 
@@ -118,6 +125,18 @@ TEST_F(BoardWakeUpTest, ASilentBoardIsWokenUpThenReadAgain)
     EXPECT_TRUE(readiness.IsReady());
     EXPECT_EQ(readiness.elapsedMilliseconds, 220u);
     EXPECT_EQ(journal.events, (Events{"0 ms: command 250", "0 ms: line low", "120 ms: line released"}));
+}
+
+// Décision #249 : l'attente dure 5 s au plus, tout juste ; au-delà le démarrage continue sans la carte.
+TEST_F(BoardWakeUpTest, ASilentBoardIsGivenUpAfterFiveSeconds)
+{
+    controllerDevice.answersFrom = Never;
+    touchDevice.answersFrom = Never;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_FALSE(readiness.IsReady());
+    EXPECT_EQ(readiness.elapsedMilliseconds, 5000u);
 }
 
 int main(int argc, char **argv)
