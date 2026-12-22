@@ -5021,14 +5021,14 @@ Alternatives écartées :
 
 ## #249 — feat(board): play on the CrowPanel Advance
 
-**Date** : 2026-12-22. **Contexte** — les quatre CrowPanel Advance 5.0 sont arrivées ; la carte relevée est une révision V1.5 (SKU DIS02050A-1, AP066, ESP32-S3 N16R8). Les schémas Eagle V1.3 et V1.5 d'Elecrow (commit 4c0866ff) ont les mêmes 325 composants et les mêmes 126 liaisons : le câblage des décisions #190, #200 et #201 vaut pour elle. Le démarrage de #200 envoyait la commande du rétro-éclairage une seule fois, sans réessai ; l'exemple d'Elecrow, lui, attend que le contrôleur (0x30) et le tactile (0x5D) répondent.
+**Date** : 2026-12-22. **Contexte** — les quatre CrowPanel Advance 5.0 sont arrivées ; la carte relevée porte le SKU DIS02050A-1 et le modèle AP066, que seul le PCB V1.5 d'Elecrow porte (V1.0 à V1.3 : DIS02050A) : révision V1.5, déduite, non lue. Les schémas Eagle V1.3 et V1.5 d'Elecrow (commit 4c0866ff) ont les mêmes 325 composants et les mêmes 126 liaisons : le câblage des décisions #190, #200 et #201 vaut pour elle. Le démarrage de #200 envoyait la commande du rétro-éclairage une seule fois, sans réessai ; l'exemple d'Elecrow, lui, attend que le contrôleur (0x30) et le tactile (0x5D) répondent.
 
 **Choix d'Olivier** (2026-12-22, cartes du thread) — première PR sur l'Advance : écran, tactile et bouton, sans le son ; l'attente dure 5 s au plus, puis le démarrage continue quand même.
 
 **Décision** —
 - **Attente** : `BoardWakeUp` (`lib/board/`) lit 0x30 et 0x5D ; tant que l'un manque, commande 250 à 0x30, GPIO 1 (ligne INT du tactile) tenu bas 120 ms puis relâché en entrée, 100 ms de pause, nouvelle lecture. Source : lesson-03 `BigInch_LVGL.ino`, V1.2 et V1.3. Elle passe entre l'ouverture du bus (`WireBoardController::Begin`) et le rétro-éclairage, avant le GT911. Démarrage hors partie jouée : constat dans US-FW-005, aucun CA.
 - **Issue** : une ligne sur le port série (`BoardReadinessMessage`), contrat du smoke test.
-- **Dalle** : 16 MHz, polarités 0, comme lesson-03, l'exemple d'Elecrow qui dessine par LovyanGFX ; les 18 MHz et polarités 1 de #190 viennent de l'exemple `PlatformIO/`, qui dessine par le pilote ESP-IDF.
+- **Dalle** : 16 MHz, polarités 0, comme lesson-03, qui dessine par LovyanGFX. Les polarités 0 sont celles de tous ses exemples LovyanGFX pour V1.2 et V1.3 en Arduino ; la fréquence varie (lesson-05 et 06 : 16 MHz, lesson-04 : 18, usine et guide V1.3 : 21), la plus basse est retenue. Les 18 MHz et polarités 1 de #190 viennent de l'exemple `PlatformIO/`, qui dessine par le pilote ESP-IDF.
 - **Basic** : inchangé, tout est sous `BOARD_CROWPANEL_ADVANCE`.
 
 **Choix de Claude, à relire en PR** —
@@ -5039,7 +5039,7 @@ Alternatives écartées :
 
 **Écartés** — la boucle sans fin d'Elecrow (une carte en panne bloquerait le buzzer) ; ses 50 ms de pause après `Wire.begin` (la boucle les couvre) ; une attente non bloquante (`setup()` l'est déjà) ; GPIO 1 dans `TouchPanelProfile` (le Basic n'en a pas l'usage : sa ligne INT est derrière le PCA9557).
 
-**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) : 75 suites, 2 534 tests verts, dont `test_board_wake_up` (12). Mutants à la main : 20, dont 19 tués, 1 équivalent (détail dans la PR). Adaptateurs : syntaxe contrôlée contre des doublures d'`Arduino.h` et `Wire.h`. Builds ESP32 : la CI seule. Smoke test : à jouer.
+**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) : 75 suites, 2 535 tests verts, dont `test_board_wake_up` (13). Mutants à la main : 20, dont 19 tués, 1 équivalent (détail dans la PR) ; la revue indépendante en a trouvé trois autres survivants (séquence non rejouée, tactile seul muet), tués par le treizième test. Adaptateurs : syntaxe contrôlée contre des doublures d'`Arduino.h` et `Wire.h`. Builds ESP32 : la CI seule. Smoke test : à jouer.
 
 **Conséquences** — `DEBTS.md` : « Ampli du haut-parleur : séquence d'Elecrow quand 0x30 ne répond pas » soldée ; les dettes de l'Advance réalignées, toujours ouvertes tant que la carte n'a pas été vue. CDC du boîtier, Q3 : ordre des broches d'UART0-IN lu sur le PCB ; Q4 : V1.5.
 

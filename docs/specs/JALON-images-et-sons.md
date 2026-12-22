@@ -7,7 +7,7 @@
 
 Après l'ambiance visuelle (`start-05`, `rank-01`), le buzzer devient **audible**, puis **illustré**. Choix d'Olivier du 2026-12-06 : on spécifie **directement pour le CrowPanel Advance 5.0** (IPS 800×480, **16 Mo de flash**, PSRAM OPI, haut-parleur et micro intégrés), qu'il compte acheter. Le **Basic** (4 Mo, table sans OTA de la décision #141) reste sur l'environnement actuel, sans médias.
 
-**Tranche 0, prérequis de tout le jalon** : un environnement de build pour l'Advanced (écran IPS et son pilote, tactile, table de partitions de 16 Mo, broches audio). Le firmware actuel ne cible que le Basic. Aucun smoke test du jalon ne se joue avant la réception de la carte.
+**Tranche 0, prérequis de tout le jalon** : un environnement de build pour l'Advanced (écran IPS et son pilote, tactile, table de partitions de 16 Mo, broches audio). L'env `esp32-advance` existe (décisions #190 à #201, #249) ; reste la table de 16 Mo. Cartes reçues le 2026-12-22 (V1.5).
 
 Trois lots, dans cet ordre :
 
@@ -35,7 +35,7 @@ Le lot A est choisi d'abord parce que c'est le seul qui **n'exige aucun fichier 
 
 Pire cas cumulé : environ 4 Mo de PSRAM sur 8 (tampon d'écran compris), quelques Mo de données : **tient largement**. Le décodage d'une photo (0,2 à 0,5 s estimé) bloque la boucle WebSocket (US-FW-020 constat 4). Un fichier de 10 Mo (limite du hub) ne tient pas en mémoire : une limite de poids côté buzzer, ou un redimensionnement côté hub, est à trancher au cadrage du lot B.
 
-**Matériel** (fiche Elecrow, schéma non lu) : haut-parleur sur un connecteur **PH2.0 2 broches**, amplificateur intégré, I²S **LRCLK 6, BCLK 5, DIN 4** ; micro I²S (IO2, IO19, IO20), buzzer (IO8) et batterie hors jalon. La fente **microSD partage les broches 4, 5 et 6 avec le haut-parleur** : les deux sont **exclusifs**, d'où des sons en flash, pas sur carte. Les broches audio sont **des constantes de configuration par carte** (le Basic : LRCLK 18, BCLK 42, DIN 17). La fiche a plusieurs versions de carte (rétroéclairage et buzzer déplacés en v1.1) : la version d'Olivier est à relever à la réception.
+**Matériel** (fiche Elecrow, schéma non lu) : haut-parleur sur un connecteur **PH2.0 2 broches**, amplificateur intégré, I²S **LRCLK 6, BCLK 5, DIN 4** ; micro I²S (IO2, IO19, IO20), buzzer (IO8) et batterie hors jalon. La fente **microSD partage les broches 4, 5 et 6 avec le haut-parleur** : les deux sont **exclusifs**, d'où des sons en flash, pas sur carte. Les broches audio sont **des constantes de configuration par carte** (le Basic : LRCLK 18, BCLK 42, DIN 17). La fiche a plusieurs versions de carte (rétroéclairage et buzzer déplacés en v1.1) : celles d'Olivier sont des V1.5 (décision #249).
 
 ## 3. Décisions (cadrage d'Olivier, 2026-12-06)
 

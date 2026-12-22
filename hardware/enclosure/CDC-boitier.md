@@ -5,6 +5,8 @@
 > **Mise à jour du 2026-12-07** (décision #149, session `docs(specs): settle the ergonomic choices of the buzzer enclosure`) : choix d'Olivier faits sur une maquette 3D indicative (three.js, hors dépôt). La forme passe du pupitre à la **borne**, le bouton devient un **interrupteur Ø 22 mm sous une coupole imprimée de 60 mm**. Les cotes de la maquette restent indicatives tant que les pièces ne sont pas mesurées.
 >
 > **Mise à jour du 2026-12-08** (décision #150, session `docs(specs): settle the enclosure layout and reinforcements`) : la **borne est la seule version retenue**, le pupitre est abandonné. USB-C sur la **paroi gauche**, interrupteur marche/arrêt sur la **paroi droite**, logo arrière avec « Buzz’ » **vibrant** (non simplifié), aération basse sur toute la largeur, renforts de la coque et protection de l'écran (§5.3). Choix faits sur la maquette 3D de la borne (three.js, hors dépôt).
+>
+> **Mise à jour du 2026-12-22** (décision #249) : les CrowPanel Advance 5.0 sont **reçues** (V1.5), ainsi que les haut-parleurs ; les cotes « à mesurer » ne sont pas encore relevées.
 
 ## 1. Objet
 
@@ -257,8 +259,8 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 |---|---|---|
 | Q1 | ~~Imprimante ou service ?~~ | **Tranché** (2026-12-07) : fabrication par une entreprise (B1) ; volume d'impression à confirmer au devis |
 | Q2 | ~~Bouton 60 mm d'arcade ou 100 mm champignon ?~~ | **Tranché** (2026-12-07, #149) : interrupteur Ø 22 mm + coupole imprimée Ø 60 mm (B4, §3.3) |
-| Q3 | IO44 (RX de l'UART0, prise UART0-IN) est-il lisible avec l'USB branché, et dans quel ordre sont les broches de la prise ? | **IO44 retenu** (2026-12-09, #201). **Ordre lu sur le PCB** (2026-12-22, #249) : GND, 5V_IN, IO43-TX0, IO44-RX0, de gauche à droite, dos vers soi. **USB branché : lecture plausible, à constater** : la sortie TXD du CH340K, reliée à cette ligne, est un « weak high » (75 kΩ, diode intégrée, d'après la fiche WCH), qu'un contact vers la masse tire au niveau bas. Repli PCF8574 sur I2C-OUT |
-| Q4 | ~~Version de la carte reçue (v1.0, v1.1, v1.2)~~ | **V1.5** (reçue le 2026-12-22, SKU DIS02050A-1, modèle AP066), câblée comme la V1.3 d'après les schémas d'Elecrow |
+| Q3 | IO44 (RX de l'UART0, prise UART0-IN) est-il lisible avec l'USB branché, et dans quel ordre sont les broches de la prise ? | **IO44 retenu** (2026-12-09, #201). **Ordre lu sur le PCB** (2026-12-22, #249) : GND, 5V_IN, IO43-TX0, IO44-RX0, de gauche à droite, dos vers soi. **USB branché : lecture plausible, à constater** : la sortie TXD du CH340K, reliée à cette ligne, est un « weak high » (75 kΩ, diode intégrée, d'après la fiche WCH) ; la broche de la prise est tirée au VIN (4,7 kΩ) derrière un convertisseur de niveau (BSS138), IO44 au 3,3 V (4,7 kΩ) : un contact vers la masse devrait la tirer au niveau bas. Repli PCF8574 sur I2C-OUT |
+| Q4 | ~~Version de la carte reçue (v1.0, v1.1, v1.2)~~ | **V1.5**, déduite du marquage (reçue le 2026-12-22, SKU DIS02050A-1, modèle AP066), câblée comme la V1.3 d'après les schémas d'Elecrow |
 | Q5 | Masse de lest suffisante ? | 250 g, ajusté à l'essai |
 | Q6 | USB-C direct ou rallonge à traversée de cloison ? | Rallonge : tolère l'imprécision des mesures |
 | Q7 | PETG ou PLA, couleur ? | PETG |
