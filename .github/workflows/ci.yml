@@ -178,6 +178,13 @@ jobs:
           pio run -e esp32-tearing-probe | tee "$RUNNER_TEMP/tearing-probe-build.log"
           { echo "esp32-tearing-probe :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/tearing-probe-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Sonde jetable du décalage de l'image sur l'Advance (décision #250), gardée jusqu'au correctif : `tools/shift-probe/DirectProbe.cpp` à la place de `src/main.cpp`.
+      - name: Build the esp32-advance-shift-probe environment
+        run: |
+          set -o pipefail
+          pio run -e esp32-advance-shift-probe | tee "$RUNNER_TEMP/shift-probe-build.log"
+          { echo "esp32-advance-shift-probe :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/shift-probe-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Ce que la suppression de la page au téléphone (US-FW-024 CA-10) rendrait à la flash, lu dans l'ELF de `esp32` par les symboles (choix d'Olivier,
       # décision #242 : aucun drapeau dans le code de production). Deux groupes, chaque symbole compté une fois (adresse unique, premier groupe qui le
       # reconnaît, sur son nom qualifié sans les paramètres) ; la RAM non initialisée (types b et B) n'est pas comptée. Approximation par défaut : les chaînes littérales, les tables
@@ -218,6 +225,37 @@ jobs:
           PY
           cat "$RUNNER_TEMP/page-symbols.txt"
           tail -n 3 "$RUNNER_TEMP/page-symbols.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Essai jetable du bounce buffer sur l'Advance (décision #250) : un projet PlatformIO à part (Arduino 3.3.9, ESP-IDF 5.5.4), dans un job, un dossier de paquets et un cache à lui :
+  # le firmware (Arduino 2.0.17) ne partage rien avec lui. Retiré avec la sonde de l'Advance.
+  bounce-trial-build:
+    runs-on: ubuntu-26.04
+    # Premier run à froid : plus de 1 Go à télécharger.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/bounce-trial/platformio.ini
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pio-bounce
+          key: pio-bounce-${{ runner.os }}-${{ hashFiles('tools/bounce-trial/platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
+
+      - name: Build the bounce-trial environment
+        working-directory: tools/bounce-trial
+        run: |
+          set -o pipefail
+          export PLATFORMIO_CORE_DIR="$HOME/.pio-bounce"
+          pio run -e bounce-trial | tee "$RUNNER_TEMP/bounce-trial-build.log"
+          { echo "bounce-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/bounce-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
   # comparés au pixel exact aux références de tools/screen-render/references (décision #217) et publiés en artefact.
