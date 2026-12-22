@@ -5095,3 +5095,36 @@ Alternatives écartées :
 **Conséquences** — `DEBTS.md` : la dette du décalage reste ouverte, le remède n'est pas choisi ; nouvelle dette « Sonde de l'Advance et essai du bounce buffer ». Les deux programmes se retirent avec le correctif.
 
 **Fichiers** : `tools/shift-probe/`, `tools/bounce-trial/`, `tools/probe-common/` (nouveaux), `tools/tearing-probe/{TearingProbe.cpp,ProbePlan.h,README.md}`, `test/test_shift_probe/`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.
+
+
+## #251 — fix(rendering): keep the image steady on the CrowPanel Advance
+
+**Date** : 2026-12-22. **Contexte** — sur la CrowPanel Advance, l'image du jeu se décale (décision #249). L'essai de la décision #250 l'a vue en place dans tous ses cas avec le pilote RGB de l'ESP-IDF 5 et son bounce buffer, à 16 MHz : seul réglage encore candidat.
+
+**Choix d'Olivier** (2026-12-22, carte du thread) — « Oui, tout le périmètre » : le vrai jeu passe à cette solution sur l'Advance seule ; US-FW-016 CA-11 ; les deux programmes d'essai de l'Advance sont retirés.
+
+**Décision** —
+- **Projet à part** : `boards/advance/platformio.ini`, env `esp32-advance` (Arduino 3.3.9, pioarduino 55.03.39), mêmes `src/` et `lib/`. L'env disparaît du `platformio.ini` racine. Son dossier de paquets, `~/.pio-advance`, est écrit dans le fichier : rien à taper de plus que `pio run -d boards/advance -e esp32-advance`.
+- **Dalle** : `BounceBufferPanel` et `AdvanceLcd` (`src/`), signaux traduits par `EspRgbSignals` (`lib/rendering/`, testé en natif). `Lgfx.h` reste celle du Basic ; `main.cpp` choisit au même endroit que le reste de la carte.
+- **Même table de partitions** : `nvs` ne bouge pas, la configuration du buzzer est gardée.
+- **Basic** : ni son pilote, ni son Arduino ne changent.
+
+**Ce que le passage à Arduino 3.3.9 aurait cassé, corrigé ici** (relecture des sources, pas constaté sur la carte) —
+- **Page de configuration** : le serveur appelle `canHandle(WebServer &, …)` et `canRaw(WebServer &, …)`, dont la version de base répond « non » sans déléguer aux anciennes. Changer le seul type de l'adresse compilait, et toute page aurait répondu 404.
+- **Nom du point d'accès** : `WiFi.softAPmacAddress` lit une copie remplie par l'événement de démarrage, donc parfois nulle (« BuzzOLive-0000 ») ; l'adresse est lue au pilote (`esp_wifi_get_mac`), dans les deux versions.
+- **Réveil du tactile** : `digitalWrite` n'écrit rien sur une broche pas encore passée en sortie ; le niveau bas est posé par `gpio_set_level`, avant la sortie comme avant.
+- **Taille du programme** : cette plateforme ne borne le binaire que par une partition `ota_0` ; `board_build.app_partition_name = factory` rend la limite de 2 031 616 octets.
+
+**Choix de Claude, à relire en PR** —
+- **Dalle qui ne démarre pas** : une ligne sur le port série, puis LovyanGFX dessine sur une dalle vide de même taille (sans elle, le premier dessin planterait). Constat dans US-FW-005.
+- **Bounce buffer gardé à 20 lignes** : la taille que l'essai a vue tenir ; la réduire demanderait une nouvelle mesure.
+- **`I2sSpeaker.cpp` hors du build de l'Advance** : aucun appelant, pilote déprécié dans l'ESP-IDF 5 (dette).
+- **Bibliothèques et drapeaux répétés** dans les deux fichiers PlatformIO (dette « Dépendances flottantes »).
+
+**Écartés** — passer aussi le Basic à Arduino 3 (interdit par le périmètre, sans besoin) ; un second env à la racine (les deux versions partageraient un dossier de paquets) ; recompiler l'ESP-IDF (seulement si CA-11 échoue).
+
+**Preuves** — build de session avec la vraie plateforme, trois bibliothèques prises à leurs dépôts au lieu du registre : flash 90,1 % (1 829 899 octets), RAM 16,6 %. `test_esp_rgb_signals` : 3 tests, 6 mutants tués. **Rien n'a tourné sur la carte** : CA-11, tactile, bouton et page de configuration sont à la charge du smoke.
+
+**Conséquences** — `DEBTS.md` : la dette du décalage devient « corrigé, à constater en vraie partie » ; « Sonde de l'Advance et essai du bounce buffer » supprimée ; nouvelles dettes : limites du bounce buffer, programme à 90 % de sa partition, `I2sSpeaker` hors du build, comportements d'Arduino 3.3.9 non constatés.
+
+**Fichiers** : `boards/advance/platformio.ini`, `platformio.ini`, `.github/workflows/ci.yml`, `scripts/compiler-warnings.py`, `src/` (`AdvanceLcd.h`, `BounceBufferPanel.h`, `main.cpp`, `ConfigurationPortal.{h,cpp}`, `ArduinoTouchInterruptLine.cpp`), `lib/rendering/` (`EspRgbSignals.h`, commentaires de `BoardPanel.h` et `RgbPanelProfile.h`), `test/test_esp_rgb_signals/`, `tools/` (`shift-probe/` et `bounce-trial/` retirés), US-FW-005, US-FW-016, US-FW-022, `docs/specs/README.md`, `JALON-images-et-sons.md`, `DEBTS.md`.
