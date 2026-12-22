@@ -952,7 +952,8 @@ private:
         DrawCountdown(*countdown);
         const ZoneGrid grid = ZonesUnderHeader();
         for (size_t i = 0; i < zoneCount; ++i)
-            DrawChoiceTagIfMarked(grid, i, ZoneStyle::For(i, marks, false, phase));
+            if (ChoiceTagOf(grid, i).Intersects(region))
+                DrawChoiceTagIfMarked(grid, i, ZoneStyle::For(i, marks, false, phase));
         lcd.clearClipRect();
     }
 
