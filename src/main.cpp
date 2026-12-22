@@ -226,7 +226,7 @@ void setup()
     pinMode(2, OUTPUT);
     digitalWrite(2, HIGH); // backlight dalle (GPIO2), Basic ; l'Advance l'allume par le contrôleur de la carte, plus haut
 #endif
-    // Un pilote de dalle qui ne démarre pas n'arrête pas le démarrage : l'écran reste vide, comme pour les puces muettes de l'Advance (décision #249).
+    // Un pilote de dalle qui ne démarre pas n'arrête pas le démarrage : sur l'Advance, l'écran reste vide, comme pour ses puces muettes (décision #249) ; sur le Basic, le dessin qui suit n'est pas protégé (US-FW-005).
     if (!lcd.init())
         Serial.println("Panel driver did not start: the screen stays blank.");
     lcd.fillScreen(Palette::Background);

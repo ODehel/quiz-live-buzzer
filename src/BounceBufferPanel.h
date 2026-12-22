@@ -77,13 +77,18 @@ private:
         driver.flags.fb_in_psram = 1;
 
         esp_lcd_panel_handle_t panel = nullptr;
-        void *frameBuffer = nullptr;
-        if (esp_lcd_new_rgb_panel(&driver, &panel) != ESP_OK || esp_lcd_rgb_panel_get_frame_buffer(panel, 1, &frameBuffer) != ESP_OK)
+        if (esp_lcd_new_rgb_panel(&driver, &panel) != ESP_OK)
             return false;
+        void *frameBuffer = nullptr;
+        if (esp_lcd_rgb_panel_get_frame_buffer(panel, 1, &frameBuffer) != ESP_OK || esp_lcd_panel_reset(panel) != ESP_OK || esp_lcd_panel_init(panel) != ESP_OK)
+        {
+            esp_lcd_panel_del(panel); // rend au jeu les 64 000 octets de SRAM et l'image en PSRAM
+            return false;
+        }
         for (size_t row = 0; row < lines.size(); ++row)
             lines[row] = static_cast<uint8_t *>(frameBuffer) + row * BoardPanel.width * bytesPerPixel;
         _lines_buffer = lines.data();
-        return esp_lcd_panel_reset(panel) == ESP_OK && esp_lcd_panel_init(panel) == ESP_OK;
+        return true;
     }
 };
 
