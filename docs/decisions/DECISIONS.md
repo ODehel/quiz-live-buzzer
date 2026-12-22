@@ -5088,7 +5088,7 @@ Alternatives écartées :
 - **`direct12` n'est pas valable** : Olivier avait répondu « jamais » et « image nette », puis a précisé après le smoke n'avoir vu que des fonds colorés, immobiles, et pas l'écran attendu. La carte dessinait (lignes du port série conformes) ; la dalle ne montrait pas l'image. Rien ne dit donc que 12 MHz corrige le décalage.
 - **Cause non prouvée**, deux suspects confondus par la sonde : la fréquence (le contrôleur ST7262 demande 23 à 27 MHz d'après sa fiche technique V1.0, § 7.3.4 ; 12 MHz en est à la moitié, 16 MHz est déjà hors plage) et le redémarrage logiciel qui précède `direct12` seul.
 - **Trou du smoke** : aucune question ne demandait si les textes et les quatre propositions étaient visibles.
-- **Le bounce buffer tient aussi**, à 16 MHz, mais l'action de S5 dure environ 28 % de plus et 30 % des octets UDP envoyés ne sont pas reçus (5 % avec LovyanGFX). L'écart ne s'attribue pas au tampon seul (limites ci-dessus). C'est le seul des trois réglages encore candidat.
+- **Le bounce buffer tient aussi**, à 16 MHz, mais l'action de S5 dure environ 28 % de plus et 30 % des octets UDP envoyés ne sont pas reçus (5 % avec LovyanGFX). L'écart ne s'attribue pas au tampon seul (limites ci-dessus). Olivier a confirmé après le smoke y avoir vu le vrai écran de question : c'est le seul des trois réglages encore candidat.
 - **À 16 MHz, l'image fixe bouge déjà** Wi-Fi au repos : le clignotement n'est pas la cause.
 - **Pas encore constaté** : une vraie partie avec le hub, une séance longue, le son. Un passage par case, réglages toujours dans le même ordre.
 
