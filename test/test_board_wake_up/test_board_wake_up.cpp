@@ -36,16 +36,20 @@ private:
 class JournalingBoardController : public BoardController
 {
 public:
-    explicit JournalingBoardController(Journal &journal) : journal(journal) {}
+    JournalingBoardController(Journal &journal, FakeClock &clock) : journal(journal), clock(clock) {}
+
+    unsigned long sendMilliseconds = 0; // la durée d'un envoi : `Wire` attend 50 ms un bus bloqué
 
     bool Send(uint8_t command) override
     {
         journal.Add("command " + std::to_string(command));
+        clock.Advance(sendMilliseconds);
         return false;
     }
 
 private:
     Journal &journal;
+    FakeClock &clock;
 };
 
 class JournalingTouchInterruptLine : public TouchInterruptLine
@@ -96,7 +100,7 @@ protected:
     FakeI2cDevice controllerDevice{clock};
     FakeI2cDevice touchDevice{clock};
     Journal journal{clock};
-    JournalingBoardController controller{journal};
+    JournalingBoardController controller{journal, clock};
     JournalingTouchInterruptLine touchInterruptLine{journal};
     ClockAdvancingSleeper sleeper{clock};
     BoardWakeUp boardWakeUp{controllerDevice, touchDevice, controller, touchInterruptLine, clock, sleeper};
@@ -137,6 +141,18 @@ TEST_F(BoardWakeUpTest, ASilentBoardIsGivenUpAfterFiveSeconds)
 
     EXPECT_FALSE(readiness.IsReady());
     EXPECT_EQ(readiness.elapsedMilliseconds, 5000u);
+}
+
+// Un envoi qui franchit la fin du délai (bus bloqué) ne fait plus rien attendre : aucune durée négative, qui déborderait en semaines.
+TEST_F(BoardWakeUpTest, ACommandThatEndsAfterTheTimeoutAddsNoWait)
+{
+    controllerDevice.answersFrom = Never;
+    controller.sendMilliseconds = 5001;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_FALSE(readiness.IsReady());
+    EXPECT_EQ(readiness.elapsedMilliseconds, 5001u);
 }
 
 int main(int argc, char **argv)
