@@ -1,11 +1,70 @@
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <string>
+#include <vector>
 #include "../mocks/LoginFakes.h"
+#include "../mocks/StationFakes.h"
+#include "BoardController.h"
 #include "BoardWakeUp.h"
 #include "I2cDevice.h"
+#include "TouchInterruptLine.h"
 
 namespace
 {
+using Events = std::vector<std::string>;
+
+// Ce que l'attente a fait à la carte, daté sur l'horloge du test : l'ordre et les durées de la séquence d'Elecrow en font partie.
+class Journal
+{
+public:
+    explicit Journal(FakeClock &clock) : clock(clock) {}
+
+    Events events;
+
+    void Add(const std::string &event)
+    {
+        events.push_back(std::to_string(clock.NowMilliseconds()) + " ms: " + event);
+    }
+
+private:
+    FakeClock &clock;
+};
+
+class JournalingBoardController : public BoardController
+{
+public:
+    explicit JournalingBoardController(Journal &journal) : journal(journal) {}
+
+    bool Send(uint8_t command) override
+    {
+        journal.Add("command " + std::to_string(command));
+        return false;
+    }
+
+private:
+    Journal &journal;
+};
+
+class JournalingTouchInterruptLine : public TouchInterruptLine
+{
+public:
+    explicit JournalingTouchInterruptLine(Journal &journal) : journal(journal) {}
+
+    void HoldLow() override
+    {
+        journal.Add("line low");
+    }
+
+    void Release() override
+    {
+        journal.Add("line released");
+    }
+
+private:
+    Journal &journal;
+};
+
 // Une puce du bus qui répond à partir de l'instant donné, sur l'horloge du test (0 : dès la mise sous tension).
 class FakeI2cDevice : public I2cDevice
 {
@@ -29,7 +88,11 @@ protected:
     FakeClock clock;
     FakeI2cDevice controllerDevice{clock};
     FakeI2cDevice touchDevice{clock};
-    BoardWakeUp boardWakeUp{controllerDevice, touchDevice};
+    Journal journal{clock};
+    JournalingBoardController controller{journal};
+    JournalingTouchInterruptLine touchInterruptLine{journal};
+    ClockAdvancingSleeper sleeper{clock};
+    BoardWakeUp boardWakeUp{controllerDevice, touchDevice, controller, touchInterruptLine, clock, sleeper};
 };
 }
 
@@ -40,6 +103,21 @@ TEST_F(BoardWakeUpTest, ABoardThatAnswersAtOnceIsReadyWithoutWaiting)
 
     EXPECT_TRUE(readiness.IsReady());
     EXPECT_EQ(readiness.elapsedMilliseconds, 0u);
+    EXPECT_EQ(journal.events, Events{});
+}
+
+// Décision #249, séquence d'Elecrow (V1.2 et V1.3, lesson-03 `BigInch_LVGL.ino`, commit 4c0866ff) quand une puce manque : commande 250 au contrôleur,
+// ligne INT du tactile tenue basse 120 ms puis relâchée, 100 ms de pause, nouvelle lecture.
+TEST_F(BoardWakeUpTest, ASilentBoardIsWokenUpThenReadAgain)
+{
+    controllerDevice.answersFrom = 220;
+    touchDevice.answersFrom = 220;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_TRUE(readiness.IsReady());
+    EXPECT_EQ(readiness.elapsedMilliseconds, 220u);
+    EXPECT_EQ(journal.events, (Events{"0 ms: command 250", "0 ms: line low", "120 ms: line released"}));
 }
 
 int main(int argc, char **argv)
