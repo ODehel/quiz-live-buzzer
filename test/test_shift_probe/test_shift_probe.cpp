@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
 #include <array>
 #include <string>
+// Nommés ici pour PlatformIO : il ne lie une bibliothèque de `lib/` que si un fichier compilé la nomme, pas un en-tête lu par un chemin relatif.
+#include "ConfigurationStore.h"
+#include "RgbPanelProfile.h"
+#include "StationConnection.h"
 // Les sondes jetables vivent dans `tools/` : leur logique pure y est lue par un chemin relatif, hors de `lib/`.
 #include "../../tools/shift-probe/ShiftPlan.h"
 #include "../../tools/bounce-trial/EspRgbSignals.h"
