@@ -1,6 +1,7 @@
 #ifndef BOARD_WAKE_UP_H
 #define BOARD_WAKE_UP_H
 
+#include <algorithm>
 #include <cstdint>
 #include "BoardController.h"
 #include "BoardReadiness.h"
@@ -14,6 +15,9 @@
 class BoardWakeUp
 {
 public:
+    // Au-delà, le démarrage continue sans la carte : écran noir ou tactile muet plutôt qu'un buzzer bloqué (choix d'Olivier, décision #249).
+    static constexpr unsigned long TimeoutMilliseconds = 5000;
+
     BoardWakeUp(I2cDevice &controllerDevice, I2cDevice &touchDevice, BoardController &controller, TouchInterruptLine &touchInterruptLine, Clock &clock, Sleeper &sleeper)
         : controllerDevice(controllerDevice), touchDevice(touchDevice), controller(controller), touchInterruptLine(touchInterruptLine), clock(clock), sleeper(sleeper)
     {
@@ -25,9 +29,9 @@ public:
         while (true)
         {
             const BoardReadiness readiness{controllerDevice.Answers(), touchDevice.Answers(), clock.NowMilliseconds() - begunAt};
-            if (readiness.IsReady())
+            if (readiness.IsReady() || readiness.elapsedMilliseconds >= TimeoutMilliseconds)
                 return readiness;
-            WakeUp();
+            WakeUp(begunAt);
         }
     }
 
@@ -45,13 +49,20 @@ private:
     Sleeper &sleeper;
 
     // L'échec de la commande n'arrête rien : c'est la lecture suivante qui dit si la carte répond.
-    void WakeUp()
+    void WakeUp(unsigned long begunAt)
     {
         controller.Send(activateTouchCommand);
         touchInterruptLine.HoldLow();
-        sleeper.Sleep(lineLowMilliseconds);
+        SleepWithinTimeout(lineLowMilliseconds, begunAt);
         touchInterruptLine.Release();
-        sleeper.Sleep(pauseMilliseconds);
+        SleepWithinTimeout(pauseMilliseconds, begunAt);
+    }
+
+    // La dernière séquence est écourtée pour que la dernière lecture tombe à la fin du délai, jamais après.
+    void SleepWithinTimeout(unsigned long milliseconds, unsigned long begunAt)
+    {
+        const unsigned long remaining = TimeoutMilliseconds - (clock.NowMilliseconds() - begunAt);
+        sleeper.Sleep(std::min(milliseconds, remaining));
     }
 };
 
