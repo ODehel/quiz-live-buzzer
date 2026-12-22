@@ -5075,8 +5075,21 @@ Alternatives écartées :
 
 **Écartés** — la PSRAM à 120 MHz (expérimentale) ; Arduino 4 ; passer le jeu à Arduino 3 avant de savoir si cela sert ; recompiler l'ESP-IDF avec 64 octets de ligne de cache (à rouvrir si `bounce16` est instable).
 
-**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) ; mutants à la main listés dans la PR. `bounce-trial` compilé en session avec sa vraie plateforme ; les deux sondes de la racine, avec Arduino 3.3.9 seulement : leur vraie plateforme (6.12.0) est à la charge de la CI. **Rien n'a tourné sur la carte** : smoke à jouer.
+**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) ; mutants à la main listés dans la PR. `bounce-trial` compilé en session avec sa vraie plateforme ; les deux sondes de la racine, avec Arduino 3.3.9 seulement : leur vraie plateforme (6.12.0) est à la charge de la CI. Smoke joué sur la carte, ci-dessous.
 
-**Conséquences** — `DEBTS.md` : la dette du décalage reste ouverte (outil prêt, aucune mesure) ; nouvelle dette « Sonde de l'Advance et essai du bounce buffer ». Les deux programmes se retirent avec le correctif.
+**Mesure** (smoke du 2026-12-22, V1.5, 60 assertions sur 60, 17 observations d'Olivier) — « l'image entière a-t-elle bougé ? », 10 s par passage :
+
+| Réglage | S0 repos | S5 repos | S0 trafic | S5 trafic | Action de S5, repos / trafic | Octets reçus / envoyés |
+| --- | --- | --- | --- | --- | --- | --- |
+| `direct16` | souvent | souvent | souvent | souvent | 18,4 / 21,2 ms | 0,96 |
+| `direct12` | jamais | jamais | jamais | jamais | 17,6 / 20,4 ms | 0,95 |
+| `bounce16` | jamais | jamais | jamais | jamais | 23,7 / 27,0 ms | 0,70 |
+
+- **12 MHz suffit dans ces passages** : aucun décalage, aucun scintillement vu, et le dessin n'est pas ralenti. La dalle rafraîchit alors environ 29 fois par seconde au lieu de 39 (820 × 500 points par image).
+- **Le bounce buffer tient aussi**, à 16 MHz, mais l'action de S5 dure environ 28 % de plus et 30 % des octets UDP envoyés ne sont pas reçus (5 % à 12 MHz). L'écart ne s'attribue pas au tampon seul (limites ci-dessus). Migrer vers Arduino 3 n'est pas nécessaire pour ce défaut.
+- **À 16 MHz, l'image fixe bouge déjà** Wi-Fi au repos : le clignotement n'est pas la cause.
+- **Pas encore constaté** : une vraie partie avec le hub, une séance longue, le son. Un passage par case, réglages toujours dans le même ordre.
+
+**Conséquences** — `DEBTS.md` : la dette du décalage reste ouverte jusqu'au correctif à 12 MHz ; nouvelle dette « Sonde de l'Advance et essai du bounce buffer ». Les deux programmes se retirent avec le correctif.
 
 **Fichiers** : `tools/shift-probe/`, `tools/bounce-trial/`, `tools/probe-common/` (nouveaux), `tools/tearing-probe/{TearingProbe.cpp,ProbePlan.h,README.md}`, `test/test_shift_probe/`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.
