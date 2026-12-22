@@ -202,6 +202,23 @@ namespace
         expect(off4, "la seconde et la phase qui changent ensemble");
     }
 
+    // Le redessin du chrono ne dessine l'étiquette « Ton choix » que si elle est dans sa région (carte B, phase allumée). Sous découpe, une étiquette dessinée pour rien n'écrit aucun pixel : la preuve est indirecte,
+    // c'est la police restée chargée. Le chrono finit en 38 px ; le libellé de l'étiquette charge les 30 px.
+    void CheckCountdownDrawsTheTagOnlyInItsRegion(Checks &checks, MemoryDevice &lcd, size_t zone)
+    {
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, Question(Countdown{12, 30}));
+        scenario.screen.RedrawCountdown(Question(Countdown{11, 30}));
+        const int countdownFontHeight = lcd.fontHeight();
+        scenario.screen.Display(secondAccount, Vote(zone, Countdown{12, 30}));
+
+        scenario.screen.RedrawCountdown(Vote(zone, Countdown{11, 30}), BlinkPhase::Lit);
+
+        const bool tagDrawn = lcd.fontHeight() != countdownFontHeight;
+        const bool tagInRegion = zone == 1;
+        checks.Expect(tagDrawn == tagInRegion, "zone " + std::to_string(zone) + " choisie : le redessin du chrono " + (tagInRegion ? "dessine l'étiquette, qui est dans sa région" : "ne dessine pas l'étiquette, hors de sa région"));
+    }
+
     // Un écran sans chrono : son redessin ne peint rien, à aucune phase.
     void CheckCountdownRedrawWithoutCountdown(Checks &checks, MemoryDevice &lcd)
     {
@@ -273,6 +290,7 @@ int main()
     {
         CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
         CheckCountdownAndBlink(checks, lcd, zone);
+        CheckCountdownDrawsTheTagOnlyInItsRegion(checks, lcd, zone);
         CheckVoteBlinkWritesOnlyTheMark(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
     }
     CheckCountdownRedrawWithoutCountdown(checks, lcd);
