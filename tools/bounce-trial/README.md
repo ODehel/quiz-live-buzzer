@@ -15,7 +15,7 @@ pio run -e bounce-trial -t upload --upload-port COMx
 Remove-Item Env:PLATFORMIO_CORE_DIR
 ```
 
-Puis, à la racine, remettre le firmware normal : `pio run -e esp32-advance -t upload --upload-port COMx`. Même table de partitions : la configuration du buzzer reste dans `nvs`.
+Puis, revenu à la racine (`cd ../..`), remettre le firmware normal : `pio run -e esp32-advance -t upload --upload-port COMx`. Même table de partitions : la configuration du buzzer reste dans `nvs`.
 
 ## Fichiers
 
@@ -24,8 +24,10 @@ Puis, à la racine, remettre le firmware normal : `pio run -e esp32-advance -t u
 
 ## Lire le résultat
 
-- **Image stable** : probant.
+- **Image stable** : probant pour l'ensemble « Arduino 3.3.9 et pilote de l'ESP-IDF », pas pour le bounce buffer seul (dernier point).
 - **Image instable** : ne condamne pas le bounce buffer. Avec lui, la FAQ LCD d'Espressif demande une ligne de cache de 64 octets, et le code exécuté depuis la PSRAM ; les bibliothèques précompilées d'Arduino
   3.3.9 ont 32 octets et du code en flash. Y remédier demande de recompiler l'ESP-IDF.
-- `CONFIG_LCD_RGB_RESTART_IN_VSYNC` est actif dans ces bibliothèques : un décalage peut se rattraper à l'image suivante. LovyanGFX relance aussi le DMA à chaque image.
-- `bounce16` change **deux** choses à la fois par rapport à `direct16` : le pilote et la version d'Arduino (Wi-Fi compris).
+- `CONFIG_LCD_RGB_RESTART_IN_VSYNC` est actif dans ces bibliothèques : un décalage peut se rattraper à l'image suivante, comme avec LovyanGFX, qui relance aussi le DMA à chaque image.
+  Mais une recopie manquée pourrait aussi inverser les deux tampons jusqu'au redémarrage (lu dans `esp_lcd_panel_rgb.c` 5.5.4, supposé, jamais vu) : un défaut qui s'installe ne condamne pas non plus la méthode.
+- `bounce16` ne change pas que le pilote par rapport à `direct16`, mais aussi la version d'Arduino. Avec elle, les tampons du Wi-Fi restent en SRAM : `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` est actif en 2.0.17,
+  éteint en 3.3.9, et la FAQ LCD d'Espressif cite son extinction parmi les remèdes au décalage.

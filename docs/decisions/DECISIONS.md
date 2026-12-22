@@ -5067,8 +5067,9 @@ Alternatives écartées :
 - **Partage** : `tools/probe-common/` (logique pure et code de la carte), tiré de la sonde du Basic, dont les 30 tests passent sans changement.
 
 **Limites de l'essai** —
-- Les bibliothèques précompilées d'Arduino 3.3.9 ont une ligne de cache de données de 32 octets et n'exécutent pas le code depuis la PSRAM ; avec un bounce buffer, la FAQ LCD d'Espressif demande 64 octets et ce mode. `CONFIG_LCD_RGB_RESTART_IN_VSYNC` y est actif. Une image stable serait donc probante ; une image instable ne condamnerait pas le bounce buffer.
-- `bounce16` change le pilote **et** la version d'Arduino : l'écart avec `direct16` ne s'attribue pas à l'un des deux seul.
+- Les bibliothèques précompilées d'Arduino 3.3.9 ont une ligne de cache de données de 32 octets et n'exécutent pas le code depuis la PSRAM ; avec un bounce buffer, la FAQ LCD d'Espressif demande 64 octets et ce mode. `CONFIG_LCD_RGB_RESTART_IN_VSYNC` y est actif. Une image instable ne condamnerait donc pas le bounce buffer.
+- `bounce16` change le pilote **et** la version d'Arduino, donc la place des tampons du Wi-Fi : `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` les laisse aller en PSRAM en 2.0.17, il est éteint en 3.3.9, et la FAQ LCD d'Espressif cite son extinction parmi les remèdes. Une image stable serait probante pour l'ensemble, pas pour le bounce buffer seul (revue de la PR #315).
+- Au palier `idle`, la tâche qui jette le flot UDP tourne aussi (toutes les 1 ms) : ce n'est pas le Wi-Fi seul.
 
 **Ce que fait Elecrow** (dépôt au commit 4c0866ff) — la démo d'usine de la V1.2 (`factory_sourcecode/V1.2`, binaire V1.2 et V1.3) dessine par LovyanGFX à 21 MHz, sans bounce buffer. Son binaire porte la même version de bibliothèques (lib-builder 64f25bc, ESP-IDF v5.1.4-358-gbd2b9390ef) que leur paquet `ESP32S3_120M`, donc la PSRAM à 120 MHz, qu'Espressif dit expérimentale. Le Wi-Fi n'y démarre que par des tests du port série. Sa fluidité ne dit donc rien de notre cas.
 
