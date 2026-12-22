@@ -4974,3 +4974,33 @@ Alternatives écartées :
 **Conséquences** — la dette « Chrono : spécifié, rien d'implémenté » devient « Chrono : écrans SPEED à faire ». `fake-hub.ps1` : `question_choices` porte `time_limit` (touches `d`, `f`), la touche `0` rejoue une question à 10 s sur 30. Suite : `feat(rendering): show the countdown on the speed screens`.
 
 **Fichiers** : `lib/rendering/` (`Countdown.h`, `CountdownAdjuster.h`, `CountdownLayout.h`, `CountdownStyle.h` nouveaux ; `DisplayState.h`, `LcdRenderer.h`, `Palette.h`, `RegionRedrawer.h`, `RetainingScreen.h`, `ScreenModel.h`, `ScreenPresenter.h`), `lib/serialization/`, `src/GfxScreen.h`, `src/main.cpp`, `tools/screen-render/`, `tools/tearing-probe/`, `scripts/fake-hub.ps1`, `platformio.ini`, `test/`, specs US-FW-011, 012, 015, 016, 018, charte § 9, `DEBTS.md`.
+
+## #248 — fix(rendering): keep the screen steady while a zone blinks
+
+**Date** : 2026-12-22. **Contexte** — la sonde `esp32-tearing-probe` (décisions #244, #245 et #247) montre l'écran entier qui se décale ou se dédouble pendant le clignotement. Au vote, chaque phase écrivait ≈ 163 000 à 302 000 fois un pixel du tampon d'image (la cellule et la bande de l'étiquette, repeintes du fond, puis de la carte, du cadre, du texte) pour 10 065 pixels réellement changés.
+
+**Choix d'Olivier** (2026-12-22, carte du thread) — **le vote seul**, plutôt que le vote et le résultat : le résultat (or, puis blanc), dont toute la carte change, reste en dette.
+
+**Décision** — au vote, `GfxScreen::RedrawHighlightedZone` ne repeint que ce qui change : les quatre bords droits du cadre, écrits une seule fois, ses quatre coins arrondis (carrés de 19 px, sous découpe) et la place de l'étiquette « Ton choix ». L'image des deux phases est la même au pixel près. Le redessin du chrono ne dessine plus l'étiquette que si elle est dans sa région (carte B).
+
+**Choix de Claude, à relire en PR** —
+- Coins et place de l'étiquette repassent par le fond avant leur contenu : leurs bords lissés se mélangeraient sinon à ceux de la phase d'avant. Les bords droits n'ont pas de lissage, ils n'en ont pas besoin.
+- La place de l'étiquette est repeinte par le même code que la région du résultat (`RedrawZonesRegion`) : un seul ordre de dessin.
+- La largeur de l'étiquette vient des avances de la police (`ProportionalTextMeasurer`, 102 px comme la police lissée) : savoir où elle est ne charge plus la police de 30 px.
+- La dalle en mémoire de `tools/screen-render` compte les écritures : « rien ne change » ne voyait pas un pixel réécrit de sa propre couleur.
+- `esp32-tearing-probe` reste, contrat du port série inchangé ; elle sera retirée quand la mesure aura confirmé le correctif.
+
+**Écritures de pixel par phase** (LovyanGFX 1.3.0 sur PC, quatre cartes, avec et sans chrono, éteint / allumé) — avant : 162 688 à 166 549 / 298 272 à 302 133 ; après : 17 020 à 17 529 / 27 756 à 28 265, sur 11 024 pixels distincts. Résultat, inchangé : 166 321, pour 66 748 pixels changés (bonne réponse A, joueur B).
+
+**Mesures de la sonde avant ce correctif** (Basic ; reprises de la dette, qui ne garde que l'état courant) —
+- 2026-12-20, smoke de la PR #309, 35/35, sans Wi-Fi ni hub : déchirement seulement sur le vrai clignotement (S1) à 15 MHz, ni à 12 ni à 10 MHz ; ni la copie de 768 000 o en PSRAM hors image (S2) ni l'envoi du sprite plein écran (S3) ne déchirent ; voile sur la case aux trois fréquences. Moyennes à 15 / 12 / 10 MHz : S1 36,1 / 34,2 / 33,3 ms, S2 48,3 / 44,1 / 42,1 ms, S3 48,4 / 44,3 / 42,2 ms ; image de la dalle 28,7 / 35,9 / 43,1 ms (855 × 504 points).
+- 2026-12-20, smoke de la PR #310, 31/31, 15 MHz, −66 dBm, flot UDP à 0,99 Mo/s, 87 % reçu : S1 ne déchire ni Wi-Fi coupé ni au repos, mais sous trafic ; S3 à aucun palier ; voile aux trois paliers. Moyennes coupé / repos / trafic : S1 36,2 / 37,8 / 43,9 ms, S3 48,3 / 48,7 / 54,1 ms. Le déchirement de S1 sans Wi-Fi, vu à #309, n'est pas revenu : il est intermittent. Le trafic l'aggrave, mais n'explique pas seul celui de la PR #308 (sprite plein écran), que S3 ne reproduit pas.
+- 2026-12-22, smoke de la PR #312, 57/57, 15 MHz, −61 dBm, flot UDP à 1,00 Mo/s : S1 36,0 / 38,0 / 41,5 ms (stabilité non demandée) ; S4 (chrono seul) 2,5 / 2,7 / 3,4 ms, déchire sous trafic ; S5 (chrono et carte B) 37,4 / 39,5 / 45,5 ms, stable coupé, déchire au repos et sous trafic. Le flot de 1 Mo/s est artificiel : le cas proche d'une partie est S5 au repos.
+
+**Ce qui n'est pas prouvé** — que l'écran ne se déchire plus. Le chrono seul (3,4 ms) déchirait déjà sous trafic : la durée du redessin n'explique pas tout, seule la sonde sur la carte le dira. Aucun seuil de durée n'est fixé.
+
+**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) : 74 suites, 2 522 tests verts ; `redraw-check` 356 vérifications, `overflow-check` 474 ; 62 références inchangées. Mutants à la main listés dans la PR. Builds ESP32 et Sonar : la CI seule. Smoke : la sonde, à jouer.
+
+**Conséquences** — la dette « Clignotement : l'écran entier se déchire » reste ouverte (mesure, résultat or et blanc, suites) ; le « travail inutile » de la dette « Chrono : écrans SPEED à faire » est soldé ; les dettes de la sonde attendent la mesure et non plus le correctif.
+
+**Fichiers** : `src/GfxScreen.h`, `lib/rendering/ZoneGrid.h`, `test/test_zone_grid/test_zone_grid.cpp`, `tools/screen-render/{MemoryPanel.h,redraw-check.cpp,README.md}`, `tools/tearing-probe/{TearingProbe.cpp,README.md}` et `platformio.ini`, `.github/workflows/ci.yml` (commentaires), US-FW-016, index des specs, `DEBTS.md`.
