@@ -2,7 +2,7 @@
 // Elle mesure sur la dalle du Basic, à 15 MHz, trois scénarios (vrai clignotement, chrono seul, chrono et clignotement ensemble) à trois paliers de Wi-Fi (coupé, connecté au repos, connecté
 // sous un flot UDP), et écrit des lignes `PROBE ...` sur le port série : le contrat lu par le script de smoke est `README.md`. `src/Lgfx.h` et `src/GfxScreen.h` sont
 // repris tels quels ; le Wi-Fi est celui de la configuration enregistrée, relue sans être écrite, rejoint par les adaptateurs du firmware normal
-// (`PreferencesConfigurationStorage`, `ArduinoWifiStation`, `ArduinoClock`, `ArduinoSleeper`). Retirée avec le correctif du déchirement.
+// (`PreferencesConfigurationStorage`, `ArduinoWifiStation`, `ArduinoClock`, `ArduinoSleeper`). Retirée quand la mesure aura confirmé le correctif du déchirement.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>

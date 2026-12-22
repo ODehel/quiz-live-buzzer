@@ -61,6 +61,9 @@ Les références montrent `Display` (phase allumée) et, pour les écrans qui cl
 ne changent aucun pixel hors de leur région (la cellule de la zone et la bande de 18 px au-dessus, où déborde l'étiquette « Ton choix » ; ou le bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
 la phase éteinte d'un vote est l'écran où rien n'est choisi, le résultat garde la marque du joueur sur sa zone voisine ou à côté, et les bandeaux qui ne clignotent pas (« X a buzzé », « Raté », « Question terminée ») ne bougent pas. Un échec est nommé par scénario.
 
+Au vote, il prouve plus : la dalle en mémoire compte les écritures de chaque pixel (`MemoryDevice::TakeWriteCounts`), et un changement de phase n'en **écrit** aucun hors du cadre de 6 px (coins de 19 px compris) et de la place de l'étiquette,
+même de sa propre couleur (décision #248). Le résultat, dont toute la carte change, n'est tenu qu'à sa région.
+
 Il prouve de même le redessin du chrono de l'en-tête (US-FW-011 CA-15, `RedrawCountdown`) : à chaque valeur de 0 à 60 s, le chrono reste dans sa région (118 × 45 px, x 672 à 790, y 68 à 113) ; d'une seconde à l'autre, rien ne change hors d'elle et
 l'écran redessiné est au pixel près l'écran complet de la nouvelle valeur. Sous la carte B choisie, dont l'étiquette passe devant le chrono, une suite de secondes et de phases donne à chaque pas l'écran complet de la seconde et de la phase courantes : ni chrono périmé, ni étiquette effacée.
 

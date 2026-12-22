@@ -122,6 +122,32 @@ TEST(ZoneGridTest, TheChoiceTagOfTheCardsOfTheBottomRowOverlapsTheCardAbove)
     EXPECT_LT(below.y, grid.FrameAt(0).y + grid.FrameAt(0).height);
 }
 
+// Deux rectangles se touchent s'ils ont au moins un pixel commun : bord à bord, ils n'en ont aucun.
+struct Neighbour
+{
+    const char *name;
+    ZoneRect rect;
+    bool intersects;
+};
+
+class ZoneRectIntersectionTest : public ::testing::TestWithParam<Neighbour>
+{
+};
+
+TEST_P(ZoneRectIntersectionTest, TwoRectanglesIntersectWhenTheyShareAPixel)
+{
+    const ZoneRect rect{100, 50, 20, 10}; // x 100 à 119, y 50 à 59
+
+    EXPECT_EQ(rect.Intersects(GetParam().rect), GetParam().intersects);
+    EXPECT_EQ(GetParam().rect.Intersects(rect), GetParam().intersects);
+}
+
+INSTANTIATE_TEST_SUITE_P(BothSidesOfEveryEdge, ZoneRectIntersectionTest,
+                         ::testing::Values(Neighbour{"LastColumn", {119, 50, 5, 10}, true}, Neighbour{"RightOfIt", {120, 50, 5, 10}, false},
+                                           Neighbour{"LastRow", {100, 59, 20, 5}, true}, Neighbour{"BelowIt", {100, 60, 20, 5}, false},
+                                           Neighbour{"Inside", {105, 52, 2, 2}, true}),
+                         [](const ::testing::TestParamInfo<Neighbour> &info) { return info.param.name; });
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

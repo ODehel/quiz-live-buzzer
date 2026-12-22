@@ -9,6 +9,12 @@ struct ZoneRect
     int y;
     int width;
     int height;
+
+    // Vrai si les deux rectangles ont au moins un pixel commun ; bord à bord, ils n'en ont aucun.
+    bool Intersects(const ZoneRect &other) const
+    {
+        return x < other.x + other.width && other.x < x + width && y < other.y + other.height && other.y < y + height;
+    }
 };
 
 class ZoneGrid

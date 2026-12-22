@@ -1,7 +1,7 @@
 # Sonde du déchirement de l'écran au clignotement et au chrono
 
 Firmware jetable (décisions #244, #245 et #247), pour le CrowPanel 5" **Basic** : il chronomètre les redessins partiels du jeu (le clignotement d'une carte et le chrono de l'en-tête,
-US-FW-011 CA-15) et montre si l'écran s'y décale ou s'y dédouble (« déchirement »), Wi-Fi coupé, Wi-Fi connecté au repos, puis Wi-Fi sous un flot UDP envoyé par le PC. Il est retiré avec le correctif du déchirement (dette « Clignotement : l'écran entier se déchire à
+US-FW-011 CA-15) et montre si l'écran s'y décale ou s'y dédouble (« déchirement »), Wi-Fi coupé, Wi-Fi connecté au repos, puis Wi-Fi sous un flot UDP envoyé par le PC. Il est retiré quand la mesure aura confirmé le correctif du déchirement (décision #248, dette « Clignotement : l'écran entier se déchire à
 chaque phase » de `DEBTS.md`).
 
 ```sh

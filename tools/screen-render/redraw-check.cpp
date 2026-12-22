@@ -82,6 +82,89 @@ namespace
         checks.Expect(Compare(expected, off, lcd.width(), {0, 0, 0, 0}).total == 0, name + " : éteinte, l'écran est identique à celui où rien n'est choisi (étiquette et cadre effacés, en-tête restitué)");
     }
 
+    // Ce qu'un changement de phase a le droit d'ÉCRIRE au vote (US-FW-016 CA-8, décision #248) : le cadre de 6 px (ses quatre bords, et ses quatre coins arrondis dans des carrés de 19 px, leur rayon)
+    // et la place de l'étiquette « Ton choix ». Les tailles sont celles de la spec, non lues dans le code qui dessine.
+    std::vector<Region> ChoiceMarkOf(const MemoryDevice &lcd, size_t zone)
+    {
+        constexpr int stroke = 6;
+        constexpr int corner = 19;
+        constexpr int tagLabelWidth = 102; // « Ton choix » en Oswald 30 px
+        const ZoneGrid grid(lcd.width(), HeaderBand::Bottom, lcd.height() - HeaderBand::Bottom);
+        const ZoneRect frame = grid.ChoiceFrameAt(zone);
+        const ZoneRect tag = grid.ChoiceTagAt(zone, tagLabelWidth);
+        const int right = frame.x + frame.width;
+        const int bottom = frame.y + frame.height;
+        return {{frame.x, frame.y, frame.width, stroke},
+                {frame.x, bottom - stroke, frame.width, stroke},
+                {frame.x, frame.y, stroke, frame.height},
+                {right - stroke, frame.y, stroke, frame.height},
+                {frame.x, frame.y, corner, corner},
+                {right - corner, frame.y, corner, corner},
+                {frame.x, bottom - corner, corner, corner},
+                {right - corner, bottom - corner, corner, corner},
+                {tag.x, tag.y, tag.width, tag.height}};
+    }
+
+    // La dalle de test compte chaque écriture, une fois par pixel, par tous les chemins de LovyanGFX : un chemin oublié rendrait les vérifications d'écriture vertes pour rien.
+    void CheckThePanelCountsEveryWrite(Checks &checks, MemoryDevice &lcd)
+    {
+        constexpr Region block{10, 20, 4, 3};
+        const std::vector<lgfx::rgb565_t> image(block.width * block.height);
+        const std::vector<lgfx::argb8888_t> translucentImage(block.width * block.height, lgfx::argb8888_t(128, 255, 255, 255));
+        const auto expectBlockCounted = [&](const std::string &path)
+        {
+            const Pixels counts = lcd.TakeWriteCounts();
+            bool exact = true;
+            for (size_t i = 0; i < counts.size(); ++i)
+                exact = exact && counts[i] == (block.Contains(static_cast<int>(i % lcd.width()), static_cast<int>(i / lcd.width())) ? 1u : 0u);
+            checks.Expect(exact, "dalle de test : " + path + " compté une fois par pixel");
+        };
+        lcd.TakeWriteCounts();
+        for (int y = block.y; y < block.y + block.height; ++y)
+            for (int x = block.x; x < block.x + block.width; ++x)
+                lcd.drawPixel(x, y, Palette::White);
+        expectBlockCounted("le pixel seul");
+        lcd.fillRect(block.x, block.y, block.width, block.height, Palette::White);
+        expectBlockCounted("l'aplat");
+        lcd.setAddrWindow(block.x, block.y, block.width, block.height);
+        lcd.pushBlock(Palette::White, block.width * block.height);
+        expectBlockCounted("l'aplat dans une fenêtre");
+        lcd.pushImage(block.x, block.y, block.width, block.height, image.data());
+        expectBlockCounted("l'image");
+        lcd.pushAlphaImage(block.x, block.y, block.width, block.height, translucentImage.data());
+        expectBlockCounted("l'image translucide");
+        lcd.setAddrWindow(block.x, block.y, block.width, block.height);
+        lcd.pushPixels(image.data(), block.width * block.height);
+        expectBlockCounted("la suite de pixels");
+        lcd.copyRect(block.x, block.y, block.width, block.height, 100, 100);
+        expectBlockCounted("la copie");
+    }
+
+    // Au vote, l'intérieur de la carte, sa pastille, l'en-tête, le chrono et les voisines ne sont pas réécrits hors du cadre et de la place de l'étiquette, même de leur propre couleur : `CheckZoneBlink` ne le verrait pas.
+    void CheckVoteBlinkWritesOnlyTheMark(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &vote)
+    {
+        const std::vector<Region> mark = ChoiceMarkOf(lcd, *vote.highlightedZone);
+        const Pixels nothingWritten(static_cast<size_t>(lcd.width()) * lcd.height());
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, vote);
+        for (BlinkPhase phase : {BlinkPhase::Off, BlinkPhase::Lit})
+        {
+            const std::string step = name + (phase == BlinkPhase::Off ? " (éteint)" : " (allumé)");
+            const Pixels before = Capture(lcd);
+            lcd.TakeWriteCounts();
+            scenario.screen.RedrawHighlightedZone(vote, phase);
+            const Pixels written = lcd.TakeWriteCounts();
+            const Pixels after = Capture(lcd);
+
+            int unrecorded = 0;
+            for (size_t i = 0; i < before.size(); ++i)
+                unrecorded += before[i] != after[i] && written[i] == 0;
+            checks.Expect(unrecorded == 0, step + " : la dalle a compté l'écriture de chaque pixel changé");
+            const int outside = Compare(nothingWritten, written, lcd.width(), mark).outside;
+            checks.Expect(outside == 0, step + " : " + std::to_string(outside) + " pixels écrits hors du cadre et de la place de l'étiquette");
+        }
+    }
+
     // La région du chrono (US-FW-011 CA-15), en pixels de la spec et non lue dans le code qui dessine : l'anneau de 44 px centré en y 90, un écart de 12 px et la largeur de « 60 s » jusqu'à la marge de droite (x 790).
     constexpr Region countdownRegion{672, 68, 118, 45};
 
@@ -154,6 +237,23 @@ namespace
         expect(off4, "la seconde et la phase qui changent ensemble");
     }
 
+    // Le redessin du chrono ne dessine l'étiquette « Ton choix » que si elle est dans sa région (carte B, phase allumée). Sous découpe, une étiquette dessinée pour rien n'écrit aucun pixel : la preuve est indirecte,
+    // c'est la police restée chargée. Le chrono finit en 38 px ; le libellé de l'étiquette charge les 30 px.
+    void CheckCountdownDrawsTheTagOnlyInItsRegion(Checks &checks, MemoryDevice &lcd, size_t zone)
+    {
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, Question(Countdown{12, 30}));
+        scenario.screen.RedrawCountdown(Question(Countdown{11, 30}));
+        const int countdownFontHeight = lcd.fontHeight();
+        scenario.screen.Display(secondAccount, Vote(zone, Countdown{12, 30}));
+
+        scenario.screen.RedrawCountdown(Vote(zone, Countdown{11, 30}), BlinkPhase::Lit);
+
+        const bool tagDrawn = lcd.fontHeight() != countdownFontHeight;
+        const bool tagInRegion = zone == 1;
+        checks.Expect(tagDrawn == tagInRegion, "zone " + std::to_string(zone) + " choisie : le redessin du chrono " + (tagInRegion ? "dessine l'étiquette, qui est dans sa région" : "ne dessine pas l'étiquette, hors de sa région"));
+    }
+
     // Un écran sans chrono : son redessin ne peint rien, à aucune phase.
     void CheckCountdownRedrawWithoutCountdown(Checks &checks, MemoryDevice &lcd)
     {
@@ -212,10 +312,12 @@ int main()
     lcd.init();
     Checks checks;
 
+    CheckThePanelCountsEveryWrite(checks, lcd);
     for (size_t zone = 0; zone < choices.size(); ++zone)
     {
         CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
         CheckVoteOffPhaseIsTheScreenWithNothingChosen(checks, lcd, zone);
+        CheckVoteBlinkWritesOnlyTheMark(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
     }
     CheckCountdownStaysInItsRegion(checks, lcd);
     for (const auto &[before, after] : std::vector<std::pair<int, int>>{{30, 29}, {10, 9}, {6, 5}, {1, 0}, {23, 15}, {4, 25}})
@@ -224,8 +326,20 @@ int main()
     {
         CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
         CheckCountdownAndBlink(checks, lcd, zone);
+        CheckCountdownDrawsTheTagOnlyInItsRegion(checks, lcd, zone);
+        CheckVoteBlinkWritesOnlyTheMark(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
     }
     CheckCountdownRedrawWithoutCountdown(checks, lcd);
+    // Les votes aux contenus limites : moins de quatre cartes, des textes qui remplissent la leur, un compte sans couleur de joueur.
+    const std::string longText(40, 'W');
+    for (const auto &[name, vote] : std::vector<std::pair<std::string, MarkedZonesScreen>>{
+             {"vote à deux propositions", {"Réponse enregistrée", {"Oui", "Non"}, 1, std::nullopt, "", true, colour2, Countdown{12, 30}}},
+             {"vote aux textes longs", {"Réponse enregistrée", {longText, longText, longText, longText}, 2, std::nullopt, "", true, colour2, Countdown{12, 30}}},
+             {"vote sans couleur de joueur", {"Réponse enregistrée", choices, 3, std::nullopt, "", true, std::nullopt, Countdown{12, 30}}}})
+    {
+        CheckZoneBlink(checks, lcd, name, vote);
+        CheckVoteBlinkWritesOnlyTheMark(checks, lcd, name, vote);
+    }
 
     // Le résultat : la bonne réponse clignote, la zone du joueur (fausse ou juste, voisine au-dessus, en dessous ou à côté) garde son cadre et son étiquette, dont la pilule déborde dans la région redessinée.
     for (size_t correct = 0; correct < choices.size(); ++correct)
