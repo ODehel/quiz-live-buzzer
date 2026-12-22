@@ -105,6 +105,41 @@ namespace
                 {tag.x, tag.y, tag.width, tag.height}};
     }
 
+    // La dalle de test compte chaque écriture, une fois par pixel, par tous les chemins de LovyanGFX : un chemin oublié rendrait les vérifications d'écriture vertes pour rien.
+    void CheckThePanelCountsEveryWrite(Checks &checks, MemoryDevice &lcd)
+    {
+        constexpr Region block{10, 20, 4, 3};
+        const std::vector<lgfx::rgb565_t> image(block.width * block.height);
+        const std::vector<lgfx::argb8888_t> translucentImage(block.width * block.height, lgfx::argb8888_t(128, 255, 255, 255));
+        const auto expectBlockCounted = [&](const std::string &path)
+        {
+            const Pixels counts = lcd.TakeWriteCounts();
+            bool exact = true;
+            for (size_t i = 0; i < counts.size(); ++i)
+                exact = exact && counts[i] == (block.Contains(static_cast<int>(i % lcd.width()), static_cast<int>(i / lcd.width())) ? 1u : 0u);
+            checks.Expect(exact, "dalle de test : " + path + " compté une fois par pixel");
+        };
+        lcd.TakeWriteCounts();
+        for (int y = block.y; y < block.y + block.height; ++y)
+            for (int x = block.x; x < block.x + block.width; ++x)
+                lcd.drawPixel(x, y, Palette::White);
+        expectBlockCounted("le pixel seul");
+        lcd.fillRect(block.x, block.y, block.width, block.height, Palette::White);
+        expectBlockCounted("l'aplat");
+        lcd.setAddrWindow(block.x, block.y, block.width, block.height);
+        lcd.pushBlock(Palette::White, block.width * block.height);
+        expectBlockCounted("l'aplat dans une fenêtre");
+        lcd.pushImage(block.x, block.y, block.width, block.height, image.data());
+        expectBlockCounted("l'image");
+        lcd.pushAlphaImage(block.x, block.y, block.width, block.height, translucentImage.data());
+        expectBlockCounted("l'image translucide");
+        lcd.setAddrWindow(block.x, block.y, block.width, block.height);
+        lcd.pushPixels(image.data(), block.width * block.height);
+        expectBlockCounted("la suite de pixels");
+        lcd.copyRect(block.x, block.y, block.width, block.height, 100, 100);
+        expectBlockCounted("la copie");
+    }
+
     // Au vote, l'intérieur de la carte, sa pastille, l'en-tête, le chrono et les voisines ne sont pas réécrits hors du cadre et de la place de l'étiquette, même de leur propre couleur : `CheckZoneBlink` ne le verrait pas.
     void CheckVoteBlinkWritesOnlyTheMark(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &vote)
     {
@@ -277,6 +312,7 @@ int main()
     lcd.init();
     Checks checks;
 
+    CheckThePanelCountsEveryWrite(checks, lcd);
     for (size_t zone = 0; zone < choices.size(); ++zone)
     {
         CheckZoneBlink(checks, lcd, "zone " + std::to_string(zone) + " choisie", Vote(zone));
