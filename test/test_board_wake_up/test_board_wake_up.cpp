@@ -8,6 +8,7 @@
 #include "../mocks/LoginFakes.h"
 #include "../mocks/StationFakes.h"
 #include "BoardController.h"
+#include "BoardReadinessMessage.h"
 #include "BoardWakeUp.h"
 #include "I2cDevice.h"
 #include "TouchInterruptLine.h"
@@ -215,6 +216,20 @@ TEST_F(BoardWakeUpTest, TheTimeoutSurvivesTheOverflowOfTheClock)
     controllerDevice.answersFrom = Never;
 
     EXPECT_EQ(boardWakeUp.WaitUntilReady().elapsedMilliseconds, 5000u);
+}
+
+// Décision #249 : une ligne sur le port série au démarrage, lue telle quelle par le smoke test.
+TEST(BoardReadinessMessageTest, AReadyBoardTellsHowLongItTook)
+{
+    EXPECT_EQ(BoardReadinessMessage({true, true, 440}), "Board ready after 440 ms.");
+}
+
+// Le délai écrit est la constante, même si un bus bloqué a retardé la dernière lecture.
+TEST(BoardReadinessMessageTest, ABoardGivenUpNamesTheMissingChips)
+{
+    EXPECT_EQ(BoardReadinessMessage({false, false, 5000}), "Board not ready after 5000 ms: controller missing, touch missing.");
+    EXPECT_EQ(BoardReadinessMessage({true, false, 5000}), "Board not ready after 5000 ms: controller ok, touch missing.");
+    EXPECT_EQ(BoardReadinessMessage({false, true, 5130}), "Board not ready after 5000 ms: controller missing, touch ok.");
 }
 
 int main(int argc, char **argv)
