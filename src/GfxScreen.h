@@ -49,6 +49,7 @@ class GfxScreen : public Screen, public RegionRedrawer
 private:
     static constexpr size_t zoneCount = ZoneGrid::ZoneCount; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
     static const int cardRadius = 20;        // coins des cartes de propositions (2,5 u de la maquette : `.card`)
+    static const int choiceFrameRadius = cardRadius - 1; // coins extérieurs du cadre du choix : son rectangle est celui de la carte, retiré d'un pixel
     static const int topBarHeight = TopBar::Height; // hauteur du bandeau du haut, trait de séparation compris (60 px, partagée avec les zones tactiles)
 
     // Les couleurs sont celles de `Palette` (RVB 888 : un `uint32_t`, que LovyanGFX range en RVB 565) ; le choix par rôle est fait en `lib/` (`ZoneStyle`, `BannerStyle`, `PodiumColumn`).
@@ -161,11 +162,8 @@ public:
                    screenModel);
     }
 
-    // Le redessin d'une région (US-FW-016 CA-8) : la cellule de la zone en évidence, sous l'en-tête, et la bande de `ZoneGrid::ChoiceTagOverhang` px au-dessus d'elle, où déborde l'étiquette « Ton choix »
-    // (l'en-tête pour une carte du haut, le bas de la carte du dessus pour une carte du bas). La région est repeinte du fond puis de ce qu'elle contient, dans l'ordre de l'écran complet, sous un rectangle de
-    // découpe : l'en-tête et son chrono à sa valeur courante, les cartes qui la touchent (la zone dans la phase `phase`, `ZoneStyle`, CA-9 ; `phase` ne change que la zone qui clignote, les voisines sont telles qu'elles sont), puis les étiquettes, dont celle d'une voisine qui déborde dans la cellule.
-    // Ni `fillScreen`, ni le bandeau du haut, ni rien hors de la région : la dalle n'a qu'un tampon d'image, un écran noir entier y passerait. Le fond est repeint d'abord pour que les bords lissés
-    // ne se mélangent pas à ceux de la phase d'avant ; un pixel de la région est donc repeint, jamais « corrigé ».
+    // Le redessin de la zone en évidence (US-FW-016 CA-8). Au vote, seule la marque du choix change : le cadre et l'étiquette (décision #248). Au résultat, toute la carte change de couleur : sa cellule, sous l'en-tête,
+    // et la bande de `ZoneGrid::ChoiceTagOverhang` px au-dessus d'elle, où déborde l'étiquette « Ton choix » (l'en-tête pour une carte du haut, le bas de la carte du dessus pour une carte du bas).
     void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
     {
         const size_t shown = std::min(screenModel.zoneTexts.size(), zoneCount);
@@ -173,23 +171,14 @@ public:
             return;
         const size_t zone = *screenModel.highlightedZone;
         const ZoneGrid grid = ZonesUnderHeader();
-        const ZoneRect cell = grid.At(zone);
-        const ZoneRect region{cell.x, cell.y - ZoneGrid::ChoiceTagOverhang, cell.width, cell.height + ZoneGrid::ChoiceTagOverhang};
-        const ZoneMarks marks = MarksOf(screenModel);
-        lcd.setClipRect(region.x, region.y, region.width, region.height);
-        lcd.fillRect(region.x, region.y, region.width, region.height, Palette::Background);
-        if (region.y < HeaderBand::Bottom)
-            DrawQuestionHeader(screenModel.headerText, screenModel.countdown, topBarHeight);
-        const ChoiceCardPlacement placement = PlaceChoiceCards(grid, screenModel.zoneTexts, shown);
-        for (size_t i = 0; i < shown; ++i)
+        if (screenModel.highlightedIsChoice)
         {
-            const ZoneRect card = grid.At(i);
-            if (card.y < region.y + region.height && card.y + card.height > region.y && card.x < region.x + region.width && card.x + card.width > region.x)
-                DrawZone(grid, placement, screenModel.zoneTexts[i], ZoneStyle::For(i, marks, false, phase), i);
+            RedrawChoiceFrame(grid, zone, ZoneStyle::For(zone, MarksOf(screenModel), false, phase));
+            RedrawZonesRegion(grid, ChoiceTagOf(grid, zone), screenModel, phase);
+            return;
         }
-        for (size_t i = 0; i < shown; ++i)
-            DrawChoiceTagIfMarked(grid, i, ZoneStyle::For(i, marks, false, phase));
-        lcd.clearClipRect();
+        const ZoneRect cell = grid.At(zone);
+        RedrawZonesRegion(grid, {cell.x, cell.y - ZoneGrid::ChoiceTagOverhang, cell.width, cell.height + ZoneGrid::ChoiceTagOverhang}, screenModel, phase);
     }
 
     // Le redessin du chrono (US-FW-011 CA-15, US-FW-016 CA-8), sous découpe et dans l'ordre de l'écran complet, comme celui de la zone : le fond de l'en-tête, le chrono, puis l'étiquette « Ton choix » de la carte B,
@@ -217,6 +206,54 @@ public:
     }
 
 private:
+    // Repeint `region` du fond puis de ce qu'elle contient, dans l'ordre de l'écran complet, sous un rectangle de découpe : l'en-tête et son chrono à sa valeur courante, les cartes qui la touchent
+    // (la zone dans la phase `phase`, `ZoneStyle`, CA-9 ; `phase` ne change que la zone qui clignote, les voisines sont telles qu'elles sont), puis les étiquettes, dont celle d'une voisine qui déborde dans la cellule.
+    // Ni `fillScreen`, ni le bandeau du haut, ni rien hors de la région : la dalle n'a qu'un tampon d'image, un écran noir entier y passerait. Le fond est repeint d'abord pour que les bords lissés
+    // ne se mélangent pas à ceux de la phase d'avant ; un pixel de la région est donc repeint, jamais « corrigé ».
+    void RedrawZonesRegion(const ZoneGrid &grid, const ZoneRect &region, const MarkedZonesScreen &screenModel, BlinkPhase phase)
+    {
+        const size_t shown = std::min(screenModel.zoneTexts.size(), zoneCount);
+        const ZoneMarks marks = MarksOf(screenModel);
+        lcd.setClipRect(region.x, region.y, region.width, region.height);
+        lcd.fillRect(region.x, region.y, region.width, region.height, Palette::Background);
+        if (region.y < HeaderBand::Bottom)
+            DrawQuestionHeader(screenModel.headerText, screenModel.countdown, topBarHeight);
+        const ChoiceCardPlacement placement = PlaceChoiceCards(grid, screenModel.zoneTexts, shown);
+        for (size_t i = 0; i < shown; ++i)
+        {
+            const ZoneRect card = grid.At(i);
+            if (card.y < region.y + region.height && card.y + card.height > region.y && card.x < region.x + region.width && card.x + card.width > region.x)
+                DrawZone(grid, placement, screenModel.zoneTexts[i], ZoneStyle::For(i, marks, false, phase), i);
+        }
+        for (size_t i = 0; i < shown; ++i)
+            DrawChoiceTagIfMarked(grid, i, ZoneStyle::For(i, marks, false, phase));
+        lcd.clearClipRect();
+    }
+
+    // Le cadre du choix de la carte `index`, sans l'intérieur de la carte : ses quatre bords droits, écrits une seule fois, de la couleur du cadre ou, sans marque, de celle de la carte ; puis ses quatre coins arrondis,
+    // chacun sous découpe et repeint du fond d'abord, pour que ses bords lissés ne se mélangent pas à ceux de la phase d'avant.
+    void RedrawChoiceFrame(const ZoneGrid &grid, size_t index, const ZoneStyle &style)
+    {
+        const ZoneRect frame = grid.ChoiceFrameAt(index);
+        const int stroke = ZoneGrid::ChoiceFrameStroke;
+        const int corner = choiceFrameRadius;
+        const int right = frame.x + frame.width;
+        const int bottom = frame.y + frame.height;
+        const uint32_t color = style.choiceMark ? style.choiceMark->color : style.card;
+        for (int y : {frame.y, bottom - stroke})
+            lcd.fillRect(frame.x + corner, y, frame.width - 2 * corner, stroke, color);
+        for (int x : {frame.x, right - stroke})
+            lcd.fillRect(x, frame.y + corner, stroke, frame.height - 2 * corner, color);
+        for (int y : {frame.y, bottom - corner})
+            for (int x : {frame.x, right - corner})
+            {
+                lcd.setClipRect(x, y, corner, corner);
+                lcd.fillRect(x, y, corner, corner, Palette::Background);
+                DrawCard(grid, style, index);
+            }
+        lcd.clearClipRect();
+    }
+
     // Le point unique de choix de la police de la taille `size` (0 = 48 px, 1 = 38 px, 2 = 30 px) : le VLW lissé (8 bits d'alpha, 233 glyphes, avances du GFXfont, décision #141).
     // `loadFont` relit l'en-tête du tableau en flash et alloue cinq petites tables (PSRAM d'abord), le tout libéré par le `loadFont` ou le `setFont` suivant. Le dessin
     // enchaîne les tailles par texte, pas par glyphe : on ne recharge que si la taille change. Si le chargement échoue, repli sur le GFXfont 1 bit de la même taille.
@@ -963,16 +1000,21 @@ private:
         return ChoiceCardLayout(measurer, firstZone.width, firstZone.height).Place(std::vector<std::string>(zoneTexts.begin(), zoneTexts.begin() + shown));
     }
 
-    // La carte de la zone `index` : son aplat, le cadre du choix s'il y a lieu, la pastille et le texte.
+    // La carte de la zone `index` : son aplat et le cadre du choix s'il y a lieu (`DrawCard`), la pastille et le texte.
     void DrawZone(const ZoneGrid &grid, const ChoiceCardPlacement &placement, const std::string &text, const ZoneStyle &style, size_t index)
     {
         const ZoneRect zone = grid.At(index);
+        DrawCard(grid, style, index);
+        DrawBadge(zone, placement, style);
+        DrawTextIn(ColoredText{{text, style.text}}, zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, LinePreference::FewestLines);
+    }
+
+    void DrawCard(const ZoneGrid &grid, const ZoneStyle &style, size_t index)
+    {
         const ZoneRect frame = grid.FrameAt(index);
         lcd.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, cardRadius, style.card);
         if (style.choiceMark)
             DrawChoiceFrame(grid.ChoiceFrameAt(index), style.card, style.choiceMark->color);
-        DrawBadge(zone, placement, style);
-        DrawTextIn(ColoredText{{text, style.text}}, zone.x + placement.text.x, zone.y + placement.text.y, placement.text.width, placement.text.height, LinePreference::FewestLines);
     }
 
     // La pastille ronde de la carte de `zone` et sa lettre, centrée, dans la police que `ChoiceCardLayout` a choisie pour la taille de la pastille.
@@ -994,9 +1036,14 @@ private:
     void DrawChoiceFrame(const ZoneRect &outer, uint32_t cardColor, uint32_t frameColor)
     {
         const int stroke = ZoneGrid::ChoiceFrameStroke;
-        const int outerRadius = cardRadius - 1; // le rectangle extérieur est celui de la carte, retiré d'un pixel
-        lcd.fillSmoothRoundRect(outer.x, outer.y, outer.width, outer.height, outerRadius, frameColor);
-        lcd.fillSmoothRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, outerRadius - stroke, cardColor);
+        lcd.fillSmoothRoundRect(outer.x, outer.y, outer.width, outer.height, choiceFrameRadius, frameColor);
+        lcd.fillSmoothRoundRect(outer.x + stroke, outer.y + stroke, outer.width - 2 * stroke, outer.height - 2 * stroke, choiceFrameRadius - stroke, cardColor);
+    }
+
+    // La place de l'étiquette « Ton choix » de la carte `index`, la largeur du libellé calculée sans charger sa police.
+    ZoneRect ChoiceTagOf(const ZoneGrid &grid, size_t index) const
+    {
+        return grid.ChoiceTagAt(index, measurer.Width(ChoiceMark::TagLabel, GfxFonts::Oswald30));
     }
 
     // L'étiquette « Ton choix » de la carte `index` si son style porte la marque : une pilule de la couleur du joueur à cheval sur le bord haut de la carte (`ZoneGrid::ChoiceTagAt`), le libellé
@@ -1007,7 +1054,7 @@ private:
             return;
         UseFont(GfxFonts::Oswald30);
         lcd.setTextSize(1);
-        const ZoneRect tag = grid.ChoiceTagAt(index, lcd.textWidth(ChoiceMark::TagLabel));
+        const ZoneRect tag = ChoiceTagOf(grid, index);
         lcd.fillSmoothRoundRect(tag.x, tag.y, tag.width, tag.height, tag.height / 2, style.choiceMark->color);
         lcd.setTextColor(style.choiceMark->ink);
         lcd.setTextDatum(middle_center);
