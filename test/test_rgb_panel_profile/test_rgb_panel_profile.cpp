@@ -49,17 +49,18 @@ TEST(RgbPanelProfileTest, TheAdvanceWiringIsTheOneOfTheElecrowExample)
     EXPECT_EQ(RgbPanelProfiles::Advance.pixelClockPin, 39);
 }
 
-// Même fichier : `freq_write` 18 MHz, polarités 1, `hsync_pulse_width` 4, porches 8, `pclk_idle_high` 1.
-TEST(RgbPanelProfileTest, TheAdvanceTimingsAreThoseOfTheElecrowExample)
+// Décision #249 : les timings de l'exemple qui pilote la dalle par LovyanGFX, comme nous (même dépôt, commit 4c0866ff,
+// `example/V1.2_and_V1.3/Arduino/lesson-03/BigInch_LVGL/LovyanGFX_Driver.h`) : `freq_write` 16 MHz, polarités 0, impulsions 4, porches 8, `pclk_idle_high` 1.
+TEST(RgbPanelProfileTest, TheAdvanceTimingsAreThoseOfTheElecrowLovyanGfxExample)
 {
     const RgbPanelProfile &advance = RgbPanelProfiles::Advance;
 
-    EXPECT_EQ(advance.writeFrequencyHz, 18000000u);
-    EXPECT_TRUE(advance.hsyncPolarity);
+    EXPECT_EQ(advance.writeFrequencyHz, 16000000u);
+    EXPECT_FALSE(advance.hsyncPolarity);
     EXPECT_EQ(advance.hsyncFrontPorch, 8);
     EXPECT_EQ(advance.hsyncPulseWidth, 4);
     EXPECT_EQ(advance.hsyncBackPorch, 8);
-    EXPECT_TRUE(advance.vsyncPolarity);
+    EXPECT_FALSE(advance.vsyncPolarity);
     EXPECT_EQ(advance.vsyncFrontPorch, 8);
     EXPECT_EQ(advance.vsyncPulseWidth, 4);
     EXPECT_EQ(advance.vsyncBackPorch, 8);
