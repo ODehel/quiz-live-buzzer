@@ -73,7 +73,7 @@ private:
 
 constexpr unsigned long Never = std::numeric_limits<unsigned long>::max();
 
-// Une puce du bus qui répond à partir de l'instant donné, sur l'horloge du test (0 : dès la mise sous tension). Lue encore après une minute simulée,
+// Une puce du bus qui répond à partir de l'instant donné, sur l'horloge du test (0 : dès la mise sous tension). Lue plus de mille fois,
 // elle lève une exception : une attente sans fin fait échouer le test au lieu de le bloquer.
 class FakeI2cDevice : public I2cDevice
 {
@@ -84,13 +84,14 @@ public:
 
     bool Answers() override
     {
-        if (clock.NowMilliseconds() > 60000)
-            throw std::runtime_error("the board is still read after one minute");
+        if (++reads > 1000)
+            throw std::runtime_error("the board is read without end");
         return clock.NowMilliseconds() >= answersFrom;
     }
 
 private:
     FakeClock &clock;
+    int reads = 0;
 };
 
 class BoardWakeUpTest : public ::testing::Test
@@ -143,7 +144,7 @@ TEST_F(BoardWakeUpTest, ASilentBoardIsGivenUpAfterFiveSeconds)
     EXPECT_EQ(readiness.elapsedMilliseconds, 5000u);
 }
 
-// Un envoi qui franchit la fin du délai (bus bloqué) ne fait plus rien attendre : aucune durée négative, qui déborderait en semaines.
+// Un envoi qui franchit la fin du délai (bus bloqué) ne fait plus rien attendre : ni la ligne basse, ni la pause.
 TEST_F(BoardWakeUpTest, ACommandThatEndsAfterTheTimeoutAddsNoWait)
 {
     controllerDevice.answersFrom = Never;
@@ -153,6 +154,67 @@ TEST_F(BoardWakeUpTest, ACommandThatEndsAfterTheTimeoutAddsNoWait)
 
     EXPECT_FALSE(readiness.IsReady());
     EXPECT_EQ(readiness.elapsedMilliseconds, 5001u);
+}
+
+// Les deux côtés de la borne : la dernière lecture tombe à 5 000 ms, une puce qui répond à cet instant compte, une milliseconde plus tard non.
+TEST_F(BoardWakeUpTest, ABoardThatAnswersRightAtTheTimeoutIsReady)
+{
+    controllerDevice.answersFrom = 5000;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_TRUE(readiness.IsReady());
+    EXPECT_EQ(readiness.elapsedMilliseconds, 5000u);
+}
+
+TEST_F(BoardWakeUpTest, ABoardThatAnswersJustAfterTheTimeoutIsNotReady)
+{
+    controllerDevice.answersFrom = 5001;
+
+    EXPECT_FALSE(boardWakeUp.WaitUntilReady().IsReady());
+}
+
+// Il faut les deux puces : celle qui manque est nommée, et la carte est réveillée même si l'autre répond.
+TEST_F(BoardWakeUpTest, ASilentTouchAloneKeepsTheBoardFromBeingReady)
+{
+    touchDevice.answersFrom = Never;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_FALSE(readiness.IsReady());
+    EXPECT_TRUE(readiness.controllerAnswers);
+    EXPECT_FALSE(readiness.touchAnswers);
+}
+
+TEST_F(BoardWakeUpTest, ASilentControllerAloneKeepsTheBoardFromBeingReady)
+{
+    controllerDevice.answersFrom = Never;
+
+    const BoardReadiness readiness = boardWakeUp.WaitUntilReady();
+
+    EXPECT_FALSE(readiness.IsReady());
+    EXPECT_FALSE(readiness.controllerAnswers);
+    EXPECT_TRUE(readiness.touchAnswers);
+}
+
+// La ligne INT n'est jamais laissée basse : le GT911 doit pouvoir la reprendre, même après l'abandon.
+TEST_F(BoardWakeUpTest, TheTouchLineIsReleasedWhenTheBoardIsGivenUp)
+{
+    touchDevice.answersFrom = Never;
+
+    boardWakeUp.WaitUntilReady();
+
+    ASSERT_FALSE(journal.events.empty());
+    EXPECT_EQ(journal.events.back(), "4960 ms: line released");
+}
+
+// Le compteur de `millis()` peut déborder pendant l'attente : la durée est une différence.
+TEST_F(BoardWakeUpTest, TheTimeoutSurvivesTheOverflowOfTheClock)
+{
+    clock.SetNow(std::numeric_limits<unsigned long>::max() - 99);
+    controllerDevice.answersFrom = Never;
+
+    EXPECT_EQ(boardWakeUp.WaitUntilReady().elapsedMilliseconds, 5000u);
 }
 
 int main(int argc, char **argv)
