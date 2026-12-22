@@ -160,7 +160,7 @@ jobs:
           pio run -e esp32 | tee "$RUNNER_TEMP/esp32-build.log"
           { echo "esp32 :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Code dormant (la carte n'est pas encore là) : le build prouve seulement que le profil de l'Advance compile.
+      # Le firmware de la CrowPanel Advance (révisions V1.2, V1.3 et V1.5) : le build prouve qu'il compile, l'image, le tactile et le bouton se constatent au smoke test sur la carte (décision #249).
       - name: Build the esp32-advance environment
         run: pio run -e esp32-advance
 

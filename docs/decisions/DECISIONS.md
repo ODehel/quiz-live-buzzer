@@ -3853,6 +3853,8 @@ Alternatives écartées :
 
 ## #187 — chore(sound): switch on the speaker amplifier
 
+> **Modifiée en partie par #249** (2026-12-22) : la séquence d'Elecrow quand 0x30 ne répond pas est reprise au démarrage de l'Advance, 5 s au plus.
+
 **Date** : 2026-12-13. **Contexte** : `I2sSpeaker` (#184) écrit les échantillons, mais l'ampli du haut-parleur de la CrowPanel Advance 5.0 reste éteint : il s'allume par une commande I²C au contrôleur de la carte (STC8H1K28), que la dette « Sortie I²S : brochage de l'Advance 5.0, amplificateur et microSD » laissait ouverte. Source officielle lue : dépôt Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480 au commit `a4aed2fcdb55cde8bd1eea12e613b32b6265ef0a` : [`readme.md`](https://github.com/Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480/blob/a4aed2fcdb55cde8bd1eea12e613b32b6265ef0a/readme.md) (« Version update points » : V1.1, 0x17 allume le haut-parleur et 0x18 le coupe ; V1.2 et V1.3, autre jeu de commandes), [`lesson-02/OnlineAudio_large.ino`](https://github.com/Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480/blob/a4aed2fcdb55cde8bd1eea12e613b32b6265ef0a/example/V1.2_and_V1.3/Arduino/lesson-02/OnlineAudio_large/OnlineAudio_large.ino) (`Wire.begin(15, 16)`, 248 envoyé à 0x30, « 248 : Turn on the speaker »), [`lesson-10/Mic_Record_5s_Playback.ino`](https://github.com/Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480/blob/a4aed2fcdb55cde8bd1eea12e613b32b6265ef0a/example/V1.2_and_V1.3/Arduino/lesson-10/Mic_Record_5s_Playback/Mic_Record_5s_Playback.ino) (248 « Unmute the on-board amplifier », 249 « Mute », succès = `endTransmission() == 0`, haut-parleur sur le canal droit). Code dormant : rien dans `main.cpp`, ni `setup()` ni `loop()`.
 
 **Décision** (choix d'Olivier du 2026-12-13) —
@@ -3910,6 +3912,8 @@ Alternatives écartées :
 **Points à challenger** — (1) `Advance()` n'est appelé par personne : le câblage dans `loop()` est dormant ; (2) le délai de 150 ms n'est pas mesuré ; (3) la coupure ne lit que `IsPlaying()` : un son arrêté par `Stop` coupe l'ampli aussi après 150 ms ; (4) la suite `test_amplified_sound_player` a ses deux tests de reprise du compte et de NACK en `red:` ; le reste est né vert (`spec:`), (5) le numéro #189 est à renuméroter si une autre PR l'a pris.
 
 ## #190 — chore(rendering): configure the screen of the CrowPanel Advance
+
+> **Modifiée en partie par #249** (2026-12-22) : la dalle de l'Advance passe à 16 MHz, polarités 0 (exemple LovyanGFX d'Elecrow) au lieu de 18 MHz, polarités 1.
 
 **Date** : 2026-12-13. **Contexte** : le son de l'Advance est prêt pour Noël, l'écran est le dernier obstacle pour démarrer sur la nouvelle carte (seul le Basic existe aujourd'hui). Source officielle lue : Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480, commit a4aed2f, `example/V1.2_and_V1.3/PlatformIO` (le brochage est identique de V1.0 à V1.3 ; seuls les timings changent).
 
@@ -4032,6 +4036,8 @@ Alternatives écartées :
 
 ## #198 — chore(rendering): switch on the backlight of the Advance
 
+> **Modifiée en partie par #249** (2026-12-22) : la séquence d'Elecrow quand 0x30 ne répond pas est jouée avant l'allumage du rétro-éclairage.
+
 **Date** : 2026-12-13. **Contexte** : sur la CrowPanel Advance 5.0 (cartes V1.2 et V1.3), le rétro-éclairage ne s'allume pas par le GPIO 2 du Basic (`digitalWrite(2, HIGH)` de `main.cpp`) mais par une commande I²C au contrôleur de la carte (dette « Env `esp32-advance` : rétro-éclairage, tactile et bouton encore ceux du Basic »). Source officielle lue : dépôt Elecrow-RD/CrowPanel-Advance-5-HMI-ESP32-S3-AI-Powered-IPS-Touch-Screen-800x480 au commit `a4aed2f`, `example/V1.2_and_V1.3/Arduino/lesson-03/BigInch_LVGL/BigInch_LVGL.ino` : `Wire.begin(15, 16)`, contrôleur à 0x30, `sendI2CCommand(0); // 0 is the brightest backlight. / 245 backlight off (0-245)` ; si 0x30 ne répond pas, commande 250 puis GPIO 1 tenu bas 120 ms. Aucun CA d'US ne parle du rétro-éclairage : cas de démarrage, hors partie jouée ; aucune US touchée. Code dormant : l'env `esp32-advance` n'est jamais flashé, `main.cpp` et `setup()` sont inchangés.
 
 **Décision** (choix d'Olivier du 2026-12-13) —
@@ -4065,6 +4071,8 @@ Alternatives écartées :
 **Points à challenger** — `pio` indisponible dans l'espace de la session : le job `esp32-build` et les tests natifs de la CI font foi pour la résolution de l'include.
 
 ## #200 — chore(input): prepare the touch screen of the Advance
+
+> **Modifiée en partie par #249** (2026-12-22) : le démarrage attend 0x30 et 0x5D, 5 s au plus, en jouant la séquence d'Elecrow ; un échec ne l'arrête toujours pas.
 
 **Date** : 2026-12-13. **Contexte** : sur la CrowPanel Advance 5.0 (cartes V1.2 et V1.3), le tactile GT911 est à 0x5D sur le bus SDA 15, SCL 16, partagé avec le contrôleur de la carte (0x30), sans expandeur PCA9557 (Elecrow, commit a4aed2f, `lesson-03/BigInch_LVGL/LovyanGFX_Driver.h` : `pin_rst = -1`, `i2c_addr = 0x5D`) ; `main.cpp` lisait encore le GT911 du Basic (bus 19/20, reset par le PCA9557) et allumait le rétro-éclairage par le GPIO 2. Dettes « Env `esp32-advance` » et « Ampli du haut-parleur : bus I²C partagé avec le GT911 ».
 
@@ -5010,3 +5018,29 @@ Alternatives écartées :
 **Conséquences** — la dette « Clignotement : l'écran entier se déchire » reste ouverte (déchirement réduit, non supprimé ; résultat or et blanc ; suites) ; le « travail inutile » de la dette « Chrono : écrans SPEED à faire » est soldé ; la sonde reste, avec ses dettes, jusqu'à ce qu'une mesure montre un écran stable.
 
 **Fichiers** : `src/GfxScreen.h`, `lib/rendering/ZoneGrid.h`, `test/test_zone_grid/test_zone_grid.cpp`, `tools/screen-render/{MemoryPanel.h,redraw-check.cpp,README.md}`, `tools/tearing-probe/{TearingProbe.cpp,README.md}` et `platformio.ini`, `.github/workflows/ci.yml` (commentaires), US-FW-016, index des specs, `DEBTS.md`.
+
+## #249 — feat(board): play on the CrowPanel Advance
+
+**Date** : 2026-12-22. **Contexte** — les quatre CrowPanel Advance 5.0 sont arrivées ; la carte relevée est une révision V1.5 (SKU DIS02050A-1, AP066, ESP32-S3 N16R8). Les schémas Eagle V1.3 et V1.5 d'Elecrow (commit 4c0866ff) ont les mêmes 325 composants et les mêmes 126 liaisons : le câblage des décisions #190, #200 et #201 vaut pour elle. Le démarrage de #200 envoyait la commande du rétro-éclairage une seule fois, sans réessai ; l'exemple d'Elecrow, lui, attend que le contrôleur (0x30) et le tactile (0x5D) répondent.
+
+**Choix d'Olivier** (2026-12-22, cartes du thread) — première PR sur l'Advance : écran, tactile et bouton, sans le son ; l'attente dure 5 s au plus, puis le démarrage continue quand même.
+
+**Décision** —
+- **Attente** : `BoardWakeUp` (`lib/board/`) lit 0x30 et 0x5D ; tant que l'un manque, commande 250 à 0x30, GPIO 1 (ligne INT du tactile) tenu bas 120 ms puis relâché en entrée, 100 ms de pause, nouvelle lecture. Source : lesson-03 `BigInch_LVGL.ino`, V1.2 et V1.3. Elle passe entre l'ouverture du bus (`WireBoardController::Begin`) et le rétro-éclairage, avant le GT911. Démarrage hors partie jouée : constat dans US-FW-005, aucun CA.
+- **Issue** : une ligne sur le port série (`BoardReadinessMessage`), contrat du smoke test.
+- **Dalle** : 16 MHz, polarités 0, comme lesson-03, l'exemple d'Elecrow qui dessine par LovyanGFX ; les 18 MHz et polarités 1 de #190 viennent de l'exemple `PlatformIO/`, qui dessine par le pilote ESP-IDF.
+- **Basic** : inchangé, tout est sous `BOARD_CROWPANEL_ADVANCE`.
+
+**Choix de Claude, à relire en PR** —
+- La dernière séquence est écourtée pour que la dernière lecture tombe à 5 000 ms : sans cela, l'attente finirait à 5 060 ms.
+- Le port `TouchInterruptLine` n'a que `HoldLow` et `Release` : rien ne peut piloter la ligne haute. L'adaptateur écrit le niveau bas avant de passer en sortie (Elecrow fait l'inverse).
+- Un port `I2cDevice` à part : `BoardController` sert l'ampli et le rétro-éclairage, qui n'interrogent rien.
+- L'échec du message affiche la constante de 5 000 ms, pas la durée mesurée : un bus bloqué ajoute jusqu'à 50 ms par échange (`Wire` 2.0.17).
+
+**Écartés** — la boucle sans fin d'Elecrow (une carte en panne bloquerait le buzzer) ; ses 50 ms de pause après `Wire.begin` (la boucle les couvre) ; une attente non bloquante (`setup()` l'est déjà) ; GPIO 1 dans `TouchPanelProfile` (le Basic n'en a pas l'usage : sa ligne INT est derrière le PCA9557).
+
+**Preuves** — tests natifs hors PlatformIO (googletest 1.17.0, ArduinoJson 7.4.3, `-Wall -Wextra -Werror`) : 75 suites, 2 534 tests verts, dont `test_board_wake_up` (12). Mutants à la main : 20, dont 19 tués, 1 équivalent (détail dans la PR). Adaptateurs : syntaxe contrôlée contre des doublures d'`Arduino.h` et `Wire.h`. Builds ESP32 : la CI seule. Smoke test : à jouer.
+
+**Conséquences** — `DEBTS.md` : « Ampli du haut-parleur : séquence d'Elecrow quand 0x30 ne répond pas » soldée ; les dettes de l'Advance réalignées, toujours ouvertes tant que la carte n'a pas été vue. CDC du boîtier, Q3 : ordre des broches d'UART0-IN lu sur le PCB ; Q4 : V1.5.
+
+**Fichiers** : `lib/board/` (`BoardWakeUp.h`, `BoardReadiness.h`, `BoardReadinessMessage.h`, `I2cDevice.h`, `TouchInterruptLine.h`), `lib/rendering/RgbPanelProfile.h`, `src/` (`WireI2cDevice.*`, `ArduinoTouchInterruptLine.*`, `WireBoardController.*`, `main.cpp`), `test/test_board_wake_up/`, `test/test_rgb_panel_profile/`, `platformio.ini` et `.github/workflows/ci.yml` (commentaires), US-FW-005, US-FW-021, `hardware/enclosure/CDC-boitier.md`, `DEBTS.md`.
