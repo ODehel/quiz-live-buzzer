@@ -34,8 +34,12 @@
 #include "TouchPanelProfile.h"
 #include "ButtonPin.h"
 #ifdef BOARD_CROWPANEL_ADVANCE
+#include "ArduinoTouchInterruptLine.h"
 #include "Backlight.h"
+#include "BoardReadinessMessage.h"
+#include "BoardWakeUp.h"
 #include "WireBoardController.h"
+#include "WireI2cDevice.h"
 #endif
 #include "TouchButtonReader.h"
 #include "ArduinoHttpPoster.h"
@@ -146,6 +150,15 @@ constexpr unsigned long LOGIN_RETRY_DELAY_MS = 5000;
 // US-FW-006 CA-8 : 5 s fixes entre deux tentatives de reconnexion (la bibliothèque rouvre toutes les 500 ms par défaut).
 constexpr unsigned long RECONNECT_INTERVAL_MS = 5000;
 ArduinoSleeper arduinoSleeper;
+#ifdef BOARD_CROWPANEL_ADVANCE
+// L'attente du contrôleur (0x30) et du tactile (0x5D) au démarrage, 5 s au plus (décision #249). Logique dans `lib/board/`.
+// Le GPIO 1 est la ligne INT du GT911 (`IO1_TP_INT`, schémas Elecrow V1.3 et V1.5).
+constexpr int TouchInterruptPin = 1;
+WireI2cDevice controllerDevice{WireBoardController::Address};
+WireI2cDevice touchDevice{BoardTouch.i2cAddress};
+ArduinoTouchInterruptLine touchInterruptLine{TouchInterruptPin};
+BoardWakeUp boardWakeUp{controllerDevice, touchDevice, boardController, touchInterruptLine, arduinoClock, arduinoSleeper};
+#endif
 TokenAcquisition tokenAcquisition{httpTokenFetcher, arduinoSleeper, LOGIN_RETRY_DELAY_MS};
 WebSocketConnectionOpener webSocketConnectionOpener{client, buzzerConfiguration, "/ws"};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
@@ -193,8 +206,10 @@ void setup()
     WiFi.persistent(false);
     Serial.begin(115200);
 #ifdef BOARD_CROWPANEL_ADVANCE
-    // Le bus avant le tactile : le GT911 de l'Advance (0x5D) est sur le même bus que le contrôleur (0x30). Un NACK du contrôleur n'arrête pas le démarrage (pas de réessai).
+    // Le bus d'abord : le GT911 de l'Advance (0x5D) est sur le même que le contrôleur (0x30). Puis l'attente des deux puces (décision #249), avant le rétro-éclairage et le tactile.
+    // Une puce muette n'arrête pas le démarrage : l'écran peut rester noir, le tactile muet.
     boardController.Begin();
+    Serial.println(BoardReadinessMessage(boardWakeUp.WaitUntilReady()).c_str());
     if (!backlight.SwitchOn())
         Serial.println("Board controller (0x30) did not answer: the backlight stays off.");
 #endif

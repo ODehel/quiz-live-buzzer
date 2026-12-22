@@ -5,6 +5,8 @@
 > **Mise à jour du 2026-12-07** (décision #149, session `docs(specs): settle the ergonomic choices of the buzzer enclosure`) : choix d'Olivier faits sur une maquette 3D indicative (three.js, hors dépôt). La forme passe du pupitre à la **borne**, le bouton devient un **interrupteur Ø 22 mm sous une coupole imprimée de 60 mm**. Les cotes de la maquette restent indicatives tant que les pièces ne sont pas mesurées.
 >
 > **Mise à jour du 2026-12-08** (décision #150, session `docs(specs): settle the enclosure layout and reinforcements`) : la **borne est la seule version retenue**, le pupitre est abandonné. USB-C sur la **paroi gauche**, interrupteur marche/arrêt sur la **paroi droite**, logo arrière avec « Buzz’ » **vibrant** (non simplifié), aération basse sur toute la largeur, renforts de la coque et protection de l'écran (§5.3). Choix faits sur la maquette 3D de la borne (three.js, hors dépôt).
+>
+> **Mise à jour du 2026-12-22** (décision #249) : les CrowPanel Advance 5.0 sont **reçues** (V1.5), ainsi que les haut-parleurs ; les cotes « à mesurer » ne sont pas encore relevées.
 
 ## 1. Objet
 
@@ -48,7 +50,7 @@ Le modèle est **écrit en code** (CadQuery, Python), versionné dans ce dossier
 | RST, BOOT | boutons, raccourcis en v1.2 | positions **à mesurer** |
 | S1/S0 | sélecteur MIC&SPK / module sans fil / TF (v1.1 : « MIC&TF ») | réglé sur **MIC&SPK** au montage, position **à mesurer** |
 | Température | -20 à 70 °C en fonctionnement | openelab |
-| Version de la carte | v1.0, v1.1 ou v1.2 (boîtier d'origine modifié en v1.2) | **à relever** sur la carte |
+| Version de la carte | **V1.5** (boîtier d'origine modifié en v1.2) | reçue le 2026-12-22 (Q4) |
 | Masse | — | **à peser** |
 
 ### 3.2 Haut-parleur
@@ -86,7 +88,7 @@ Choix d'Olivier (2026-12-07, #149) : l'interrupteur reste un composant du commer
 - Douille ou tige métallique si le PETG s'use sur le PETG (à juger à l'essai).
 - Course, force, bruit, coincement et tenue de la baïonnette aux coups : **à valider sur prototype** (Q14, Q16).
 
-- **Câblage** : sur le Basic, le bouton est sur IO38. **L'Advance n'expose aucun GPIO libre de ce genre** : seulement des connecteurs. **Choix d'Olivier du 2026-12-09 : IO44**, RX de l'UART0, par la prise **UART0-IN (XH2.54-4P)** : microrupteur COM vers GND, NO vers IO44, tirage interne. Le port série du firmware ne reçoit plus rien (il ne reçoit rien aujourd'hui), il continue d'émettre sur IO43. **IO19 est écarté** : le haut-parleur exige le sélecteur S1/S0 sur MIC&SPK, position où IO19/IO20 vont au micro, et UART1-OUT n'est relié qu'en position « module sans fil » (wiki Elecrow). Repli : un extenseur d'E/S (PCF8574) sur I2C-OUT (IO15/IO16, le bus du tactile). **À valider à réception** (Q3) : l'ordre des broches de la prise et l'effet de la liaison USB sur IO44.
+- **Câblage** : sur le Basic, le bouton est sur IO38. **L'Advance n'expose aucun GPIO libre de ce genre** : seulement des connecteurs. **Choix d'Olivier du 2026-12-09 : IO44**, RX de l'UART0, par la prise **UART0-IN (XH2.54-4P)** : microrupteur COM vers GND, NO vers IO44, tirage interne. Le port série du firmware ne reçoit plus rien (il ne reçoit rien aujourd'hui), il continue d'émettre sur IO43. **IO19 est écarté** : le haut-parleur exige le sélecteur S1/S0 sur MIC&SPK, position où IO19/IO20 vont au micro, et UART1-OUT n'est relié qu'en position « module sans fil » (wiki Elecrow). Repli : un extenseur d'E/S (PCF8574) sur I2C-OUT (IO15/IO16, le bus du tactile). **Ordre des broches**, lu sur le PCB (Eagle V1.5, identique au V1.3 en composants et liaisons), dos de la carte vers soi, texte à l'endroit, de gauche à droite : **GND, 5V_IN, IO43-TX0, IO44-RX0**. Le microrupteur va sur les deux broches extrêmes, rien sur 5V_IN ni IO43-TX0. **Constaté** le 2026-12-22 (Q3) : lu avec l'USB branché.
 - Conséquence firmware : la broche du bouton est une **constante par carte** (`ButtonPins` de `lib/input/ButtonPin.h` : IO38 Basic, IO44 Advance), décision #201.
 - Câble : un câble XH2.54-4P vers le microrupteur, à fabriquer ou acheter.
 
@@ -257,8 +259,8 @@ Olivier peut les relever sans PC (pied à coulisse et photos depuis le télépho
 |---|---|---|
 | Q1 | ~~Imprimante ou service ?~~ | **Tranché** (2026-12-07) : fabrication par une entreprise (B1) ; volume d'impression à confirmer au devis |
 | Q2 | ~~Bouton 60 mm d'arcade ou 100 mm champignon ?~~ | **Tranché** (2026-12-07, #149) : interrupteur Ø 22 mm + coupole imprimée Ø 60 mm (B4, §3.3) |
-| Q3 | IO44 (RX de l'UART0, prise UART0-IN) est-il lisible avec l'USB branché, et dans quel ordre sont les broches de la prise ? | **IO44 retenu** (2026-12-09, #201) ; à constater à réception, repli PCF8574 sur I2C-OUT |
-| Q4 | Version de la carte reçue (v1.0, v1.1, v1.2) | À relever ; change le sélecteur et le rétroéclairage |
+| Q3 | IO44 (RX de l'UART0, prise UART0-IN) est-il lisible avec l'USB branché, et dans quel ordre sont les broches de la prise ? | **IO44 retenu** (2026-12-09, #201). **Ordre lu sur le PCB** (2026-12-22, #249) : GND, 5V_IN, IO43-TX0, IO44-RX0, de gauche à droite, dos vers soi. **USB branché : lu, constaté au smoke du 2026-12-22** (un appui, un `buzz`) : la sortie TXD du CH340K, reliée à cette ligne, est un « weak high » (75 kΩ, diode intégrée, d'après la fiche WCH) ; la broche de la prise est tirée au VIN (4,7 kΩ) derrière un convertisseur de niveau (BSS138), IO44 au 3,3 V (4,7 kΩ) : un contact vers la masse la tire au niveau bas. Repli PCF8574 sans objet |
+| Q4 | ~~Version de la carte reçue (v1.0, v1.1, v1.2)~~ | **V1.5**, déduite du marquage (reçue le 2026-12-22, SKU DIS02050A-1, modèle AP066), câblée comme la V1.3 d'après les schémas d'Elecrow |
 | Q5 | Masse de lest suffisante ? | 250 g, ajusté à l'essai |
 | Q6 | USB-C direct ou rallonge à traversée de cloison ? | Rallonge : tolère l'imprécision des mesures |
 | Q7 | PETG ou PLA, couleur ? | PETG |
