@@ -4975,11 +4975,11 @@ Alternatives écartées :
 
 **Fichiers** : `lib/rendering/` (`Countdown.h`, `CountdownAdjuster.h`, `CountdownLayout.h`, `CountdownStyle.h` nouveaux ; `DisplayState.h`, `LcdRenderer.h`, `Palette.h`, `RegionRedrawer.h`, `RetainingScreen.h`, `ScreenModel.h`, `ScreenPresenter.h`), `lib/serialization/`, `src/GfxScreen.h`, `src/main.cpp`, `tools/screen-render/`, `tools/tearing-probe/`, `scripts/fake-hub.ps1`, `platformio.ini`, `test/`, specs US-FW-011, 012, 015, 016, 018, charte § 9, `DEBTS.md`.
 
-## #248 — fix(rendering): keep the screen steady while a zone blinks
+## #248 — fix(rendering): shake the screen less while a zone blinks
 
 **Date** : 2026-12-22. **Contexte** — la sonde `esp32-tearing-probe` (décisions #244, #245 et #247) montre l'écran entier qui se décale ou se dédouble pendant le clignotement. Au vote, chaque phase écrivait ≈ 163 000 à 302 000 fois un pixel du tampon d'image (la cellule et la bande de l'étiquette, repeintes du fond, puis de la carte, du cadre, du texte) pour 10 065 pixels réellement changés.
 
-**Choix d'Olivier** (2026-12-22, carte du thread) — **le vote seul**, plutôt que le vote et le résultat : le résultat (or, puis blanc), dont toute la carte change, reste en dette.
+**Choix d'Olivier** (2026-12-22, carte du thread) — **le vote seul**, plutôt que le vote et le résultat : le résultat (or, puis blanc), dont toute la carte change, reste en dette. Après la mesure (carte du même jour) : **fusionner avec un titre exact**, « shake the screen less » au lieu de « keep the screen steady », que la mesure dément ; la suite dans une autre PR.
 
 **Décision** — au vote, `GfxScreen::RedrawHighlightedZone` ne repeint que ce qui change : les quatre bords droits du cadre, écrits une seule fois, ses quatre coins arrondis (carrés de 19 px, sous découpe) et la place de l'étiquette « Ton choix ». L'image des deux phases est la même au pixel près. Le redessin du chrono ne dessine plus l'étiquette que si elle est dans sa région (carte B).
 
