@@ -330,6 +330,16 @@ int main()
         CheckVoteBlinkWritesOnlyTheMark(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
     }
     CheckCountdownRedrawWithoutCountdown(checks, lcd);
+    // Les votes aux contenus limites : moins de quatre cartes, des textes qui remplissent la leur, un compte sans couleur de joueur.
+    const std::string longText(40, 'W');
+    for (const auto &[name, vote] : std::vector<std::pair<std::string, MarkedZonesScreen>>{
+             {"vote à deux propositions", {"Réponse enregistrée", {"Oui", "Non"}, 1, std::nullopt, "", true, colour2, Countdown{12, 30}}},
+             {"vote aux textes longs", {"Réponse enregistrée", {longText, longText, longText, longText}, 2, std::nullopt, "", true, colour2, Countdown{12, 30}}},
+             {"vote sans couleur de joueur", {"Réponse enregistrée", choices, 3, std::nullopt, "", true, std::nullopt, Countdown{12, 30}}}})
+    {
+        CheckZoneBlink(checks, lcd, name, vote);
+        CheckVoteBlinkWritesOnlyTheMark(checks, lcd, name, vote);
+    }
 
     // Le résultat : la bonne réponse clignote, la zone du joueur (fausse ou juste, voisine au-dessus, en dessous ou à côté) garde son cadre et son étiquette, dont la pilule déborde dans la région redessinée.
     for (size_t correct = 0; correct < choices.size(); ++correct)
