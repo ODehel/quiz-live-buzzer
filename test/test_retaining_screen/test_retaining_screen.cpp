@@ -392,7 +392,7 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentKeepsThatTheChosenZoneIsTheChoiceOfT
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 0, std::nullopt, "", true});
 
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0, std::nullopt, "", true}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0, std::nullopt, "", true, std::nullopt, std::nullopt, MarkedZonesRedraw::MarkAndHeader}})).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
@@ -434,7 +434,7 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentWithoutAChosenZoneIsForwardedWithout
 {
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
 
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt, std::nullopt, "", false, std::nullopt, std::nullopt, MarkedZonesRedraw::MarkAndHeader}})).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
@@ -446,7 +446,7 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
     const std::vector<std::string> nextZones{"x", "y", "z", "w"};
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{nextZones});
 
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt, std::nullopt, "", false, std::nullopt, std::nullopt, MarkedZonesRedraw::MarkAndHeader}})).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
@@ -962,7 +962,7 @@ TEST_F(BlinkingZoneTest, TheRedrawOfTheChosenZoneCarriesTheColourOfThePlayerAndT
     screen.Display(topBar, ZonesScreen{FourZones, "Question 3"});
     screen.Display(topBar, MarkedZonesScreen{"", {}, 3, std::nullopt, "", true});
     screen.Animate(Start);
-    EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Question 3", FourZones, 3, std::nullopt, "", true, Palette::PlayerColors[9]}, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Question 3", FourZones, 3, std::nullopt, "", true, Palette::PlayerColors[9], std::nullopt, MarkedZonesRedraw::Mark}, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 500);
 }
@@ -1039,10 +1039,10 @@ protected:
     const MarkedZonesScreen acknowledgment{"Réponse enregistrée"};
     const MarkedZonesScreen resultB{"Bonne réponse : B", {}, 1, 1, "Bonne réponse : B"};
 
-    // L'écran complété sous l'en-tête `header`, B choisie, et son chrono.
-    MarkedZonesScreen AnsweredWith(const std::string &header, const std::optional<Countdown> &countdown) const
+    // L'écran complété sous l'en-tête `header`, B choisie, et son chrono ; après un appui sur la question affichée, seule la marque est repeinte.
+    MarkedZonesScreen AnsweredWith(const std::string &header, const std::optional<Countdown> &countdown, MarkedZonesRedraw redraw = MarkedZonesRedraw::Mark) const
     {
-        return MarkedZonesScreen{header, FourZones, 1, std::nullopt, "", true, topBar.playerColor, countdown};
+        return MarkedZonesScreen{header, FourZones, 1, std::nullopt, "", true, topBar.playerColor, countdown, redraw};
     }
 };
 
@@ -1061,7 +1061,7 @@ TEST_F(CountdownAfterTheAnswerTest, TheAcknowledgmentShowsTheCurrentSecond)
     AskTheQuestionAtStart();
     screen.Display(topBar, tapOnB);
     screen.Animate(Start + 9000);
-    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Réponse enregistrée", ThirtySecondsAfter(9000))})).Times(1);
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Réponse enregistrée", ThirtySecondsAfter(9000), MarkedZonesRedraw::MarkAndHeader)})).Times(1);
 
     screen.Display(topBar, acknowledgment);
 }
@@ -1418,6 +1418,121 @@ TEST_F(BlinkingBannerTest, AnUnchangedScreenNeitherRestartsNorEndsTheBannerBlink
     EXPECT_CALL(redrawer, RedrawBanner(yourTurn, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 500);
+}
+
+// US-FW-011 CA-10 à CA-12, US-FW-016 CA-8 (décision #252) : à l'appui et à l'accusé, la question est déjà à l'écran ; seul ce qui change est repeint. Tout doute rend l'écran entier.
+class VoteRedrawTest : public RetainingScreenTest
+{
+protected:
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_02");
+    const ZonesScreen question{FourZones, "Question 3"};
+    const MarkedZonesScreen tapOnB{"", {}, 1, std::nullopt, "", true};
+    const MarkedZonesScreen acknowledgment{"Réponse enregistrée"};
+
+    MarkedZonesRedraw RedrawOf(const TopBar &shownTopBar, const MarkedZonesScreen &screenModel)
+    {
+        screen.Display(shownTopBar, screenModel);
+        return std::get<MarkedZonesScreen>(screen.LastScreen()).redraw;
+    }
+};
+
+TEST_F(VoteRedrawTest, TheTapOnTheQuestionRedrawsOnlyTheMark)
+{
+    screen.Display(topBar, question);
+
+    EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::Mark);
+}
+
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterTheTapRedrawsTheMarkAndTheHeader)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::MarkAndHeader);
+}
+
+// Sans appui préalable (US-FW-011 CA-11), aucune zone n'est en évidence : l'en-tête seul change.
+TEST_F(VoteRedrawTest, TheAcknowledgmentWithoutATapRedrawsTheHeader)
+{
+    screen.Display(topBar, question);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::MarkAndHeader);
+}
+
+// Un accusé répété a le même en-tête : il n'est pas repeint ; la marque l'est, car elle pouvait être éteinte et l'affichage repart allumé (US-FW-016 CA-4).
+TEST_F(VoteRedrawTest, ARepeatedAcknowledgmentRedrawsOnlyTheMark)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+    screen.Display(topBar, acknowledgment);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::Mark);
+}
+
+// Le bandeau du haut n'est pas repeint par un redessin partiel : s'il a changé (nom, liaison ou couleur), l'écran est repeint en entier.
+TEST_F(VoteRedrawTest, AnotherTopBarRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    EXPECT_EQ(RedrawOf(topBar.WithLinkCut(), tapOnB), MarkedZonesRedraw::WholeScreen);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
+}
+
+// US-FW-013 CA-6 : les propositions effacées sont encore à l'écran ; l'accusé qui n'en a plus doit les faire disparaître.
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterTheZonesWereErasedRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.EraseRetainedZones();
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
+}
+
+// La marque de la zone d'avant resterait à l'écran. Aucun producteur ne le fait (le tactile est désactivé au premier appui), le repli est là pour l'écran, pas pour lui.
+TEST_F(VoteRedrawTest, AnotherChosenZoneRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+
+    EXPECT_EQ(RedrawOf(topBar, MarkedZonesScreen{"", {}, 2, std::nullopt, "", true}), MarkedZonesRedraw::WholeScreen);
+}
+
+// Nés verts (contrat), chacun muté.
+// US-FW-013 CA-5 : le résultat change les quatre cartes ; il reste un écran entier (décision #252).
+TEST_F(VoteRedrawTest, TheResultRedrawsTheWholeScreen)
+{
+    const MarkedZonesScreen resultB{"Bonne réponse : B", {}, 1, 1, "Bonne réponse : B"};
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+
+    EXPECT_EQ(RedrawOf(topBar, resultB), MarkedZonesRedraw::WholeScreen);
+}
+
+// Après un résultat, les cartes ne sont plus celles de la question (or, estompées) : un accusé tardif les repeint toutes.
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterAResultRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, MarkedZonesScreen{"Bonne réponse : B", {}, 1, 1, "Bonne réponse : B"});
+
+    EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::WholeScreen);
+}
+
+// US-FW-015 CA-2 : la coupure a remplacé la question à l'écran ; l'accusé qui la suit la ramène entière, même sous le même bandeau du haut.
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterAConnectionLossRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+    screen.Display(topBar, LostScreen(1));
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
+}
+
+// Un message sans effet à l'écran ne change ni l'écran affiché ni son bandeau du haut.
+TEST_F(VoteRedrawTest, AnUnchangedScreenBetweenTheQuestionAndTheTapDoesNotRedrawTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar.WithLinkCut(), ScreenUnchanged{});
+
+    EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::Mark);
 }
 
 int main(int argc, char **argv)

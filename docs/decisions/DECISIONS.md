@@ -5128,3 +5128,23 @@ Alternatives écartées :
 **Conséquences** — `DEBTS.md` : la dette du décalage est soldée par le smoke, remplacée par « Écran noir très bref juste après un vote » ; « Sonde de l'Advance et essai du bounce buffer » supprimée ; nouvelles dettes : limites du bounce buffer, programme à 90 % de sa partition, `I2sSpeaker` hors du build, comportements d'Arduino 3.3.9 non constatés.
 
 **Fichiers** : `boards/advance/platformio.ini`, `platformio.ini`, `.github/workflows/ci.yml`, `scripts/compiler-warnings.py`, `src/` (`AdvanceLcd.h`, `BounceBufferPanel.h`, `main.cpp`, `ConfigurationPortal.{h,cpp}`, `ArduinoTouchInterruptLine.cpp`), `lib/rendering/` (`EspRgbSignals.h`, commentaires de `BoardPanel.h` et `RgbPanelProfile.h`), `test/test_esp_rgb_signals/`, `tools/` (`shift-probe/` et `bounce-trial/` retirés), US-FW-005, US-FW-016, US-FW-022, `docs/specs/README.md`, `JALON-images-et-sons.md`, `DEBTS.md`.
+
+
+## #252 — fix(rendering): keep the question on screen when the player votes
+
+**Date** : 2026-12-23. **Contexte** — au smoke de la décision #251, Olivier voit un écran noir très bref juste après chaque vote. L'appui, puis `answer_received`, réaffichaient l'écran entier (`fillScreen`, bandeau, en-tête, quatre cartes) dans l'unique tampon d'image : environ 940 000 écritures de pixel à chaque fois, pour 10 065 (appui) et 4 197 (accusé) pixels qui changent.
+
+**Choix d'Olivier** (2026-12-23, carte du thread) — « Le vote seul » : l'appui et l'accusé. Le passage au résultat reste un écran entier.
+
+**Décision** —
+- **Ce qui est repeint voyage dans le modèle** : `MarkedZonesScreen::redraw` (`WholeScreen`, `Mark`, `MarkAndHeader`), rempli par `RetainingScreen`, comme `ConnectionLostScreen::bannerOnly`. L'écran passe toujours par `Screen::Display` : `TappableZonesScreen` désactive le tactile sans changement, `RegionRedrawer` ne grandit pas.
+- **Repli sur l'écran entier** dès que l'écran affiché n'est pas la même question : autre écran (coupure, résultat), autre bandeau du haut, autres propositions, autre zone déjà marquée ; et toujours pour un résultat.
+- **Dessin** : `GfxScreen` réutilise `RedrawHighlightedZone` (phase allumée) et `RedrawZonesRegion` sur l'en-tête à gauche du chrono.
+
+**Écartés** — une méthode de plus dans `RegionRedrawer` (le tactile resterait actif, ou deux chemins à tenir) ; comparer les écrans dans `GfxScreen` (il ne retient aucun écran, et n'est pas testé en natif).
+
+**Preuves** — écritures de pixel, quatre cartes, avec et sans chrono : appui 936 815 à 938 542 avant, 27 756 à 28 265 après ; accusé 938 894 à 940 621 avant, 112 971 à 130 771 après. `redraw-check.cpp` : 515 vérifications. **Smoke joué par Olivier** le 2026-12-23 (tête e0062bf, Advance V1.5, vraie partie avec le hub) : 23 assertions sur 23, aucun écran noir sur 7 moments de vote sur 7, carte, en-tête, chrono et bandeau corrects, aucune trace. Aucun noir vu non plus au passage au résultat. Second appui touché mais sans le signal sonore du PC, donc effet à l'écran non jugé ; le hub n'a reçu qu'un vote par question.
+
+**Conséquences** — `DEBTS.md` : « Écran noir très bref juste après un vote » supprimée, le smoke confirme ; nouvelle dette « Résultat et envoi raté : écran encore redessiné en entier ».
+
+**Fichiers** : `lib/rendering/{ScreenModel,RetainingScreen}.h`, `src/GfxScreen.h`, `test/` (`test_retaining_screen`, `test_screen_model`, `test_tappable_zones`, `test_connection`), `tools/screen-render/{redraw-check.cpp,README.md}`, US-FW-011, US-FW-016, `DEBTS.md`.

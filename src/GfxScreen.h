@@ -144,8 +144,7 @@ public:
                        [this, &topBar](const TextScreen &textScreen) { Show(topBar, textScreen.text); },
                        [this, &topBar](const QuestionTitleScreen &titleScreen) { ShowQuestionTitle(topBar, titleScreen); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
-                       [this, &topBar](const MarkedZonesScreen &markedZonesScreen)
-                       { ShowZonesUnderHeader(topBar, markedZonesScreen.headerText, markedZonesScreen.zoneTexts, MarksOf(markedZonesScreen), markedZonesScreen.countdown); },
+                       [this, &topBar](const MarkedZonesScreen &markedZonesScreen) { ShowMarkedZones(topBar, markedZonesScreen); },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
@@ -896,6 +895,31 @@ private:
     void ShowZones(const TopBar &topBar, const ZonesScreen &screen)
     {
         ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, ZoneMarks{}, screen.countdown);
+    }
+
+    // La question après la réponse. Au vote, la question est déjà à l'écran : seuls la marque du choix et, à l'accusé, l'en-tête sont repeints (US-FW-011 CA-12, US-FW-016 CA-8, décision #252) ;
+    // ni `fillScreen`, ni le bandeau du haut, ni l'intérieur des cartes. `RetainingScreen` en décide. La marque est repeinte allumée : c'est la phase d'un écran qui vient d'être affiché.
+    void ShowMarkedZones(const TopBar &topBar, const MarkedZonesScreen &screen)
+    {
+        switch (screen.redraw)
+        {
+        case MarkedZonesRedraw::WholeScreen:
+            ShowZonesUnderHeader(topBar, screen.headerText, screen.zoneTexts, MarksOf(screen), screen.countdown);
+            break;
+        case MarkedZonesRedraw::MarkAndHeader:
+            RedrawZonesRegion(ZonesUnderHeader(), HeaderTextRegion(screen.countdown), screen, BlinkPhase::Lit);
+            RedrawHighlightedZone(screen, BlinkPhase::Lit);
+            break;
+        case MarkedZonesRedraw::Mark:
+            RedrawHighlightedZone(screen, BlinkPhase::Lit);
+            break;
+        }
+    }
+
+    // L'en-tête sans son chrono, qui ne change pas : tout ce qui est à sa gauche, ou toute la largeur s'il n'y en a pas.
+    ZoneRect HeaderTextRegion(const std::optional<Countdown> &countdown) const
+    {
+        return {0, topBarHeight, countdown ? countdownLayout.Compute(*countdown).region.x : lcd.width(), HeaderBand::Height};
     }
 
     // La mise en page de la question, reprise par l'appui local (« Question N »), l'accusé (« Réponse enregistrée ») et le résultat d'une question à choix multiples (l'en-tête sur une ligne) :

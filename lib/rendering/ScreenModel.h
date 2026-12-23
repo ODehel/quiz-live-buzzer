@@ -188,6 +188,15 @@ struct SpeedResultScreen
     }
 };
 
+// Ce que `GfxScreen` repeint d'un `MarkedZonesScreen` (US-FW-011 CA-12, US-FW-016 CA-8, décision #252) : l'écran entier ou, quand la question est déjà affichée dessous, la seule marque du choix
+// (cadre et étiquette « Ton choix »), avec ou sans l'en-tête.
+enum class MarkedZonesRedraw
+{
+    WholeScreen,
+    Mark,
+    MarkAndHeader
+};
+
 // Les propositions d'une question sous un en-tête, la zone `highlightedZone` en évidence : l'appui local (US-FW-011 CA-10 : la zone touchée, aucun texte ajouté), l'accusé de réponse
 // (CA-11, CA-12 : « Réponse enregistrée » dans l'en-tête, la zone déjà choisie toujours en évidence) et le résultat d'une question à choix multiples (US-FW-013 CA-2 à CA-5 : l'en-tête sur une ligne,
 // la bonne réponse en évidence, la zone du joueur à son cadre et à son étiquette). Même mise en page que la question : aucun saut.
@@ -197,6 +206,7 @@ struct SpeedResultScreen
 // qui porte le cadre et l'étiquette (US-FW-013 CA-4). `playerColor` : la couleur du joueur (US-FW-009 CA-9), remplie par `RetainingScreen` depuis le bandeau du haut ; vide hors des dix comptes du hub.
 // `countdown` : le chrono de la question, à droite de l'en-tête (US-FW-011 CA-7, CA-12) ; laissé vide par les producteurs, `RetainingScreen` y poursuit celui de l'écran d'avant, sauf sur un résultat (US-FW-013 CA-5).
 // `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
+// `redraw` : ce qui change par rapport à l'écran affiché ; laissé par les producteurs, rempli par `RetainingScreen`, comme `ConnectionLostScreen::bannerOnly`.
 struct MarkedZonesScreen
 {
     ColoredText headerText = {};
@@ -207,6 +217,7 @@ struct MarkedZonesScreen
     bool highlightedIsChoice = false;
     std::optional<uint32_t> playerColor = std::nullopt;
     std::optional<Countdown> countdown = std::nullopt;
+    MarkedZonesRedraw redraw = MarkedZonesRedraw::WholeScreen;
 
     // Un résultat : la zone en évidence est la bonne réponse, non le choix du joueur. L'appui et l'accusé, eux, sont encore la question.
     bool IsResult() const
@@ -217,7 +228,7 @@ struct MarkedZonesScreen
     bool operator==(const MarkedZonesScreen &other) const
     {
         return headerText == other.headerText && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && playerZone == other.playerZone &&
-               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor && countdown == other.countdown;
+               textWithoutZones == other.textWithoutZones && highlightedIsChoice == other.highlightedIsChoice && playerColor == other.playerColor && countdown == other.countdown && redraw == other.redraw;
     }
 };
 

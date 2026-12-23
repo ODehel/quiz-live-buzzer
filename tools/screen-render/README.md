@@ -55,7 +55,7 @@ Un changement voulu du dessin fait échouer la comparaison : c'est attendu. Pour
 Sans Linux ni WSL : télécharger l'artefact `buzzer-screens` du run de la PR dans un dossier, puis
 `python3 scripts/compare-screens.py <dossier> --update`.
 
-## Vérifier les redessins partiels : le clignotement et le chrono
+## Vérifier les redessins partiels : le clignotement, le chrono et le vote
 
 Les références montrent `Display` (phase allumée) et, pour les écrans qui clignotent (`mcq-highlighted`, `mcq-answer-received`, `mcq-result`, `mcq-result-correct`, `speed-your-turn`, `speed-result-validated`), la phase éteinte redessinée par-dessus (`<écran>-off`, décision #225). `redraw-check.cpp` (env `screen-redraw-check`) prouve en pixels le redessin partiel de US-FW-016 CA-8 : `RedrawHighlightedZone` et `RedrawBanner`
 ne changent aucun pixel hors de leur région (la cellule de la zone et la bande de 18 px au-dessus, où déborde l'étiquette « Ton choix » ; ou le bandeau de 800 × 60 px), la phase éteinte change bien la zone ou le bandeau, la phase allumée redonne exactement l'écran affiché,
@@ -63,6 +63,9 @@ la phase éteinte d'un vote est l'écran où rien n'est choisi, le résultat gar
 
 Au vote, il prouve plus : la dalle en mémoire compte les écritures de chaque pixel (`MemoryDevice::TakeWriteCounts`), et un changement de phase n'en **écrit** aucun hors du cadre de 6 px (coins de 19 px compris) et de la place de l'étiquette,
 même de sa propre couleur (décision #248). Le résultat, dont toute la carte change, n'est tenu qu'à sa région.
+
+Il prouve aussi le vote lui-même, de la question à l'accusé (décision #252), avec le vrai `RetainingScreen` devant `GfxScreen` : à chaque pas l'écran est au pixel près l'écran complet, l'appui n'écrit que la marque du choix
+(cadre et étiquette), l'accusé la marque et l'en-tête à gauche du chrono, ou l'en-tête seul sans appui préalable, que la marque soit allumée ou éteinte quand il arrive.
 
 Il prouve de même le redessin du chrono de l'en-tête (US-FW-011 CA-15, `RedrawCountdown`) : à chaque valeur de 0 à 60 s, le chrono reste dans sa région (118 × 45 px, x 672 à 790, y 68 à 113) ; d'une seconde à l'autre, rien ne change hors d'elle et
 l'écran redessiné est au pixel près l'écran complet de la nouvelle valeur. Sous la carte B choisie, dont l'étiquette passe devant le chrono, une suite de secondes et de phases donne à chaque pas l'écran complet de la seconde et de la phase courantes : ni chrono périmé, ni étiquette effacée.

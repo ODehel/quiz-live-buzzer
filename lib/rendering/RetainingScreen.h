@@ -31,6 +31,7 @@ private:
     DimmedScreen dimmed;
     bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
+    TopBar lastTopBar; // celui de `lastScreen` ; avant tout écran, il n'est pas lu
     // Le dernier écran affiché clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5) : son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
     // donc celle du tour où l'écran est affiché (CA-3).
     bool blinks = false;
@@ -106,7 +107,8 @@ public:
                            // L'appui et l'accusé poursuivent le chrono de l'écran qu'ils remplacent, à la seconde qu'il montrait (US-FW-011 CA-12) ; un résultat n'en a pas (US-FW-013 CA-5).
                            const std::optional<Countdown> countdown = markedZonesScreen.IsResult() ? std::nullopt : ShownCountdown();
                            // `RegionRedrawer` ne reçoit pas le bandeau du haut : la couleur du joueur (US-FW-009 CA-9) voyage dans le modèle.
-                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor, countdown};
+                           MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor, countdown};
+                           completed.redraw = RedrawFor(topBar, completed);
                            Forward(topBar, completed);
                            if (completed.highlightedZone)
                                StartBlinking();
@@ -260,6 +262,28 @@ private:
         return current.Seconds() != shown->Seconds();
     }
 
+    // La question à l'écran, avant ou après la réponse ; vide : c'est un autre écran, dont un résultat.
+    std::optional<MarkedZonesScreen> ShownVote() const
+    {
+        if (const ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen))
+            return MarkedZonesScreen{question->headerText, question->zoneTexts};
+        if (const MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen); answered && !answered->IsResult())
+            return *answered;
+        return std::nullopt;
+    }
+
+    // Ce que `next` change à l'écran affiché (US-FW-011 CA-12, US-FW-016 CA-8, décision #252). Seuls la marque du choix et l'en-tête se repeignent seuls : tout autre changement, ou un écran qui n'est pas la question,
+    // demande l'écran entier. Le chrono n'est pas comparé : `next` poursuit celui de l'écran affiché. La marque est repeinte même si elle est déjà là : elle pouvait être éteinte, et l'affichage repart allumé (US-FW-016 CA-4).
+    MarkedZonesRedraw RedrawFor(const TopBar &topBar, const MarkedZonesScreen &next) const
+    {
+        const std::optional<MarkedZonesScreen> shown = ShownVote();
+        if (!shown || next.IsResult() || !(topBar == lastTopBar) || next.zoneTexts != shown->zoneTexts)
+            return MarkedZonesRedraw::WholeScreen;
+        if (shown->highlightedZone && shown->highlightedZone != next.highlightedZone)
+            return MarkedZonesRedraw::WholeScreen; // une marque que `next` n'a plus resterait à l'écran
+        return next.headerText == shown->headerText ? MarkedZonesRedraw::Mark : MarkedZonesRedraw::MarkAndHeader;
+    }
+
     void RedrawBlink()
     {
         std::visit(Overloaded{[this](const MarkedZonesScreen &zones) { regionRedrawer.RedrawHighlightedZone(zones, drawnPhase); },
@@ -290,6 +314,7 @@ private:
     void Forward(const TopBar &topBar, const ScreenModel &screenModel)
     {
         lastScreen = screenModel;
+        lastTopBar = topBar;
         blinks = false;
         drawnPhase = BlinkPhase::Lit;
         screen.Display(topBar, screenModel);
