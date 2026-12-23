@@ -227,3 +227,9 @@ TEST_F(SystemSoundReaderTest, AFileLongerThanTheOutputIsReadOverSeveralTurnsUpTo
     EXPECT_EQ(output.samples, samples);
     EXPECT_EQ(reader.GetStatus(), SystemSoundReader::Status::Ended);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
