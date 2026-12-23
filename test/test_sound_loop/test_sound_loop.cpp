@@ -1,0 +1,148 @@
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "../mocks/BoardControllerFakes.h"
+#include "../mocks/JingleDownloaderFixture.h"
+#include "../mocks/LoginFakes.h"
+#include "../mocks/SpeakerFakes.h"
+#include "../mocks/WavFiles.h"
+#include "AmplifiedSoundPlayer.h"
+#include "BufferedSampleOutput.h"
+#include "SoundLoop.h"
+#include "SoundQueue.h"
+#include "SpeakerAmplifier.h"
+#include "StreamingSoundPlayer.h"
+
+namespace
+{
+using namespace jingledownload;
+using namespace wavfiles;
+using Commands = std::vector<uint8_t>;
+
+constexpr uint8_t switchOn = 248;
+constexpr uint8_t switchOff = 249;
+constexpr uint32_t sampleRate = 8000;
+// Le délai de grâce de l'ampli (US-FW-021 CA-13).
+constexpr unsigned long graceMilliseconds = 150;
+
+const std::string NextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
+
+Bytes JingleOf(const Samples &samples)
+{
+    return Wav({Chunk("fmt ", FormatBody(1, 1, sampleRate, 16)), Chunk("data", LittleEndianSamples(samples))});
+}
+
+// Toute la chaîne du son telle que `main.cpp` la câble ; seuls le réseau, l'horloge, le contrôleur de la carte et le haut-parleur
+// sont factices.
+class SoundLoopTest : public ::testing::Test
+{
+protected:
+    FakeHttpStream http;
+    FakeClock clock;
+    FakeCurrentTokenReader tokenReader;
+    FakeSpeaker speaker;
+    FakeBoardController controller;
+    BufferedSampleOutput output{speaker, clock, FullScaleVolumePercent};
+    JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
+    StreamingSoundPlayer player{downloader, output};
+    SpeakerAmplifier amplifier{controller};
+    AmplifiedSoundPlayer amplifiedPlayer{player, amplifier, clock};
+    SoundQueue queue{amplifiedPlayer};
+    SoundLoop loop{player, queue, amplifiedPlayer};
+
+    SoundLoopTest()
+    {
+        tokenReader.token = AcceptedToken;
+    }
+
+    // Un jingle de 8 échantillons à 8 kHz : 1 ms de son, prise par le haut-parleur au premier tour.
+    void PlayAShortJingle()
+    {
+        queue.EnqueueUrl(JingleUrl);
+        http.Answer(200);
+        http.Receive(JingleOf(Samples(8, 7)));
+        loop.Tick();
+    }
+};
+}
+
+// US-FW-021 CA-1, CA-10, CA-12 et CA-13 : un tour mène ce qui est arrivé du jingle jusqu'au haut-parleur, ampli allumé.
+TEST_F(SoundLoopTest, ATurnPlaysWhatArrivedOfTheJingleOnTheSpeakerWithTheAmplifierOn)
+{
+    PlayAShortJingle();
+
+    EXPECT_EQ(speaker.played, Samples(8, 7));
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
+// US-FW-021 CA-3 : le jingle entendu, le tour demande le son suivant ; l'ampli reste allumé entre les deux.
+TEST_F(SoundLoopTest, TheNextSoundIsRequestedOnceTheJingleHasBeenHeard)
+{
+    PlayAShortJingle();
+    queue.EnqueueUrl(NextUrl);
+    ASSERT_EQ(http.requests.size(), 1u);
+    clock.Advance(1);
+
+    loop.Tick();
+
+    ASSERT_EQ(http.requests.size(), 2u);
+    EXPECT_EQ(http.requests[1].url, NextUrl);
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
+// US-FW-021 CA-13 : l'ampli est coupé une fois le délai de grâce passé depuis la fin entendue du son, pas avant.
+TEST_F(SoundLoopTest, TheAmplifierIsSwitchedOffAfterTheGraceDelayFromTheEndOfTheSound)
+{
+    PlayAShortJingle();
+    clock.Advance(1);
+    loop.Tick();
+    clock.Advance(graceMilliseconds - 1);
+    loop.Tick();
+    ASSERT_EQ(controller.commands, (Commands{switchOn}));
+    clock.Advance(1);
+
+    loop.Tick();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
+}
+
+// US-FW-021 CA-13 : tant que le haut-parleur joue ce qu'il a pris d'avance, l'ampli reste allumé, le téléchargement fini depuis
+// longtemps : la fin d'un son n'est pas coupée. 4 000 échantillons à 8 kHz durent 500 ms.
+TEST_F(SoundLoopTest, TheAmplifierStaysOnWhileTheSpeakerPlaysWhatItTookInAdvance)
+{
+    queue.EnqueueUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(JingleOf(Samples(4000, 7)));
+    for (int turn = 0; turn < 100; ++turn)
+        loop.Tick();
+    ASSERT_EQ(speaker.played.size(), 4000u);
+
+    clock.Advance(499);
+    loop.Tick();
+    clock.Advance(graceMilliseconds);
+    loop.Tick();
+
+    EXPECT_EQ(controller.commands, (Commands{switchOn}));
+}
+
+// US-FW-021 CA-5 et CA-13 : un buzzer éliminé pendant un jingle se tait aussitôt, et les tours qui suivent coupent son ampli.
+TEST_F(SoundLoopTest, AfterTheEliminationTheTurnsSwitchTheAmplifierOff)
+{
+    PlayAShortJingle();
+
+    queue.OnEliminated();
+    loop.Tick();
+    clock.Advance(graceMilliseconds);
+    loop.Tick();
+
+    EXPECT_EQ(speaker.silences, 1);
+    EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
