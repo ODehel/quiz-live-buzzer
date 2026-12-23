@@ -250,6 +250,42 @@ TEST_F(BufferedSampleOutputTest, WithoutASampleRateTheDurationIsCountedAtTheRate
     EXPECT_EQ(output.PendingSamples(), 80u);
 }
 
+// US-FW-021 CA-3 et CA-13 : le son précédent entendu, un son de fréquence plus basse n'attend que sa propre durée ; celui d'avant,
+// recompté à cette fréquence, ne redevient pas en cours.
+TEST_F(BufferedSampleOutputTest, ASoundAtALowerRateIsNotLengthenedByTheOneBefore)
+{
+    output.SetSampleRate(1000);
+    WriteSamples(100);
+    output.Advance();
+    clock.Advance(150);
+    ASSERT_EQ(output.PendingSamples(), 0u);
+
+    output.SetSampleRate(500);
+    WriteSamples(100);
+    output.Advance();
+
+    EXPECT_EQ(output.PendingSamples(), 100u);
+}
+
+// US-FW-021 CA-13 : un son de plus de 89 s à 48 kHz garde un compte juste (échantillons par milliseconde au-delà de 32 bits).
+TEST_F(BufferedSampleOutputTest, ASoundOfNinetySecondsIsStillCountedRight)
+{
+    constexpr uint32_t rate = 48000;
+    output.SetSampleRate(rate);
+    for (int second = 0; second < 90; ++second)
+    {
+        for (uint32_t written = 0; written < rate; written += 1000)
+        {
+            WriteSamples(1000);
+            output.Advance();
+        }
+    }
+
+    clock.Advance(89900);
+
+    EXPECT_EQ(output.PendingSamples(), rate / 10);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
