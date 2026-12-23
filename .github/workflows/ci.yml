@@ -239,9 +239,9 @@ jobs:
             boards/advance/sdkconfig.defaults
           key: platformio-adv-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
 
-      # Pas celui des autres jobs : avec lui, la recompilation des bibliothèques échoue (`scripts/require-pioarduino-core.py`).
+      # Pas celui des autres jobs : avec lui, la construction échoue après la recompilation des bibliothèques (`scripts/require-pioarduino-core.py`).
       - name: Install the pioarduino PlatformIO Core
-        run: pip install https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.2.2.zip
+        run: pip install https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
 
       # La commande du poste d'Olivier, sans l'envoi. Un binaire plus gros que la partition `factory` fait échouer le build.
       - name: Build the esp32-advance environment
