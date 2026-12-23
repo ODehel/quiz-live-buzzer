@@ -1420,6 +1420,28 @@ TEST_F(BlinkingBannerTest, AnUnchangedScreenNeitherRestartsNorEndsTheBannerBlink
     screen.Animate(Start + 500);
 }
 
+// US-FW-011 CA-10 à CA-12, US-FW-016 CA-8 (décision #252) : à l'appui et à l'accusé, la question est déjà à l'écran ; seul ce qui change est repeint. Tout doute rend l'écran entier.
+class VoteRedrawTest : public RetainingScreenTest
+{
+protected:
+    const TopBar topBar = TopBar::ForAccount("quiz_buzzer_02");
+    const ZonesScreen question{FourZones, "Question 3"};
+    const MarkedZonesScreen tapOnB{"", {}, 1, std::nullopt, "", true};
+
+    MarkedZonesRedraw RedrawOf(const TopBar &shownTopBar, const MarkedZonesScreen &screenModel)
+    {
+        screen.Display(shownTopBar, screenModel);
+        return std::get<MarkedZonesScreen>(screen.LastScreen()).redraw;
+    }
+};
+
+TEST_F(VoteRedrawTest, TheTapOnTheQuestionRedrawsOnlyTheMark)
+{
+    screen.Display(topBar, question);
+
+    EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::Mark);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
