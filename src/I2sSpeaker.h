@@ -16,15 +16,17 @@ private:
     i2s_chan_handle_t channel = nullptr;
     uint32_t currentSampleRate = initialSampleRate;
 
-    void Restart();
-    void Preload(size_t bytes);
+    bool isRunning = false;
+
+    void Rewind();
 
 public:
     // Démarre le pilote sur ses broches (CA-13). Faux s'il n'a pas démarré : le haut-parleur reste muet, le jeu continue.
     bool Begin();
 
+    void Prepare(uint32_t sampleRate) override;
+    void Play() override;
     size_t TakeWithoutWaiting(const int16_t *samples, size_t count) override;
-    void SetSampleRate(uint32_t sampleRate) override;
     void Silence() override;
 };
 

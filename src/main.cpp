@@ -244,8 +244,7 @@ void setup()
     Serial.println(BoardReadinessMessage(boardWakeUp.WaitUntilReady()).c_str());
     if (!backlight.SwitchOn())
         Serial.println("Board controller (0x30) did not answer: the backlight stays off.");
-    if (!speaker.Begin())
-        Serial.println("Speaker driver did not start: the buzzer stays mute.");
+    speakerAmplifier.SwitchOff(); // un redémarrage pendant un son l'aurait laissé allumé
 #endif
     gt911.Begin();
     pinBuzzReader.Begin();
@@ -258,6 +257,11 @@ void setup()
     // Un pilote de dalle qui ne démarre pas n'arrête pas le démarrage : sur l'Advance, l'écran reste vide, comme pour ses puces muettes (décision #249) ; sur le Basic, le dessin qui suit n'est pas protégé (US-FW-005).
     if (!lcd.init())
         Serial.println("Panel driver did not start: the screen stays blank.");
+#ifdef BOARD_CROWPANEL_ADVANCE
+    // Après la dalle : si la RAM interne manquait, c'est le son qui s'en passerait, pas l'écran.
+    if (!speaker.Begin())
+        Serial.println("Speaker driver did not start: the buzzer stays mute.");
+#endif
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 

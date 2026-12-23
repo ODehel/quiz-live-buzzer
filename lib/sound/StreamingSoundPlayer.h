@@ -51,11 +51,14 @@ public:
         backlog.Discard();
     }
 
-    // Un tour de `loop()` : avance le son en cours d'un pas, puis pousse la sortie vers le haut-parleur, sans bloquer (CA-10).
+    // Un tour de `loop()` : avance le son en cours d'un pas, puis pousse la sortie vers le haut-parleur, sans bloquer (CA-10). Le
+    // téléchargement terminé, la sortie n'attend plus rien pour jouer ce qui est arrivé.
     void Advance()
     {
         downloader.Advance();
         backlog.Advance();
+        if (downloader.GetStatus() != JingleDownloader::Status::Playing)
+            backlog.Finish();
     }
 
     bool IsPlaying() const override
