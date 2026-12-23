@@ -16,3 +16,9 @@ src/secrets.h
 # Rendus de tools/screen-render et différences de scripts/compare-screens.py (décision #217)
 /screens/
 /screens-diff/
+# Écrits par la recompilation des bibliothèques de l'Advance (custom_sdkconfig)
+/boards/advance/.dummy/
+/boards/advance/managed_components/
+/boards/advance/CMakeLists.txt
+/boards/advance/dependencies.lock
+/boards/advance/sdkconfig.*
