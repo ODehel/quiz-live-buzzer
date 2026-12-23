@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include "Clock.h"
 #include "SampleBacklog.h"
 #include "SampleOutput.h"
 #include "Speaker.h"
@@ -27,7 +28,7 @@ private:
     size_t count = 0;
 
 public:
-    explicit BufferedSampleOutput(Speaker &speaker, uint8_t volumePercent = SpeakerVolumePercent)
+    BufferedSampleOutput(Speaker &speaker, Clock &, uint8_t volumePercent = SpeakerVolumePercent)
         : speaker(speaker), volumePercent(volumePercent)
     {
     }
