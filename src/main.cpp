@@ -48,6 +48,7 @@
 #include "JingleDownloader.h"
 #include "SoundLoop.h"
 #include "SoundQueue.h"
+#include "SoundTask.h"
 #include "SpeakerAmplifier.h"
 #include "StreamingSoundPlayer.h"
 #include "WiFiHttpStream.h"
@@ -162,7 +163,8 @@ SpeakerAmplifier speakerAmplifier{boardController};
 AmplifiedSoundPlayer amplifiedSoundPlayer{streamingSoundPlayer, speakerAmplifier, arduinoClock};
 SoundQueue soundQueue{amplifiedSoundPlayer};
 SoundLoop soundLoop{streamingSoundPlayer, soundQueue, amplifiedSoundPlayer};
-HubMessageDispatcher hubMessageDispatcher{buzzerBehavior, soundQueue};
+SoundTask soundTask;
+HubMessageDispatcher hubMessageDispatcher{buzzerBehavior, soundLoop};
 #else
 // Pas de son sur le Basic : les broches du haut-parleur sont des lignes de sa dalle.
 HubMessageDispatcher hubMessageDispatcher{buzzerBehavior};
@@ -273,6 +275,10 @@ void setup()
         return;
     }
     buzzerConfiguration = *configuration;
+#ifdef BOARD_CROWPANEL_ADVANCE
+    if (!soundTask.Start(soundLoop))
+        Serial.println("Sound task did not start: the buzzer stays mute.");
+#endif
     if (startupSequence.Run() == StartupOutcome::Halted)
         Serial.println("Login refused by the hub (invalid credentials or malformed request). Startup halted.");
     else
@@ -288,7 +294,4 @@ void loop()
         return;
     }
     buzzerLoop.Tick();
-#ifdef BOARD_CROWPANEL_ADVANCE
-    soundLoop.Tick(); // réseau arrêté compris : c'est lui qui coupe l'ampli après une élimination
-#endif
 }

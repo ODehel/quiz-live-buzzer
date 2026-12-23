@@ -60,7 +60,7 @@ public:
         player.Stop();
     }
 
-    // Un tour de `loop()` : coupe l'ampli une fois le son fini depuis le délai de grâce.
+    // Un tour du son : coupe l'ampli une fois le son fini depuis le délai de grâce.
     void Advance()
     {
         if (!isOn)

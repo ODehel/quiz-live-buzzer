@@ -12,8 +12,8 @@
 
 // La sortie des échantillons vers le haut-parleur (US-FW-021 CA-10, CA-12, CA-13 ; décision #184) : un tampon circulaire de
 // taille fixe, que `Write` remplit sans bloquer et que chaque tour (`Advance`) vide dans le haut-parleur, autant qu'il prend sans
-// bloquer. Un son ne part qu'une fois le haut-parleur plein, ou le son arrivé en entier (`Finish`) : `loop()` peut alors dessiner un
-// écran sans le hacher. `PendingSamples` compte ce qui attend dans le tampon et ce que le haut-parleur a pris sans l'avoir encore joué
+// bloquer. Un son ne part qu'une fois le haut-parleur plein, ou le son arrivé en entier (`Finish`) : un
+// retard du réseau ou de la tâche du son ne le hache pas. `PendingSamples` compte ce qui attend dans le tampon et ce que le haut-parleur a pris sans l'avoir encore joué
 // (`SpeakerTail`) : un son n'est fini qu'une fois entendu. Chaque échantillon écrit est ramené au volume, en pourcentage de la pleine
 // échelle (`SpeakerVolumePercent` par défaut, constat 5).
 class BufferedSampleOutput : public SampleOutput, public SampleBacklog

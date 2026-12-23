@@ -16,7 +16,7 @@ public:
     // Jette les échantillons en attente : plus rien ne s'en joue, `PendingSamples` rend 0 ensuite.
     virtual void Discard() = 0;
 
-    // Un tour de `loop()` : pousse vers le haut-parleur ce qu'il prend sans bloquer (CA-10).
+    // Un tour du son : pousse vers le haut-parleur ce qu'il prend sans bloquer (CA-10).
     virtual void Advance() = 0;
 
     // Plus aucun échantillon du son ne viendra : ce qui attend encore sa réserve se joue. Sans effet si rien n'attend, ou si le son

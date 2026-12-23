@@ -14,8 +14,8 @@ namespace
     constexpr size_t FrameBytes = 2 * sizeof(int16_t);
 
     // L'avance du haut-parleur : 32 tampons DMA de 256 trames, 32 Kio de RAM interne, soit 170 ms à 48 kHz et 185 ms à 44,1 kHz.
-    // `loop()` ne le nourrit pas pendant qu'il dessine, et un écran entier prend de l'ordre de 130 ms (estimé pour l'Advance d'après
-    // les 104 ms mesurés sur le Basic).
+    // Elle couvre un retard du réseau ; le dessin d'un écran, plus long qu'elle (son haché au smoke du 2026-12-23), n'arrête plus le
+    // son, qui a sa propre tâche (`SoundTask`).
     constexpr uint32_t DmaBufferCount = 32;
     constexpr uint32_t DmaBufferFrames = 256;
     constexpr size_t DmaBufferBytes = DmaBufferFrames * FrameBytes;

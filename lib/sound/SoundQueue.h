@@ -109,7 +109,7 @@ public:
         Push({QueuedSound::Source::Url, url});
     }
 
-    // Un tour de `loop()` : lance le son suivant quand le lecteur est libre. Ne bloque pas.
+    // Un tour du son : lance le son suivant quand le lecteur est libre. Ne bloque pas.
     // Un son qui ne démarre pas est abandonné, sans relance : la file passe au suivant (US-FW-021 CA-8).
     // Une ambiance arrivée à son tour avec un autre son derrière elle est sautée, jamais jouée (US-FW-021 CA-4).
     void Advance()

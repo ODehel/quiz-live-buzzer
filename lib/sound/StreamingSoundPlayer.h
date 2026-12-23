@@ -51,7 +51,7 @@ public:
         backlog.Discard();
     }
 
-    // Un tour de `loop()` : avance le son en cours d'un pas, puis pousse la sortie vers le haut-parleur, sans bloquer (CA-10). Le
+    // Un tour du son : avance le son en cours d'un pas, puis pousse la sortie vers le haut-parleur, sans bloquer (CA-10). Le
     // téléchargement terminé, la sortie n'attend plus rien pour jouer ce qui est arrivé.
     void Advance()
     {
