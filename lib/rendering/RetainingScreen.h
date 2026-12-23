@@ -261,9 +261,22 @@ private:
         return current.Seconds() != shown->Seconds();
     }
 
+    // La question à l'écran, avant ou après la réponse ; vide : c'est un autre écran, dont un résultat.
+    std::optional<MarkedZonesScreen> ShownVote() const
+    {
+        if (const ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen))
+            return MarkedZonesScreen{question->headerText, question->zoneTexts};
+        if (const MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen); answered && !answered->IsResult())
+            return *answered;
+        return std::nullopt;
+    }
+
     MarkedZonesRedraw RedrawFor(const MarkedZonesScreen &next) const
     {
-        return next.highlightedIsChoice && std::holds_alternative<ZonesScreen>(lastScreen) ? MarkedZonesRedraw::Mark : MarkedZonesRedraw::WholeScreen;
+        const std::optional<MarkedZonesScreen> shown = ShownVote();
+        if (!shown || next.IsResult())
+            return MarkedZonesRedraw::WholeScreen;
+        return next.headerText == shown->headerText ? MarkedZonesRedraw::Mark : MarkedZonesRedraw::MarkAndHeader;
     }
 
     void RedrawBlink()

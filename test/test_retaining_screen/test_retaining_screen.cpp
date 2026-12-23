@@ -392,7 +392,7 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentKeepsThatTheChosenZoneIsTheChoiceOfT
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 0, std::nullopt, "", true});
 
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0, std::nullopt, "", true}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, 0, std::nullopt, "", true, std::nullopt, std::nullopt, MarkedZonesRedraw::MarkAndHeader}})).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
@@ -434,7 +434,7 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentWithoutAChosenZoneIsForwardedWithout
 {
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
 
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", FourZones, std::nullopt, std::nullopt, "", false, std::nullopt, std::nullopt, MarkedZonesRedraw::MarkAndHeader}})).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
@@ -446,7 +446,7 @@ TEST_F(RetainingScreenTest, NewZonesForgetTheChosenZoneOfTheQuestionBefore)
     const std::vector<std::string> nextZones{"x", "y", "z", "w"};
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{nextZones});
 
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt}})).Times(1);
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", nextZones, std::nullopt, std::nullopt, "", false, std::nullopt, std::nullopt, MarkedZonesRedraw::MarkAndHeader}})).Times(1);
 
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 }
