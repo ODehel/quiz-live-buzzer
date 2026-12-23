@@ -1061,7 +1061,7 @@ TEST_F(CountdownAfterTheAnswerTest, TheAcknowledgmentShowsTheCurrentSecond)
     AskTheQuestionAtStart();
     screen.Display(topBar, tapOnB);
     screen.Animate(Start + 9000);
-    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Réponse enregistrée", ThirtySecondsAfter(9000), MarkedZonesRedraw::WholeScreen)})).Times(1);
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Réponse enregistrée", ThirtySecondsAfter(9000), MarkedZonesRedraw::MarkAndHeader)})).Times(1);
 
     screen.Display(topBar, acknowledgment);
 }
@@ -1427,6 +1427,7 @@ protected:
     const TopBar topBar = TopBar::ForAccount("quiz_buzzer_02");
     const ZonesScreen question{FourZones, "Question 3"};
     const MarkedZonesScreen tapOnB{"", {}, 1, std::nullopt, "", true};
+    const MarkedZonesScreen acknowledgment{"Réponse enregistrée"};
 
     MarkedZonesRedraw RedrawOf(const TopBar &shownTopBar, const MarkedZonesScreen &screenModel)
     {
@@ -1440,6 +1441,32 @@ TEST_F(VoteRedrawTest, TheTapOnTheQuestionRedrawsOnlyTheMark)
     screen.Display(topBar, question);
 
     EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::Mark);
+}
+
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterTheTapRedrawsTheMarkAndTheHeader)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::MarkAndHeader);
+}
+
+// Sans appui préalable (US-FW-011 CA-11), aucune zone n'est en évidence : l'en-tête seul change.
+TEST_F(VoteRedrawTest, TheAcknowledgmentWithoutATapRedrawsTheHeader)
+{
+    screen.Display(topBar, question);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::MarkAndHeader);
+}
+
+// Un accusé répété a le même en-tête : il n'est pas repeint ; la marque l'est, car elle pouvait être éteinte et l'affichage repart allumé (US-FW-016 CA-4).
+TEST_F(VoteRedrawTest, ARepeatedAcknowledgmentRedrawsOnlyTheMark)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+    screen.Display(topBar, acknowledgment);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::Mark);
 }
 
 int main(int argc, char **argv)
