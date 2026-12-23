@@ -180,6 +180,8 @@ TEST_F(BufferedSampleOutputTest, WhatTheSpeakerTookIsPendingUntilItsDurationHasE
     EXPECT_EQ(output.PendingSamples(), 1u);
     clock.Advance(1);
     EXPECT_EQ(output.PendingSamples(), 0u);
+    clock.Advance(1);
+    EXPECT_EQ(output.PendingSamples(), 0u);
 }
 
 // US-FW-021 CA-3 : ce que le haut-parleur a pris et ce qui attend dans le tampon s'additionnent.
