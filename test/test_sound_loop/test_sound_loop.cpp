@@ -9,6 +9,7 @@
 #include "../mocks/BoardControllerFakes.h"
 #include "../mocks/JingleDownloaderFixture.h"
 #include "../mocks/LoginFakes.h"
+#include "../mocks/SoundFileFakes.h"
 #include "../mocks/SpeakerFakes.h"
 #include "../mocks/WavFiles.h"
 #include "AmplifiedSoundPlayer.h"
@@ -17,6 +18,7 @@
 #include "SoundQueue.h"
 #include "SpeakerAmplifier.h"
 #include "StreamingSoundPlayer.h"
+#include "SystemSoundReader.h"
 
 namespace
 {
@@ -49,7 +51,9 @@ protected:
     FakeBoardController controller;
     BufferedSampleOutput output{speaker, clock, FullScaleVolumePercent};
     JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
-    StreamingSoundPlayer player{downloader, output};
+    FakeSoundFiles files;
+    SystemSoundReader systemSounds{files, output};
+    StreamingSoundPlayer player{downloader, systemSounds, output};
     SpeakerAmplifier amplifier{controller};
     AmplifiedSoundPlayer amplifiedPlayer{player, amplifier, clock};
     SoundQueue queue{amplifiedPlayer};
