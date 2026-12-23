@@ -40,7 +40,7 @@ public:
 
     void OnTaken(size_t samples, unsigned long now)
     {
-        if (started && Remaining(now) == 0)
+        if (Remaining(now) == 0)
         {
             startedAt = now;
             taken = 0;
