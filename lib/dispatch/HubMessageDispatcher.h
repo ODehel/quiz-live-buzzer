@@ -10,7 +10,7 @@ class HubMessageDispatcher
 {
 private:
     BuzzerBehavior &buzzerBehavior;
-    // Sans file, ni `play_system_sound`, ni `play_sound_url`, ni le son d'un `question_media` n'ont d'effet : le câblage de `main.cpp` n'en a pas encore (US-FW-021, code dormant).
+    // Sans file, ni `play_system_sound`, ni `play_sound_url`, ni le son d'un `question_media` n'ont d'effet : c'est le Basic, sans haut-parleur (US-FW-021, décision #253).
     SoundQueue *soundQueue = nullptr;
 
     // Une `url` à jouer : le jingle du hub dans tout mode (US-FW-021 CA-1) ; le son d'une question comme un jingle, sauf sur un buzzer armé,

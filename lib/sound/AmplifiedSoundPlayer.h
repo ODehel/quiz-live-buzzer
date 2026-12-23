@@ -7,7 +7,7 @@
 #include "SpeakerAmplifier.h"
 
 // Le lecteur de son qui allume l'ampli du haut-parleur pour un son et le coupe entre deux sons, contre le souffle (US-FW-021
-// CA-13 ; décision #189). Il enveloppe le lecteur de la file (`SoundPlayer`). Non câblé : rien ne le construit.
+// CA-13 ; décision #189). Il enveloppe le lecteur de la file (`SoundPlayer`).
 class AmplifiedSoundPlayer : public SoundPlayer
 {
 private:
@@ -18,7 +18,8 @@ private:
     bool isOver = false;
     unsigned long overSince = 0;
 
-    // Le haut-parleur garde jusqu'à 128 ms à 16 kHz après le dernier échantillon écrit (dette « tampons non mesurés ») ; non mesuré.
+    // Le son est déjà entendu quand le lecteur le dit fini (`SpeakerTail`) : ce délai couvre l'écart de cette estimation et évite de
+    // rallumer l'ampli entre deux sons de suite ; non mesuré.
     static constexpr unsigned long graceMilliseconds = 150;
 
     // Un ampli qui ne répond pas n'est pas dit allumé : le son suivant retente l'allumage, sans réessai avant (choix d'Olivier du

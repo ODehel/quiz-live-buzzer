@@ -6,7 +6,7 @@
 
 // L'ampli du haut-parleur intégré de la CrowPanel Advance 5.0, cartes V1.2 et V1.3 (US-FW-021 CA-13 ; décision #187) : il
 // s'allume et se coupe par une commande au contrôleur de la carte ; quand l'allumer et le couper, `AmplifiedSoundPlayer` le décide
-// (décision #189). Non câblé : rien ne le construit.
+// (décision #189).
 class SpeakerAmplifier
 {
 public:
