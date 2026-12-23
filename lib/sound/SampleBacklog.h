@@ -18,6 +18,10 @@ public:
 
     // Un tour de `loop()` : pousse vers le haut-parleur ce qu'il prend sans bloquer (CA-10).
     virtual void Advance() = 0;
+
+    // Plus aucun échantillon du son ne viendra : ce qui attend encore sa réserve se joue. Sans effet si rien n'attend, ou si le son
+    // se joue déjà.
+    virtual void Finish() = 0;
 };
 
 #endif

@@ -51,7 +51,7 @@ public:
 
     void SetSampleRate(uint32_t sampleRate) override
     {
-        speaker.SetSampleRate(sampleRate);
+        speaker.Prepare(sampleRate);
         tail.SetSampleRate(sampleRate);
     }
 
@@ -65,6 +65,10 @@ public:
         count = 0;
         tail.Forget();
         speaker.Silence();
+    }
+
+    void Finish() override
+    {
     }
 
     void Advance() override

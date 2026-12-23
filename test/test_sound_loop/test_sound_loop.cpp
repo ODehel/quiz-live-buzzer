@@ -141,6 +141,24 @@ TEST_F(SoundLoopTest, AfterTheEliminationTheTurnsSwitchTheAmplifierOff)
     EXPECT_EQ(controller.commands, (Commands{switchOn, switchOff}));
 }
 
+// US-FW-021 CA-10 et CA-13 : un jingle dont la suite n'est pas encore arrivée fait son avance sans partir ; arrivé en entier, il part.
+TEST_F(SoundLoopTest, AJingleStartsOnceItHasArrivedWhenItIsShorterThanTheAdvance)
+{
+    const Bytes jingle = JingleOf(Samples(8, 7));
+    const auto middle = jingle.end() - 8;
+    queue.EnqueueUrl(JingleUrl);
+    http.Answer(200);
+    http.Receive(Bytes(jingle.begin(), middle));
+    loop.Tick();
+    ASSERT_EQ(speaker.played.size(), 4u);
+    ASSERT_EQ(speaker.starts, 0);
+
+    http.Receive(Bytes(middle, jingle.end()));
+    loop.Tick();
+
+    EXPECT_EQ(speaker.starts, 1);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

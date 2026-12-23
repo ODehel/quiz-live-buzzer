@@ -23,6 +23,13 @@ protected:
         for (size_t i = 0; i < count; ++i)
             output.Write(1);
     }
+
+    // Le son est arrivé en entier : le haut-parleur le prend et le joue.
+    void PlayWhatIsWritten()
+    {
+        output.Advance();
+        output.Finish();
+    }
 };
 }
 
@@ -173,7 +180,7 @@ TEST_F(BufferedSampleOutputTest, WhatTheSpeakerTookIsPendingUntilItsDurationHasE
 {
     output.SetSampleRate(1000);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
 
     EXPECT_EQ(output.PendingSamples(), 100u);
     clock.Advance(99);
@@ -202,10 +209,10 @@ TEST_F(BufferedSampleOutputTest, SamplesTakenDuringTheSoundArePlayedAfterTheOnes
 {
     output.SetSampleRate(1000);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
     clock.Advance(40);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
 
     clock.Advance(100);
 
@@ -217,10 +224,10 @@ TEST_F(BufferedSampleOutputTest, SamplesTakenAfterASilenceArePendingForTheirOwnD
 {
     output.SetSampleRate(1000);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
     clock.Advance(5000);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
 
     clock.Advance(30);
 
@@ -232,7 +239,7 @@ TEST_F(BufferedSampleOutputTest, DiscardForgetsWhatTheSpeakerTook)
 {
     output.SetSampleRate(1000);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
 
     output.Discard();
 
@@ -243,7 +250,7 @@ TEST_F(BufferedSampleOutputTest, DiscardForgetsWhatTheSpeakerTook)
 TEST_F(BufferedSampleOutputTest, WithoutASampleRateTheDurationIsCountedAtTheRateOfTheSystemSounds)
 {
     WriteSamples(160);
-    output.Advance();
+    PlayWhatIsWritten();
 
     clock.Advance(5);
 
@@ -256,13 +263,13 @@ TEST_F(BufferedSampleOutputTest, ASoundAtALowerRateIsNotLengthenedByTheOneBefore
 {
     output.SetSampleRate(1000);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
     clock.Advance(150);
     ASSERT_EQ(output.PendingSamples(), 0u);
 
     output.SetSampleRate(500);
     WriteSamples(100);
-    output.Advance();
+    PlayWhatIsWritten();
 
     EXPECT_EQ(output.PendingSamples(), 100u);
 }
@@ -280,10 +287,81 @@ TEST_F(BufferedSampleOutputTest, ASoundOfNinetySecondsIsStillCountedRight)
             output.Advance();
         }
     }
+    output.Finish();
 
     clock.Advance(89900);
 
     EXPECT_EQ(output.PendingSamples(), rate / 10);
+}
+
+// US-FW-021 CA-10 et CA-13 : un son ne part qu'avec toute l'avance que le haut-parleur peut garder ; un écran dessiné juste après
+// le début ne le hache pas. Il part une fois, quand le haut-parleur ne prend plus rien.
+TEST_F(BufferedSampleOutputTest, ASoundStartsOnceTheSpeakerIsFull)
+{
+    output.SetSampleRate(1000);
+    speaker.room = 150;
+    WriteSamples(100);
+    output.Advance();
+    ASSERT_EQ(speaker.starts, 0);
+
+    WriteSamples(100);
+    output.Advance();
+    output.Advance();
+
+    EXPECT_EQ(speaker.starts, 1);
+}
+
+// US-FW-021 CA-3 : rien ne s'écoule d'un son gardé ; sa durée court depuis le départ, pas depuis la prise.
+TEST_F(BufferedSampleOutputTest, TheDurationOfASoundRunsFromItsStart)
+{
+    output.SetSampleRate(1000);
+    WriteSamples(100);
+    output.Advance();
+    clock.Advance(5000);
+    ASSERT_EQ(output.PendingSamples(), 100u);
+
+    output.Finish();
+    clock.Advance(40);
+
+    EXPECT_EQ(output.PendingSamples(), 60u);
+}
+
+// US-FW-021 CA-13 : un son plus court que l'avance part dès qu'il est arrivé en entier, une seule fois.
+TEST_F(BufferedSampleOutputTest, AFinishedSoundStartsWithoutFillingTheSpeaker)
+{
+    output.SetSampleRate(1000);
+    WriteSamples(100);
+    output.Advance();
+
+    output.Finish();
+    output.Finish();
+
+    EXPECT_EQ(speaker.starts, 1);
+}
+
+// US-FW-021 CA-8 : un son fini sans aucun échantillon ne fait rien partir.
+TEST_F(BufferedSampleOutputTest, FinishingWithoutASampleStartsNothing)
+{
+    output.Finish();
+
+    EXPECT_EQ(speaker.starts, 0);
+}
+
+// US-FW-021 CA-3 et CA-13 : le son suivant refait son avance avant de partir, à la même fréquence aussi.
+TEST_F(BufferedSampleOutputTest, TheNextSoundIsHeldAgainUntilItsOwnStart)
+{
+    output.SetSampleRate(1000);
+    WriteSamples(100);
+    PlayWhatIsWritten();
+    clock.Advance(100);
+
+    output.SetSampleRate(1000);
+    WriteSamples(100);
+    output.Advance();
+    clock.Advance(5000);
+
+    EXPECT_EQ(speaker.starts, 1);
+    EXPECT_EQ(output.PendingSamples(), 100u);
 }
 
 int main(int argc, char **argv)
