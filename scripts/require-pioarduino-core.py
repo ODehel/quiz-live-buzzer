@@ -1,4 +1,4 @@
-"""Arrête tout de suite la construction de l'Advance si PlatformIO Core n'est pas celui de pioarduino.
+"""Arrête la construction de l'Advance, avant la recompilation des bibliothèques, si PlatformIO Core n'est pas celui de pioarduino.
 
 Script PlatformIO `extra_scripts` de type `pre:` (`boards/advance/platformio.ini`). `custom_sdkconfig` y recompile les
 bibliothèques de l'ESP-IDF ; avec PlatformIO Core d'origine (6.2.0), la plateforme remplace `tool-scons` pendant cette

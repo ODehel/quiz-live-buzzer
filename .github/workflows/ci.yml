@@ -231,11 +231,13 @@ jobs:
           cache: pip
           cache-dependency-path: boards/advance/platformio.ini
 
-      # Le `core_dir` de `boards/advance/platformio.ini`.
+      # Le `core_dir` de `boards/advance/platformio.ini`, et la trace des réglages recompilés : sans elle, tout est recompilé à chaque run.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.pio-advance
-          key: pio-advance-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
+          path: |
+            ~/.platformio-adv
+            boards/advance/sdkconfig.defaults
+          key: platformio-adv-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
 
       # Pas celui des autres jobs : avec lui, la recompilation des bibliothèques échoue (`scripts/require-pioarduino-core.py`).
       - name: Install the pioarduino PlatformIO Core
