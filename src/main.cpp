@@ -3,6 +3,7 @@
 #include <string>
 #include <WebSocketsClient.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <vector>
 #include "LcdRenderer.h"
 #include "ArduinoGpioPinReader.h"
@@ -34,12 +35,15 @@
 #include "TouchPanelProfile.h"
 #include "ButtonPin.h"
 #ifdef BOARD_CROWPANEL_ADVANCE
+#include "AdvanceLcd.h"
 #include "ArduinoTouchInterruptLine.h"
 #include "Backlight.h"
 #include "BoardReadinessMessage.h"
 #include "BoardWakeUp.h"
 #include "WireBoardController.h"
 #include "WireI2cDevice.h"
+#else
+#include "Lgfx.h"
 #endif
 #include "TouchButtonReader.h"
 #include "ArduinoHttpPoster.h"
@@ -68,17 +72,16 @@
 #include "EspRestarter.h"
 #include "ConfigurationPage.h"
 #include "ConfigurationPortal.h"
-#include "Lgfx.h"
 #include "GfxScreen.h"
 
-// Taille de la dalle : celle du profil de la carte (`src/Lgfx.h`), source unique de la configuration LGFX et des zones tactiles (`TappableZonesScreen`).
+// Taille de la dalle : celle du profil de la carte (`BoardPanel`), source unique de la configuration de l'écran et des zones tactiles (`TappableZonesScreen`).
 constexpr int PanelWidth = BoardPanel.width;
 constexpr int PanelHeight = BoardPanel.height;
 
-LGFX lcd;
-
-// Le tactile de la carte : celui de l'Advance quand l'env `esp32-advance` définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `lib/rendering/BoardPanel.h`).
+// L'écran, le tactile et le bouton de la carte : ceux de l'Advance quand l'env `esp32-advance` (`boards/advance/platformio.ini`) définit `BOARD_CROWPANEL_ADVANCE`, le Basic sinon (comme `BoardPanel`, `lib/rendering/BoardPanel.h`).
 #ifdef BOARD_CROWPANEL_ADVANCE
+// Le pilote RGB de l'ESP-IDF et son bounce buffer : avec celui de LovyanGFX, l'image se décalait en jeu (décision #251).
+AdvanceLcd lcd;
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Advance;
 // Le contrôleur de la carte (0x30) et son rétro-éclairage : le bus I²C qu'il ouvre est celui du tactile, ses broches sont écrites une seule fois, dans le profil.
 WireBoardController boardController{BoardTouch.sdaPin, BoardTouch.sclPin};
@@ -86,6 +89,7 @@ Backlight backlight{boardController};
 // Le bouton rouge sur le GPIO 44 (RX de l'UART0) : `pinBuzzReader.Begin()`, après `Serial.begin`, reprend la broche ; le port série ne fait plus qu'émettre.
 constexpr int BoardButtonPin = ButtonPins::Advance;
 #else
+LGFX lcd;
 constexpr const TouchPanelProfile &BoardTouch = TouchPanelProfiles::Basic;
 constexpr int BoardButtonPin = ButtonPins::Basic;
 #endif
@@ -191,7 +195,8 @@ void EnterConfigurationMode()
     configurationMode = true;
     WiFi.mode(WIFI_AP);
     MacAddress mac{};
-    WiFi.softAPmacAddress(mac.data());
+    // Lue dans le pilote : avec Arduino 3.3.9, `WiFi.softAPmacAddress` lit une copie remplie plus tard, à l'événement du démarrage, donc parfois encore à zéro ici (deux buzzers auraient le même nom).
+    esp_wifi_get_mac(WIFI_IF_AP, mac.data());
     configurationModeEntry.Enter(mac);
     configurationPortal.Begin();
     // La MAC lue par le point d'accès, pour comparer au contrôle à la main ses 4 derniers chiffres au nom `BuzzOLive-XXXX` (constat 17).
@@ -221,7 +226,9 @@ void setup()
     pinMode(2, OUTPUT);
     digitalWrite(2, HIGH); // backlight dalle (GPIO2), Basic ; l'Advance l'allume par le contrôleur de la carte, plus haut
 #endif
-    lcd.init();            // pilote la dalle DIS07050H
+    // Un pilote de dalle qui ne démarre pas n'arrête pas le démarrage : sur l'Advance, l'écran reste vide, comme pour ses puces muettes (décision #249) ; sur le Basic, le dessin qui suit n'est pas protégé (US-FW-005).
+    if (!lcd.init())
+        Serial.println("Panel driver did not start: the screen stays blank.");
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 

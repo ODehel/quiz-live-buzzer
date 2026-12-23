@@ -7,7 +7,7 @@
 
 Après l'ambiance visuelle (`start-05`, `rank-01`), le buzzer devient **audible**, puis **illustré**. Choix d'Olivier du 2026-12-06 : on spécifie **directement pour le CrowPanel Advance 5.0** (IPS 800×480, **16 Mo de flash**, PSRAM OPI, haut-parleur et micro intégrés), qu'il compte acheter. Le **Basic** (4 Mo, table sans OTA de la décision #141) reste sur l'environnement actuel, sans médias.
 
-**Tranche 0, prérequis de tout le jalon** : un environnement de build pour l'Advanced (écran IPS et son pilote, tactile, table de partitions de 16 Mo, broches audio). L'env `esp32-advance` existe (décisions #190 à #201, #249) ; reste la table de 16 Mo. Cartes reçues le 2026-12-22 (V1.5).
+**Tranche 0, prérequis de tout le jalon** : un environnement de build pour l'Advanced (écran IPS et son pilote, tactile, table de partitions de 16 Mo, broches audio). L'env `esp32-advance` existe (décisions #190 à #201, #249), dans son propre projet `boards/advance/`, sous Arduino 3.3.9 (décision #251) ; reste la table de 16 Mo. Cartes reçues le 2026-12-22 (V1.5).
 
 Trois lots, dans cet ordre :
 

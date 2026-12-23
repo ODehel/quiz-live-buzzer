@@ -1,13 +1,14 @@
 """Active -Wall -Wextra -Werror sur notre code seulement (src/, lib/, test/), pas sur les tiers.
-Sur l'env esp32, refuse aussi toute trame de pile de plus de 2 048 octets dans ce même code.
+Sur les envs du firmware (esp32, esp32-advance), refuse aussi toute trame de pile de plus de 2 048 octets dans ce même code.
 
 Script PlatformIO `extra_scripts` de type `pre:` (déclaré dans platformio.ini, section [env]) : il doit
 tourner avant que PlatformIO collecte les sources. Un `-Werror` dans `build_flags` atteindrait aussi les
 bibliothèques tierces (`.pio/libdeps/`) et le framework, que PlatformIO compile avec les mêmes flags ;
 `build_src_flags` ne couvre que `src/`, alors que `lib/` est compilé comme des bibliothèques.
 
-Le premier dossier du chemin du fichier source, relatif à la racine du projet, est comparé à la liste
-blanche de nos dossiers ; tout le reste (`.pio/libdeps/`, framework hors du projet) est inchangé.
+Le premier dossier du chemin du fichier source, relatif à la racine du dépôt, est comparé à la liste
+blanche de nos dossiers. La racine du dépôt est le parent de `src_dir` : le projet de `boards/advance/`
+(décision #251) lit `../../src`, hors de son propre dossier ; tout le reste (`.pio/libdeps/`, framework hors du projet) est inchangé.
 Le chemin est recalculé ici : `node.srcnode().get_path()`, sur lequel le motif de `AddBuildMiddleware`
 est comparé, est absolu sous PlatformIO 6.2.0 (constaté en CI, run 46144333770).
 """
@@ -33,14 +34,15 @@ CLASSES_EXEMPTED_BY_THE_FRAMEWORK = [
 # -Wunused-parameter n'est pas forcé : sur esp32, les en-têtes de LovyanGFX inclus par src/main.cpp (non -isystem)
 # en déclenchent 33 ; le -Wno-unused-parameter du framework reste donc, -Wextra ne le réactive pas. Natif : actif.
 WARNING_FLAGS = ["-Wall", "-Wextra", "-Werror"] + CLASSES_EXEMPTED_BY_THE_FRAMEWORK
-# esp32 seulement : la pile de loopTask fait 8 192 octets, une trame de plus de 2 Ko en prendrait le quart
+# firmware seulement (Basic et Advance) : la pile de loopTask fait 8 192 octets, une trame de plus de 2 Ko en prendrait le quart
 # (décision #154). En natif (-O0, 64 bits), les trames sont plus grosses et la pile n'est pas celle du buzzer.
-STACK_FRAME_FLAGS = {"esp32": ["-Werror=frame-larger-than=2048"]}
+FIRMWARE_STACK_FRAME_FLAGS = ["-Werror=frame-larger-than=2048"]
+STACK_FRAME_FLAGS = {"esp32": FIRMWARE_STACK_FRAME_FLAGS, "esp32-advance": FIRMWARE_STACK_FRAME_FLAGS}
 
 
 def is_our_source(env, node):
     try:
-        relative_path = os.path.relpath(node.srcnode().abspath, env.subst("$PROJECT_DIR"))
+        relative_path = os.path.relpath(node.srcnode().abspath, os.path.dirname(env.subst("$PROJECT_SRC_DIR")))
     except ValueError:
         # Windows : fichier et projet sur deux lecteurs (framework sous %USERPROFILE%) : pas à nous.
         return False

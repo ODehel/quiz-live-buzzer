@@ -13,8 +13,8 @@
 #include "Countdown.h"
 #include "StationConnection.h"
 
-// La logique pure commune aux sondes de l'écran (`tools/tearing-probe/`, `tools/shift-probe/`, `tools/bounce-trial/`) : cadence, durées, lignes du port série, Wi-Fi enregistré.
-// Sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `StationConnection`, de `lib/`) ; testée en natif par les suites des deux sondes.
+// La logique pure des sondes de l'écran qui ne dépend pas de leurs scénarios, lue par `tools/tearing-probe/` (la sonde de l'Advance, qui la partageait, est retirée : décision #251) : cadence, durées, lignes du port série, Wi-Fi enregistré.
+// Sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `StationConnection`, de `lib/`) ; testée en natif par `test/test_tearing_probe`.
 namespace ProbeBasics
 {
     // Une action toutes les 500 ms, la demi-période du clignotement (`RetainingScreen::BlinkHalfPeriodMilliseconds`, privée : valeur recopiée), pendant 10 s.

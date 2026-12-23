@@ -1,5 +1,5 @@
-#ifndef BOUNCE_TRIAL_ESP_RGB_SIGNALS_H
-#define BOUNCE_TRIAL_ESP_RGB_SIGNALS_H
+#ifndef ESP_RGB_SIGNALS_H
+#define ESP_RGB_SIGNALS_H
 
 #include <array>
 #include <cstddef>

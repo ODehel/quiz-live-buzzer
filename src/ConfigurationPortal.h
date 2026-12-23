@@ -3,6 +3,7 @@
 
 #include <DNSServer.h>
 #include <WebServer.h>
+#include <esp_arduino_version.h>
 #include "ConfigurationPage.h"
 #include "ConfigurationRequests.h"
 
@@ -18,15 +19,28 @@ private:
     private:
         ConfigurationRequests requests;
 
+        // Arduino 2.0.17 (Basic) et 3.3.9 (Advance) ne déclarent pas les mêmes fonctions virtuelles : l'URL par copie ou par référence, et `canHandle` et `canRaw` sans ou avec le serveur.
+        // En 3.3.9, `WebServer` n'appelle que ces deux dernières avec le serveur, et leur version de base rend faux sans appeler les anciennes : redéfinir les anciennes compile, mais toute page répond 404.
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+        using RequestUri = const String &;
+
     public:
+        bool canHandle(WebServer &, HTTPMethod, RequestUri) override { return true; }
+        bool canRaw(WebServer &, RequestUri) override { return true; }
+#else
+        using RequestUri = String;
+
+    public:
+        bool canHandle(HTTPMethod, RequestUri) override { return true; }
+        bool canRaw(RequestUri) override { return true; }
+#endif
+
         explicit PageHandler(ConfigurationPage &page) : requests(page)
         {
         }
 
-        bool canHandle(HTTPMethod method, String uri) override;
-        bool canRaw(String uri) override;
-        void raw(WebServer &server, String requestUri, HTTPRaw &raw) override;
-        bool handle(WebServer &server, HTTPMethod requestMethod, String requestUri) override;
+        void raw(WebServer &server, RequestUri requestUri, HTTPRaw &raw) override;
+        bool handle(WebServer &server, HTTPMethod requestMethod, RequestUri requestUri) override;
     };
 
     PageHandler pageHandler;

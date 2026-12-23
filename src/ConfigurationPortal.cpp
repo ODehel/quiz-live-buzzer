@@ -19,17 +19,7 @@ namespace
     }
 }
 
-bool ConfigurationPortal::PageHandler::canHandle(HTTPMethod, String)
-{
-    return true;
-}
-
-bool ConfigurationPortal::PageHandler::canRaw(String)
-{
-    return true;
-}
-
-void ConfigurationPortal::PageHandler::raw(WebServer &server, String, HTTPRaw &raw)
+void ConfigurationPortal::PageHandler::raw(WebServer &server, RequestUri, HTTPRaw &raw)
 {
     if (raw.status == RAW_START)
         requests.BodyStarted(AnnouncedLength(server));
@@ -39,7 +29,7 @@ void ConfigurationPortal::PageHandler::raw(WebServer &server, String, HTTPRaw &r
         requests.BodyAborted();
 }
 
-bool ConfigurationPortal::PageHandler::handle(WebServer &server, HTTPMethod requestMethod, String)
+bool ConfigurationPortal::PageHandler::handle(WebServer &server, HTTPMethod requestMethod, RequestUri)
 {
     Send(server, requests.Respond(requestMethod == HTTP_POST, AnnouncedLength(server)));
     return true;

@@ -18,8 +18,8 @@
 #include "ProbeBasics.h"
 #include "StationConnection.h"
 
-// Le code de la carte commun aux sondes de l'écran : port série, écrans de pause, flot UDP, Wi-Fi enregistré, S5. Inclus par un seul fichier `.cpp` par programme.
-// `src/GfxScreen.h` et les adaptateurs du Wi-Fi du firmware normal sont repris tels quels. Compile avec Arduino 2.0.17 et 3.3.9.
+// Le code de la carte des sondes de l'écran : port série, écrans de pause, flot UDP, Wi-Fi enregistré, S5. Inclus par un seul fichier `.cpp` par programme.
+// `src/GfxScreen.h` et les adaptateurs du Wi-Fi du firmware normal sont repris tels quels.
 namespace ProbeDevice
 {
     using namespace ProbeBasics;
