@@ -201,6 +201,18 @@ TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByTheTextWithoutZonesAreNot
     EXPECT_FALSE(ReferenceMarkedZones() == other);
 }
 
+// US-FW-011 CA-12 : ce qui est à repeindre voyage dans le modèle ; deux écrans du même contenu, l'un entier, l'autre partiel, ne sont pas égaux.
+TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByWhatIsRedrawnAreNotEqual)
+{
+    MarkedZonesScreen markOnly = ReferenceMarkedZones();
+    markOnly.redraw = MarkedZonesRedraw::Mark;
+    MarkedZonesScreen markAndHeader = ReferenceMarkedZones();
+    markAndHeader.redraw = MarkedZonesRedraw::MarkAndHeader;
+
+    EXPECT_FALSE(ReferenceMarkedZones() == markOnly);
+    EXPECT_FALSE(markOnly == markAndHeader);
+}
+
 TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
 {
     EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Autre titre", "Trop de joueurs", "Préviens le maître du jeu"}));
