@@ -5148,3 +5148,27 @@ Alternatives écartées :
 **Conséquences** — `DEBTS.md` : « Écran noir très bref juste après un vote » supprimée, le smoke confirme ; nouvelle dette « Résultat et envoi raté : écran encore redessiné en entier ».
 
 **Fichiers** : `lib/rendering/{ScreenModel,RetainingScreen}.h`, `src/GfxScreen.h`, `test/` (`test_retaining_screen`, `test_screen_model`, `test_tappable_zones`, `test_connection`), `tools/screen-render/{redraw-check.cpp,README.md}`, US-FW-011, US-FW-016, `DEBTS.md`.
+
+
+## #253 — feat(sound): play the hub's jingles on the speaker
+
+**Date** : 2026-12-23. **Contexte** — le lecteur du son d'une `url` était écrit et testé, mais rien n'était branché (décisions #177 à #189). Les cartes Advance et les haut-parleurs sont arrivés, et l'image de l'Advance est stable depuis la décision #251.
+
+**Choix d'Olivier** (2026-12-23, deux cartes du thread) —
+- **Jingles et sons de question** dans cette PR ; les dix sons système ensuite (F3).
+- **La veille du Wi-Fi coupée dès le démarrage**, sur l'Advance : elle est active par défaut et retarde les paquets, pour le son comme pour les appuis. Le coût en autonomie est accepté, non mesuré.
+
+**Décision** —
+- **Pilote** : `I2sSpeaker` passe à `driver/i2s_std.h` (ESP-IDF 5). Il ne sert plus que l'Advance ; le Basic reste muet, ses broches 4, 5 et 6 étant des lignes de sa dalle.
+- **Avance du haut-parleur** : 32 tampons de 256 trames (32 Kio de RAM interne), soit 170 ms à 48 kHz au lieu de 43. `loop()` ne nourrit pas le haut-parleur pendant qu'il dessine, et un écran entier est estimé à 130 ms (104 ms mesurés sur le Basic, dessin environ 28 % plus lent à l'essai de l'Advance).
+- **Un son n'est fini qu'une fois entendu** : `SpeakerTail` déduit du temps écoulé ce que le haut-parleur a pris sans l'avoir joué. Sans cela, l'ampli se serait coupé avant la fin du son, et un son suivant d'une autre fréquence l'aurait tronqué.
+- **Tour du son à part** : `SoundLoop` tourne à chaque `loop()`, même réseau arrêté. `BuzzerLoop` ne fait plus rien après une élimination : l'ampli serait resté allumé.
+- **Haut-parleur qui ne démarre pas** : une ligne sur le port série, les échantillons sont perdus, le jeu continue.
+
+**Écartés** — une tâche FreeRTOS qui nourrirait le haut-parleur (partage de données entre deux tâches, inutile si l'avance suffit) ; garder l'ancien pilote I²S (déprécié) ; lire plus de 512 octets par tour (à faire si le son se hache, dette) ; couper la veille du Wi-Fi pendant les sons seulement (écarté par Olivier).
+
+**Preuves** — `test_sound_loop` (5 tests, la chaîne entière sur un haut-parleur factice), 6 tests de plus à `test_buffered_sample_output`. `I2sSpeaker` et le câblage : compilés par la CI, non testables en natif. Smoke test sur l'Advance : à jouer.
+
+**Conséquences** — `DEBTS.md` : « `I2sSpeaker` hors du build », « Lecteur de son : non câblé » et « commandes de l'ampli jamais envoyées » supprimées ; nouvelle dette « Veille du Wi-Fi coupée : autonomie et Bluetooth ».
+
+**Fichiers** : `src/{main.cpp,I2sSpeaker.h,I2sSpeaker.cpp,WiFiHttpStream.cpp}`, `lib/sound/{SpeakerTail,SoundLoop,BufferedSampleOutput,Speaker,AmplifiedSoundPlayer,SpeakerAmplifier}.h`, `lib/dispatch/HubMessageDispatcher.h`, `boards/advance/platformio.ini`, `test/{test_sound_loop,test_buffered_sample_output,test_sound_player}/`, US-FW-021, `JALON-images-et-sons.md`, `DEBTS.md`.
