@@ -6,9 +6,11 @@ namespace
 {
     // Pile de la tâche : celle de `loop()`, où ce tour tournait ; non mesurée.
     constexpr uint32_t SoundTaskStackBytes = 8192;
-    // Au-dessus de `loop()` (1), bien au-dessous du Wi-Fi ; sur le cœur 0, loin du dessin et de l'interruption qui recopie l'image.
+    // Au-dessus de `loop()` (1) : le son interrompt le dessin d'un écran. Sur le même cœur que `loop()` : sur le cœur 0, les deux se
+    // disputent la mémoire externe en même temps, l'interruption qui recopie l'image prend du retard et l'image se décale (smoke du
+    // 2026-12-23 ; la documentation RGB de l'ESP-IDF décrit ce cas).
     constexpr UBaseType_t SoundTaskPriority = 2;
-    constexpr BaseType_t SoundTaskCore = 0;
+    constexpr BaseType_t SoundTaskCore = 1;
     // Un tour lit 512 octets au plus, soit 2,7 ms de son en stéréo à 48 kHz : il en faut un plus souvent que cela.
     constexpr TickType_t PauseBetweenTurns = pdMS_TO_TICKS(1);
 
