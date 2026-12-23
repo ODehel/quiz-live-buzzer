@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstdint>
+#include <functional>
+#include <future>
 #include <string>
 #include <vector>
 #include "../mocks/BoardControllerFakes.h"
@@ -158,6 +161,65 @@ TEST_F(SoundLoopTest, AJingleStartsOnceItHasArrivedWhenItIsShorterThanTheAdvance
 
     EXPECT_EQ(speaker.starts, 1);
 }
+
+// US-FW-021 CA-1 et CA-3 : une demande passe par le tour du son ; un son système (muet, F3) laisse la place au jingle derrière lui.
+TEST_F(SoundLoopTest, ARequestGoesToTheQueue)
+{
+    loop.Enqueue("buzz");
+    loop.EnqueueUrl(JingleUrl);
+
+    ASSERT_EQ(http.requests.size(), 1u);
+    EXPECT_EQ(http.requests[0].url, JingleUrl);
+}
+
+// US-FW-021 CA-5 et CA-6 : l'élimination et la perte de liaison passent par le tour du son ; les deux coupent le jingle en cours.
+TEST_F(SoundLoopTest, TheEliminationAndALostLinkCutTheJingleInProgress)
+{
+    loop.EnqueueUrl(JingleUrl);
+    loop.OnLinkLost();
+    ASSERT_EQ(http.closes, 1);
+
+    loop.EnqueueUrl(NextUrl);
+    loop.OnEliminated();
+    EXPECT_EQ(http.closes, 2);
+
+    loop.EnqueueUrl(JingleUrl);
+    EXPECT_EQ(http.requests.size(), 2u);
+}
+
+// US-FW-021 CA-10 : le son tourne dans sa propre tâche, les demandes viennent de `loop()`. Pendant qu'un tour travaille (ici, il
+// lance le son suivant), chaque appel venu d'ailleurs attend qu'il ait fini.
+class SoundLoopFromAnotherTaskTest : public SoundLoopTest, public ::testing::WithParamInterface<std::function<void(SoundLoop &)>>
+{
+};
+
+TEST_P(SoundLoopFromAnotherTaskTest, WaitsForTheTurnInProgress)
+{
+    PlayAShortJingle();
+    loop.EnqueueUrl(NextUrl);
+    clock.Advance(1);
+    std::future<void> call;
+    std::future_status duringTheTurn = std::future_status::ready;
+    http.whileSending = [&]
+    {
+        if (call.valid())
+            return;
+        call = std::async(std::launch::async, [this] { GetParam()(loop); });
+        duringTheTurn = call.wait_for(std::chrono::milliseconds(50));
+    };
+
+    loop.Tick();
+    call.get();
+
+    EXPECT_EQ(duringTheTurn, std::future_status::timeout);
+}
+
+INSTANTIATE_TEST_SUITE_P(EveryCall, SoundLoopFromAnotherTaskTest,
+                         ::testing::Values([](SoundLoop &loop) { loop.Tick(); },
+                                           [](SoundLoop &loop) { loop.Enqueue("buzz"); },
+                                           [](SoundLoop &loop) { loop.EnqueueUrl(JingleUrl); },
+                                           [](SoundLoop &loop) { loop.OnEliminated(); },
+                                           [](SoundLoop &loop) { loop.OnLinkLost(); }));
 
 int main(int argc, char **argv)
 {
