@@ -21,6 +21,7 @@ public:
     void SetSampleRate(uint32_t rate)
     {
         sampleRate = rate;
+        Forget();
     }
 
     void OnTaken(size_t samples, unsigned long now)
