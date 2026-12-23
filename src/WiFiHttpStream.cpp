@@ -5,8 +5,8 @@
 
 namespace
 {
-    // Pile de la tâche : la résolution du nom, `WiFiClient::connect` et `write`.
-    constexpr uint32_t ConnectTaskStackBytes = 4096;
+    // Pile de la tâche : la résolution du nom, `WiFiClient::connect`, `write`, et le journal d'erreur d'Arduino sur un hub injoignable ; non mesurée.
+    constexpr uint32_t ConnectTaskStackBytes = 6144;
     constexpr UBaseType_t ConnectTaskPriority = 1;
 
     using SharedConnection = std::shared_ptr<WiFiHttpStream::Connection>;

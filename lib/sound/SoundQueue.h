@@ -5,9 +5,10 @@
 #include <deque>
 #include <string>
 #include "SoundPlayer.h"
+#include "SoundRequests.h"
 #include "SystemSounds.h"
 
-class SoundQueue
+class SoundQueue : public SoundRequests
 {
 private:
     // Un son de la file : un son système désigné par son `sound_id`, ou un son distant désigné par son `url` (son d'une question, US-FW-021 CA-7).
@@ -97,18 +98,18 @@ public:
     {
     }
 
-    void Enqueue(const std::string &soundId)
+    void Enqueue(const std::string &soundId) override
     {
         Push({QueuedSound::Source::System, soundId});
     }
 
     // Le son d'une question suit la même file que les sons système (US-FW-021 CA-3, CA-7).
-    void EnqueueUrl(const std::string &url)
+    void EnqueueUrl(const std::string &url) override
     {
         Push({QueuedSound::Source::Url, url});
     }
 
-    // Un tour de `loop()` : lance le son suivant quand le lecteur est libre. Ne bloque pas.
+    // Un tour du son : lance le son suivant quand le lecteur est libre. Ne bloque pas.
     // Un son qui ne démarre pas est abandonné, sans relance : la file passe au suivant (US-FW-021 CA-8).
     // Une ambiance arrivée à son tour avec un autre son derrière elle est sautée, jamais jouée (US-FW-021 CA-4).
     void Advance()
@@ -127,7 +128,7 @@ public:
     }
 
     // Silence total une fois Éliminé : le son en cours est coupé, la file vidée, plus rien n'est joué (US-FW-021 CA-5).
-    void OnEliminated()
+    void OnEliminated() override
     {
         isEliminated = true;
         soundPlayer.Stop();
@@ -135,7 +136,7 @@ public:
     }
 
     // La file est vidée (un son d'événement passé est périmé) ; le son préchargé en cours se termine, le son d'une question, lu en flux, est coupé (US-FW-021 CA-6).
-    void OnLinkLost()
+    void OnLinkLost() override
     {
         waiting.clear();
         if (IsStreamed(current.source))

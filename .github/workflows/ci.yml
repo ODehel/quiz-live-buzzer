@@ -220,8 +220,8 @@ jobs:
   # (US-FW-022 CA-18) est dans `esp32-build` : elle lit `src/` et `lib/`, communs aux deux.
   esp32-advance-build:
     runs-on: ubuntu-26.04
-    # Premier run à froid : plus de 1 Go à télécharger.
-    timeout-minutes: 30
+    # À froid : plus de 1 Go à télécharger, et les bibliothèques de l'ESP-IDF à recompiler (`custom_sdkconfig`, décision #253).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -231,14 +231,17 @@ jobs:
           cache: pip
           cache-dependency-path: boards/advance/platformio.ini
 
-      # Le `core_dir` de `boards/advance/platformio.ini`.
+      # Le `core_dir` de `boards/advance/platformio.ini`, et la trace des réglages recompilés : sans elle, tout est recompilé à chaque run.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.pio-advance
-          key: pio-advance-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
+          path: |
+            ~/.platformio-adv
+            boards/advance/sdkconfig.defaults
+          key: platformio-adv-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
 
-      - name: Install PlatformIO
-        run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
+      # Pas celui des autres jobs : avec lui, la construction échoue après la recompilation des bibliothèques (`scripts/require-pioarduino-core.py`).
+      - name: Install the pioarduino PlatformIO Core
+        run: pip install pioarduino==6.1.19
 
       # La commande du poste d'Olivier, sans l'envoi. Un binaire plus gros que la partition `factory` fait échouer le build.
       - name: Build the esp32-advance environment

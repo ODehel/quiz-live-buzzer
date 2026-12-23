@@ -42,6 +42,16 @@
 #include "BoardWakeUp.h"
 #include "WireBoardController.h"
 #include "WireI2cDevice.h"
+#include "AmplifiedSoundPlayer.h"
+#include "BufferedSampleOutput.h"
+#include "I2sSpeaker.h"
+#include "JingleDownloader.h"
+#include "SoundLoop.h"
+#include "SoundQueue.h"
+#include "SoundTask.h"
+#include "SpeakerAmplifier.h"
+#include "StreamingSoundPlayer.h"
+#include "WiFiHttpStream.h"
 #else
 #include "Lgfx.h"
 #endif
@@ -141,7 +151,24 @@ DebouncedButtonReader debouncedPhysicalButtonReader{physicalButtonReader, arduin
 AcceptedTokenTracker acceptedTokenTracker;
 TokenSessionMessageSender tokenSessionMessageSender{payloadSocketWriter, MessageSerializer{}, taskAsyncLogin, arduinoClock, LOGIN_TIMEOUT_MS, loginRefusalHalt, acceptedTokenTracker};
 BuzzerButtonPressTranslator buzzerButtonPressTranslator{buzzerBehavior};
+#ifdef BOARD_CROWPANEL_ADVANCE
+// Le son d'une `url`, jingle ou son d'une question (US-FW-021 CA-1, CA-7, CA-12, CA-13) : du hub au haut-parleur, ampli allumé le temps du son.
+constexpr unsigned long SOUND_TIMEOUT_MS = 10000; // sans premier son, ou sans octet une fois le son commencé (CA-8)
+WiFiHttpStream soundHttpStream;
+I2sSpeaker speaker;
+BufferedSampleOutput sampleOutput{speaker, arduinoClock};
+JingleDownloader jingleDownloader{soundHttpStream, arduinoClock, acceptedTokenTracker, sampleOutput, SOUND_TIMEOUT_MS};
+StreamingSoundPlayer streamingSoundPlayer{jingleDownloader, sampleOutput};
+SpeakerAmplifier speakerAmplifier{boardController};
+AmplifiedSoundPlayer amplifiedSoundPlayer{streamingSoundPlayer, speakerAmplifier, arduinoClock};
+SoundQueue soundQueue{amplifiedSoundPlayer};
+SoundLoop soundLoop{streamingSoundPlayer, soundQueue, amplifiedSoundPlayer};
+SoundTask soundTask;
+HubMessageDispatcher hubMessageDispatcher{buzzerBehavior, soundLoop};
+#else
+// Pas de son sur le Basic : les broches du haut-parleur sont des lignes de sa dalle.
 HubMessageDispatcher hubMessageDispatcher{buzzerBehavior};
+#endif
 ButtonPressDetector buttonPressDetector{debouncedPhysicalButtonReader, buzzerButtonPressTranslator};
 ButtonPressDetector touchPressDetector{touchButtonReader, buzzerButtonPressTranslator};
 ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker};
@@ -211,12 +238,15 @@ void setup()
     WiFi.persistent(false);
     Serial.begin(115200);
 #ifdef BOARD_CROWPANEL_ADVANCE
+    // La veille du Wi-Fi, active par défaut, retarde les paquets : ni le son en flux ni les appuis ne l'attendent (décision #253). Retenu jusqu'au démarrage de la station.
+    WiFi.setSleep(false);
     // Le bus d'abord : le GT911 de l'Advance (0x5D) est sur le même que le contrôleur (0x30). Puis l'attente des deux puces (décision #249), avant le rétro-éclairage et le tactile.
     // Une puce muette n'arrête pas le démarrage : l'écran peut rester noir, le tactile muet.
     boardController.Begin();
     Serial.println(BoardReadinessMessage(boardWakeUp.WaitUntilReady()).c_str());
     if (!backlight.SwitchOn())
         Serial.println("Board controller (0x30) did not answer: the backlight stays off.");
+    speakerAmplifier.SwitchOff(); // un redémarrage pendant un son l'aurait laissé allumé
 #endif
     gt911.Begin();
     pinBuzzReader.Begin();
@@ -229,6 +259,11 @@ void setup()
     // Un pilote de dalle qui ne démarre pas n'arrête pas le démarrage : sur l'Advance, l'écran reste vide, comme pour ses puces muettes (décision #249) ; sur le Basic, le dessin qui suit n'est pas protégé (US-FW-005).
     if (!lcd.init())
         Serial.println("Panel driver did not start: the screen stays blank.");
+#ifdef BOARD_CROWPANEL_ADVANCE
+    // Après la dalle : si la RAM interne manquait, c'est le son qui s'en passerait, pas l'écran.
+    if (!speaker.Begin())
+        Serial.println("Speaker driver did not start: the buzzer stays mute.");
+#endif
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 
@@ -240,6 +275,10 @@ void setup()
         return;
     }
     buzzerConfiguration = *configuration;
+#ifdef BOARD_CROWPANEL_ADVANCE
+    if (!soundTask.Start(soundLoop))
+        Serial.println("Sound task did not start: the buzzer stays mute.");
+#endif
     if (startupSequence.Run() == StartupOutcome::Halted)
         Serial.println("Login refused by the hub (invalid credentials or malformed request). Startup halted.");
     else

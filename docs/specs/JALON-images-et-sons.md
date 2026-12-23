@@ -60,6 +60,7 @@ Hub d'abord pour l'émission (session de cadrage hub, puis `feat(websocket)`), m
 | F2 | `chore(sound): queue the system sound messages` | `sound_id` lu, file de quatre, ambiance coupée, Éliminé et liaison perdue (CA-1 à CA-6, CA-8, CA-9), lecteur factice ; code dormant ; **fait : décision #148** | non |
 | F2b | `chore(sound): queue the sound of a question` | `question_media` lu (US-FW-020 CA-1, sans écran), l'`url` d'un son de question mise dans la même file, muette sur un buzzer armé, coupée à la perte de liaison (US-FW-021 CA-7, et CA-3 à CA-6, CA-8 pour cet élément), port `PlayUrl` sans adaptateur ; code dormant, avance sur le lot C ; **fait : décision #151** | non |
 | F3 | `feat(sound): play the system sounds on the speaker` | analyse du WAV, I²S, montage LittleFS, câblage, volume, faux hub à une touche par son (CA-10, CA-11, CA-13) | **oui**, carte et haut-parleur requis |
+| C1 | `feat(sound): play the hub's jingles on the speaker` | le son d'une `url` (jingle, son d'une question) du hub au haut-parleur de l'Advance (US-FW-021 CA-7, CA-12, CA-13) ; passé **avant F3** (choix d'Olivier du 2026-12-23) : le code était écrit, il restait à le brancher ; **fait : décision #253** | **oui**, sur l'Advance |
 
 Le scope `sound` (« Son ») est ajouté au glossaire des noms de discussion (décision #148). Les lots B et C sont à cadrer après F3 (mesures réelles).
 

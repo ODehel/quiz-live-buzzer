@@ -7,7 +7,7 @@
 #include <string>
 
 // Le port du client HTTP qui reçoit une réponse en flux (US-FW-021 CA-12), tel que `JingleDownloader` le lit. Aucun appel ne
-// bloque (CA-10) : `Get` envoie la requête et rend la main, la suite se lit à chaque tour de `loop()`.
+// bloque (CA-10) : `Get` envoie la requête et rend la main, la suite se lit à chaque tour du son.
 class HttpStream
 {
 public:

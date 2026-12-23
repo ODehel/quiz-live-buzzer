@@ -47,7 +47,7 @@ protected:
     FakeClock clock;
     FakeCurrentTokenReader tokenReader;
     FakeSpeaker speaker;
-    BufferedSampleOutput output{speaker, FullScaleVolumePercent};
+    BufferedSampleOutput output{speaker, clock, FullScaleVolumePercent};
     JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
     StreamingSoundPlayer player{downloader, output};
     SoundQueue queue{player};
@@ -450,7 +450,7 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, ALostLinkClosesTheStreamOfTheJingle
 }
 
 // US-FW-021 CA-3, CA-10 et CA-12, de bout en bout jusqu'au haut-parleur : un jingle est joué en entier à la fréquence de son
-// en-tête ; le son suivant n'est demandé qu'une fois le haut-parleur servi, sans faire taire la fin du jingle.
+// en-tête ; le son suivant n'est demandé qu'une fois le jingle joué, pas seulement pris par le haut-parleur, sans faire taire la fin du jingle.
 TEST_F(SoundQueueOnTheSpeakerTest, AJingleIsPlayedToItsEndAtItsRateBeforeTheNextSoundIsRequested)
 {
     queue.EnqueueUrl(JingleUrl);
@@ -461,6 +461,9 @@ TEST_F(SoundQueueOnTheSpeakerTest, AJingleIsPlayedToItsEndAtItsRateBeforeTheNext
     Turn();
     ASSERT_EQ(http.requests.size(), 1u);
     speaker.room = SIZE_MAX;
+    Turn();
+    ASSERT_EQ(http.requests.size(), 1u);
+    clock.Advance(1);
 
     Turn();
 
