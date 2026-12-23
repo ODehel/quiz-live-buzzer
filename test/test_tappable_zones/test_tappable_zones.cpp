@@ -295,6 +295,20 @@ TEST_F(TappableZonesScreenTest, AMarkedZonesScreenDeactivatesTheZones)
     EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
 }
 
+// Né vert (contrat, muté) : US-FW-011 CA-10, CA-13, décision #252 : un vote qui ne repeint que sa marque désactive les zones comme un écran entier, et arrive tel quel à l'écran.
+TEST_F(TappableZonesScreenTest, AVoteThatRedrawsOnlyItsMarkDeactivatesTheZones)
+{
+    ShowTheFourZones();
+    MarkedZonesScreen vote{"Question 3", {"un", "deux", "trois", "quatre"}, 1, std::nullopt, "", true};
+    vote.redraw = MarkedZonesRedraw::Mark;
+    EXPECT_CALL(inner, Display(TopBar::ForPlayer(""), ScreenModel{vote})).Times(1);
+
+    screen.Display(TopBar::ForPlayer(""), vote);
+
+    EXPECT_EQ(TouchedAt(600, 150), ButtonInput::Unknown);
+    EXPECT_EQ(TouchedAt(100, 400), ButtonInput::Unknown);
+}
+
 TEST_F(TappableZonesScreenTest, AnMcqResultScreenDeactivatesTheZones)
 {
     ShowTheFourZones();

@@ -1496,6 +1496,45 @@ TEST_F(VoteRedrawTest, AnotherChosenZoneRedrawsTheWholeScreen)
     EXPECT_EQ(RedrawOf(topBar, MarkedZonesScreen{"", {}, 2, std::nullopt, "", true}), MarkedZonesRedraw::WholeScreen);
 }
 
+// Nés verts (contrat), chacun muté.
+// US-FW-013 CA-5 : le résultat change les quatre cartes ; il reste un écran entier (décision #252).
+TEST_F(VoteRedrawTest, TheResultRedrawsTheWholeScreen)
+{
+    const MarkedZonesScreen resultB{"Bonne réponse : B", {}, 1, 1, "Bonne réponse : B"};
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+
+    EXPECT_EQ(RedrawOf(topBar, resultB), MarkedZonesRedraw::WholeScreen);
+}
+
+// Après un résultat, les cartes ne sont plus celles de la question (or, estompées) : un accusé tardif les repeint toutes.
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterAResultRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, MarkedZonesScreen{"Bonne réponse : B", {}, 1, 1, "Bonne réponse : B"});
+
+    EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::WholeScreen);
+}
+
+// US-FW-015 CA-2 : la coupure a remplacé la question à l'écran ; l'accusé qui la suit la ramène entière, même sous le même bandeau du haut.
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterAConnectionLossRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+    screen.Display(topBar, LostScreen(1));
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
+}
+
+// Un message sans effet à l'écran ne change ni l'écran affiché ni son bandeau du haut.
+TEST_F(VoteRedrawTest, AnUnchangedScreenBetweenTheQuestionAndTheTapDoesNotRedrawTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar.WithLinkCut(), ScreenUnchanged{});
+
+    EXPECT_EQ(RedrawOf(topBar, tapOnB), MarkedZonesRedraw::Mark);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
