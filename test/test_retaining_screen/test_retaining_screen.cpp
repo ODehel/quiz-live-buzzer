@@ -962,7 +962,7 @@ TEST_F(BlinkingZoneTest, TheRedrawOfTheChosenZoneCarriesTheColourOfThePlayerAndT
     screen.Display(topBar, ZonesScreen{FourZones, "Question 3"});
     screen.Display(topBar, MarkedZonesScreen{"", {}, 3, std::nullopt, "", true});
     screen.Animate(Start);
-    EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Question 3", FourZones, 3, std::nullopt, "", true, Palette::PlayerColors[9]}, BlinkPhase::Off)).Times(1);
+    EXPECT_CALL(redrawer, RedrawHighlightedZone(MarkedZonesScreen{"Question 3", FourZones, 3, std::nullopt, "", true, Palette::PlayerColors[9], std::nullopt, MarkedZonesRedraw::Mark}, BlinkPhase::Off)).Times(1);
 
     screen.Animate(Start + 500);
 }
@@ -1039,10 +1039,10 @@ protected:
     const MarkedZonesScreen acknowledgment{"Réponse enregistrée"};
     const MarkedZonesScreen resultB{"Bonne réponse : B", {}, 1, 1, "Bonne réponse : B"};
 
-    // L'écran complété sous l'en-tête `header`, B choisie, et son chrono.
-    MarkedZonesScreen AnsweredWith(const std::string &header, const std::optional<Countdown> &countdown) const
+    // L'écran complété sous l'en-tête `header`, B choisie, et son chrono ; après un appui sur la question affichée, seule la marque est repeinte.
+    MarkedZonesScreen AnsweredWith(const std::string &header, const std::optional<Countdown> &countdown, MarkedZonesRedraw redraw = MarkedZonesRedraw::Mark) const
     {
-        return MarkedZonesScreen{header, FourZones, 1, std::nullopt, "", true, topBar.playerColor, countdown};
+        return MarkedZonesScreen{header, FourZones, 1, std::nullopt, "", true, topBar.playerColor, countdown, redraw};
     }
 };
 
@@ -1061,7 +1061,7 @@ TEST_F(CountdownAfterTheAnswerTest, TheAcknowledgmentShowsTheCurrentSecond)
     AskTheQuestionAtStart();
     screen.Display(topBar, tapOnB);
     screen.Animate(Start + 9000);
-    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Réponse enregistrée", ThirtySecondsAfter(9000))})).Times(1);
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{AnsweredWith("Réponse enregistrée", ThirtySecondsAfter(9000), MarkedZonesRedraw::WholeScreen)})).Times(1);
 
     screen.Display(topBar, acknowledgment);
 }

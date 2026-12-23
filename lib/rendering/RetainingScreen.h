@@ -106,7 +106,8 @@ public:
                            // L'appui et l'accusé poursuivent le chrono de l'écran qu'ils remplacent, à la seconde qu'il montrait (US-FW-011 CA-12) ; un résultat n'en a pas (US-FW-013 CA-5).
                            const std::optional<Countdown> countdown = markedZonesScreen.IsResult() ? std::nullopt : ShownCountdown();
                            // `RegionRedrawer` ne reçoit pas le bandeau du haut : la couleur du joueur (US-FW-009 CA-9) voyage dans le modèle.
-                           const MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor, countdown};
+                           MarkedZonesScreen completed{header, zoneTexts, chosenZone, markedZonesScreen.playerZone, markedZonesScreen.textWithoutZones, chosenZoneIsChoice, topBar.playerColor, countdown};
+                           completed.redraw = RedrawFor(completed);
                            Forward(topBar, completed);
                            if (completed.highlightedZone)
                                StartBlinking();
@@ -258,6 +259,11 @@ private:
         const Countdown current = shown->At(nowMilliseconds);
         *CountdownOfLastScreen() = current;
         return current.Seconds() != shown->Seconds();
+    }
+
+    MarkedZonesRedraw RedrawFor(const MarkedZonesScreen &next) const
+    {
+        return next.highlightedIsChoice && std::holds_alternative<ZonesScreen>(lastScreen) ? MarkedZonesRedraw::Mark : MarkedZonesRedraw::WholeScreen;
     }
 
     void RedrawBlink()

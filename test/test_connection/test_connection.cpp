@@ -1238,7 +1238,7 @@ TEST_F(SharedTopBarRenderingTest, TheLocalFeedbackOfAnMcqPressKeepsTheNameOfTheA
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"),
-                                    ScreenModel{MarkedZonesScreen{"Question", std::vector<std::string>{"un", "deux", "trois", "quatre"}, 2, std::nullopt, "", true, Palette::PlayerColors[0]}})).Times(1);
+                                    ScreenModel{MarkedZonesScreen{"Question", std::vector<std::string>{"un", "deux", "trois", "quatre"}, 2, std::nullopt, "", true, Palette::PlayerColors[0], std::nullopt, MarkedZonesRedraw::Mark}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
 }
@@ -1252,7 +1252,7 @@ TEST_F(SharedTopBarRenderingTest, TheHubAcknowledgmentAfterATapPutsItsTextAsTheH
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"question_index\":2,\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0]}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0], std::nullopt, MarkedZonesRedraw::Mark}})).Times(1);
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{MarkedZonesScreen{"Réponse enregistrée", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0]}})).Times(1);
 
     localFeedback.AcknowledgeAnswer('C');
@@ -2038,7 +2038,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsTheQuestionZonesBack
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0]}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0], std::nullopt, MarkedZonesRedraw::Mark}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
@@ -2054,7 +2054,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentBringsBackTheNumberedHeade
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0]}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question 3", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0], std::nullopt, MarkedZonesRedraw::Mark}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question 3"}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
@@ -2072,7 +2072,7 @@ TEST_F(UnsentPressRenderingTest, AnAnswerThatIsNotSentKeepsTheCountdownOfTheQues
     ASSERT_EQ(running.Seconds(), 23);
 
     ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0], running}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{MarkedZonesScreen{"Question", fourZones, 2, std::nullopt, "", true, Palette::PlayerColors[0], running, MarkedZonesRedraw::Mark}})).Times(1);
     EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{ZonesScreen{fourZones, "Question", running}})).Times(1);
 
     buzzerBehavior.OnMcqPressed('C');
