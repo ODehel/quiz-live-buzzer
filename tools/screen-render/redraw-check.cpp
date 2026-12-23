@@ -3,6 +3,7 @@
 // et revenir à la phase allumée redonne exactement l'écran complet. Code de sortie 1 si une vérification échoue (chacune est nommée).
 // `GfxScreen.h` est inclus ici même si `ScreenChecks.h` l'inclut : le scanneur de dépendances de PlatformIO ne suit pas les en-têtes de `tools/` et ne trouverait pas les bibliothèques de `lib/`.
 #include "GfxScreen.h"
+#include "RetainingScreen.h"
 #include "ScreenChecks.h"
 #include <utility>
 
@@ -268,6 +269,87 @@ namespace
         checks.Expect(Compare(vote, Capture(lcd), lcd.width(), {0, 0, 0, 0}).total == 0, "vote sans chrono : aucun pixel ne change");
     }
 
+    // La partie de l'en-tête que l'accusé a le droit d'écrire (US-FW-011 CA-12, décision #252), en pixels de la spec : ce qui est à gauche du chrono (x 672), ou toute la largeur s'il n'y en a pas.
+    Region HeaderTextRegion(const MemoryDevice &lcd, const std::optional<Countdown> &countdown)
+    {
+        return {0, 60, countdown ? countdownRegion.x : lcd.width(), 60};
+    }
+
+    // Une question, son appui et son accusé, tels que `RetainingScreen` les donne à `GfxScreen` : la décision et le dessin sont prouvés ensemble.
+    class VoteScenario
+    {
+    private:
+        static constexpr unsigned long start = 1000;
+
+        Checks &checks;
+        MemoryDevice &lcd;
+        std::string name;
+        TopBar topBar;
+        Scenario scenario;
+        RetainingScreen retaining{scenario.screen, scenario.screen};
+
+    public:
+        VoteScenario(Checks &checks, MemoryDevice &lcd, const std::string &name, const TopBar &topBar, const ZonesScreen &question)
+            : checks(checks), lcd(lcd), name(name), topBar(topBar), scenario(lcd)
+        {
+            retaining.Display(topBar, question);
+            retaining.Animate(start);
+        }
+
+        void ShowOffPhase()
+        {
+            retaining.Animate(start);
+            retaining.Animate(start + 500);
+        }
+
+        // `screenModel` affiché : l'écran est au pixel près l'écran complet, et rien n'est écrit hors de `allowed`, même de sa propre couleur.
+        void Expect(const std::string &step, const MarkedZonesScreen &screenModel, const std::vector<Region> &allowed)
+        {
+            lcd.TakeWriteCounts();
+            retaining.Display(topBar, screenModel);
+            const Pixels written = lcd.TakeWriteCounts();
+            const Pixels redrawn = Capture(lcd);
+            const Pixels nothingWritten(written.size());
+            const int outside = Compare(nothingWritten, written, lcd.width(), allowed).outside;
+            checks.Expect(outside == 0, name + ", " + step + " : " + std::to_string(outside) + " pixels écrits hors de ce qui change");
+
+            MarkedZonesScreen whole = std::get<MarkedZonesScreen>(retaining.LastScreen());
+            whole.redraw = MarkedZonesRedraw::WholeScreen;
+            MemoryDevice wholeLcd(lcd.width(), lcd.height());
+            wholeLcd.init();
+            Scenario wholeScenario(wholeLcd);
+            wholeScenario.screen.Display(topBar, whole);
+            checks.Expect(Compare(Capture(wholeLcd), redrawn, lcd.width(), {0, 0, 0, 0}).total == 0, name + ", " + step + " : l'écran est identique à l'écran complet");
+        }
+    };
+
+    // Au vote, l'écran ne passe plus par le noir (US-FW-011 CA-12, US-FW-016 CA-8, décision #252) : l'appui n'écrit que la marque du choix, l'accusé la marque et l'en-tête à gauche du chrono,
+    // que la marque soit allumée ou éteinte quand il arrive ; sans appui, l'accusé n'écrit que l'en-tête.
+    void CheckVoteRedraw(Checks &checks, MemoryDevice &lcd, const std::string &name, const TopBar &topBar, const ZonesScreen &question, size_t zone)
+    {
+        const MarkedZonesScreen tap{"", {}, zone, std::nullopt, "", true};
+        const MarkedZonesScreen acknowledgment{"Réponse enregistrée"};
+        const Region header = HeaderTextRegion(lcd, question.countdown);
+        const std::vector<Region> mark = ChoiceMarkOf(lcd, zone);
+        std::vector<Region> markAndHeader = mark;
+        markAndHeader.push_back(header);
+        {
+            VoteScenario vote(checks, lcd, name, topBar, question);
+            vote.Expect("appui", tap, mark);
+            vote.Expect("accusé, étiquette allumée", acknowledgment, markAndHeader);
+            vote.ShowOffPhase();
+            vote.Expect("accusé répété, étiquette éteinte", acknowledgment, mark);
+        }
+        {
+            VoteScenario vote(checks, lcd, name, topBar, question);
+            vote.Expect("appui", tap, mark);
+            vote.ShowOffPhase();
+            vote.Expect("accusé, étiquette éteinte", acknowledgment, markAndHeader);
+        }
+        VoteScenario vote(checks, lcd, name, topBar, question);
+        vote.Expect("accusé sans appui", acknowledgment, {header});
+    }
+
     // Aucune zone en évidence, ou une zone absente du texte : rien n'est repeint, à aucune phase.
     void CheckZoneRedrawWithoutHighlight(Checks &checks, MemoryDevice &lcd, const std::string &name, const MarkedZonesScreen &screenModel)
     {
@@ -340,6 +422,16 @@ int main()
         CheckZoneBlink(checks, lcd, name, vote);
         CheckVoteBlinkWritesOnlyTheMark(checks, lcd, name, vote);
     }
+
+    // L'appui puis l'accusé, de l'écran de la question à celui de la réponse : les quatre cartes, avec et sans chrono, puis les contenus limites.
+    for (size_t zone = 0; zone < choices.size(); ++zone)
+    {
+        CheckVoteRedraw(checks, lcd, "vote " + std::to_string(zone), secondAccount, Question(std::nullopt), zone);
+        CheckVoteRedraw(checks, lcd, "vote " + std::to_string(zone) + " avec chrono", secondAccount, Question(Countdown{12, 30}), zone);
+    }
+    CheckVoteRedraw(checks, lcd, "vote à deux propositions, chrono rose", secondAccount, ZonesScreen{{"Oui", "Non"}, "Question 3", Countdown{4, 30}}, 1);
+    CheckVoteRedraw(checks, lcd, "vote aux textes longs", secondAccount, ZonesScreen{{longText, longText, longText, longText}, "Question 3", Countdown{12, 30}}, 2);
+    CheckVoteRedraw(checks, lcd, "vote sans couleur de joueur", TopBar::ForPlayer("Léa"), Question(Countdown{12, 30}), 3);
 
     // Le résultat : la bonne réponse clignote, la zone du joueur (fausse ou juste, voisine au-dessus, en dessous ou à côté) garde son cadre et son étiquette, dont la pilule déborde dans la région redessinée.
     for (size_t correct = 0; correct < choices.size(); ++correct)
