@@ -1469,6 +1469,33 @@ TEST_F(VoteRedrawTest, ARepeatedAcknowledgmentRedrawsOnlyTheMark)
     EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::Mark);
 }
 
+// Le bandeau du haut n'est pas repeint par un redessin partiel : s'il a changé (nom, liaison ou couleur), l'écran est repeint en entier.
+TEST_F(VoteRedrawTest, AnotherTopBarRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    EXPECT_EQ(RedrawOf(topBar.WithLinkCut(), tapOnB), MarkedZonesRedraw::WholeScreen);
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
+}
+
+// US-FW-013 CA-6 : les propositions effacées sont encore à l'écran ; l'accusé qui n'en a plus doit les faire disparaître.
+TEST_F(VoteRedrawTest, TheAcknowledgmentAfterTheZonesWereErasedRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.EraseRetainedZones();
+
+    EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
+}
+
+// La marque de la zone d'avant resterait à l'écran. Aucun producteur ne le fait (le tactile est désactivé au premier appui), le repli est là pour l'écran, pas pour lui.
+TEST_F(VoteRedrawTest, AnotherChosenZoneRedrawsTheWholeScreen)
+{
+    screen.Display(topBar, question);
+    screen.Display(topBar, tapOnB);
+
+    EXPECT_EQ(RedrawOf(topBar, MarkedZonesScreen{"", {}, 2, std::nullopt, "", true}), MarkedZonesRedraw::WholeScreen);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
