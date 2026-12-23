@@ -9,6 +9,9 @@
 class Speaker
 {
 public:
+    // La fréquence avant le premier `SetSampleRate` : celle des sons système (CA-11).
+    static constexpr uint32_t initialSampleRate = 16000;
+
     virtual ~Speaker() = default;
 
     // Prend les premiers des `count` échantillons, autant qu'il peut sans bloquer (CA-10), et rend leur nombre.

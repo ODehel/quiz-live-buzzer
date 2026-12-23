@@ -7,12 +7,13 @@
 #include "SampleBacklog.h"
 #include "SampleOutput.h"
 #include "Speaker.h"
+#include "SpeakerTail.h"
 #include "SpeakerVolume.h"
 
 // La sortie des échantillons vers le haut-parleur (US-FW-021 CA-10, CA-12, CA-13 ; décision #184) : un tampon circulaire de
 // taille fixe, que `Write` remplit sans bloquer et que chaque tour (`Advance`) vide dans le haut-parleur, autant qu'il prend sans
-// bloquer. `PendingSamples` compte ce qui attend dans le tampon, pas ce que le haut-parleur a déjà pris (dette « Sortie I²S :
-// adaptateur jamais exécuté, tampons non mesurés »). Chaque échantillon écrit est ramené au volume, en pourcentage de la pleine
+// bloquer. `PendingSamples` compte ce qui attend dans le tampon et ce que le haut-parleur a pris sans l'avoir encore joué
+// (`SpeakerTail`) : un son n'est fini qu'une fois entendu. Chaque échantillon écrit est ramené au volume, en pourcentage de la pleine
 // échelle (`SpeakerVolumePercent` par défaut, constat 5).
 class BufferedSampleOutput : public SampleOutput, public SampleBacklog
 {
@@ -22,14 +23,16 @@ public:
 
 private:
     Speaker &speaker;
+    Clock &clock;
     const uint8_t volumePercent;
     int16_t samples[capacity] = {};
     size_t oldest = 0;
     size_t count = 0;
+    SpeakerTail tail;
 
 public:
-    BufferedSampleOutput(Speaker &speaker, Clock &, uint8_t volumePercent = SpeakerVolumePercent)
-        : speaker(speaker), volumePercent(volumePercent)
+    BufferedSampleOutput(Speaker &speaker, Clock &clock, uint8_t volumePercent = SpeakerVolumePercent)
+        : speaker(speaker), clock(clock), volumePercent(volumePercent)
     {
     }
 
@@ -49,16 +52,18 @@ public:
     void SetSampleRate(uint32_t sampleRate) override
     {
         speaker.SetSampleRate(sampleRate);
+        tail.SetSampleRate(sampleRate);
     }
 
     size_t PendingSamples() const override
     {
-        return count;
+        return count + tail.Remaining(clock.NowMilliseconds());
     }
 
     void Discard() override
     {
         count = 0;
+        tail.Forget();
         speaker.Silence();
     }
 
@@ -71,6 +76,7 @@ public:
             const size_t taken = speaker.TakeWithoutWaiting(samples + oldest, contiguous);
             oldest = (oldest + taken) % capacity;
             count -= taken;
+            tail.OnTaken(taken, clock.NowMilliseconds());
             if (taken < contiguous)
                 return;
         }
