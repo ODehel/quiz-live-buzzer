@@ -5161,13 +5161,14 @@ Alternatives écartées :
 **Décision** —
 - **Pilote** : `I2sSpeaker` passe à `driver/i2s_std.h` (ESP-IDF 5). Il ne sert plus que l'Advance ; le Basic reste muet, ses broches 4, 5 et 6 étant des lignes de sa dalle.
 - **Avance du haut-parleur** : 32 tampons de 256 trames (32 Kio de RAM interne), soit 170 ms à 48 kHz au lieu de 43. `loop()` ne nourrit pas le haut-parleur pendant qu'il dessine, et un écran entier est estimé à 130 ms (104 ms mesurés sur le Basic, dessin environ 28 % plus lent à l'essai de l'Advance).
+- **Un son part avec toute son avance** : le canal I²S reste arrêté (`Prepare`) pendant que ses tampons se remplissent, et part (`Play`) quand ils sont pleins ou que le son est arrivé en entier (`Finish`). Relevé à la revue : parti dès le premier paquet, le son n'avait aucune réserve au début (un écran dessiné à cet instant le hachait) et le pilote, au repos, sautait la moitié du premier tampon. Le départ attend au plus 8 192 échantillons : 170 ms de son à 48 kHz, une seconde à 8 kHz, reçus aussi vite que le réseau les donne.
 - **Un son n'est fini qu'une fois entendu** : `SpeakerTail` déduit du temps écoulé ce que le haut-parleur a pris sans l'avoir joué. Sans cela, l'ampli se serait coupé avant la fin du son, et un son suivant d'une autre fréquence l'aurait tronqué.
 - **Tour du son à part** : `SoundLoop` tourne à chaque `loop()`, même réseau arrêté. `BuzzerLoop` ne fait plus rien après une élimination : l'ampli serait resté allumé.
 - **Haut-parleur qui ne démarre pas** : une ligne sur le port série, les échantillons sont perdus, le jeu continue.
 
 **Écartés** — une tâche FreeRTOS qui nourrirait le haut-parleur (partage de données entre deux tâches, inutile si l'avance suffit) ; garder l'ancien pilote I²S (déprécié) ; lire plus de 512 octets par tour (à faire si le son se hache, dette) ; couper la veille du Wi-Fi pendant les sons seulement (écarté par Olivier).
 
-**Preuves** — `test_sound_loop` (5 tests, la chaîne entière sur un haut-parleur factice), 6 tests de plus à `test_buffered_sample_output`. `I2sSpeaker` et le câblage : compilés par la CI, non testables en natif. Smoke test sur l'Advance : à jouer.
+**Preuves** — `test_sound_loop` (6 tests, la chaîne entière sur un haut-parleur factice), 13 tests de plus à `test_buffered_sample_output`. `I2sSpeaker` et le câblage : compilés par la CI, non testables en natif. Smoke test sur l'Advance : à jouer.
 
 **Conséquences** — `DEBTS.md` : « `I2sSpeaker` hors du build », « Lecteur de son : non câblé » et « commandes de l'ampli jamais envoyées » supprimées ; nouvelle dette « Veille du Wi-Fi coupée : autonomie et Bluetooth ».
 
