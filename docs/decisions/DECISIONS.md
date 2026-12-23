@@ -5143,8 +5143,8 @@ Alternatives écartées :
 
 **Écartés** — une méthode de plus dans `RegionRedrawer` (le tactile resterait actif, ou deux chemins à tenir) ; comparer les écrans dans `GfxScreen` (il ne retient aucun écran, et n'est pas testé en natif).
 
-**Preuves** — écritures de pixel, quatre cartes, avec et sans chrono : appui 936 815 à 938 542 avant, 27 756 à 28 265 après ; accusé 938 894 à 940 621 avant, 112 971 à 130 771 après. `redraw-check.cpp` : 515 vérifications. Sur la dalle : à constater au smoke.
+**Preuves** — écritures de pixel, quatre cartes, avec et sans chrono : appui 936 815 à 938 542 avant, 27 756 à 28 265 après ; accusé 938 894 à 940 621 avant, 112 971 à 130 771 après. `redraw-check.cpp` : 515 vérifications. **Smoke joué par Olivier** le 2026-12-23 (tête e0062bf, Advance V1.5, vraie partie avec le hub) : 23 assertions sur 23, aucun écran noir sur 7 moments de vote sur 7, carte, en-tête, chrono et bandeau corrects, aucune trace. Aucun noir vu non plus au passage au résultat. Second appui touché mais sans le signal sonore du PC, donc effet à l'écran non jugé ; le hub n'a reçu qu'un vote par question.
 
-**Conséquences** — `DEBTS.md` : « Écran noir très bref juste après un vote » réduite, supprimée si le smoke confirme ; nouvelle dette « Résultat et envoi raté : écran encore redessiné en entier ».
+**Conséquences** — `DEBTS.md` : « Écran noir très bref juste après un vote » supprimée, le smoke confirme ; nouvelle dette « Résultat et envoi raté : écran encore redessiné en entier ».
 
 **Fichiers** : `lib/rendering/{ScreenModel,RetainingScreen}.h`, `src/GfxScreen.h`, `test/` (`test_retaining_screen`, `test_screen_model`, `test_tappable_zones`, `test_connection`), `tools/screen-render/{redraw-check.cpp,README.md}`, US-FW-011, US-FW-016, `DEBTS.md`.
