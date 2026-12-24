@@ -74,6 +74,15 @@ TEST(SpeakerSymbolTest, EveryPointWithHalfItsStrokeStaysInsideTheRing)
             EXPECT_LE(std::hypot(point.x, point.y) + WaitingSymbol::Speaker::WaveStroke / 2.0, Ring::InnerRadius);
 }
 
+// Le haut-parleur n'est pas un tracé de trois points : `ShapeOf` n'en dessine rien (trait nul, ligne ouverte), `GfxScreen::DrawSymbolOf` l'aiguille vers `Speaker`.
+TEST(SpeakerSymbolTest, IsNotAThreePointShape)
+{
+    const WaitingSymbol::Shape none = WaitingSymbol::ShapeOf(WaitingSymbol::Kind::Speaker);
+
+    EXPECT_FALSE(none.filled);
+    EXPECT_EQ(none.strokeWidth, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
