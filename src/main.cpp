@@ -45,12 +45,14 @@
 #include "AmplifiedSoundPlayer.h"
 #include "BufferedSampleOutput.h"
 #include "I2sSpeaker.h"
+#include "LittleFsSoundFiles.h"
 #include "JingleDownloader.h"
 #include "SoundLoop.h"
 #include "SoundQueue.h"
 #include "SoundTask.h"
 #include "SpeakerAmplifier.h"
 #include "StreamingSoundPlayer.h"
+#include "SystemSoundReader.h"
 #include "WiFiHttpStream.h"
 #else
 #include "Lgfx.h"
@@ -152,13 +154,16 @@ AcceptedTokenTracker acceptedTokenTracker;
 TokenSessionMessageSender tokenSessionMessageSender{payloadSocketWriter, MessageSerializer{}, taskAsyncLogin, arduinoClock, LOGIN_TIMEOUT_MS, loginRefusalHalt, acceptedTokenTracker};
 BuzzerButtonPressTranslator buzzerButtonPressTranslator{buzzerBehavior};
 #ifdef BOARD_CROWPANEL_ADVANCE
-// Le son d'une `url`, jingle ou son d'une question (US-FW-021 CA-1, CA-7, CA-12, CA-13) : du hub au haut-parleur, ampli allumé le temps du son.
+// Le son d'une `url`, jingle ou son d'une question (US-FW-021 CA-1, CA-7, CA-12, CA-13) : du hub au haut-parleur, ampli allumé le temps du son ;
+// un son système (CA-11) : de son fichier de la partition `spiffs` au même haut-parleur.
 constexpr unsigned long SOUND_TIMEOUT_MS = 10000; // sans premier son, ou sans octet une fois le son commencé (CA-8)
 WiFiHttpStream soundHttpStream;
 I2sSpeaker speaker;
 BufferedSampleOutput sampleOutput{speaker, arduinoClock};
 JingleDownloader jingleDownloader{soundHttpStream, arduinoClock, acceptedTokenTracker, sampleOutput, SOUND_TIMEOUT_MS};
-StreamingSoundPlayer streamingSoundPlayer{jingleDownloader, sampleOutput};
+LittleFsSoundFiles soundFiles;
+SystemSoundReader systemSoundReader{soundFiles, sampleOutput};
+StreamingSoundPlayer streamingSoundPlayer{jingleDownloader, systemSoundReader, sampleOutput};
 SpeakerAmplifier speakerAmplifier{boardController};
 AmplifiedSoundPlayer amplifiedSoundPlayer{streamingSoundPlayer, speakerAmplifier, arduinoClock};
 SoundQueue soundQueue{amplifiedSoundPlayer};
@@ -263,6 +268,10 @@ void setup()
     // Après la dalle : si la RAM interne manquait, c'est le son qui s'en passerait, pas l'écran.
     if (!speaker.Begin())
         Serial.println("Speaker driver did not start: the buzzer stays mute.");
+    if (soundFiles.Begin())
+        Serial.println("Sound files mounted.");
+    else
+        Serial.println("Sound files not mounted (run uploadfs): the system sounds stay mute.");
 #endif
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)

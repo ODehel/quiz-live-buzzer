@@ -5,11 +5,13 @@
 #include <vector>
 #include "../mocks/JingleDownloaderFixture.h"
 #include "../mocks/LoginFakes.h"
+#include "../mocks/SoundFileFakes.h"
 #include "../mocks/SpeakerFakes.h"
 #include "../mocks/WavFiles.h"
 #include "BufferedSampleOutput.h"
 #include "SoundQueue.h"
 #include "StreamingSoundPlayer.h"
+#include "SystemSoundReader.h"
 
 namespace
 {
@@ -22,7 +24,14 @@ const std::string NextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f
 class StreamingSoundPlayerTest : public JingleDownloaderFixture
 {
 protected:
-    StreamingSoundPlayer player{downloader, output};
+    FakeSoundFiles files;
+    SystemSoundReader systemSounds{files, output};
+    StreamingSoundPlayer player{downloader, systemSounds, output};
+
+    void ProvideSystemSound(const std::string &soundId, const Samples &samples)
+    {
+        files.Add(soundId + ".wav", MonoFileOf(samples));
+    }
 };
 
 // La vraie file sur le vrai lecteur, tels que `loop()` les fera tourner : un tour avance le son, puis la file.
@@ -49,7 +58,9 @@ protected:
     FakeSpeaker speaker;
     BufferedSampleOutput output{speaker, clock, FullScaleVolumePercent};
     JingleDownloader downloader{http, clock, tokenReader, output, TimeoutMilliseconds};
-    StreamingSoundPlayer player{downloader, output};
+    FakeSoundFiles files;
+    SystemSoundReader systemSounds{files, output};
+    StreamingSoundPlayer player{downloader, systemSounds, output};
     SoundQueue queue{player};
 
     SoundQueueOnTheSpeakerTest()
@@ -327,11 +338,106 @@ TEST_F(StreamingSoundPlayerTest, PlayDuringASoundDiscardsWhatWaitsInTheOutput)
     EXPECT_EQ(output.discards, 1);
 }
 
-// US-FW-021 CA-8 et CA-11 : aucun son système n'est encore lu (ni LittleFS ni I²S) : comme un fichier absent, il ne démarre
-// pas, la file passe au suivant.
-TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundDidNotStart)
+// US-FW-021 CA-8 et CA-11 : un son système dont le fichier est absent ne démarre pas, comme un fichier illisible ; la file passe au suivant.
+TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundWithoutAFileDidNotStart)
 {
     EXPECT_FALSE(player.Play("BUZZ_PRESSED"));
+}
+
+// US-FW-021 CA-11 : un son système dont le fichier existe démarre ; il est en cours.
+TEST_F(StreamingSoundPlayerTest, PlaySaysASystemSoundWithAFileStarted)
+{
+    ProvideSystemSound("BUZZ_PRESSED", {1, -2, 300});
+
+    EXPECT_TRUE(player.Play("BUZZ_PRESSED"));
+    EXPECT_TRUE(player.IsPlaying());
+}
+
+// US-FW-021 CA-11 : un son système ne se demande pas au hub.
+TEST_F(StreamingSoundPlayerTest, PlayAsksTheHubForNothing)
+{
+    ProvideSystemSound("BUZZ_PRESSED", {1});
+
+    player.Play("BUZZ_PRESSED");
+    player.Advance();
+
+    EXPECT_TRUE(http.requests.empty());
+}
+
+// US-FW-021 CA-11 et CA-12 : un tour rend à la sortie ce que le fichier du son système donne.
+TEST_F(StreamingSoundPlayerTest, EachTurnPlaysWhatTheFileOfTheSystemSoundGives)
+{
+    ProvideSystemSound("BUZZ_PRESSED", {1, -2, 300});
+    player.Play("BUZZ_PRESSED");
+
+    player.Advance();
+
+    EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
+    EXPECT_EQ(output.turns, 1);
+}
+
+// US-FW-021 CA-3 : le son système lu en entier reste en cours tant que le haut-parleur n'a pas joué ce qui attend, puis il est fini.
+TEST_F(StreamingSoundPlayerTest, ASystemSoundReadInFullIsPlayingUntilTheSpeakerHasPlayedIt)
+{
+    ProvideSystemSound("BUZZ_PRESSED", {1, -2, 300});
+    player.Play("BUZZ_PRESSED");
+    player.Advance();
+    ASSERT_EQ(systemSounds.GetStatus(), SystemSoundReader::Status::Ended);
+
+    EXPECT_TRUE(player.IsPlaying());
+    output.PlayEverything();
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-3 : un son système lu en entier dit à la sortie que rien d'autre ne viendra (la réserve se joue).
+TEST_F(StreamingSoundPlayerTest, TheEndOfASystemSoundFinishesTheOutput)
+{
+    ProvideSystemSound("BUZZ_PRESSED", {1, -2, 300});
+    player.Play("BUZZ_PRESSED");
+    player.Advance();
+
+    EXPECT_EQ(output.finishes, 1);
+}
+
+// US-FW-021 CA-5 et CA-6 : arrêter ferme le fichier du son système et vide la sortie.
+TEST_F(StreamingSoundPlayerTest, StopClosesTheFileOfTheSystemSoundAndDiscardsTheOutput)
+{
+    ProvideSystemSound("BUZZ_PRESSED", Samples(1000, 7));
+    player.Play("BUZZ_PRESSED");
+    player.Advance();
+
+    player.Stop();
+
+    EXPECT_EQ(files.closes, 1);
+    EXPECT_EQ(output.discards, 1);
+    EXPECT_FALSE(player.IsPlaying());
+}
+
+// US-FW-021 CA-6 : le son d'une `url` demandé pendant un son système le coupe et ferme son fichier.
+TEST_F(StreamingSoundPlayerTest, PlayUrlCutsTheSystemSoundInProgress)
+{
+    ProvideSystemSound("BUZZ_PRESSED", Samples(1000, 7));
+    player.Play("BUZZ_PRESSED");
+    player.Advance();
+
+    player.PlayUrl(JingleUrl);
+
+    EXPECT_EQ(files.closes, 1);
+    EXPECT_EQ(output.discards, 1);
+}
+
+// US-FW-021 CA-6 : un son système demandé pendant un autre le remplace, le fichier du premier est fermé.
+TEST_F(StreamingSoundPlayerTest, PlayReplacesTheSystemSoundInProgress)
+{
+    ProvideSystemSound("BUZZ_PRESSED", Samples(1000, 7));
+    ProvideSystemSound("WRONG_ANSWER", {5});
+    player.Play("BUZZ_PRESSED");
+    player.Advance();
+
+    player.Play("WRONG_ANSWER");
+
+    EXPECT_EQ(files.closes, 1);
+    EXPECT_EQ(output.discards, 1);
 }
 
 // Contrat du port `SoundPlayer` (un son déjà en cours est remplacé) et US-FW-021 CA-6 : un son système demandé pendant le son
@@ -423,8 +529,8 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, AJingleWithoutAnAcceptedTokenIsDrop
     EXPECT_EQ(http.requests[0].url, NextUrl);
 }
 
-// US-FW-021 CA-8 et CA-11, de bout en bout : un son système, que le lecteur ne lit pas encore, est sauté pour le jingle derrière lui.
-TEST_F(SoundQueueWithTheStreamingPlayerTest, ASystemSoundIsSkippedForTheJingleBehindIt)
+// US-FW-021 CA-8 et CA-11, de bout en bout : un son système sans fichier est sauté pour le jingle derrière lui.
+TEST_F(SoundQueueWithTheStreamingPlayerTest, ASystemSoundWithoutAFileIsSkippedForTheJingleBehindIt)
 {
     queue.Enqueue("BUZZ_PRESSED");
     queue.EnqueueUrl(JingleUrl);
@@ -434,6 +540,22 @@ TEST_F(SoundQueueWithTheStreamingPlayerTest, ASystemSoundIsSkippedForTheJingleBe
     ASSERT_EQ(http.requests.size(), 1u);
     EXPECT_EQ(http.requests[0].url, JingleUrl);
     EXPECT_TRUE(player.IsPlaying());
+}
+
+// US-FW-021 CA-3 et CA-11, de bout en bout : un son système joué jusqu'au bout laisse la file jouer le jingle derrière lui.
+TEST_F(SoundQueueWithTheStreamingPlayerTest, TheJingleBehindASystemSoundIsPlayedOnceTheSystemSoundHasEnded)
+{
+    files.Add("BUZZ_PRESSED.wav", MonoFileOf({1, -2, 300}));
+    queue.Enqueue("BUZZ_PRESSED");
+    queue.EnqueueUrl(JingleUrl);
+    Turn();
+    ASSERT_TRUE(http.requests.empty());
+
+    output.PlayEverything();
+    Turn();
+
+    ASSERT_EQ(http.requests.size(), 1u);
+    EXPECT_EQ(output.samples, (Samples{1, -2, 300}));
 }
 
 // US-FW-021 CA-6, de bout en bout : la perte de liaison ferme le flux du jingle en cours et vide la file.
