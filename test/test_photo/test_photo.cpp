@@ -685,3 +685,9 @@ TEST_F(PhotoLoaderTest, KeepsItsDeadlineAcrossTheWrapAroundOfTheClock)
 
     EXPECT_EQ(1, http.closes);
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
