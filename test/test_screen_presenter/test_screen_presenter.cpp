@@ -1071,3 +1071,50 @@ TEST(ScreenPresenterConnectionLostTest, LeavesTheDimmedScreenToTheRetainedOne)
     EXPECT_EQ(DimmedScreen{}, screen.dimmed);
     EXPECT_FALSE(screen.bannerOnly);
 }
+
+// L'écran « Écoute bien ! » (US-FW-020 CA-2, décision #256) : un `question_media` exploitable de type `sound`, reçu par un buzzer Inerte, remplace l'écran par la pile des attentes (anneau, symbole, titre, sous-titre) :
+// le haut-parleur, « Écoute bien ! » puis « Question N » (N = `question_index` + 1).
+class QuestionSoundScreenTest : public ::testing::TestWithParam<std::pair<int, std::string>>
+{
+};
+
+TEST_P(QuestionSoundScreenTest, PresentsTheListenScreenWithTheNumberOfTheQuestion)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithQuestionIndex(GetParam().first).WithMedia("sound").WithUrl("http://hub/media/q.wav"), false);
+
+    EXPECT_EQ((ScreenModel{WaitingScreen{"Écoute bien !", GetParam().second, WaitingSymbol::Kind::Speaker}}), screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(FirstAndLastQuestions, QuestionSoundScreenTest, ::testing::Values(std::make_pair(0, std::string{"Question 1"}), std::make_pair(2, std::string{"Question 3"}), std::make_pair(99, std::string{"Question 100"})));
+
+// US-FW-020 CA-4 : un buzzer armé ignore le message en entier, l'écran de la question reste.
+TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForAnArmedBuzzer)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("sound").WithUrl("http://hub/media/q.wav"), true);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// US-FW-020 CA-3 n'est pas implémentée : l'écran d'attente de la photo n'existe pas encore, la photo laisse l'écran inchangé.
+TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForAnImage)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("image").WithUrl("http://hub/media/q.jpg"), false);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// Sans numéro de question, aucun « Question N » à écrire : l'écran reste, comme pour `question_title` (US-FW-011 CA-1).
+TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForASoundWithoutAQuestionNumber)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithMedia("sound").WithUrl("http://hub/media/q.wav"), false);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}

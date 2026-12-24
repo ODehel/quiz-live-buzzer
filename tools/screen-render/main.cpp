@@ -37,6 +37,9 @@ namespace
         const WaitingScreen waitingForGameMaster{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
         ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Tentative 2/3", 2, 3};
         connectionLostOverChoices.dimmed = DimmedScreen{"", mcqChoices, 1};
+        const WaitingScreen listen{"Écoute bien !", "Question 3", WaitingSymbol::Kind::Speaker};
+        ConnectionLostScreen connectionLostOverListen{"Connexion perdue", "Tentative 1/3", 1, 3};
+        connectionLostOverListen.dimmed.waiting = listen;
         ConnectionLostScreen connectionLostOverWaiting{"Connexion perdue", "Tentative 1/3", 1, 3};
         connectionLostOverWaiting.dimmed.waiting = waitingForGameMaster;
 
@@ -101,6 +104,7 @@ namespace
             {"waiting-game-master", player, waitingForGameMaster},
             {"waiting-game-master-player-colour-10", TopBar::ForAccount("quiz_buzzer_10"), waitingForGameMaster}, // la couleur 10, la dernière de la palette
             {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
+            {"question-sound-listen", player, listen}, // US-FW-020 CA-2 : le haut-parleur or, « Écoute bien ! », « Question 3 »
             {"game-intro", player, gameIntroScreen},
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
@@ -148,6 +152,7 @@ namespace
             {"connection-lost-choices", playerLinkCut, connectionLostOverChoices},
             {"connection-lost-choices-player-colour", secondAccount.WithLinkCut(), connectionLostOverChoices}, // la pastille, comme le nom, n'est pas atténuée sous la coupure
             {"connection-lost-waiting", playerLinkCut, connectionLostOverWaiting},
+            {"connection-lost-question-sound", playerLinkCut, connectionLostOverListen},
             {"connection-lost-elimination", playerLinkCut, connectionLostOver(dimmedElimination)},
             {"connection-lost-speed-title", playerLinkCut, connectionLostOver(dimmedTitle)},
             {"connection-lost-time-up", playerLinkCut, connectionLostOver(dimmedTimeUp)},

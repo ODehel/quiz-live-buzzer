@@ -56,6 +56,10 @@ public:
                        : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "question_title")
             return displayState.HasQuestionTitle(message) ? ScreenModel{QuestionTitleScreen{displayState.QuestionTitleLabelFor(message), message.Title()}} : ScreenModel{ScreenUnchanged{}};
+        // Le son d'une question : l'écran « Écoute bien ! » sous un buzzer Inerte ; armé, le message est ignoré en entier (US-FW-020 CA-2, CA-4). La photo n'a pas d'écran : l'écran reste.
+        if (message.Type() == "question_media")
+            return displayState.HasQuestionSound(message) && !context.questionArmed ? ScreenModel{WaitingScreen{displayState.ListenTitle(), displayState.QuestionHeaderFor(message), WaitingSymbol::Kind::Speaker}}
+                                                                                      : ScreenModel{ScreenUnchanged{}};
         // D4 et D3 : un titre et un sous-titre autour d'un symbole, quel que soit l'état armé (US-FW-010 CA-5, US-FW-019 CA-1).
         if (message.Type() == "auth_success")
             return WaitingScreen{displayState.WaitingForGameMasterTitle(), displayState.WaitingForGameMasterSubtitle(), WaitingSymbol::Kind::Clock};

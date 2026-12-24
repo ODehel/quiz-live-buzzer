@@ -360,7 +360,7 @@ private:
     void ShowWaiting(const TopBar &topBar, const WaitingScreen &screen)
     {
         const int ringCenterY = DrawRingStack(topBar, screen.title, {screen.subtitle}, Palette::Gold);
-        DrawWaitingSymbol(lcd.width() / 2, ringCenterY, WaitingSymbol::ShapeOf(screen.symbol));
+        DrawSymbolOf(screen.symbol, lcd.width() / 2, ringCenterY);
     }
 
     // D5 (US-FW-019 CA-8, décision #137 D4) : fond violet, bandeau du haut, puis la pile de D4 sans l'anneau, centrée dans le reste de la dalle (`DrawGameIntroStack`) ; ni anneau, ni capsule, ni horloge.
@@ -413,6 +413,41 @@ private:
             lineTop += lineBoxHeight + stackGap;
         }
         return ringCenterY;
+    }
+
+    // Le symbole dans l'anneau de `kind` : le haut-parleur de « Écoute bien ! » (US-FW-020 CA-2), ou l'horloge et le triangle de lecture de D3 et D4 (un `WaitingSymbol::Shape` de trois points).
+    void DrawSymbolOf(WaitingSymbol::Kind kind, int centerX, int centerY, bool dimmed = false)
+    {
+        if (kind == WaitingSymbol::Kind::Speaker)
+            DrawSpeakerSymbol(centerX, centerY, dimmed);
+        else
+            DrawWaitingSymbol(centerX, centerY, WaitingSymbol::ShapeOf(kind), dimmed);
+    }
+
+    // Le haut-parleur or de « Écoute bien ! » (`WaitingSymbol::Speaker`, points relatifs au centre de l'anneau) : le caisson plein et le cône plein, cernés d'un pinceau rond de `BodyStroke` pour arrondir leurs angles, puis les deux ondes,
+    // chacune une ligne brisée de trois points au pinceau rond de `WaveStroke`. `dimmed` : la coupure, l'or estompé.
+    void DrawSpeakerSymbol(int centerX, int centerY, bool dimmed)
+    {
+        const uint32_t gold = Palette::DimmedIf(Palette::Gold, dimmed);
+        const auto &box = WaitingSymbol::Speaker::Box;
+        const auto &cone = WaitingSymbol::Speaker::Cone;
+        lcd.fillRect(centerX + box[0].x, centerY + box[0].y, box[1].x - box[0].x, box[1].y - box[0].y, gold);
+        lcd.fillTriangle(centerX + cone[0].x, centerY + cone[0].y, centerX + cone[1].x, centerY + cone[1].y, centerX + cone[2].x, centerY + cone[2].y, gold);
+        lcd.fillTriangle(centerX + cone[0].x, centerY + cone[0].y, centerX + cone[2].x, centerY + cone[2].y, centerX + cone[3].x, centerY + cone[3].y, gold);
+        const int bodyBrush = WaitingSymbol::Speaker::BodyStroke / 2;
+        const std::array<WaitingSymbol::Point, 6> outline = {{box[0], {box[1].x, box[0].y}, cone[1], cone[2], {box[1].x, box[1].y}, {box[0].x, box[1].y}}};
+        for (size_t i = 0; i < outline.size(); ++i)
+        {
+            const WaitingSymbol::Point &from = outline[i];
+            const WaitingSymbol::Point &to = outline[(i + 1) % outline.size()];
+            BrushSegment(static_cast<float>(centerX + from.x), static_cast<float>(centerY + from.y), static_cast<float>(centerX + to.x), static_cast<float>(centerY + to.y), bodyBrush, gold);
+        }
+        const int waveBrush = WaitingSymbol::Speaker::WaveStroke / 2;
+        for (const std::array<WaitingSymbol::Point, 3> &wave : WaitingSymbol::Speaker::Waves)
+        {
+            for (size_t i = 0; i + 1 < wave.size(); ++i)
+                BrushSegment(static_cast<float>(centerX + wave[i].x), static_cast<float>(centerY + wave[i].y), static_cast<float>(centerX + wave[i + 1].x), static_cast<float>(centerY + wave[i + 1].y), waveBrush, gold);
+        }
     }
 
     // Le symbole de D3 et D4, or, au pinceau rond de `strokeWidth` (une ligne brisée ouverte, ou un polygone plein cerné du même trait), les points relatifs au centre de l'anneau.
@@ -699,7 +734,7 @@ private:
     void DrawDimmedWaiting(const WaitingScreen &waiting)
     {
         const int ringCenterY = DrawCenteredStack(topBarHeight, waiting.title, {waiting.subtitle}, Palette::Gold, true);
-        DrawWaitingSymbol(lcd.width() / 2, ringCenterY, WaitingSymbol::ShapeOf(waiting.symbol), true);
+        DrawSymbolOf(waiting.symbol, lcd.width() / 2, ringCenterY, true);
     }
 
     // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px
