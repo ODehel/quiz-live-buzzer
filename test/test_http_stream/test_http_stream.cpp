@@ -171,6 +171,38 @@ TEST_F(HttpResponseReaderTest, EndsAtTheClosingWhenCutBeforeTheAnnouncedLengthAn
     EXPECT_TRUE(reader.IsEnded());
 }
 
+// US-FW-020 CA-8 : une réponse coupée par la fermeture est finie mais pas entière ; une photo coupée n'est jamais montrée.
+TEST_F(HttpResponseReaderTest, IsNotCompleteWhenCutBeforeTheAnnouncedLength)
+{
+    ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIF");
+    reader.OnConnectionClosed();
+
+    EXPECT_TRUE(reader.IsEnded());
+    EXPECT_FALSE(reader.IsComplete());
+}
+
+TEST_F(HttpResponseReaderTest, IsCompleteOnceTheAnnouncedLengthHasArrived)
+{
+    ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nRIFF");
+
+    EXPECT_TRUE(reader.IsComplete());
+}
+
+TEST_F(HttpResponseReaderTest, IsNotCompleteBeforeTheEndOfTheHeader)
+{
+    ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n");
+
+    EXPECT_FALSE(reader.IsComplete());
+}
+
+TEST_F(HttpResponseReaderTest, IsCompleteAtTheClosingWhenNoLengthWasAnnounced)
+{
+    ReceiveAtOnce(reader, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nRIFF");
+    reader.OnConnectionClosed();
+
+    EXPECT_TRUE(reader.IsComplete());
+}
+
 // US-FW-021 CA-12 : sans `Content-Length`, le corps court jusqu'à la fermeture de la connexion (la requête demande
 // `Connection: close`) ; la réponse n'est finie qu'à la fermeture.
 TEST_F(HttpResponseReaderTest, GivesABodyWithoutContentLengthUntilTheClosing)

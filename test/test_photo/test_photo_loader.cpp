@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <climits>
 #include "PhotoLoader.h"
 #include "../mocks/JingleDownloadFakes.h"
 #include "../mocks/JpegFiles.h"
@@ -314,4 +315,84 @@ TEST_F(PhotoLoaderTest, DoesNothingWhenThereIsNoRequest)
 
     EXPECT_TRUE(http.requests.empty());
     EXPECT_TRUE(display.shown.empty());
+}
+
+// Revue du 2026-12-24 : une réponse coupée par la fermeture de la connexion n'est jamais montrée, même si ce qui est arrivé commence comme un JPEG lisible (CA-8).
+TEST_F(PhotoLoaderTest, ShowsNothingForAResponseCutBeforeTheEndOfItsBody)
+{
+    loader.Request(PhotoUrl);
+    http.Answer(200);
+    http.Receive(jpegfiles::Baseline(4032, 3024, 5000));
+    http.EndCut();
+
+    loader.Advance();
+
+    EXPECT_TRUE(display.shown.empty());
+    EXPECT_EQ(1, http.closes);
+    EXPECT_EQ(1, buffer.releases);
+}
+
+TEST_F(PhotoLoaderTest, ClearsTheBufferForEachRequest)
+{
+    loader.Request(PhotoUrl);
+    loader.Request(PhotoUrl);
+
+    EXPECT_EQ(2, buffer.resets);
+}
+
+TEST_F(PhotoLoaderTest, ReadsNoMoreThanSixteenKilobytesPerTurn)
+{
+    loader.Request(PhotoUrl);
+    Deliver(jpegfiles::Baseline(800, 600, 40000));
+
+    loader.Advance();
+
+    EXPECT_EQ(16u * 1024u, buffer.bytes.size());
+    EXPECT_TRUE(display.shown.empty());
+    for (int turn = 0; turn < 3; turn++)
+        loader.Advance();
+    EXPECT_EQ(1u, display.shown.size());
+}
+
+TEST_F(PhotoLoaderTest, CountsTheDeadlineFromTheRequestWhateverTheClockReads)
+{
+    clock.SetNow(500000);
+    loader.Request(PhotoUrl);
+    clock.Advance(TimeoutMilliseconds - 1);
+    loader.Advance();
+    EXPECT_EQ(0, http.closes);
+
+    clock.Advance(1);
+    loader.Advance();
+
+    EXPECT_EQ(1, http.closes);
+}
+
+TEST_F(PhotoLoaderTest, GivesUpWhenTheHubNeverAnswers)
+{
+    loader.Request(PhotoUrl);
+    clock.Advance(TimeoutMilliseconds);
+
+    loader.Advance();
+
+    EXPECT_EQ(1, http.closes);
+    EXPECT_EQ(1, buffer.releases);
+    EXPECT_TRUE(display.shown.empty());
+}
+
+TEST_F(PhotoLoaderTest, KeepsItsDeadlineAcrossTheWrapAroundOfTheClock)
+{
+    clock.SetNow(ULONG_MAX - 4000);
+    loader.Request(PhotoUrl);
+    clock.Advance(1000); // l'horloge n'a pas encore débordé, l'échéance l'aurait déjà fait
+    loader.Advance();
+    EXPECT_EQ(0, http.closes);
+    clock.Advance(TimeoutMilliseconds - 1001); // la valeur de l'horloge est repartie de 0
+    loader.Advance();
+    EXPECT_EQ(0, http.closes);
+
+    clock.Advance(1);
+    loader.Advance();
+
+    EXPECT_EQ(1, http.closes);
 }

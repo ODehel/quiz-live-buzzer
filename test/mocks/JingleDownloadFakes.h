@@ -22,6 +22,7 @@ private:
     std::vector<uint8_t> received;
     size_t readOffset = 0;
     bool responseEnded = false;
+    bool responseComplete = true;
 
 public:
     struct Request
@@ -45,6 +46,7 @@ public:
         received.clear();
         readOffset = 0;
         responseEnded = false;
+        responseComplete = true;
     }
 
     std::optional<int> Status() override
@@ -66,6 +68,11 @@ public:
         return responseEnded && readOffset == received.size();
     }
 
+    bool IsComplete() override
+    {
+        return responseComplete;
+    }
+
     void Close() override
     {
         closes++;
@@ -84,6 +91,13 @@ public:
     void End()
     {
         responseEnded = true;
+    }
+
+    // La connexion s'est fermée avant la fin du corps annoncé : la réponse est finie mais pas entière.
+    void EndCut()
+    {
+        responseEnded = true;
+        responseComplete = false;
     }
 };
 

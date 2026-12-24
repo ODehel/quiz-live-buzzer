@@ -108,7 +108,11 @@ public:
         }
         if (response && httpStream.IsEnded())
         {
-            Finish();
+            // Une réponse coupée (connexion fermée avant la fin du corps annoncé) n'est jamais montrée, même si son début est un JPEG lisible (CA-8).
+            if (httpStream.IsComplete())
+                Finish();
+            else
+                GiveUp();
             return;
         }
         if (clock.NowMilliseconds() - requestedAt >= timeoutMilliseconds)

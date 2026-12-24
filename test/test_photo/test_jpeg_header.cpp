@@ -101,3 +101,126 @@ TEST(JpegHeaderTest, ReadsTheSizeAfterATableOfHuffmanCodes)
 
     EXPECT_EQ((std::optional<JpegSize>{JpegSize{640, 480}}), JpegHeader::SizeOf(file.data(), file.size()));
 }
+
+// Ce que le décodeur de LovyanGFX (TJpgDec) lit de l'en-tête de trame : une composante (gris) ou trois (Y, Cb, Cr), Y en 4:4:4, 4:2:2 ou 4:2:0, Cb et Cr à 1 × 1, tables de quantification 0 à 3.
+// Tout le reste (CMYK, 4:4:0, 4:1:1…) est refusé avant d'effacer l'attente, plutôt que d'échouer au décodage.
+using jpegfiles::Component;
+
+TEST(JpegHeaderTest, ReadsAGrayscaleJpeg)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x11, 0}});
+
+    EXPECT_EQ((std::optional<JpegSize>{JpegSize{640, 480}}), JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+class ReadableSamplingTest : public ::testing::TestWithParam<uint8_t>
+{
+};
+
+TEST_P(ReadableSamplingTest, IsReadAsAColourJpeg)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, GetParam(), 0}, Component{2, 0x11, 1}, Component{3, 0x11, 1}});
+
+    EXPECT_EQ((std::optional<JpegSize>{JpegSize{640, 480}}), JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+INSTANTIATE_TEST_SUITE_P(FourFourFourFourTwoTwoAndFourTwoZero, ReadableSamplingTest, ::testing::Values(0x11, 0x21, 0x22));
+
+TEST(JpegHeaderTest, RefusesAJpegOfFourComponents)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x11, 0}, Component{2, 0x11, 0}, Component{3, 0x11, 0}, Component{4, 0x11, 0}});
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, RefusesAJpegOfTwoComponents)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x11, 0}, Component{2, 0x11, 0}});
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, RefusesALuminanceSamplingTheDecoderDoesNotRead)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x12, 0}, Component{2, 0x11, 1}, Component{3, 0x11, 1}});
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, RefusesAChrominanceSamplingOtherThanOneByOne)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x22, 0}, Component{2, 0x22, 1}, Component{3, 0x11, 1}});
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, RefusesAQuantizationTableAboveThree)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x22, 4}, Component{2, 0x11, 1}, Component{3, 0x11, 1}});
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, ReadsTheLastQuantizationTable)
+{
+    const std::vector<uint8_t> file = jpegfiles::WithComponents(640, 480, {Component{1, 0x22, 3}, Component{2, 0x11, 3}, Component{3, 0x11, 3}});
+
+    EXPECT_TRUE(JpegHeader::SizeOf(file.data(), file.size()).has_value());
+}
+
+TEST(JpegHeaderTest, RefusesAFrameSegmentWhoseLengthDoesNotMatchItsComponents)
+{
+    const std::vector<uint8_t> longer = jpegfiles::WithComponents(640, 480, {Component{1, 0x22, 0}, Component{2, 0x11, 1}, Component{3, 0x11, 1}}, 1);
+    const std::vector<uint8_t> shorter = jpegfiles::WithComponents(640, 480, {Component{1, 0x22, 0}, Component{2, 0x11, 1}, Component{3, 0x11, 1}}, -1);
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(longer.data(), longer.size()));
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(shorter.data(), shorter.size()));
+}
+
+TEST(JpegHeaderTest, RefusesAFrameSegmentWithNothingAfterItsLength)
+{
+    const std::vector<uint8_t> file = {0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x02};
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, RefusesAFileWhoseSecondByteIsNotTheStartOfImage)
+{
+    std::vector<uint8_t> file = jpegfiles::Baseline(640, 480);
+    file[1] = 0xD9;
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+TEST(JpegHeaderTest, SkipsMarkersWithoutLengthAndFillBytesBeforeTheFrame)
+{
+    std::vector<uint8_t> file = {0xFF, 0xD8, 0xFF, 0x01, 0xFF, 0xD0, 0xFF, 0xFF, 0xFF, 0xD7};
+    const std::vector<uint8_t> frame = jpegfiles::Baseline(320, 200);
+    file.insert(file.end(), frame.begin() + 20, frame.end()); // à partir du SOF0 : après SOI (2) et APP0 (18)
+
+    EXPECT_EQ((std::optional<JpegSize>{JpegSize{320, 200}}), JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+class SegmentWithoutAFrameTest : public ::testing::TestWithParam<uint8_t>
+{
+};
+
+TEST_P(SegmentWithoutAFrameTest, IsSkippedLikeAnyOtherSegment)
+{
+    std::vector<uint8_t> file = {0xFF, 0xD8, 0xFF, GetParam(), 0x00, 0x04, 0x00, 0x00};
+    const std::vector<uint8_t> frame = jpegfiles::Baseline(640, 480);
+    file.insert(file.end(), frame.begin() + 20, frame.end());
+
+    EXPECT_EQ((std::optional<JpegSize>{JpegSize{640, 480}}), JpegHeader::SizeOf(file.data(), file.size()));
+}
+
+INSTANTIATE_TEST_SUITE_P(DhtJpgAndDac, SegmentWithoutAFrameTest, ::testing::Values(0xC4, 0xC8, 0xCC));
+
+TEST(JpegHeaderTest, RefusesAMarkerCutBeforeItsLength)
+{
+    const std::vector<uint8_t> file = {0xFF, 0xD8, 0xFF, 0xE0};
+    const std::vector<uint8_t> oneByte = {0xFF, 0xD8, 0xFF, 0xE0, 0x00};
+
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(file.data(), file.size()));
+    EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(oneByte.data(), oneByte.size()));
+}

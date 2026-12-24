@@ -28,6 +28,10 @@ public:
     // Vrai quand la réponse est finie et que tous ses octets ont été lus.
     virtual bool IsEnded() = 0;
 
+    // Vrai si la réponse est entière : tous les octets annoncés par `Content-Length` sont arrivés (ou aucun n'était annoncé). Faux si la connexion s'est fermée avant la fin du corps :
+    // `IsEnded` est alors vrai quand même, ce qui est arrivé est gardé pour un son (constat 18), mais une photo coupée n'est jamais montrée (US-FW-020 CA-8).
+    virtual bool IsComplete() = 0;
+
     // Ferme la connexion ; plus rien n'est reçu ensuite.
     virtual void Close() = 0;
 };

@@ -39,7 +39,7 @@ void WiFiHttpStream::Get(const std::string &url, const std::string &authorizatio
     connection = std::make_shared<Connection>();
     connection->request = *request;
     auto *argument = new SharedConnection(connection);
-    if (xTaskCreate(RunConnect, "jingle", ConnectTaskStackBytes, argument, ConnectTaskPriority, nullptr) != pdPASS)
+    if (xTaskCreate(RunConnect, "http", ConnectTaskStackBytes, argument, ConnectTaskPriority, nullptr) != pdPASS)
     {
         // Pas de tâche : la connexion a échoué (`connected` reste faux).
         delete argument;
@@ -88,6 +88,12 @@ bool WiFiHttpStream::IsEnded()
 {
     Advance();
     return reader.IsEnded();
+}
+
+bool WiFiHttpStream::IsComplete()
+{
+    Advance();
+    return reader.IsComplete();
 }
 
 void WiFiHttpStream::Close()

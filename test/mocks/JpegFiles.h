@@ -26,6 +26,27 @@ inline std::vector<uint8_t> Jpeg(uint8_t startOfFrame, int width, int height, si
     return bytes;
 }
 
+struct Component
+{
+    uint8_t id;
+    uint8_t sampling;
+    uint8_t quantizationTable;
+};
+
+// Un JPEG baseline dont l'en-tête de trame décrit exactement ces composantes ; `lengthOffset` fausse la longueur annoncée du segment.
+inline std::vector<uint8_t> WithComponents(int width, int height, const std::vector<Component> &components, int lengthOffset = 0)
+{
+    std::vector<uint8_t> bytes;
+    Append(bytes, {0xFF, 0xD8});
+    const int length = 8 + 3 * static_cast<int>(components.size()) + lengthOffset;
+    Append(bytes, {0xFF, 0xC0, static_cast<uint8_t>(length >> 8), static_cast<uint8_t>(length & 0xFF), 8, static_cast<uint8_t>(height >> 8), static_cast<uint8_t>(height & 0xFF),
+                   static_cast<uint8_t>(width >> 8), static_cast<uint8_t>(width & 0xFF), static_cast<uint8_t>(components.size())});
+    for (const Component &component : components)
+        Append(bytes, {component.id, component.sampling, component.quantizationTable});
+    Append(bytes, {0xFF, 0xD9});
+    return bytes;
+}
+
 inline std::vector<uint8_t> Baseline(int width, int height, size_t padding = 0)
 {
     return Jpeg(0xC0, width, height, padding);

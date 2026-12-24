@@ -39,8 +39,10 @@ public:
         return bytes.size();
     }
 
+    // Rendre la mémoire efface le fichier : un chargeur qui la rend avant d'avoir dessiné ne montre rien (en production, ce serait un usage après `free`).
     void Release() override
     {
+        bytes.clear();
         releases++;
     }
 };

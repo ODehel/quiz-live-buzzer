@@ -140,7 +140,7 @@ public:
     // Le bandeau du haut est dessiné au-dessus de chaque modèle d'écran (US-FW-009 CA-7) ; le contenu occupe la dalle moins 60 px.
     // `GfxScreen` ne retient aucun écran : les propositions et la zone choisie arrivent dans le modèle (`RetainingScreen`).
     // La photo d'une question (US-FW-020 CA-9) : sous le bandeau du haut, qui reste ; le fond noir efface l'attente « Question N », le cadre blanc se pose, puis la photo, recadrée au centre,
-    // se décode dans la fenêtre qu'il laisse (zone de découpe de LovyanGFX). L'en-tête, lu avant (`JpegHeader`), a déjà refusé tout ce que le décodeur ne lit pas : le décodage ne rate que sur un fichier corrompu.
+    // se décode dans la fenêtre qu'il laisse (zone de découpe de LovyanGFX). L'en-tête, lu avant (`JpegHeader`), a déjà refusé ce que le décodeur ne lit pas (progressif, composantes, échantillonnage) et `PhotoLoader` une réponse coupée : le décodage ne rate plus que sur des données corrompues au milieu du fichier, qui laissent le cadre et du fond sans l'attente (dette).
     bool ShowPhoto(const uint8_t *jpeg, size_t size, const JpegSize &photoSize) override
     {
         const PhotoPlacement placement = PhotoLayout::For(photoSize, lcd.width(), lcd.height());

@@ -26,7 +26,7 @@ private:
     static constexpr uint8_t startOfScan = 0xDA;
     static constexpr uint8_t baselineFrame = 0xC0;
     static constexpr uint8_t sampleBits = 8;
-    static constexpr size_t frameHeaderSize = 8; // précision, hauteur, largeur, nombre de composantes
+    static constexpr size_t frameHeaderSize = 6; // précision, hauteur, largeur, nombre de composantes
 
     static int Read16(const uint8_t *bytes)
     {
@@ -74,10 +74,33 @@ public:
     }
 
 private:
+    static constexpr size_t componentsOffset = 6;
+    static constexpr size_t bytesPerComponent = 3; // identifiant, facteurs d'échantillonnage, table de quantification
+    static constexpr uint8_t lastQuantizationTable = 3;
+
+    // Les trois échantillonnages de la luminance que TJpgDec lit : 4:4:4, 4:2:2 et 4:2:0 ; Cb et Cr y sont toujours à 1 × 1.
+    static bool IsReadableLuminanceSampling(uint8_t sampling)
+    {
+        return sampling == 0x11 || sampling == 0x21 || sampling == 0x22;
+    }
+
+    // L'en-tête de trame tel que le décodeur l'accepte : 8 bits, une composante (gris) ou trois (Y, Cb, Cr), échantillonnage lisible, tables de quantification 0 à 3, segment de la longueur exacte.
+    // Le refuser ici laisse l'attente à l'écran ; un fichier que le décodeur refuse après le fond noir et le cadre n'a plus d'écran à laisser (CA-8).
     static std::optional<JpegSize> FrameSize(const uint8_t *header, size_t size)
     {
         if (size < frameHeaderSize || header[0] != sampleBits)
             return std::nullopt;
+        const size_t components = header[5];
+        if ((components != 1 && components != 3) || size != componentsOffset + bytesPerComponent * components)
+            return std::nullopt;
+        for (size_t component = 0; component < components; component++)
+        {
+            const uint8_t sampling = header[componentsOffset + bytesPerComponent * component + 1];
+            const uint8_t quantizationTable = header[componentsOffset + bytesPerComponent * component + 2];
+            const bool readableSampling = component == 0 ? IsReadableLuminanceSampling(sampling) : sampling == 0x11;
+            if (!readableSampling || quantizationTable > lastQuantizationTable)
+                return std::nullopt;
+        }
         const int height = Read16(header + 1);
         const int width = Read16(header + 3);
         if (width == 0 || height == 0)
