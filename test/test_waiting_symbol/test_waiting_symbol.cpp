@@ -77,7 +77,8 @@ TEST(SpeakerSymbolTest, EveryPointWithHalfItsStrokeStaysInsideTheRing)
 // Le haut-parleur n'est pas un tracé de trois points : `ShapeOf` n'en dessine rien (trait nul, ligne ouverte), `GfxScreen::DrawSymbolOf` l'aiguille vers `Speaker`.
 TEST(SpeakerSymbolTest, IsNotAThreePointShape)
 {
-    const WaitingSymbol::Shape none = WaitingSymbol::ShapeOf(WaitingSymbol::Kind::Speaker);
+    WaitingSymbol::Kind kind = WaitingSymbol::Kind::Speaker; // pas `const` : une constante serait évaluée à la compilation et la couverture ne verrait pas la ligne
+    const WaitingSymbol::Shape none = WaitingSymbol::ShapeOf(kind);
 
     EXPECT_FALSE(none.filled);
     EXPECT_EQ(none.strokeWidth, 0);
