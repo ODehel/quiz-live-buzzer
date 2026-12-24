@@ -5200,3 +5200,16 @@ Alternatives écartées :
 **Conséquences** — `DEBTS.md` : « Lecteur de son : aucun son système » supprimée ; nouvelles dettes « Sons système : gravure hors CI » et « Sons système : lecture de flash pendant l'image » ; la phrase « programme d'essai » du bounce buffer et « à voir et à entendre avec le jeu » de #253 sont corrigées (smoke 4 joué).
 
 **Fichiers** : `lib/sound/{SoundFiles,SystemSoundReader,StreamingSoundPlayer}.h`, `src/{LittleFsSoundFiles.h,LittleFsSoundFiles.cpp,main.cpp}`, `boards/advance/platformio.ini`, `test/{test_system_sound_reader,test_sound_player,test_sound_loop}/`, `test/mocks/SoundFileFakes.h`, US-FW-021, `JALON-images-et-sons.md`, `DEBTS.md`.
+
+## #255 — chore(board): use a 16 MB partition table on the CrowPanel Advance
+
+**Date** : 2026-12-24. **Contexte** — l'application de l'Advance (Arduino 3.3.9, son compris) occupait 91 % des 2 031 616 octets de `factory`, table du Basic (4 Mo) reprise par défaut ; la flash de la carte est de 16 Mo.
+
+**Choix d'Olivier** (2026-12-24, carte du thread) — **application de 4 Mo, `spiffs` de 4 Mo** (écartés : application de 6 Mo ; `spiffs` de 2 Mo comme le Basic).
+
+**Décisions** —
+- `partitions-advance.csv` : `nvs` 0x9000 (inchangée, la configuration survit), `phy_init`, `factory` 0x10000 de 4 Mo, `spiffs` 0x410000 de 4 Mo (libellé monté par `LittleFsSoundFiles`), `coredump` 0xFE0000 ; 0x810000 à 0xFE0000 libre. Le Basic garde `partitions-no-ota.csv`.
+- `scripts/test_partition_tables.py` (CI, `unittest discover`) : pas de chevauchement, alignements, 16 Mo, `nvs` identique au Basic, libellé lu dans le code, table choisie par chaque projet.
+- Pas d'OTA (un seul emplacement). Changement de table : flashage complet, et les sons sont à regraver par `uploadfs` (`spiffs` a bougé).
+
+**Conséquences** — `DEBTS.md` : « programme à 91 % » supprimée, « flash de 16 Mo non exploitée » reformulée. Application à 46 % environ (1,85 Mo sur 4).
