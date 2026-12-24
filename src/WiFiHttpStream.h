@@ -39,6 +39,7 @@ public:
     std::optional<int> Status() override;
     size_t Read(uint8_t *bytes, size_t capacity) override;
     bool IsEnded() override;
+    bool IsComplete() override;
     void Close() override;
 };
 

@@ -12,6 +12,8 @@
 #include "GfxFonts.h"
 #include "Overloaded.h"
 #include "Palette.h"
+#include "PhotoDisplay.h"
+#include "PhotoLayout.h"
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "QuestionTitleLayout.h"
@@ -44,7 +46,7 @@
 #include <vector>
 #include <LovyanGFX.hpp>
 
-class GfxScreen : public Screen, public RegionRedrawer
+class GfxScreen : public Screen, public RegionRedrawer, public PhotoDisplay
 {
 private:
     static constexpr size_t zoneCount = ZoneGrid::ZoneCount; // zones A à D (constexpr : `std::min` lit sa référence, une `static const` sans définition ne lie pas)
@@ -137,6 +139,19 @@ public:
     // Un type d'écran, un dessin : le modèle dit quoi montrer, les méthodes privées savent comment.
     // Le bandeau du haut est dessiné au-dessus de chaque modèle d'écran (US-FW-009 CA-7) ; le contenu occupe la dalle moins 60 px.
     // `GfxScreen` ne retient aucun écran : les propositions et la zone choisie arrivent dans le modèle (`RetainingScreen`).
+    // La photo d'une question (US-FW-020 CA-9) : sous le bandeau du haut, qui reste ; le fond noir efface l'attente « Question N », le cadre blanc se pose, puis la photo, recadrée au centre,
+    // se décode dans la fenêtre qu'il laisse (zone de découpe de LovyanGFX). L'en-tête, lu avant (`JpegHeader`), a déjà refusé ce que le décodeur ne lit pas (progressif, composantes, échantillonnage) et `PhotoLoader` une réponse coupée : le décodage ne rate plus que sur des données corrompues au milieu du fichier, qui laissent le cadre et du fond sans l'attente (dette).
+    bool ShowPhoto(const uint8_t *jpeg, size_t size, const JpegSize &photoSize) override
+    {
+        const PhotoPlacement placement = PhotoLayout::For(photoSize, lcd.width(), lcd.height());
+        lcd.fillRect(0, topBarHeight, lcd.width(), lcd.height() - topBarHeight, Palette::Background);
+        lcd.fillRect(placement.frameX, placement.frameY, placement.frameWidth, placement.frameHeight, Palette::White);
+        lcd.setClipRect(placement.windowX, placement.windowY, placement.windowWidth, placement.windowHeight);
+        const bool drawn = lcd.drawJpg(jpeg, static_cast<uint32_t>(size), placement.originX, placement.originY, 0, 0, 0, 0, placement.scale, placement.scale);
+        lcd.clearClipRect();
+        return drawn;
+    }
+
     void Display(const TopBar &topBar, const ScreenModel &screenModel) override
     {
         std::visit(Overloaded{

@@ -47,12 +47,14 @@
 #include "I2sSpeaker.h"
 #include "LittleFsSoundFiles.h"
 #include "JingleDownloader.h"
+#include "PhotoLoader.h"
 #include "SoundLoop.h"
 #include "SoundQueue.h"
 #include "SoundTask.h"
 #include "SpeakerAmplifier.h"
 #include "StreamingSoundPlayer.h"
 #include "SystemSoundReader.h"
+#include "PsramPhotoBuffer.h"
 #include "WiFiHttpStream.h"
 #else
 #include "Lgfx.h"
@@ -169,6 +171,12 @@ AmplifiedSoundPlayer amplifiedSoundPlayer{streamingSoundPlayer, speakerAmplifier
 SoundQueue soundQueue{amplifiedSoundPlayer};
 SoundLoop soundLoop{streamingSoundPlayer, soundQueue, amplifiedSoundPlayer};
 SoundTask soundTask;
+// La photo d'une question (US-FW-020 CA-3, CA-8, CA-9) : téléchargée en PSRAM sans bloquer `loop()`, puis dessinée d'un coup sous le bandeau du haut. Un fichier de plus de 1 Mo, ou 10 s sans photo, laissent l'attente « Question N ».
+constexpr unsigned long PHOTO_TIMEOUT_MS = 10000;
+constexpr size_t PHOTO_MAX_BYTES = 1024 * 1024;
+WiFiHttpStream photoHttpStream;
+PsramPhotoBuffer photoBuffer{PHOTO_MAX_BYTES};
+PhotoLoader photoLoader{photoHttpStream, arduinoClock, acceptedTokenTracker, photoBuffer, gfxScreen, PHOTO_TIMEOUT_MS, PHOTO_MAX_BYTES};
 HubMessageDispatcher hubMessageDispatcher{buzzerBehavior, soundLoop};
 #else
 // Pas de son sur le Basic : les broches du haut-parleur sont des lignes de sa dalle.
@@ -287,6 +295,7 @@ void setup()
 #ifdef BOARD_CROWPANEL_ADVANCE
     if (!soundTask.Start(soundLoop))
         Serial.println("Sound task did not start: the buzzer stays mute.");
+    lcdRenderer.UsePhotoRequests(photoLoader);
 #endif
     if (startupSequence.Run() == StartupOutcome::Halted)
         Serial.println("Login refused by the hub (invalid credentials or malformed request). Startup halted.");
@@ -303,4 +312,7 @@ void loop()
         return;
     }
     buzzerLoop.Tick();
+#ifdef BOARD_CROWPANEL_ADVANCE
+    photoLoader.Advance();
+#endif
 }

@@ -1099,12 +1099,38 @@ TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForAnArmedBuzzer)
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }
 
-// US-FW-020 CA-3 n'est pas implémentée : l'écran d'attente de la photo n'existe pas encore, la photo laisse l'écran inchangé.
-TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForAnImage)
+// US-FW-020 CA-3 : la photo d'une question remplace l'écran aussitôt par l'attente d'une ligne, « Question N » (N = `question_index` + 1), avant tout téléchargement.
+class QuestionImageScreenTest : public ::testing::TestWithParam<std::pair<int, std::string>>
+{
+};
+
+TEST_P(QuestionImageScreenTest, PresentsTheWaitWithTheNumberOfTheQuestion)
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("image").WithUrl("http://hub/media/q.jpg"), false);
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithQuestionIndex(GetParam().first).WithMedia("image").WithUrl("http://hub/media/q.jpg"), false);
+
+    EXPECT_EQ((ScreenModel{TextScreen{GetParam().second}}), screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(FirstAndLastQuestions, QuestionImageScreenTest, ::testing::Values(std::make_pair(0, std::string{"Question 1"}), std::make_pair(2, std::string{"Question 3"}), std::make_pair(99, std::string{"Question 100"})));
+
+// US-FW-020 CA-4 : un buzzer armé ignore la photo en entier, l'écran de la question reste.
+TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForAnImageToAnArmedBuzzer)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("image").WithUrl("http://hub/media/q.jpg"), true);
+
+    EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
+}
+
+// Sans numéro de question, aucun « Question N » à écrire : l'écran reste.
+TEST(ScreenPresenterQuestionMediaTest, LeavesTheScreenUnchangedForAnImageWithoutAQuestionNumber)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"question_media"}.WithMedia("image").WithUrl("http://hub/media/q.jpg"), false);
 
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, screen);
 }

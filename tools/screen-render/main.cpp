@@ -3,6 +3,7 @@
 // Les textes sont ceux des producteurs (`DisplayState`, `ScreenPresenter`) quand ils sont fixes ; le reste (questions, noms, scores) est une donnée plausible de partie.
 #include "GfxScreen.h"
 #include "MemoryPanel.h"
+#include "PhotoSamples.h"
 #include "Overloaded.h"
 #include <cstdio>
 #include <cstdlib>
@@ -104,6 +105,7 @@ namespace
             {"waiting-game-master", player, waitingForGameMaster},
             {"waiting-game-master-player-colour-10", TopBar::ForAccount("quiz_buzzer_10"), waitingForGameMaster}, // la couleur 10, la dernière de la palette
             {"waiting-game-resumed", player, WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}},
+            {"question-image-wait", player, TextScreen{"Question 3"}}, // US-FW-020 CA-3 : l'attente d'une ligne avant la photo
             {"question-sound-listen", player, listen}, // US-FW-020 CA-2 : le haut-parleur or, « Écoute bien ! », « Question 3 »
             {"game-intro", player, gameIntroScreen},
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
@@ -191,6 +193,45 @@ namespace
         std::free(png); // `createPng` alloue le PNG avec `malloc` (miniz)
         return written;
     }
+
+    // La photo d'une question (US-FW-020 CA-9) : l'attente « Question 3 », puis la photo qui la recouvre, comme le fait `PhotoLoader`. Le JPEG est décodé pour de bon par LovyanGFX : la mise en page,
+    // la zone de découpe et le recadrage au centre sont prouvés en pixels.
+    struct PhotoCase
+    {
+        std::string name;
+        const unsigned char *jpeg;
+        size_t size;
+    };
+
+    int RenderPhotos(MemoryDevice &lcd, const std::filesystem::path &outputDirectory)
+    {
+        const std::vector<PhotoCase> photos{
+            {"question-photo-wide", PhotoSamples::Wide, sizeof(PhotoSamples::Wide)},
+            {"question-photo-portrait", PhotoSamples::Portrait, sizeof(PhotoSamples::Portrait)},
+        };
+        int failures = 0;
+        for (const PhotoCase &photo : photos)
+        {
+            GfxScreen screen(lcd);
+            screen.Display(TopBar::ForPlayer("Léa"), TextScreen{"Question 3"});
+            const std::optional<JpegSize> size = JpegHeader::SizeOf(photo.jpeg, photo.size);
+            if (!size || !screen.ShowPhoto(photo.jpeg, photo.size, *size))
+            {
+                std::fprintf(stderr, "La photo %s n'a pas pu être dessinée\n", photo.name.c_str());
+                ++failures;
+            }
+            const std::filesystem::path path = outputDirectory / (photo.name + ".png");
+            if (WritePng(lcd, path))
+                std::printf("%s\n", path.string().c_str());
+            else
+            {
+                std::fprintf(stderr, "Échec de l'écriture de %s\n", path.string().c_str());
+                ++failures;
+            }
+            lcd.unloadFont();
+        }
+        return failures;
+    }
 }
 
 int main(int argc, char **argv)
@@ -223,5 +264,6 @@ int main(int argc, char **argv)
         // La police VLW chargée par `GfxScreen` doit être libérée avant la destruction de la dalle : sinon `~VLWfont` appelle une méthode virtuelle pure (constaté à -O0).
         lcd.unloadFont();
     }
+    failures += RenderPhotos(lcd, outputDirectory);
     return failures == 0 ? 0 : 1;
 }

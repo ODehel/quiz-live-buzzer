@@ -155,6 +155,13 @@ public:
             part = Part::Failed;
     }
 
+    // Vrai si le corps est entier : tous les octets annoncés par `Content-Length` sont arrivés, ou aucune longueur n'était annoncée (la fermeture marque alors la fin). Une connexion fermée avant
+    // la fin du corps annoncé n'est pas complète (US-FW-020 CA-8) ; un jingle, lui, joue ce qui est arrivé (constat 18).
+    bool IsComplete() const
+    {
+        return part == Part::Body && (!remainingBody || *remainingBody == size_t{0});
+    }
+
     // Vrai une fois lus tous les octets du corps annoncé, ou la connexion fermée : ce qui est arrivé est gardé (constat 18).
     bool IsEnded() const
     {

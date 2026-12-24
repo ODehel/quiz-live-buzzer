@@ -5232,3 +5232,22 @@ Alternatives écartées :
 **Constaté sur la carte** (smoke 6, 2026-12-24 15h34-15h43, tête 56ead75, depuis sans changement de production) : 19/19 assertions ; l'écran « Écoute bien ! » (anneau, haut-parleur, « Question 1 ») pendant le son, haut-parleur bien dessiné et centré, écran resté après la fin de l'air, remplacé par le titre, son en entier, image en place, volume de 10 % conservé. **Non constaté** : CA-4 (buzzer armé), le hub refusant `trigger_media` pendant une question ouverte (`INVALID_STATE`) : la règle n'est prouvée que par les tests natifs.
 
 **Fichiers** : `lib/rendering/{DisplayState,ScreenPresenter,WaitingSymbol}.h`, `src/GfxScreen.h`, `tools/screen-render/main.cpp` et ses références, `test/{test_screen_presenter,test_lcd_renderer,test_waiting_symbol}/`, US-FW-020, US-FW-021.
+
+## #257 — feat(rendering): display the photo of a question before the question
+
+**Date** : 2026-12-24. **Contexte** — le hub envoie `question_media` de type image (hub PR #382, Angular « annoncer l'image ou le son ») ; le buzzer lisait le message (CA-1) mais n'avait ni écran d'attente ni chargeur ni dessin : US-FW-020 CA-3, CA-8 et CA-9 étaient non implémentés. Cible : CrowPanel Advance (16 Mo, PSRAM) ; le Basic ne reçoit pas les médias (jalon, D6).
+
+**Choix d'Olivier** (2026-12-24, cartes du thread) — **une seule PR, de bout en bout** (écran d'attente, téléchargement, décodage, dessin ; écartée : l'attente seule d'abord) ; **plafond de 1 Mo côté buzzer, au-delà l'attente reste** (écartés : 2 Mo avec un délai relevé à 15-20 s ; aucun plafond, soit 10 Mo du hub, qui échouerait par délai pour la plupart des photos de téléphone). Le débit du son (≈ 176 Ko/s) donne ≈ 6 s pour 1 Mo ; il n'a pas été mesuré sur une image.
+
+**Décisions** —
+- `ScreenPresenter` : un `question_media` de type `image` avec `question_index`, reçu par un buzzer Inerte, donne un `TextScreen{« Question N »}` ; armé ou sans numéro, l'écran ne bouge pas. Aucun nouveau type d'écran : `RetainingScreen` et la coupure le gèrent déjà.
+- `LcdRenderer` demande la photo à un port `PhotoRequests` **après** l'avoir affiché et l'annule dès qu'un autre écran s'affiche (liaison perdue et élimination comprises) : la photo ne se dessine jamais sur un écran qui n'est plus celui de son attente (CA-8). Port absent sur le Basic.
+- `PhotoLoader` (`lib/photo`) : `GET` avec le jeton accepté, lecture par morceaux de 1 Ko, 16 au plus par tour de `loop()`, dans un tampon `PhotoBuffer` (`PsramPhotoBuffer`, `ps_malloc`) ; à la fin de la réponse, entière (`HttpStream::IsComplete` : une connexion fermée avant la fin du corps annoncé est abandonnée, revue du 2026-12-24), `JpegHeader` lit la taille dans l'en-tête et refuse tout ce que TJpgDec ne lit pas (progressif, autres SOF, composantes autres que 1 ou 3, échantillonnage, tables, longueur du segment) avant qu'un pixel soit dessiné ; puis un seul appel de décodage. Échec (non-200, injoignable, 10 s, plus de 1 Mo, tampon plein, format refusé) : l'attente reste, rien n'est émis, aucun nouvel essai. **Écart avec le constat 4 de la spec** : le téléchargement ne bloque pas `loop()`, seul le décodage le fait.
+- `PhotoLayout` + `GfxScreen::ShowPhoto` : cadre blanc de 764 × 400 px à (18, 70), bordure de 2 px, photo recadrée au centre (cover) dans la fenêtre par la zone de découpe de LovyanGFX ; sans capsule ni coins arrondis.
+- Câblage : sur l'Advance seulement, une seconde `WiFiHttpStream` (la première sert au son), `lcdRenderer.UsePhotoRequests` avant la connexion, `photoLoader.Advance()` à chaque tour de `loop()`.
+
+**Écartés** — un `PhotoScreen` dans `ScreenModel` portant les octets (quatre visiteurs de plus, des octets dans un type valeur) ; télécharger directement dans le décodeur de LovyanGFX par un `DataWrapper` (bloque `loop()` pour tout le téléchargement, 10 s au pire) ; PNG (le hub n'accepte que le JPEG, D7).
+
+**Conséquences** — US-FW-020 CA-3 à CA-5, CA-7 à CA-10 réécrits, `DEBTS.md` mise à jour (CA-8 et CA-9 jamais constatés sur la dalle). Références de rendu : `question-image-wait`, `question-photo-wide`, `question-photo-portrait` (64 → 67). Suite proposée hors firmware : redimensionner la photo à l'envoi dans Angular.
+
+**Fichiers** : `lib/photo/`, `lib/sound/{HttpStream,HttpResponseReader}.h`, `lib/rendering/{DisplayState,ScreenPresenter,LcdRenderer,PhotoRequests}.h`, `src/{GfxScreen.h,PsramPhotoBuffer.*,main.cpp}`, `tools/screen-render/` (programme, mires, références), `test/test_photo/`, `test/{test_screen_presenter,test_lcd_renderer}/`, US-FW-020.
