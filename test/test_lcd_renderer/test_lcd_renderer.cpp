@@ -1420,3 +1420,96 @@ TEST_F(LcdRendererQuestionSoundTest, IsIgnoredByAnArmedBuzzer)
 
     lcdRenderer.Apply(QuestionSound());
 }
+
+// `question_media` de type photo (US-FW-020 CA-3, CA-4, CA-8) : l'attente « Question N » remplace l'écran d'un buzzer Inerte, aussitôt, et le chargement de la photo est demandé ensuite ;
+// tout autre écran qui la remplace l'annule, pour que la photo ne soit jamais dessinée sur un écran qui n'est plus celui de son attente.
+class LcdRendererQuestionImageTest : public ::testing::Test
+{
+protected:
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    testing::StrictMock<MockPhotoRequests> photoRequests;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
+
+    static HubMessage QuestionImage()
+    {
+        return HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("image").WithUrl("http://hub/uploads/q3.jpg");
+    }
+
+    void SetUp() override
+    {
+        lcdRenderer.UsePhotoRequests(photoRequests);
+        EXPECT_CALL(photoRequests, Cancel()).Times(testing::AnyNumber()); // l'`auth_success` de départ
+        lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
+        testing::Mock::VerifyAndClearExpectations(&photoRequests);
+    }
+};
+
+TEST_F(LcdRendererQuestionImageTest, ShowsTheWaitUnderTheTopBarThenRequestsThePhoto)
+{
+    testing::InSequence inOrder;
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_05"), ScreenModel{TextScreen{"Question 3"}}));
+    EXPECT_CALL(photoRequests, Request("http://hub/uploads/q3.jpg"));
+
+    lcdRenderer.Apply(QuestionImage());
+}
+
+TEST_F(LcdRendererQuestionImageTest, IsIgnoredByAnArmedBuzzer)
+{
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+    EXPECT_CALL(photoRequests, Request(testing::_)).Times(0);
+    EXPECT_CALL(photoRequests, Cancel()).Times(0);
+
+    lcdRenderer.Apply(QuestionImage());
+}
+
+TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheNextScreen)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel());
+    lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitale de la France ?"));
+}
+
+TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheSoundOfTheSameQuestion)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel());
+    lcdRenderer.Apply(HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("sound").WithUrl("http://hub/uploads/q3.wav"));
+}
+
+TEST_F(LcdRendererQuestionImageTest, IsNotCancelledByAMessageThatLeavesTheScreenUnchanged)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel()).Times(0);
+    lcdRenderer.Apply(HubMessage{"timer_tick"}.WithRemainingSeconds(5));
+}
+
+TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheLossOfTheLink)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel());
+    lcdRenderer.ShowLinkLost(1);
+}
+
+TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheElimination)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel());
+    lcdRenderer.ShowOutOfGame();
+}
+

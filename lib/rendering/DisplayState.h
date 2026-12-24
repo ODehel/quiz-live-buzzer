@@ -49,10 +49,16 @@ public:
         return QuestionLabel(message.QuestionIndex());
     }
 
-    // `question_media` de type son est affiché si le message porte le numéro de sa question (US-FW-020 CA-2) ; la photo n'a pas d'écran (CA-3 non implémenté).
+    // `question_media` de type son est affiché si le message porte le numéro de sa question (US-FW-020 CA-2).
     bool HasQuestionSound(const HubMessage &message) const
     {
         return message.Type() == "question_media" && message.Media() == "sound" && message.HasQuestionIndex();
+    }
+
+    // Même règle pour la photo : l'écran d'attente « Question N » apparaît aussitôt, la photo le remplace une fois chargée (US-FW-020 CA-3).
+    bool HasQuestionImage(const HubMessage &message) const
+    {
+        return message.Type() == "question_media" && message.Media() == "image" && message.HasQuestionIndex();
     }
 
     // Le titre de l'écran du son d'une question (US-FW-020 CA-2, maquette `pre-02-sound`) ; son sous-titre est « Question N », comme l'en-tête des propositions.

@@ -10,6 +10,7 @@
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
 #include "OutOfGameDisplay.h"
+#include "PhotoRequests.h"
 #include "RetainedZonesEraser.h"
 #include "Screen.h"
 #include "ScreenPresenter.h"
@@ -30,6 +31,8 @@ private:
     // L'en-tête (« Question N ») de la dernière question affichée, SPEED ou MCQ : `timer_end` ne porte aucun champ, « Trop tard » le reprend (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3).
     // Un seul champ pour les deux types : la dernière question affichée remplace l'autre, le numéro d'une question d'avant n'est jamais repris.
     std::string retainedQuestionHeader;
+    // Le chargeur de la photo d'une question (US-FW-020 CA-3, CA-8) ; absent sur le Basic, dont l'écran n'affiche que l'attente.
+    PhotoRequests *photoRequests = nullptr;
 
 public:
     LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState, RetainedZonesEraser &retainedZonesEraser,
@@ -37,6 +40,11 @@ public:
         : screen(screen), armedModeReader(armedModeReader), visibleTopBar(visibleTopBar), buzzedState(buzzedState), retainedZonesEraser(retainedZonesEraser),
           countdownAdjuster(countdownAdjuster)
     {
+    }
+
+    void UsePhotoRequests(PhotoRequests &requests)
+    {
+        photoRequests = &requests;
     }
 
     void Apply(const HubMessage &message) override
@@ -54,6 +62,7 @@ public:
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
         screen.Display(topBar, screenModel);
+        RequestOrCancelThePhotoFor(message);
         // Un message ignoré ne touche rien de ce qui suit, ni `buzz_unlocked` ; la réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
         if (const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&screenModel))
             retainedOpening = *opening;
@@ -66,6 +75,7 @@ public:
     void ShowOutOfGame() override
     {
         screen.Display(visibleTopBar.Current().WithLinkCut(), presenter.ScreenForOutOfGame());
+        CancelThePhoto();
     }
 
     // La perte de la liaison vaut jusqu'au prochain `auth_success` (US-FW-009 CA-4) : les écrans qui changent entre-temps la gardent coupée.
@@ -73,9 +83,27 @@ public:
     {
         visibleTopBar.Set(visibleTopBar.Current().WithLinkCut());
         screen.Display(visibleTopBar.Current(), presenter.ScreenForConnectionLost(attempt));
+        CancelThePhoto();
     }
 
 private:
+    // L'écran qui vient d'être affiché est l'attente d'une photo : son chargement est demandé ; tout autre écran l'annule, y compris celui d'un son (US-FW-020 CA-3, CA-8).
+    void RequestOrCancelThePhotoFor(const HubMessage &message)
+    {
+        if (!photoRequests)
+            return;
+        if (message.Type() == "question_media" && message.Media() == "image")
+            photoRequests->Request(message.Url());
+        else
+            photoRequests->Cancel();
+    }
+
+    void CancelThePhoto()
+    {
+        if (photoRequests)
+            photoRequests->Cancel();
+    }
+
     // L'`auth_success` d'une connexion ou d'une reconnexion efface la question retenue (US-FW-012 CA-7) ; `question_open` ne l'efface pas : il la remplace par l'écran qu'il rend.
     void ForgetTheRetainedQuestion()
     {

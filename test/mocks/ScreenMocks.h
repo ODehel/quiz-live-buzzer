@@ -3,6 +3,7 @@
 
 #include <gmock/gmock.h>
 #include "LastScreenReader.h"
+#include "PhotoRequests.h"
 #include "RegionRedrawer.h"
 #include "Screen.h"
 #include "ScreenAnimator.h"
@@ -27,6 +28,13 @@ class MockScreenAnimator : public ScreenAnimator
 {
 public:
     MOCK_METHOD(void, Animate, (unsigned long nowMilliseconds), (override));
+};
+
+class MockPhotoRequests : public PhotoRequests
+{
+public:
+    MOCK_METHOD(void, Request, (const std::string &url), (override));
+    MOCK_METHOD(void, Cancel, (), (override));
 };
 
 // Le dernier écran affiché, que le test pose à la main (en production : `RetainingScreen`).
