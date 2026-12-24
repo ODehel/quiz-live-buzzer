@@ -4,6 +4,7 @@
 // Les cartes de proposition font exception : la pastille des quatre cartes change avec le texte le plus long, elles sont donc jugées sur leurs cadres (rien ne change entre les cartes, sous le bandeau).
 // Un texte que la zone ne peut pas contenir est coupé par « … » (US-FW-008 CA-7) : aucun cas n'est exclu. Code de sortie 1 si une vérification échoue (chacune est nommée).
 #include "ScreenChecks.h"
+#include "PhotoDisplay.h" // `GfxScreen` l'implémente : sans cette ligne, le scanneur de PlatformIO ne trouve pas `lib/photo`
 #include <algorithm>
 #include "fonts/OswaldRegular30.h"
 #include "fonts/OswaldRegular38.h"

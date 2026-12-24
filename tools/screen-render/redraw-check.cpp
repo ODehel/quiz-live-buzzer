@@ -4,6 +4,7 @@
 // `GfxScreen.h` est inclus ici même si `ScreenChecks.h` l'inclut : le scanneur de dépendances de PlatformIO ne suit pas les en-têtes de `tools/` et ne trouverait pas les bibliothèques de `lib/`.
 #include "GfxScreen.h"
 #include "RetainingScreen.h"
+#include "PhotoDisplay.h" // `GfxScreen` l'implémente : sans cette ligne, le scanneur de PlatformIO ne trouve pas `lib/photo`
 #include "ScreenChecks.h"
 #include <utility>
 
