@@ -5213,3 +5213,20 @@ Alternatives écartées :
 - Pas d'OTA (un seul emplacement). Changement de table : flashage complet, et les sons sont à regraver par `uploadfs` (`spiffs` a bougé).
 
 **Conséquences** — `DEBTS.md` : « programme à 91 % » supprimée, « flash de 16 Mo non exploitée » reformulée. Application à 44 % (1 852 083 octets sur 4 194 304).
+
+## #256 — feat(rendering): display the listen screen during a question sound
+
+**Date** : 2026-12-24. **Contexte** — le hub envoie `question_media` de type son à un buzzer (hub PR #382, Angular « annoncer l'image ou le son ») et l'Advance joue le son (décision #253), mais l'écran ne changeait pas : US-FW-020 CA-2 « Écoute bien ! » était non implémenté.
+
+**Choix d'Olivier** (2026-12-24, cartes du thread) — **déclencheur : le son d'une question seulement** (écarté : aussi les jingles `play_sound_url`, écran temporaire qui contredit le CDC §8.2 et ajoute un état « revenir à l'écran d'avant ») ; **habillage : texte + haut-parleur or** (écartés : texte seul ; maquette complète avec barres et capsule).
+
+**Décisions** —
+- `ScreenPresenter` : un `question_media` de type `sound` avec `question_index`, reçu par un buzzer Inerte, donne un `WaitingScreen` (la pile des attentes D3 et D4 : anneau or, symbole, titre, sous-titre) : titre « Écoute bien ! », sous-titre « Question N », nouveau symbole `WaitingSymbol::Kind::Speaker`. Armé, sans numéro ou de type image : l'écran ne bouge pas.
+- `WaitingSymbol::Speaker` : la géométrie de la maquette `pre-02-sound` (caisson, cône, deux ondes) à l'échelle 3,8 px par unité, relative au centre de l'anneau ; `GfxScreen::DrawSpeakerSymbol` la dessine, vivante ou atténuée à la coupure (aucun code de plus pour la coupure : `DimmedScreen::waiting`).
+- L'écran reste jusqu'au message suivant (US-FW-020 CA-5, décision #37).
+
+**Écartés** — un `ListenScreen` dédié (quatre visiteurs de plus : coupure, zones tactiles, rétention, dessin) ; `QuestionTitleScreen` (la pastille « Question N » au-dessus, mais pas d'anneau ni de symbole).
+
+**Conséquences** — US-FW-020 CA-2 et CA-10 réécrits pour le son, US-FW-021 CA-7 ; `DEBTS.md` : l'entrée « Photo ou son… » mise à jour, « Écoute bien ! : l'ordre des lignes et l'habillage » ajoutée. Références de rendu : `question-sound-listen`, `connection-lost-question-sound` (62 → 64).
+
+**Fichiers** : `lib/rendering/{DisplayState,ScreenPresenter,WaitingSymbol}.h`, `src/GfxScreen.h`, `tools/screen-render/main.cpp` et ses références, `test/{test_screen_presenter,test_lcd_renderer,test_waiting_symbol}/`, US-FW-020, US-FW-021.

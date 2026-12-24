@@ -1377,3 +1377,46 @@ TEST(LcdRendererLinkLostTest, AnAuthSuccessAfterTheLossShowsALinkedTopBarAgain)
 
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }
+
+// `question_media` de type son (US-FW-020 CA-2, CA-4, CA-7) : l'écran « Écoute bien ! » remplace l'écran d'un buzzer Inerte, sous le bandeau du haut de l'`auth_success` ; un buzzer armé ignore le message en entier.
+class LcdRendererQuestionSoundTest : public ::testing::Test
+{
+protected:
+    testing::StrictMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
+
+    static HubMessage QuestionSound()
+    {
+        return HubMessage{"question_media"}.WithQuestionIndex(2).WithMedia("sound").WithUrl("http://hub/media/q3.wav");
+    }
+
+    void SignIn()
+    {
+        EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_05"), testing::_));
+        lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_05"));
+    }
+};
+
+TEST_F(LcdRendererQuestionSoundTest, ShowsTheListenScreenUnderTheTopBarOfTheAccount)
+{
+    SignIn();
+
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_05"), ScreenModel{WaitingScreen{"Écoute bien !", "Question 3", WaitingSymbol::Kind::Speaker}})).Times(1);
+
+    lcdRenderer.Apply(QuestionSound());
+}
+
+TEST_F(LcdRendererQuestionSoundTest, IsIgnoredByAnArmedBuzzer)
+{
+    SignIn();
+    ON_CALL(armedModeReader, IsArmed()).WillByDefault(testing::Return(true));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, testing::_)).Times(0);
+
+    lcdRenderer.Apply(QuestionSound());
+}

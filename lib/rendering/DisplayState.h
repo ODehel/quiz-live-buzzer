@@ -49,6 +49,18 @@ public:
         return QuestionLabel(message.QuestionIndex());
     }
 
+    // `question_media` de type son est affiché si le message porte le numéro de sa question (US-FW-020 CA-2) ; la photo n'a pas d'écran (CA-3 non implémenté).
+    bool HasQuestionSound(const HubMessage &message) const
+    {
+        return message.Type() == "question_media" && message.Media() == "sound" && message.HasQuestionIndex();
+    }
+
+    // Le titre de l'écran du son d'une question (US-FW-020 CA-2, maquette `pre-02-sound`) ; son sous-titre est « Question N », comme l'en-tête des propositions.
+    std::string ListenTitle() const
+    {
+        return "Écoute bien !";
+    }
+
     // L'en-tête de l'écran des propositions (US-FW-011 CA-3) : « Question N », N = `question_index` + 1 du message `question_choices` ;
     // sans `question_index`, « Question » seul.
     std::string QuestionHeaderFor(const HubMessage &message) const
