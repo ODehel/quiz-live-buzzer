@@ -5212,4 +5212,4 @@ Alternatives écartées :
 - `scripts/test_partition_tables.py` (CI, `unittest discover`) : pas de chevauchement, alignements, 16 Mo, `nvs` identique au Basic, libellé lu dans le code, table choisie par chaque projet.
 - Pas d'OTA (un seul emplacement). Changement de table : flashage complet, et les sons sont à regraver par `uploadfs` (`spiffs` a bougé).
 
-**Conséquences** — `DEBTS.md` : « programme à 91 % » supprimée, « flash de 16 Mo non exploitée » reformulée. Application à 46 % environ (1,85 Mo sur 4).
+**Conséquences** — `DEBTS.md` : « programme à 91 % » supprimée, « flash de 16 Mo non exploitée » reformulée. Application à 44 % (1 852 083 octets sur 4 194 304).
