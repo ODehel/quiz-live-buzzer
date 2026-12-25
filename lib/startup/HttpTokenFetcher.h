@@ -25,7 +25,8 @@ public:
     LoginResult Fetch() override
     {
         LoginRequestSerializer loginRequestSerializer;
-        const std::string url = "http://" + configuration.hubHost + ":" + std::to_string(configuration.hubPort) + "/api/v1/token";
+        // Le hub ne parle pas TLS sur le réseau domestique : HTTP clair accepté, voir la dette « Login et page de configuration en HTTP clair » (DEBTS.md).
+        const std::string url = "http://" + configuration.hubHost + ":" + std::to_string(configuration.hubPort) + "/api/v1/token"; // NOSONAR cpp:S5332 : dette acceptée, voir ci-dessus
         HttpResponse response = httpPoster.PostJson(url, loginRequestSerializer.SerializeLogin(ServerCredentials{configuration.accountName, configuration.accountPassword}));
 
         if (response.status == 200)
