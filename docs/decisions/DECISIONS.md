@@ -4312,7 +4312,7 @@ Alternatives écartées :
 - **Une sprite** (`LGFX_Sprite`) : `GfxScreen` reçoit un `LGFX_Device`, pas une sprite ; il faudrait changer l'adaptateur.
 - **La comparaison à des images de référence** : reportée, les PNG doivent d'abord être validés à l'œil.
 
-**Conséquences** — `GfxScreen` compile et dessine en natif sous Linux, sans assertion : les dettes « D3 et D4 » et « Adaptateurs validés par smoke test seulement » sont mises à jour, pas soldées ; nouvelle dette « `screen-render` : données recopiées, liste des PNG répétée ». Sous Windows, l'env ne se construit pas (WSL ou l'artefact). Aucune ligne de `lib/` ni de `src/` ne change : couverture et garde Sonar inchangées (`tools/` hors de `sonar.sources`). Build PlatformIO non exécuté dans la session (registre injoignable) : vérifié à la main avec g++ 13, la CI de la PR fait foi. **Smoke : aucun.**
+**Conséquences** — `GfxScreen` compile et dessine en natif sous Linux, sans assertion : les dettes « D3 et D4 » et « Adaptateurs validés par smoke test seulement » sont mises à jour, pas soldées ; nouvelle dette « `screen-render` : données recopiées, liste des PNG répétée ». Sous Windows, l'env ne se construit pas (WSL ou l'artefact). Aucun code de production ne change (un commentaire de `CountdownAdjuster.h` mis à part) : couverture et garde Sonar inchangées (`tools/` hors de `sonar.sources`). Build PlatformIO non exécuté dans la session (registre injoignable) : vérifié à la main avec g++ 13, la CI de la PR fait foi. **Smoke : aucun.**
 
 **Fichiers** : `tools/screen-render/{MemoryPanel.h,main.cpp,README.md}`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.
 
@@ -5269,3 +5269,21 @@ Alternatives écartées :
 **Conséquences** — US-FW-012 CA-1 à CA-3, CA-6, CA-9, CA-11 et CA-16 réécrits ; dette « Chrono : écrans SPEED à faire » remplacée par « Chrono SPEED : restes » (smoke et durée du redessin, temps de « À toi ! », 84 px et battements). Références de rendu : sept de plus (67 → 74), `redraw-check` et `overflow-check` étendus. **Non constaté sur la dalle** : smoke à jouer.
 
 **Fichiers** : `lib/rendering/{Countdown,ScreenModel,ScreenPresenter,RetainingScreen,RegionRedrawer}.h`, `src/GfxScreen.h`, `tools/screen-render/`, `test/{test_countdown,test_screen_presenter,test_retaining_screen,test_lcd_renderer,test_deserialization,test_connection}/`, US-FW-012, `DEBTS.md`.
+
+## #259 — feat(rendering): resync the countdown on the hub time tick
+
+**Date** : 2026-12-25. **Contexte** — le hub émet `timer_tick { remaining_seconds }` aux buzzers toutes les 5 s pendant le minuteur d'une question, en MCQ et en SPEED (hub PR #443 ; premier tick 5 s après l'ouverture ou après `buzz_unlocked`, aucun tick à 0, arrondi au supérieur). `docs/protocol/messages.json` du hub a changé : la garde `protocol-drift` et `test_protocol` étaient rouges tant que la copie n'était pas refaite.
+
+**Choix d'Olivier** (carte du 2026-12-25) : « Recopier et se recaler ».
+
+**Décisions** —
+- `docs/protocol/messages.json` recopié tel quel depuis main du hub ; `timer_tick` classé « lu » (`remaining_seconds`) dans `test_protocol`.
+- Aucun code de production ne change (un commentaire de `CountdownAdjuster.h` mis à part) : le recalage (`LcdRenderer` → `CountdownAdjuster` → `RetainingScreen`, décision #247, étendu à la rapidité par #258) existait, testé en natif, dormant parce que le hub n'émettait rien. Il devient atteignable en production : d'où `feat`.
+- Les textes « dormant » et « le hub n'émet pas `timer_tick` » sont réécrits (US-FW-011 CA-8, US-FW-012 CA-4, CDC §8.2, README des specs, US-FW-016 CA-7, DEBTS, commentaire de `CountdownAdjuster.h`, faux hub).
+- Constat repris des décisions précédentes, inchangé : un tick ne remplace jamais l'écran ; sur « Buzz envoyé » et « X a buzzé » le chrono reste figé ; hors écran de question, le tick est ignoré.
+
+**Écartés** — recalage à la milliseconde (`started_at` reste ignoré, pas d'horloge murale) ; lissage du saut d'une seconde (YAGNI tant que la dérive n'est pas mesurée sur la dalle).
+
+**Conséquences** — la dérive du chrono est bornée à 5 s de décompte local ; un saut d'une seconde est possible à chaque tick (non mesuré sur la dalle).
+
+**Fichiers** : `docs/protocol/messages.json`, `test/test_protocol/test_protocol.cpp`, `lib/rendering/CountdownAdjuster.h` (commentaire), `scripts/fake-hub.ps1` (commentaire), docs.

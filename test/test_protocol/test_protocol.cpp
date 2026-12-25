@@ -80,6 +80,7 @@ const std::map<std::string, std::set<std::string>> ReadTypes = {
     {"question_open", {"question_index"}},
     {"question_choices", {"question_index", "choices", "time_limit"}},
     {"answer_received", {}},
+    {"timer_tick", {"remaining_seconds"}},
     {"timer_end", {}},
     {"question_result", {"correct_answer", "correct", "points_earned"}},
     {"buzz_locked", {"buzzer_username", "participant_name"}},

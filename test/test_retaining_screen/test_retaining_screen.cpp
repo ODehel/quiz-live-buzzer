@@ -1255,7 +1255,7 @@ TEST_F(SpeedCountdownRetainingTest, TheHeldCountdownNeverMovesAgain)
     EXPECT_EQ(screen.LastScreen(), ScreenModel{heldBuzzSent});
 }
 
-// Une ouverture sans chrono donne un « Buzz envoyé » sans chrono, et un `timer_tick` (dormant) ne lui en pose pas : il est figé, rien ne le recale.
+// Une ouverture sans chrono donne un « Buzz envoyé » sans chrono, et un `timer_tick` ne lui en pose pas : il est figé, rien ne le recale.
 TEST_F(SpeedCountdownRetainingTest, TheBuzzSentScreenOfAnOpeningWithoutACountdownHasNoneAndIgnoresAnAdjustment)
 {
     screen.Display(topBar, OpeningWith(std::nullopt));
@@ -1294,7 +1294,7 @@ TEST_F(SpeedCountdownRetainingTest, TheBannerOfWhoBuzzedKeepsItsHeldCountdownWha
     EXPECT_EQ(screen.LastScreen(), ScreenModel{whoBuzzed});
 }
 
-// US-FW-011 CA-8 (règle dormante), reprise par US-FW-012 CA-4 : un recalage montre tout de suite la nouvelle valeur de l'ouverture.
+// US-FW-011 CA-8 (décision #259 : le hub émet `timer_tick`), reprise par US-FW-012 CA-4 : un recalage montre tout de suite la nouvelle valeur de l'ouverture.
 TEST_F(SpeedCountdownRetainingTest, AnAdjustmentRedrawsTheCountdownOfTheOpeningAtTheNewValue)
 {
     OpenTheQuestionAtStart();
@@ -1363,7 +1363,7 @@ TEST_F(CountdownRetainingTest, AReplayedQuestionStartsItsOwnCountdown)
     screen.Animate(Start + 21300);
 }
 
-// US-FW-011 CA-8 (règle dormante, décision #246 : le hub n'émet pas `timer_tick`) : le chrono passe à la valeur du hub et reprend son décompte ; l'écran n'est pas remplacé.
+// US-FW-011 CA-8 (décisions #246 et #259 : le hub émet `timer_tick`) : le chrono passe à la valeur du hub et reprend son décompte ; l'écran n'est pas remplacé.
 // L'anneau reste la part du temps total de la question.
 TEST_F(CountdownRetainingTest, AnAdjustedCountdownIsRedrawnAloneAndGoesOnFromTheNewValue)
 {
