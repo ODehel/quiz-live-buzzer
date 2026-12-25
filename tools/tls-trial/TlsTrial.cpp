@@ -53,7 +53,10 @@ namespace
         if (deserializeJson(document, block.c_str()))
             return target;
         target.host = document["hubHost"] | "";
-        target.port = static_cast<uint16_t>(document["hubPort"] | 0);
+        // `tlsPort` (champ d'essai, absent du firmware normal) : le serveur TLS de l'essai écoute à part du port que le firmware joue pour son login HTTP,
+        // pour que les deux ne se gênent pas ; sans lui, `hubPort`.
+        const int tlsPort = document["tlsPort"] | 0;
+        target.port = static_cast<uint16_t>(tlsPort != 0 ? tlsPort : (document["hubPort"] | 0));
         target.fingerprint = document["hubFingerprint"] | "";
         return target;
     }
@@ -68,22 +71,33 @@ namespace
         return static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     }
 
+    // Une ligne de progression, vidée aussitôt : si la carte plante, la dernière ligne lue dit où.
+    void Step(const char *name, const char *what)
+    {
+        Serial.printf("TLS-TRIAL STEP %s %s\n", name, what);
+        Serial.flush();
+    }
+
     // Un cas : connexion TLS sans vérification d'autorité (`setInsecure`, aucune autorité n'a signé ce certificat), puis l'empreinte comparée au SHA-256 du certificat présenté.
     // `verify` ne regarde ni les dates ni le nom ; l'empreinte est la seule autorité (constats 3 et 4).
     void RunCase(const char *name, const Target &target, const std::string &fingerprint)
     {
         const uint32_t heapBefore = FreeInternalHeap();
+        Step(name, "begin");
         const uint32_t startedAt = millis();
         WiFiClientSecure client;
         client.setInsecure();
+        Step(name, "connecting");
         const bool connected = client.connect(target.host.c_str(), target.port, ConnectTimeoutMilliseconds);
         const uint32_t handshakeMilliseconds = millis() - startedAt;
         const uint32_t heapDuring = FreeInternalHeap();
         const uint32_t largestBlockDuring = LargestInternalBlock();
+        Step(name, "verifying");
         const bool accepted = connected && client.verify(fingerprint.c_str(), nullptr);
         Serial.printf("TLS-TRIAL CASE %s CONNECTED %d VERIFIED %d HANDSHAKE_MS %u HEAP_BEFORE %u HEAP_DURING %u LARGEST_BLOCK_DURING %u\n", name,
                       connected ? 1 : 0, accepted ? 1 : 0, static_cast<unsigned>(handshakeMilliseconds), static_cast<unsigned>(heapBefore),
                       static_cast<unsigned>(heapDuring), static_cast<unsigned>(largestBlockDuring));
+        Serial.flush();
         if (accepted)
         {
             // Le premier (et le seul) octet applicatif : après la vérification, jamais avant.
@@ -93,6 +107,7 @@ namespace
             while (client.connected() && !client.available() && millis() < waitUntil)
                 vTaskDelay(pdMS_TO_TICKS(20));
         }
+        Step(name, "closing");
         client.stop();
         // Le tas se rend à la fermeture de la connexion : on laisse la pile finir avant de mesurer.
         vTaskDelay(pdMS_TO_TICKS(500));
@@ -128,7 +143,9 @@ namespace
         }
         const time_t now = time(nullptr);
         Serial.printf("TLS-TRIAL TARGET %s:%u CLOCK_YEAR %d\n", target.host.c_str(), static_cast<unsigned>(target.port), 1900 + localtime(&now)->tm_year);
+        Serial.flush();
         Serial.printf("TLS-TRIAL HEAP_AT_START %u LARGEST_BLOCK %u\n", static_cast<unsigned>(FreeInternalHeap()), static_cast<unsigned>(LargestInternalBlock()));
+        Serial.flush();
         RunCase("pinned", target, target.fingerprint);
         RunCase("wrong", target, WrongFingerprint(target.fingerprint));
         RunCase("pinned-again", target, target.fingerprint);
