@@ -640,6 +640,14 @@ TEST_F(RetainedQuestionTest, WhoBuzzedShowsTheRemainingSecondsOfTheBuzzLockedOnT
     lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithParticipantName("Julien").WithRemainingSeconds(14));
 }
 
+TEST_F(RetainedQuestionTest, YourTurnShowsTheRemainingSecondsOfTheBuzzAcceptedOnTheTotalOfTheQuestionOpen)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quel est le plus long fleuve de France ?").WithTimeLimit(30));
+    ExpectNext(StatusBannerScreen{"", "À toi !", "Quel est le plus long fleuve de France ?", "Réponds à voix haute", Countdown{13, 30}});
+
+    lcdRenderer.Apply(HubMessage{"buzz_accepted"}.WithRemainingSeconds(13));
+}
+
 // La reconnexion en pleine question (US-FW-015 CA-7) : `question_open` rejoué avec `remaining_seconds` et `time_limit`.
 TEST_F(RetainedQuestionTest, AReplayedQuestionOpenStartsFromTheRemainingSecondsOnTheTimeLimit)
 {

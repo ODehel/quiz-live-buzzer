@@ -98,6 +98,7 @@ namespace
         longestQrText.resize(LongestQrTextBytes);
 
         const StatusBannerScreen yourTurn{"", "À toi !", speedTitle, "Réponds à voix haute"};
+        const StatusBannerScreen yourTurnWithCountdown{"", "À toi !", speedTitle, "Réponds à voix haute", Countdown{14, 30}};
         const SpeedResultScreen validated{"Validé · +10 pts", "Bonne réponse", "La Loire", SpeedVerdict::Validated};
 
         return {
@@ -144,6 +145,10 @@ namespace
             {"speed-buzz-sent-countdown", player, BuzzSentScreen{"Buzz envoyé", "En attente de confirmation", Countdown{17, 30}}}, // figé à la seconde de l'appui
             {"speed-your-turn", player, yourTurn},
             {"speed-your-turn-off", player, yourTurn, true},
+            // Le temps qu'il restait quand le buzzer a buzzé (US-FW-012 CA-8), à droite du bandeau, sur l'or allumé comme sur le fond sobre de la phase éteinte.
+            {"speed-your-turn-countdown", player, yourTurnWithCountdown},
+            {"speed-your-turn-countdown-off", player, yourTurnWithCountdown, true},
+            {"speed-your-turn-countdown-urgent", player, StatusBannerScreen{"", "À toi !", speedTitle, "Réponds à voix haute", Countdown{3, 30}}},
             {"speed-someone-buzzed", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, ""}},
             // Le temps qu'il restait quand l'autre a buzzé (US-FW-012 CA-9), à droite du bandeau ; le nom se tronque dans la place à gauche de l'anneau.
             {"speed-someone-buzzed-countdown", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, "", Countdown{14, 30}}},

@@ -49,7 +49,7 @@ public:
             return ReopenedOpening(message, context.retainedOpening);
         // Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9) : le titre retenu de l'écran d'ouverture y reste ; « À toi ! » a un pied, « X a buzzé » n'en a pas.
         if (message.Type() == "buzz_accepted")
-            return StatusBannerScreen{"", displayState.YourTurnText(), RetainedTitle(context.retainedOpening), displayState.AnswerAloudFooter()};
+            return StatusBannerScreen{"", displayState.YourTurnText(), RetainedTitle(context.retainedOpening), displayState.AnswerAloudFooter(), HeldCountdownOf(message, context.retainedOpening)};
         if (message.Type() == "buzz_locked")
             return displayState.HasWhoBuzzed(message)
                        ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(context.retainedOpening), "", HeldCountdownOf(message, context.retainedOpening)}}
@@ -192,12 +192,13 @@ private:
         return opening;
     }
 
-    // Le temps de « X a buzzé » (US-FW-012 CA-9) : `remaining_seconds` du `buzz_locked`, que personne ne fait décompter (le hub a suspendu son minuteur au buzz) ; sans lui (ancien hub), pas de temps.
-    static std::optional<Countdown> HeldCountdownOf(const HubMessage &buzzLocked, const std::optional<SpeedOpeningScreen> &retainedOpening)
+    // Le temps de « À toi ! » et de « X a buzzé » (US-FW-012 CA-8 et CA-9) : `remaining_seconds` du `buzz_accepted` ou du `buzz_locked`, que personne ne fait décompter (le hub a suspendu son minuteur au buzz) ;
+    // sans lui (ancien hub), pas de temps.
+    static std::optional<Countdown> HeldCountdownOf(const HubMessage &buzzMessage, const std::optional<SpeedOpeningScreen> &retainedOpening)
     {
-        if (!buzzLocked.HasRemainingSeconds())
+        if (!buzzMessage.HasRemainingSeconds())
             return std::nullopt;
-        return Countdown{buzzLocked.RemainingSeconds(), TotalSecondsOf(retainedOpening, buzzLocked.RemainingSeconds())};
+        return Countdown{buzzMessage.RemainingSeconds(), TotalSecondsOf(retainedOpening, buzzMessage.RemainingSeconds())};
     }
 
     static RankingRow RowOf(const RankingLine &line)

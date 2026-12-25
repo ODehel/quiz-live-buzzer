@@ -58,6 +58,14 @@ TEST(StatusBannerStyleTest, SomeoneBuzzedIgnoresThePhase)
     EXPECT_EQ(off.name, Palette::Gold);
 }
 
+// Le chrono du bandeau d'état se peint en encre sur l'or allumé de « À toi ! » seulement : sa phase éteinte et « X a buzzé » ont un fond sobre.
+TEST(StatusBannerStyleTest, TheCountdownIsOnGoldOnlyOnTheLitYourTurnBanner)
+{
+    EXPECT_TRUE(StatusBannerStyle::For(YourTurn(), BlinkPhase::Lit).countdownOnGold);
+    EXPECT_FALSE(StatusBannerStyle::For(YourTurn(), BlinkPhase::Off).countdownOnGold);
+    EXPECT_FALSE(StatusBannerStyle::For(SomeoneBuzzed()).countdownOnGold);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

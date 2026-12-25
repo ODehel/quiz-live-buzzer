@@ -684,13 +684,35 @@ TEST(StatusBannerPresenterTest, WhoBuzzedHasNoCountdownWithoutRemainingSeconds)
     EXPECT_EQ(std::get<StatusBannerScreen>(screen).countdown, std::nullopt);
 }
 
-// « À toi ! » n'a pas de temps : `buzz_accepted` n'en porte pas (dette du hub, décision #246 Q1 gardée pour cet écran).
-TEST(StatusBannerPresenterTest, YourTurnHasNoCountdownEvenWithRemainingSeconds)
+// Le temps de « À toi ! » (US-FW-012 CA-8) : `remaining_seconds` du `buzz_accepted`, le même que celui du `buzz_locked` des autres, tenu, sur le total de la question retenue.
+TEST(StatusBannerPresenterTest, YourTurnCarriesTheHeldCountdownOfTheRemainingSecondsOnTheTotalOfTheRetainedQuestion)
 {
     ScreenPresenter presenter;
     const SpeedOpeningScreen opening{"Question 3", "Titre", "Appuie sur le bouton rouge", Countdown{30, 30}};
 
     const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_accepted"}.WithRemainingSeconds(14), false, false, opening);
+
+    EXPECT_EQ(std::get<StatusBannerScreen>(screen).countdown, (Countdown{14, 30}));
+}
+
+TEST(StatusBannerPresenterTest, YourTurnHasAFullRingWhenNoCountdownIsRetained)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel withoutOpening = ScreenOf(presenter, HubMessage{"buzz_accepted"}.WithRemainingSeconds(14), false);
+    const ScreenModel withoutCountdown = ScreenOf(presenter, HubMessage{"buzz_accepted"}.WithRemainingSeconds(14), false, false, RetainedOpening);
+
+    EXPECT_EQ(std::get<StatusBannerScreen>(withoutOpening).countdown, (Countdown{14, 14}));
+    EXPECT_EQ(std::get<StatusBannerScreen>(withoutCountdown).countdown, (Countdown{14, 14}));
+}
+
+// Un hub qui n'envoie pas `remaining_seconds` (ancien hub) : le bandeau seul, sans temps.
+TEST(StatusBannerPresenterTest, YourTurnHasNoCountdownWithoutRemainingSeconds)
+{
+    ScreenPresenter presenter;
+    const SpeedOpeningScreen opening{"Question 3", "Titre", "Appuie sur le bouton rouge", Countdown{30, 30}};
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_accepted"}, false, false, opening);
 
     EXPECT_EQ(std::get<StatusBannerScreen>(screen).countdown, std::nullopt);
 }
