@@ -20,7 +20,7 @@
     to an idle buzzer: an armed buzzer ignores intermediate_ranking.
     Keys [d] [f] send question_choices with time_limit 30: the countdown runs from 30 s (US-FW-011 CA-7). Key [0] replays the
     question as the hub does to a buzzer that reconnects (US-FW-015 CA-7): 10 s left of 30. Key [5] adjusts the countdown on
-    screen to 25 s (US-FW-011 CA-8; the real hub never sends timer_tick).
+    screen to 25 s (US-FW-011 CA-8; the real hub sends it every 5 s since its PR #443).
     Keys [k] [l] [n] [o] send frames the buzzer must ignore without any visible effect (US-FW-004 CA-12):
     a binary frame, a ping, an unsolicited pong and a text message split into three fragments. The binary
     frame and the fragments carry a valid {"type":"timer_end"}: if the buzzer ever read them as a text
