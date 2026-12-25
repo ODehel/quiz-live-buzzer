@@ -876,13 +876,13 @@ private:
     }
 
     // Le bandeau de « À toi ! » ou de « X a buzzé » dans le style `style` (sa phase comprise) : le nom tronqué, puis la partie fixe.
-    // « X a buzzé » avec son temps (US-FW-012 CA-9, décision #246) : le chrono tenu à droite du bandeau, comme dans l'en-tête ; le texte se centre et le nom se tronque dans la place à sa gauche (de 0 au bord gauche de l'anneau).
+    // Avec son temps (« X a buzzé », US-FW-012 CA-9, décision #246 ; « À toi ! », CA-8, décision #261) : le chrono tenu à droite du bandeau, comme dans l'en-tête ; le texte se centre et le nom se tronque dans la place à sa gauche (de 0 au bord gauche de l'anneau).
     void DrawStatusBannerOf(const StatusBannerScreen &screen, int top, const StatusBannerStyle &style)
     {
         const int textWidth = screen.countdown ? countdownLayout.Compute(*screen.countdown).region.x : lcd.width();
         DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, textWidth, style.name, style.banner.text), top, style.banner, textWidth);
         if (screen.countdown)
-            DrawCountdown(*screen.countdown, style.banner.background == Palette::Gold);
+            DrawCountdown(*screen.countdown, style.countdownOnGold);
     }
 
     // Le bandeau d'un résultat de rapidité peint selon le verdict et la phase de son clignotement.
