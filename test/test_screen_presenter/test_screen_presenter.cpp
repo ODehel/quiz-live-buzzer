@@ -94,15 +94,41 @@ TEST(ArmingOpeningMessageTest, LeavesTheScreenUnchangedWhenAQuestionIsAlreadyArm
     EXPECT_EQ(ScreenModel{ScreenUnchanged{}}, ScreenOf(presenter, HubMessage{"buzz_unlocked"}, true, false, retained));
 }
 
-// Le message ne porte ni le titre ni le numéro : l'écran d'ouverture revient tel qu'il a été retenu (US-FW-012 CA-11).
-TEST(ArmingOpeningMessageTest, PresentsTheRetainedOpeningScreenWhenNoQuestionIsArmed)
+// Le message ne porte ni le titre ni le numéro : l'écran d'ouverture revient tel qu'il a été retenu (US-FW-012 CA-11), son chrono reparti de `remaining_seconds` (CA-3, décision #246)
+// sur le temps total de la question retenue (l'anneau garde sa part).
+TEST(ArmingOpeningMessageTest, PresentsTheRetainedOpeningScreenWithTheCountdownRestartedFromTheRemainingSeconds)
+{
+    ScreenPresenter presenter;
+    const SpeedOpeningScreen retained{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{30, 30}};
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12), false, false, retained);
+
+    const ScreenModel expected = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{12, 30}};
+    EXPECT_EQ(expected, screen);
+}
+
+// L'ouverture retenue sans chrono (ni `time_limit` ni `remaining_seconds` à son `question_open`) : le chrono de `buzz_unlocked` a pour total ce qui reste.
+TEST(ArmingOpeningMessageTest, RestartsTheCountdownOfAnOpeningWithoutOneOnTheRemainingSeconds)
 {
     ScreenPresenter presenter;
     const SpeedOpeningScreen retained{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
 
     const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12), false, false, retained);
 
-    EXPECT_EQ(ScreenModel{retained}, screen);
+    const ScreenModel expected = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{12, 12}};
+    EXPECT_EQ(expected, screen);
+}
+
+// Sans `remaining_seconds`, le chrono retenu serait faux (il a continué à décompter dans l'écran d'avant) : l'écran revient sans chrono (décision #246).
+TEST(ArmingOpeningMessageTest, PresentsTheRetainedOpeningScreenWithoutACountdownWhenTheMessageHasNoRemainingSeconds)
+{
+    ScreenPresenter presenter;
+    const SpeedOpeningScreen retained{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{30, 30}};
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_unlocked"}, false, false, retained);
+
+    const ScreenModel expected = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
+    EXPECT_EQ(expected, screen);
 }
 
 // Sans titre retenu (connexion tardive) : l'écran d'ouverture à zone de titre vide (US-FW-012 CA-11).
@@ -136,6 +162,35 @@ INSTANTIATE_TEST_SUITE_P(
     ArmedOrNot,
     QuestionOpenTest,
     ::testing::Values(false, true));
+
+// Le chrono de l'en-tête (US-FW-012 CA-3, décision #246) : même règle que celui des propositions (US-FW-011 CA-7), `remaining_seconds` d'abord (rejeu à la reconnexion), sinon `time_limit`, qui est aussi le total de l'anneau.
+static const std::string OpeningTitle = "Quelle est la capitale du Portugal ?";
+
+static std::optional<Countdown> CountdownOfTheOpening(const HubMessage &questionOpen)
+{
+    ScreenPresenter presenter;
+    return std::get<SpeedOpeningScreen>(ScreenOf(presenter, questionOpen.WithTitle(OpeningTitle), false)).countdown;
+}
+
+TEST(QuestionOpenCountdownTest, StartsFromTheTimeLimit)
+{
+    EXPECT_EQ(CountdownOfTheOpening(HubMessage{"question_open"}.WithTimeLimit(30)), (Countdown{30, 30}));
+}
+
+TEST(QuestionOpenCountdownTest, StartsFromTheRemainingSecondsOfAReplayOnTheTimeLimitAsTotal)
+{
+    EXPECT_EQ(CountdownOfTheOpening(HubMessage{"question_open"}.WithTimeLimit(30).WithRemainingSeconds(10)), (Countdown{10, 30}));
+}
+
+TEST(QuestionOpenCountdownTest, StartsFromTheRemainingSecondsAloneWhenThereIsNoTimeLimit)
+{
+    EXPECT_EQ(CountdownOfTheOpening(HubMessage{"question_open"}.WithRemainingSeconds(10)), (Countdown{10, 10}));
+}
+
+TEST(QuestionOpenCountdownTest, HasNoCountdownWithoutTimeLimitNorRemainingSeconds)
+{
+    EXPECT_EQ(CountdownOfTheOpening(HubMessage{"question_open"}), std::nullopt);
+}
 
 // Un `timer_tick` ne remplace jamais l'écran, armé ou non, avec ou sans `remaining_seconds` (US-FW-011 CA-8, US-FW-012 CA-4).
 class TimerTickTest : public ::testing::TestWithParam<std::tuple<bool, HubMessage>>
@@ -593,6 +648,51 @@ TEST(StatusBannerPresenterTest, WhoBuzzedPresentsTheParticipantNameWithTheRetain
 
     const ScreenModel expected = StatusBannerScreen{"Julien", " a buzzé", "Quel est le plus long fleuve de France ?", ""};
     EXPECT_EQ(expected, screen);
+}
+
+// Le temps qu'il restait quand l'autre a buzzé (US-FW-012 CA-9, décision #246 : rouvre « rien sur X a buzzé ») : `remaining_seconds` du hub, tenu, sur le total de la question retenue.
+TEST(StatusBannerPresenterTest, WhoBuzzedCarriesTheHeldCountdownOfTheRemainingSecondsOnTheTotalOfTheRetainedQuestion)
+{
+    ScreenPresenter presenter;
+    const SpeedOpeningScreen opening{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{30, 30}};
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithParticipantName("Julien").WithRemainingSeconds(14), false, false, opening);
+
+    const ScreenModel expected = StatusBannerScreen{"Julien", " a buzzé", "Quel est le plus long fleuve de France ?", "", Countdown{14, 30}};
+    EXPECT_EQ(expected, screen);
+}
+
+// Sans question retenue (connexion tardive) ou sans chrono retenu, le total est le temps restant : l'anneau est plein.
+TEST(StatusBannerPresenterTest, WhoBuzzedHasAFullRingWhenNoCountdownIsRetained)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel withoutOpening = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithParticipantName("Julien").WithRemainingSeconds(14), false);
+    const ScreenModel withoutCountdown = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithParticipantName("Julien").WithRemainingSeconds(14), false, false, RetainedOpening);
+
+    EXPECT_EQ(std::get<StatusBannerScreen>(withoutOpening).countdown, (Countdown{14, 14}));
+    EXPECT_EQ(std::get<StatusBannerScreen>(withoutCountdown).countdown, (Countdown{14, 14}));
+}
+
+// Un hub qui n'envoie pas `remaining_seconds` (ancien hub) : le bandeau seul, sans temps.
+TEST(StatusBannerPresenterTest, WhoBuzzedHasNoCountdownWithoutRemainingSeconds)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_locked"}.WithParticipantName("Julien"), false, false, RetainedOpening);
+
+    EXPECT_EQ(std::get<StatusBannerScreen>(screen).countdown, std::nullopt);
+}
+
+// « À toi ! » n'a pas de temps : `buzz_accepted` n'en porte pas (dette du hub, décision #246 Q1 gardée pour cet écran).
+TEST(StatusBannerPresenterTest, YourTurnHasNoCountdownEvenWithRemainingSeconds)
+{
+    ScreenPresenter presenter;
+    const SpeedOpeningScreen opening{"Question 3", "Titre", "Appuie sur le bouton rouge", Countdown{30, 30}};
+
+    const ScreenModel screen = ScreenOf(presenter, HubMessage{"buzz_accepted"}.WithRemainingSeconds(14), false, false, opening);
+
+    EXPECT_EQ(std::get<StatusBannerScreen>(screen).countdown, std::nullopt);
 }
 
 TEST(StatusBannerPresenterTest, WhoBuzzedFallsBackOnTheAccountWithoutAParticipantName)

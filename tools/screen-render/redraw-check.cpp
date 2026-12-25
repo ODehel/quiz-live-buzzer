@@ -210,6 +210,48 @@ namespace
         checks.Expect(Compare(expected, redrawn, lcd.width(), countdownRegion).total == 0, name + " : redessiné, l'écran est identique à l'écran complet");
     }
 
+    // Le chrono de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-3) : la même région que celui des propositions, sur l'en-tête de la rapidité. Les mêmes preuves : dessiné et confiné à tout instant,
+    // son seul redessin donne l'écran complet de la nouvelle seconde sans toucher un pixel hors de sa région (ni « Question N », ni le trait du bas, ni le titre, ni le pied).
+    SpeedOpeningScreen Opening(const std::optional<Countdown> &countdown)
+    {
+        return SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge", countdown};
+    }
+
+    void CheckSpeedCountdownStaysInItsRegion(Checks &checks, MemoryDevice &lcd)
+    {
+        const Pixels without = PixelsOf(lcd, Opening(std::nullopt));
+        for (int seconds = 0; seconds <= 60; ++seconds)
+        {
+            const Difference countdown = Compare(without, PixelsOf(lcd, Opening(Countdown{seconds, 60})), lcd.width(), countdownRegion);
+            checks.Expect(countdown.total > 0, "ouverture, chrono à " + std::to_string(seconds) + " s : dessiné");
+            checks.Expect(countdown.outside == 0, "ouverture, chrono à " + std::to_string(seconds) + " s : aucun pixel hors de sa région");
+        }
+    }
+
+    void CheckSpeedCountdownRedraw(Checks &checks, MemoryDevice &lcd, int before, int after)
+    {
+        const std::string name = "ouverture, chrono de " + std::to_string(before) + " à " + std::to_string(after) + " s";
+        const Pixels expected = PixelsOf(lcd, Opening(Countdown{after, 30}));
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, Opening(Countdown{before, 30}));
+        const Pixels displayed = Capture(lcd);
+
+        scenario.screen.RedrawCountdown(Opening(Countdown{after, 30}));
+
+        const Pixels redrawn = Capture(lcd);
+        checks.Expect(Compare(displayed, redrawn, lcd.width(), countdownRegion).outside == 0, name + " : aucun pixel ne change hors de la région");
+        checks.Expect(Compare(expected, redrawn, lcd.width(), countdownRegion).total == 0, name + " : redessiné, l'écran est identique à l'écran complet");
+    }
+
+    void CheckSpeedCountdownRedrawWithoutCountdown(Checks &checks, MemoryDevice &lcd)
+    {
+        Scenario scenario(lcd);
+        scenario.screen.Display(secondAccount, Opening(std::nullopt));
+        const Pixels opening = Capture(lcd);
+        scenario.screen.RedrawCountdown(Opening(std::nullopt));
+        checks.Expect(Compare(opening, Capture(lcd), lcd.width(), {0, 0, 0, 0}).total == 0, "ouverture sans chrono : aucun pixel ne change");
+    }
+
     // Après la réponse, le chrono et la carte choisie sont redessinés chacun à son tour, et leurs régions se touchent quand la carte est la B (choix d'Olivier du 2026-12-21, planche C) : l'étiquette allumée passe devant
     // le chrono, l'étiquette éteinte en rend le bas. À chaque étape, l'écran est au pixel près l'écran complet de la seconde et de la phase courantes : aucun chrono périmé, aucune étiquette effacée.
     void CheckCountdownAndBlink(Checks &checks, MemoryDevice &lcd, size_t zone)
@@ -413,6 +455,10 @@ int main()
         CheckVoteBlinkWritesOnlyTheMark(checks, lcd, "zone " + std::to_string(zone) + " choisie avec chrono", Vote(zone, Countdown{12, 30}));
     }
     CheckCountdownRedrawWithoutCountdown(checks, lcd);
+    CheckSpeedCountdownStaysInItsRegion(checks, lcd);
+    for (const auto &[before, after] : std::vector<std::pair<int, int>>{{30, 29}, {10, 9}, {6, 5}, {1, 0}, {23, 15}, {4, 25}})
+        CheckSpeedCountdownRedraw(checks, lcd, before, after);
+    CheckSpeedCountdownRedrawWithoutCountdown(checks, lcd);
     // Les votes aux contenus limites : moins de quatre cartes, des textes qui remplissent la leur, un compte sans couleur de joueur.
     const std::string longText(40, 'W');
     for (const auto &[name, vote] : std::vector<std::pair<std::string, MarkedZonesScreen>>{

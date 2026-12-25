@@ -136,10 +136,19 @@ namespace
             {"mcq-result-no-proposal", player,
              TextScreen{ColoredText{{"Bonne réponse : ", Palette::White}, {"A", Palette::Gold}, {"\nVotre réponse : ", Palette::White}, {"B", Palette::Pink}}}}, // aucune proposition retenue : le texte en deux lignes (US-FW-013 CA-6)
             {"speed-opening", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge"}},
+            // Le chrono de l'en-tête de la rapidité (US-FW-012 CA-3, décision #246) : le même que celui des propositions, blanc, rose à 5 s ou moins, anneau vide à 0 s.
+            {"speed-opening-countdown", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge", Countdown{24, 30}}},
+            {"speed-opening-countdown-urgent", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge", Countdown{5, 30}}},
+            {"speed-opening-countdown-zero", player, SpeedOpeningScreen{"Question 4", speedTitle, "Appuie sur le bouton rouge", Countdown{0, 30}}},
             {"speed-buzz-sent", player, BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"}},
+            {"speed-buzz-sent-countdown", player, BuzzSentScreen{"Buzz envoyé", "En attente de confirmation", Countdown{17, 30}}}, // figé à la seconde de l'appui
             {"speed-your-turn", player, yourTurn},
             {"speed-your-turn-off", player, yourTurn, true},
             {"speed-someone-buzzed", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, ""}},
+            // Le temps qu'il restait quand l'autre a buzzé (US-FW-012 CA-9), à droite du bandeau ; le nom se tronque dans la place à gauche de l'anneau.
+            {"speed-someone-buzzed-countdown", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, "", Countdown{14, 30}}},
+            {"speed-someone-buzzed-countdown-urgent", player, StatusBannerScreen{"Jérôme", " a buzzé", speedTitle, "", Countdown{3, 30}}},
+            {"speed-someone-buzzed-countdown-long-name", player, StatusBannerScreen{"Maximilienne-Alexandra de la Tour d’Auvergne-Lauraguais", " a buzzé", speedTitle, "", Countdown{14, 30}}},
             {"speed-eliminated", player, TextScreen{ColoredText{{"Raté…\n", Palette::Pink}, {"Éliminé pour cette question", Palette::Lavender}}}},
             {"speed-result-validated", player, validated},
             {"speed-result-validated-off", player, validated, true},

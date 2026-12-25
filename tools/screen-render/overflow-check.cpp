@@ -325,6 +325,9 @@ namespace
         constexpr int nameLeftAfterDot = 10 + 18 + 12;
         const Region topBarNameAfterDot{nameLeftAfterDot, 0, topBarName.width - nameLeftAfterDot, TopBar::Height};
         const Region banner = Inset({0, TopBar::Height, lcd.width(), StatusBannerScreen::BannerHeight}, TextArea::Margin);
+        // « X a buzzé » avec son temps (US-FW-012 CA-9, décision #246) : le chrono tient la droite du bandeau à partir de x 672 (l'anneau de 44 px, l'écart de 12 px et « 60 s » jusqu'à la marge de 10 px, en pixels de la spec) ;
+        // le nom et « a buzzé » restent à sa gauche, dans les marges de 10 px.
+        const Region bannerLeftOfTheCountdown = Inset({0, TopBar::Height, 672, StatusBannerScreen::BannerHeight}, TextArea::Margin);
         const WaitingScreen waiting{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
         const PodiumLayout podiumLayout(measurer, GfxFonts::Oswald30);
         const RankingScreen shortRanking{"Classement provisoire", shortRows, RankingRow{6, "Léa", 40}};
@@ -341,6 +344,8 @@ namespace
             judge.Confined("bandeau du haut avec pastille", name, shortColored, waiting, extremeColored, waiting, {topBarNameAfterDot});
             judge.Confined("bandeau du haut avec pastille, liaison coupée, sur l'écran de coupure", name, shortColored.WithLinkCut(), lost, extremeColored.WithLinkCut(), lost, {topBarNameAfterDot});
             judge.Confined(buzzedScreen + " (nom)", name, player, StatusBannerScreen{shortText, " a buzzé", shortText, ""}, StatusBannerScreen{name.text, " a buzzé", shortText, ""}, {banner});
+            judge.Confined(buzzedScreen + " avec son temps (nom)", name, player, StatusBannerScreen{shortText, " a buzzé", shortText, "", Countdown{14, 30}}, StatusBannerScreen{name.text, " a buzzé", shortText, "", Countdown{14, 30}},
+                           {bannerLeftOfTheCountdown});
 
             for (size_t position = 0; position <= shortRows.size(); ++position)
             {

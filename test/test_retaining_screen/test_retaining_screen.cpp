@@ -1162,6 +1162,147 @@ TEST_F(CountdownAfterTheAnswerTest, TheSecondsOfTheCountdownDoNotShiftTheBlink)
     screen.Animate(Start + 1200);
 }
 
+// Le chrono de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-3, décision #246) : même modèle, même horloge que celui des propositions.
+class SpeedCountdownRetainingTest : public CountdownRetainingTest
+{
+protected:
+    static SpeedOpeningScreen OpeningWith(const std::optional<Countdown> &countdown)
+    {
+        return SpeedOpeningScreen{"Question 3", "Quel fleuve ?", "Appuie sur le bouton rouge", countdown};
+    }
+
+    // « Buzz envoyé » tel que son producteur le donne : sans chrono, `RetainingScreen` y met celui de l'ouverture.
+    const BuzzSentScreen buzzSent{"Buzz envoyé", "En attente de confirmation"};
+    // Ce que `RetainingScreen` en fait 7,4 s après le départ de 30 s : le chrono tenu à 23 s sur 30.
+    const BuzzSentScreen heldBuzzSent{"Buzz envoyé", "En attente de confirmation", Countdown{23, 30}};
+
+    void OpenTheQuestionAtStart()
+    {
+        screen.Display(topBar, OpeningWith(Countdown{30, 30}));
+        screen.Animate(Start);
+    }
+};
+
+TEST_F(SpeedCountdownRetainingTest, TheCountdownOfTheOpeningIsRedrawnWhenItsSecondChanges)
+{
+    OpenTheQuestionAtStart();
+    EXPECT_CALL(redrawer, RedrawCountdown(OpeningWith(ThirtySecondsAfter(1000)))).Times(1);
+
+    screen.Animate(Start + 1000);
+}
+
+TEST_F(SpeedCountdownRetainingTest, NothingIsRedrawnWhileTheSecondShownStaysTheSame)
+{
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const SpeedOpeningScreen &>())).Times(0);
+
+    OpenTheQuestionAtStart();
+    screen.Animate(Start + 999);
+}
+
+TEST_F(SpeedCountdownRetainingTest, AnOpeningWithoutACountdownRedrawsNothing)
+{
+    screen.Display(topBar, OpeningWith(std::nullopt));
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const SpeedOpeningScreen &>())).Times(0);
+
+    screen.Animate(Start);
+    screen.Animate(Start + 5000);
+}
+
+// Le chrono d'un buzzer qui se reconnecte (rejeu avec `remaining_seconds`) ou rouvert par `buzz_unlocked` part de sa valeur à l'heure du tour où l'écran est affiché.
+TEST_F(SpeedCountdownRetainingTest, AReopenedOpeningCountsDownFromItsOwnStartingSecond)
+{
+    OpenTheQuestionAtStart();
+    screen.Animate(Start + 9000);
+    screen.Display(topBar, OpeningWith(Countdown{12, 30}));
+    screen.Animate(Start + 9000);
+    EXPECT_CALL(redrawer, RedrawCountdown(OpeningWith(Countdown{12, 30}.At(Start + 9000).At(Start + 10000)))).Times(1);
+
+    screen.Animate(Start + 10000);
+}
+
+// « Buzz envoyé » montre le chrono figé à la seconde que le joueur lisait à l'appui (US-FW-012 CA-6).
+TEST_F(SpeedCountdownRetainingTest, TheBuzzSentScreenShowsTheSecondTheOpeningShowedHeldWithItsTotalTime)
+{
+    OpenTheQuestionAtStart();
+    screen.Animate(Start + 7400);
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{heldBuzzSent})).Times(1);
+
+    screen.Display(topBar, buzzSent);
+}
+
+TEST_F(SpeedCountdownRetainingTest, TheBuzzSentScreenIsRetainedWithItsHeldCountdown)
+{
+    OpenTheQuestionAtStart();
+    screen.Animate(Start + 7400);
+
+    screen.Display(topBar, buzzSent);
+
+    EXPECT_EQ(screen.LastScreen(), ScreenModel{heldBuzzSent});
+}
+
+TEST_F(SpeedCountdownRetainingTest, TheHeldCountdownNeverMovesAgain)
+{
+    OpenTheQuestionAtStart();
+    screen.Animate(Start + 7400);
+    screen.Display(topBar, buzzSent);
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const SpeedOpeningScreen &>())).Times(0);
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const ZonesScreen &>())).Times(0);
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const MarkedZonesScreen &>(), _)).Times(0);
+
+    for (unsigned long elapsed = 7400; elapsed <= 40000; elapsed += 1000)
+        screen.Animate(Start + elapsed);
+
+    EXPECT_EQ(screen.LastScreen(), ScreenModel{heldBuzzSent});
+}
+
+// Une ouverture sans chrono donne un « Buzz envoyé » sans chrono, et un `timer_tick` (dormant) ne lui en pose pas : il est figé, rien ne le recale.
+TEST_F(SpeedCountdownRetainingTest, TheBuzzSentScreenOfAnOpeningWithoutACountdownHasNoneAndIgnoresAnAdjustment)
+{
+    screen.Display(topBar, OpeningWith(std::nullopt));
+    screen.Display(topBar, buzzSent);
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const SpeedOpeningScreen &>())).Times(0);
+
+    screen.AdjustCountdown(10);
+
+    EXPECT_EQ(screen.LastScreen(), ScreenModel{buzzSent});
+}
+
+TEST_F(SpeedCountdownRetainingTest, AnAdjustmentLeavesTheHeldCountdownOfTheBuzzSentScreenAsItIs)
+{
+    OpenTheQuestionAtStart();
+    screen.Animate(Start + 7400);
+    screen.Display(topBar, buzzSent);
+
+    screen.AdjustCountdown(10);
+
+    EXPECT_EQ(screen.LastScreen(), ScreenModel{heldBuzzSent});
+}
+
+// « X a buzzé » porte le temps tenu que son producteur lui donne : transmis tel quel, jamais redessiné ni recalé.
+TEST_F(SpeedCountdownRetainingTest, TheBannerOfWhoBuzzedKeepsItsHeldCountdownWhateverTheTime)
+{
+    OpenTheQuestionAtStart();
+    const StatusBannerScreen whoBuzzed{"Julien", " a buzzé", "Quel fleuve ?", "", Countdown{14, 30}};
+    EXPECT_CALL(inner, Display(topBar, ScreenModel{whoBuzzed})).Times(1);
+    EXPECT_CALL(redrawer, RedrawCountdown(An<const SpeedOpeningScreen &>())).Times(0);
+    screen.Display(topBar, whoBuzzed);
+
+    screen.AdjustCountdown(5);
+    for (unsigned long elapsed = 0; elapsed <= 20000; elapsed += 1000)
+        screen.Animate(Start + elapsed);
+
+    EXPECT_EQ(screen.LastScreen(), ScreenModel{whoBuzzed});
+}
+
+// US-FW-011 CA-8 (règle dormante), reprise par US-FW-012 CA-4 : un recalage montre tout de suite la nouvelle valeur de l'ouverture.
+TEST_F(SpeedCountdownRetainingTest, AnAdjustmentRedrawsTheCountdownOfTheOpeningAtTheNewValue)
+{
+    OpenTheQuestionAtStart();
+    EXPECT_CALL(redrawer, RedrawCountdown(OpeningWith(Countdown{10, 30}))).Times(1);
+
+    screen.AdjustCountdown(10);
+}
+
 // À « 0 s », plus rien n'est redessiné ; l'écran reste, son chrono avec (US-FW-011 CA-7).
 TEST_F(CountdownRetainingTest, TheCountdownStaysAtZeroWithoutBeingRedrawn)
 {

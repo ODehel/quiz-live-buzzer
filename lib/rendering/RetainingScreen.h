@@ -137,7 +137,10 @@ public:
                        {
                            // Rien n'est atténué à la coupure : ni en-tête, ni disque, ni libellé (US-FW-015 CA-2, décision #118) ; le bouton est inactif.
                            dimmed = DimmedScreen{};
-                           Forward(topBar, buzzSentScreen);
+                           // Le chrono de l'ouverture que l'appui remplace, figé à la seconde que le joueur lisait (US-FW-012 CA-3, CA-6, décision #246).
+                           BuzzSentScreen completed = buzzSentScreen;
+                           completed.countdown = HeldCountdownOfTheOpening();
+                           Forward(topBar, completed);
                        },
                        [this, &topBar](const SpeedResultScreen &speedResultScreen)
                        {
@@ -235,14 +238,25 @@ private:
         return changed;
     }
 
-    // Où le dernier écran porte son chrono ; `nullptr` : c'est un écran qui n'en a jamais, dont le résultat d'une question à choix multiples.
+    // Où le dernier écran porte son chrono, s'il décompte ; `nullptr` : c'est un écran qui n'en a jamais ou qui le montre figé (« Buzz envoyé », « X a buzzé »), dont le résultat d'une question à choix multiples.
     std::optional<Countdown> *CountdownOfLastScreen()
     {
         if (ZonesScreen *question = std::get_if<ZonesScreen>(&lastScreen))
             return &question->countdown;
+        if (SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&lastScreen))
+            return &opening->countdown;
         if (MarkedZonesScreen *answered = std::get_if<MarkedZonesScreen>(&lastScreen); answered && !answered->IsResult())
             return &answered->countdown;
         return nullptr;
+    }
+
+    // Le chrono de l'écran d'ouverture affiché, tenu à sa seconde courante ; vide si le dernier écran n'est pas une ouverture ou n'a pas de chrono.
+    std::optional<Countdown> HeldCountdownOfTheOpening() const
+    {
+        const SpeedOpeningScreen *opening = std::get_if<SpeedOpeningScreen>(&lastScreen);
+        if (!opening || !opening->countdown)
+            return std::nullopt;
+        return opening->countdown->Held();
     }
 
     std::optional<Countdown> ShownCountdown()
@@ -296,6 +310,7 @@ private:
     void RedrawCountdown()
     {
         std::visit(Overloaded{[this](const ZonesScreen &question) { regionRedrawer.RedrawCountdown(question); },
+                              [this](const SpeedOpeningScreen &opening) { regionRedrawer.RedrawCountdown(opening); },
                               [this](const MarkedZonesScreen &answered) { regionRedrawer.RedrawCountdown(answered, drawnPhase); },
                               [](const auto &) {}},
                    lastScreen);

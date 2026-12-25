@@ -617,7 +617,35 @@ TEST_F(RetainedQuestionTest, ABuzzUnlockedBringsBackTheTitleAndTheNumberOfTheLas
     ApplyTheQuestionOpen();
     ExpectNext(opening);
 
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
+// Le chrono de l'écran d'ouverture (US-FW-012 CA-3, CA-11, CA-9, décision #246) : parti de `time_limit` à `question_open`, il repart de `remaining_seconds` à `buzz_unlocked`,
+// sur le total de la question ; « X a buzzé » montre le `remaining_seconds` de `buzz_locked`, tenu, sur le même total.
+TEST_F(RetainedQuestionTest, TheOpeningCountsDownFromTheTimeLimitAndABuzzUnlockedRestartsItFromTheRemainingSeconds)
+{
+    testing::Mock::VerifyAndClearExpectations(&mockScreen);
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{30, 30}}})).Times(1);
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quel est le plus long fleuve de France ?").WithTimeLimit(30));
+    ExpectNext(SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{12, 30}});
+
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"}.WithRemainingSeconds(12));
+}
+
+TEST_F(RetainedQuestionTest, WhoBuzzedShowsTheRemainingSecondsOfTheBuzzLockedOnTheTotalOfTheQuestionOpen)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quel est le plus long fleuve de France ?").WithTimeLimit(30));
+    ExpectNext(StatusBannerScreen{"Julien", " a buzzé", "Quel est le plus long fleuve de France ?", "", Countdown{14, 30}});
+
+    lcdRenderer.Apply(HubMessage{"buzz_locked"}.WithParticipantName("Julien").WithRemainingSeconds(14));
+}
+
+// La reconnexion en pleine question (US-FW-015 CA-7) : `question_open` rejoué avec `remaining_seconds` et `time_limit`.
+TEST_F(RetainedQuestionTest, AReplayedQuestionOpenStartsFromTheRemainingSecondsOnTheTimeLimit)
+{
+    ExpectNext(SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{10, 30}});
+
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(2).WithTitle("Quel est le plus long fleuve de France ?").WithTimeLimit(30).WithRemainingSeconds(10));
 }
 
 TEST_F(RetainedQuestionTest, TheLastQuestionOpenReplacesTheOneBefore)

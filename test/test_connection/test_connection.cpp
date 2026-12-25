@@ -2495,6 +2495,8 @@ protected:
     const std::string numberedQuestionOpen{"{\"type\":\"question_open\",\"question_index\":2,\"title\":\"Quel est le plus long fleuve de France ?\"}"};
     const ScreenModel opening = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge"};
     const ScreenModel emptyOpening = SpeedOpeningScreen{"Question", "", "Appuie sur le bouton rouge"};
+    // Le `buzz_unlocked` de 12 s restantes rouvre l'écran avec son chrono (US-FW-012 CA-11, décision #246) ; le `question_open` sans `time_limit` n'en donne pas le total : l'anneau est plein.
+    const ScreenModel openingWithTwelveSeconds = SpeedOpeningScreen{"Question 3", "Quel est le plus long fleuve de France ?", "Appuie sur le bouton rouge", Countdown{12, 12}};
 };
 
 TEST_F(RetainedQuestionWiringTest, ALoserOfTheRaceIsArmedAgainOnTheOpeningScreenOfTheQuestion)
@@ -2502,7 +2504,7 @@ TEST_F(RetainedQuestionWiringTest, ALoserOfTheRaceIsArmedAgainOnTheOpeningScreen
     handler.OnMessageReceived(numberedQuestionOpen);
     buzzerBehavior.OnBuzzPressed();
 
-    EXPECT_CALL(mockScreen, Display(::testing::_, opening)).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, openingWithTwelveSeconds)).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"buzz_unlocked\",\"remaining_seconds\":12}");
     EXPECT_TRUE(buzzerBehavior.IsArmed());

@@ -46,13 +46,13 @@ public:
             return OpeningScreenFor(message);
         // Sans titre retenu (connexion tardive) : l'écran d'ouverture d'un `question_open` sans numéro ni titre.
         if (message.Type() == "buzz_unlocked")
-            return context.retainedOpening ? *context.retainedOpening : OpeningScreenFor(HubMessage{"question_open"});
+            return ReopenedOpening(message, context.retainedOpening);
         // Le bandeau d'état de la rapidité (US-FW-012 CA-8 et CA-9) : le titre retenu de l'écran d'ouverture y reste ; « À toi ! » a un pied, « X a buzzé » n'en a pas.
         if (message.Type() == "buzz_accepted")
             return StatusBannerScreen{"", displayState.YourTurnText(), RetainedTitle(context.retainedOpening), displayState.AnswerAloudFooter()};
         if (message.Type() == "buzz_locked")
             return displayState.HasWhoBuzzed(message)
-                       ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(context.retainedOpening), ""}}
+                       ? ScreenModel{StatusBannerScreen{displayState.WhoBuzzed(message), displayState.BuzzedSuffix(), RetainedTitle(context.retainedOpening), "", HeldCountdownOf(message, context.retainedOpening)}}
                        : ScreenModel{ScreenUnchanged{}};
         if (message.Type() == "question_title")
             return displayState.HasQuestionTitle(message) ? ScreenModel{QuestionTitleScreen{displayState.QuestionTitleLabelFor(message), message.Title()}} : ScreenModel{ScreenUnchanged{}};
@@ -174,7 +174,30 @@ private:
 
     SpeedOpeningScreen OpeningScreenFor(const HubMessage &questionOpen) const
     {
-        return SpeedOpeningScreen{displayState.QuestionHeaderFor(questionOpen), questionOpen.Title(), displayState.OpeningFooter()};
+        return SpeedOpeningScreen{displayState.QuestionHeaderFor(questionOpen), questionOpen.Title(), displayState.OpeningFooter(), displayState.CountdownFor(questionOpen)};
+    }
+
+    // Le temps total de la question retenue, que l'anneau plein représente ; sans chrono retenu, le temps restant lui-même (anneau plein).
+    static int TotalSecondsOf(const std::optional<SpeedOpeningScreen> &retainedOpening, int remainingSeconds)
+    {
+        return retainedOpening && retainedOpening->countdown ? retainedOpening->countdown->TotalSeconds() : remainingSeconds;
+    }
+
+    // `buzz_unlocked` (US-FW-012 CA-11, CA-3) : l'écran d'ouverture retenu, son chrono reparti de `remaining_seconds` ; le chrono retenu, lui, a continué de décompter dans un modèle que personne n'avance,
+    // il ne dit plus rien : sans `remaining_seconds`, l'écran revient sans chrono. Sans ouverture retenue (connexion tardive) : un `question_open` sans numéro ni titre.
+    SpeedOpeningScreen ReopenedOpening(const HubMessage &buzzUnlocked, const std::optional<SpeedOpeningScreen> &retainedOpening) const
+    {
+        SpeedOpeningScreen opening = retainedOpening ? *retainedOpening : OpeningScreenFor(HubMessage{"question_open"});
+        opening.countdown = buzzUnlocked.HasRemainingSeconds() ? std::optional<Countdown>{Countdown{buzzUnlocked.RemainingSeconds(), TotalSecondsOf(retainedOpening, buzzUnlocked.RemainingSeconds())}} : std::nullopt;
+        return opening;
+    }
+
+    // Le temps de « X a buzzé » (US-FW-012 CA-9) : `remaining_seconds` du `buzz_locked`, que personne ne fait décompter (le hub a suspendu son minuteur au buzz) ; sans lui (ancien hub), pas de temps.
+    static std::optional<Countdown> HeldCountdownOf(const HubMessage &buzzLocked, const std::optional<SpeedOpeningScreen> &retainedOpening)
+    {
+        if (!buzzLocked.HasRemainingSeconds())
+            return std::nullopt;
+        return Countdown{buzzLocked.RemainingSeconds(), TotalSecondsOf(retainedOpening, buzzLocked.RemainingSeconds())};
     }
 
     static RankingRow RowOf(const RankingLine &line)
