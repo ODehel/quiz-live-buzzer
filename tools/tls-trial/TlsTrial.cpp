@@ -61,14 +61,10 @@ namespace
         return target;
     }
 
+    // Le compteur du tas, sans le parcourir : `heap_caps_get_largest_free_block` parcourt tout le tas interruptions coupées et a déclenché le chien de garde (essai du 2026-12-25).
     uint32_t FreeInternalHeap()
     {
         return static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
-    }
-
-    uint32_t LargestInternalBlock()
-    {
-        return static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     }
 
     // Une ligne de progression, vidée aussitôt : si la carte plante, la dernière ligne lue dit où.
@@ -91,12 +87,11 @@ namespace
         const bool connected = client.connect(target.host.c_str(), target.port, ConnectTimeoutMilliseconds);
         const uint32_t handshakeMilliseconds = millis() - startedAt;
         const uint32_t heapDuring = FreeInternalHeap();
-        const uint32_t largestBlockDuring = LargestInternalBlock();
         Step(name, "verifying");
         const bool accepted = connected && client.verify(fingerprint.c_str(), nullptr);
-        Serial.printf("TLS-TRIAL CASE %s CONNECTED %d VERIFIED %d HANDSHAKE_MS %u HEAP_BEFORE %u HEAP_DURING %u LARGEST_BLOCK_DURING %u\n", name,
+        Serial.printf("TLS-TRIAL CASE %s CONNECTED %d VERIFIED %d HANDSHAKE_MS %u HEAP_BEFORE %u HEAP_DURING %u MIN_FREE_DURING %u\n", name,
                       connected ? 1 : 0, accepted ? 1 : 0, static_cast<unsigned>(handshakeMilliseconds), static_cast<unsigned>(heapBefore),
-                      static_cast<unsigned>(heapDuring), static_cast<unsigned>(largestBlockDuring));
+                      static_cast<unsigned>(heapDuring), static_cast<unsigned>(ESP.getMinFreeHeap()));
         Serial.flush();
         if (accepted)
         {
@@ -144,7 +139,7 @@ namespace
         const time_t now = time(nullptr);
         Serial.printf("TLS-TRIAL TARGET %s:%u CLOCK_YEAR %d\n", target.host.c_str(), static_cast<unsigned>(target.port), 1900 + localtime(&now)->tm_year);
         Serial.flush();
-        Serial.printf("TLS-TRIAL HEAP_AT_START %u LARGEST_BLOCK %u\n", static_cast<unsigned>(FreeInternalHeap()), static_cast<unsigned>(LargestInternalBlock()));
+        Serial.printf("TLS-TRIAL HEAP_AT_START %u\n", static_cast<unsigned>(FreeInternalHeap()));
         Serial.flush();
         RunCase("pinned", target, target.fingerprint);
         RunCase("wrong", target, WrongFingerprint(target.fingerprint));

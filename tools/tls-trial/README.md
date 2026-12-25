@@ -18,10 +18,10 @@ Le firmware normal ignore ce dernier champ et se connecte au Wi-Fi comme d'habit
 ## Contrat d'essai (provisoire), port série 115 200 bauds
 
 - `TLS-TRIAL START`, puis `TLS-TRIAL FAILED NO-WIFI` ou `FAILED NO-CONFIGURATION` si l'essai ne peut pas jouer.
-- `TLS-TRIAL TARGET <hôte>:<port> CLOCK_YEAR <année>` : l'année de l'horloge du buzzer (1970 sans heure réseau) ; `TLS-TRIAL HEAP_AT_START <octets> LARGEST_BLOCK <octets>` : tas interne libre.
+- `TLS-TRIAL TARGET <hôte>:<port> CLOCK_YEAR <année>` : l'année de l'horloge du buzzer (1970 sans heure réseau) ; `TLS-TRIAL HEAP_AT_START <octets>` : tas interne libre.
 - `TLS-TRIAL STEP <nom> <begin|connecting|verifying|closing>` : progression de chaque cas, vidée aussitôt (la dernière ligne lue avant un plantage dit où).
 - Trois cas, `pinned`, `wrong` (premier chiffre de l'empreinte changé), `pinned-again`, chacun sur deux lignes :
-  `TLS-TRIAL CASE <nom> CONNECTED <0|1> VERIFIED <0|1> HANDSHAKE_MS <ms> HEAP_BEFORE <o> HEAP_DURING <o> LARGEST_BLOCK_DURING <o>`,
+  `TLS-TRIAL CASE <nom> CONNECTED <0|1> VERIFIED <0|1> HANDSHAKE_MS <ms> HEAP_BEFORE <o> HEAP_DURING <o> MIN_FREE_DURING <o>`,
   puis `TLS-TRIAL CASE <nom> CLOSED HEAP_AFTER <o> MIN_FREE_EVER <o>`.
 - Si et seulement si `VERIFIED 1`, le buzzer envoie `GET /tls-trial-<nom> HTTP/1.0` : le serveur ne doit **jamais** voir `GET /tls-trial-wrong`.
 - `TLS-TRIAL DONE`.
