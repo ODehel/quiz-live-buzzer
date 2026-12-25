@@ -4312,7 +4312,7 @@ Alternatives écartées :
 - **Une sprite** (`LGFX_Sprite`) : `GfxScreen` reçoit un `LGFX_Device`, pas une sprite ; il faudrait changer l'adaptateur.
 - **La comparaison à des images de référence** : reportée, les PNG doivent d'abord être validés à l'œil.
 
-**Conséquences** — `GfxScreen` compile et dessine en natif sous Linux, sans assertion : les dettes « D3 et D4 » et « Adaptateurs validés par smoke test seulement » sont mises à jour, pas soldées ; nouvelle dette « `screen-render` : données recopiées, liste des PNG répétée ». Sous Windows, l'env ne se construit pas (WSL ou l'artefact). Aucune ligne de `lib/` ni de `src/` ne change : couverture et garde Sonar inchangées (`tools/` hors de `sonar.sources`). Build PlatformIO non exécuté dans la session (registre injoignable) : vérifié à la main avec g++ 13, la CI de la PR fait foi. **Smoke : aucun.**
+**Conséquences** — `GfxScreen` compile et dessine en natif sous Linux, sans assertion : les dettes « D3 et D4 » et « Adaptateurs validés par smoke test seulement » sont mises à jour, pas soldées ; nouvelle dette « `screen-render` : données recopiées, liste des PNG répétée ». Sous Windows, l'env ne se construit pas (WSL ou l'artefact). Aucun code de production ne change (un commentaire de `CountdownAdjuster.h` mis à part) : couverture et garde Sonar inchangées (`tools/` hors de `sonar.sources`). Build PlatformIO non exécuté dans la session (registre injoignable) : vérifié à la main avec g++ 13, la CI de la PR fait foi. **Smoke : aucun.**
 
 **Fichiers** : `tools/screen-render/{MemoryPanel.h,main.cpp,README.md}`, `platformio.ini`, `.github/workflows/ci.yml`, `DEBTS.md`.
 
@@ -5278,7 +5278,7 @@ Alternatives écartées :
 
 **Décisions** —
 - `docs/protocol/messages.json` recopié tel quel depuis main du hub ; `timer_tick` classé « lu » (`remaining_seconds`) dans `test_protocol`.
-- Aucune ligne de `lib/` ni de `src/` ne change : le recalage (`LcdRenderer` → `CountdownAdjuster` → `RetainingScreen`, décision #247, étendu à la rapidité par #258) existait, testé en natif, dormant parce que le hub n'émettait rien. Il devient atteignable en production : d'où `feat`.
+- Aucun code de production ne change (un commentaire de `CountdownAdjuster.h` mis à part) : le recalage (`LcdRenderer` → `CountdownAdjuster` → `RetainingScreen`, décision #247, étendu à la rapidité par #258) existait, testé en natif, dormant parce que le hub n'émettait rien. Il devient atteignable en production : d'où `feat`.
 - Les textes « dormant » et « le hub n'émet pas `timer_tick` » sont réécrits (US-FW-011 CA-8, US-FW-012 CA-4, CDC §8.2, README des specs, US-FW-016 CA-7, DEBTS, commentaire de `CountdownAdjuster.h`, faux hub).
 - Constat repris des décisions précédentes, inchangé : un tick ne remplace jamais l'écran ; sur « Buzz envoyé » et « X a buzzé » le chrono reste figé ; hors écran de question, le tick est ignoré.
 
