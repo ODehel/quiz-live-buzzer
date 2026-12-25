@@ -167,6 +167,13 @@ jobs:
           pio run -e esp32-nimble-trial | tee "$RUNNER_TEMP/nimble-trial-build.log"
           { echo "esp32-nimble-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/nimble-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Essai jetable (US-FW-025 tranche 1), gardé jusqu'à la tranche 4 : le firmware entier plus un client TLS à empreinte épinglée ; la flash est lue ici, comparée à `esp32` juste au-dessus.
+      - name: Build the esp32-tls-trial environment
+        run: |
+          set -o pipefail
+          pio run -e esp32-tls-trial | tee "$RUNNER_TEMP/tls-trial-build.log"
+          { echo "esp32-tls-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/tls-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Sonde jetable du déchirement (décision #244), gardée jusqu'à ce que la mesure confirme le correctif du déchirement (décision #248) : `tools/tearing-probe/TearingProbe.cpp` à la place de `src/main.cpp`.
       - name: Build the esp32-tearing-probe environment
         run: |
