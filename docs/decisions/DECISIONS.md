@@ -5304,3 +5304,21 @@ Alternatives écartées :
 **Conséquences** — la porte Sonar de `main` reste rouge jusqu'à la tranche 4. Risque nommé : la place du client TLS sur le Basic (constat 1), à mesurer en tranche 1.
 
 **Fichiers** : `docs/specs/US-FW-025-parler-au-hub-en-https.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
+
+## #261 — feat(rendering): show the time left on the your-turn screen
+
+**Date** : 2026-12-25. **Contexte** — la décision #258 avait écarté « À toi ! » faute de temps : `buzz_accepted` n'en portait pas. Le hub l'envoie depuis sa PR #446 (`remaining_seconds`, le même que celui du `buzz_locked`, décision #288 du hub) ; la copie du protocole (`docs/protocol/messages.json`) est recopiée et la garde `protocol-drift` reste verte.
+
+**Choix d'Olivier** (carte du 2026-12-25) : « Recopie + temps sur À toi ! ». Rouvre #258 pour cet écran seulement.
+
+**Décisions** —
+- `ScreenPresenter` donne au bandeau de `buzz_accepted` le même temps tenu que celui de `buzz_locked` (`HeldCountdownOf`, écrit une fois) : `remaining_seconds` sur le total de la question retenue ; sans lui, pas de temps (ancien hub).
+- Dessin : `DrawStatusBannerOf` pose déjà le chrono à droite du bandeau et centre le texte dans la place restante ; rien de nouveau côté géométrie.
+- **Choix de session, à challenger** : sur le bandeau or allumé le blanc et le rose étaient illisibles (constaté sur les rendus PC), donc `CountdownStyle::OnGold` : encre, **rouge `#e8174f` à 5 s ou moins**, piste = encre éclaircie de 25 % vers l'or. La phase éteinte du clignotement (fond sobre) garde le blanc et le rose. Le rouge n'est pas dans la maquette (qui reste en or, dette « Maquettes : l'or sert encore d'accent »).
+- `test_protocol` : `buzz_accepted` lit `remaining_seconds`.
+
+**Écartés** — un chrono toujours blanc sur l'or (illisible) ; pas d'urgence sur l'or (le temps tenu à 5 s ou moins en perd son signal).
+
+**Conséquences** — US-FW-012 CA-8 et CA-3 réécrits ; la dette « Chrono SPEED : restes » perd « À toi ! » ; références de rendu : 3 de plus (74 → 77, `speed-your-turn-countdown`, `-off`, `-urgent`). **Non constaté sur la dalle** : smoke à jouer.
+
+**Fichiers** : `docs/protocol/messages.json`, `lib/rendering/{ScreenPresenter,CountdownStyle,ScreenModel}.h`, `src/GfxScreen.h`, `tools/screen-render/`, `test/{test_screen_presenter,test_countdown_style,test_lcd_renderer,test_protocol}/`, US-FW-012, `DEBTS.md`.

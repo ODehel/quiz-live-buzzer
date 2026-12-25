@@ -16,12 +16,13 @@ struct StatusBannerStyle
     uint32_t name;   // la couleur du nom (« X a buzzé ») ; sans objet pour « À toi ! », qui n'en a pas
     uint32_t title;  // la couleur du titre retenu
     uint32_t footer; // la couleur du pied (« À toi ! » seul en a un)
+    bool countdownOnGold = false; // le chrono du bandeau est sur l'or allumé de « À toi ! » : `CountdownStyle::OnGold`
 
     // `phase` : celle du clignotement de « À toi ! » (US-FW-016 CA-9) ; seul son bandeau change, « X a buzzé » ne clignote pas (CA-5).
     static StatusBannerStyle For(const StatusBannerScreen &screen, BlinkPhase phase = BlinkPhase::Lit)
     {
         if (screen.IsYourTurn())
-            return {BannerStyle::YourTurn(phase), Palette::Ink, Palette::White, Palette::Lavender};
+            return {BannerStyle::YourTurn(phase), Palette::Ink, Palette::White, Palette::Lavender, phase == BlinkPhase::Lit};
         return {BannerStyle::Calm(), Palette::Gold, Palette::DimmedWhite, Palette::White};
     }
 };

@@ -15,6 +15,16 @@ struct CountdownStyle
     {
         return {countdown.IsUrgent() ? Palette::Pink : Palette::White, Palette::CountdownTrack};
     }
+
+    // Le chrono sur le bandeau or allumé de « À toi ! » (US-FW-012 CA-8) : le blanc et le rose n'y sont pas lisibles ; l'encre, comme le texte du bandeau, puis le rouge dans les cinq dernières
+    // secondes ; la part écoulée de l'anneau est l'encre éclaircie vers l'or.
+    static CountdownStyle OnGold(const Countdown &countdown)
+    {
+        return {countdown.IsUrgent() ? Palette::Red : Palette::Ink, Palette::Mix(Palette::Ink, Palette::Gold, TrackPercentOnGold)};
+    }
+
+private:
+    static constexpr int TrackPercentOnGold = 25;
 };
 
 #endif
