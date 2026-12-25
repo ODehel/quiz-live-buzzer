@@ -139,7 +139,7 @@ struct BuzzSentScreen
 // que l'écran d'ouverture (CA-5, pas de saut) et, pour « À toi ! » seulement, un pied sans disque. Le bandeau est le modèle commun de US-FW-013 CA-7 à CA-9.
 // Le texte du bandeau est `name` suivi de `text` : `name` est la partie tronquable (le nom de qui a buzzé, vide pour « À toi ! »), `text` la partie qui reste toujours entière.
 // La troncature se mesure à l'adaptateur, qui a la police (`StatusBannerText`) : le modèle porte le nom entier.
-// `countdown` : le temps qu'il restait quand l'autre a buzzé, tenu, à droite du bandeau de « X a buzzé » (US-FW-012 CA-9, décision #246) ; vide pour « À toi ! » et sans `remaining_seconds` : le nom et le texte
+// `countdown` : le temps qu'il restait quand le buzz a eu lieu, tenu, à droite du bandeau (« X a buzzé », US-FW-012 CA-9, décision #258 ; « À toi ! », CA-8, décision #261) ; vide sans `remaining_seconds` : le nom et le texte
 // se centrent alors sur toute la largeur.
 struct StatusBannerScreen
 {
