@@ -63,6 +63,45 @@ TEST(MessageDeserializerTest, ParsedTimerTickWithATextRemainingSecondsHasNone)
     EXPECT_FALSE(deserializer.Parse("{\"type\":\"timer_tick\",\"remaining_seconds\":\"25\"}")->HasRemainingSeconds());
 }
 
+// US-FW-012 CA-3, décision #246 : le chrono de la rapidité part de `time_limit` ou de `remaining_seconds` d'un `question_open`, repart de celui d'un `buzz_unlocked` et se fige sur celui d'un `buzz_locked`
+// (le hub l'envoie depuis sa PR #442, copie du protocole : `docs/protocol/messages.json`).
+TEST(MessageDeserializerTest, ParsedQuestionOpenHasItsTimeLimitAndItsRemainingSeconds)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"question_open\",\"time_limit\":30,\"remaining_seconds\":12}").value();
+
+    EXPECT_EQ(message.TimeLimit(), 30);
+    EXPECT_EQ(message.RemainingSeconds(), 12);
+}
+
+TEST(MessageDeserializerTest, ParsedBuzzUnlockedHasItsRemainingSeconds)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"buzz_unlocked\",\"remaining_seconds\":12}").value();
+
+    EXPECT_TRUE(message.HasRemainingSeconds());
+    EXPECT_EQ(message.RemainingSeconds(), 12);
+}
+
+TEST(MessageDeserializerTest, ParsedBuzzLockedHasItsRemainingSeconds)
+{
+    MessageDeserializer deserializer;
+
+    HubMessage message = deserializer.Parse("{\"type\":\"buzz_locked\",\"buzzer_username\":\"Alice\",\"remaining_seconds\":14}").value();
+
+    EXPECT_TRUE(message.HasRemainingSeconds());
+    EXPECT_EQ(message.RemainingSeconds(), 14);
+}
+
+TEST(MessageDeserializerTest, ParsedBuzzLockedWithoutRemainingSecondsHasNone)
+{
+    MessageDeserializer deserializer;
+
+    EXPECT_FALSE(deserializer.Parse("{\"type\":\"buzz_locked\",\"buzzer_username\":\"Alice\"}")->HasRemainingSeconds());
+}
+
 TEST(MessageDeserializerTest, ParsedBuzzLockedHasItsBuzzerUsername)
 {
     MessageDeserializer deserializer;

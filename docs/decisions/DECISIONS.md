@@ -5251,3 +5251,21 @@ Alternatives écartées :
 **Conséquences** — US-FW-020 CA-3 à CA-5, CA-7 à CA-10 réécrits, `DEBTS.md` mise à jour (CA-8 et CA-9 jamais constatés sur la dalle). Références de rendu : `question-image-wait`, `question-photo-wide`, `question-photo-portrait` (64 → 67). Suite proposée hors firmware : redimensionner la photo à l'envoi dans Angular.
 
 **Fichiers** : `lib/photo/`, `lib/sound/{HttpStream,HttpResponseReader}.h`, `lib/rendering/{DisplayState,ScreenPresenter,LcdRenderer,PhotoRequests}.h`, `src/{GfxScreen.h,PsramPhotoBuffer.*,main.cpp}`, `tools/screen-render/` (programme, mires, références), `test/test_photo/`, `test/{test_screen_presenter,test_lcd_renderer}/`, US-FW-020.
+
+## #258 — feat(rendering): show the time left on the speed screens
+
+**Date** : 2026-12-25. **Contexte** — la spec US-FW-012 (décision #246) décrivait le chrono de la rapidité (ouverture, « Buzz envoyé » figé, `buzz_unlocked`, rejeu) sans l'écran « X a buzzé », parce que le hub n'envoyait aucun temps au `buzz_locked`. Le hub l'envoie depuis sa PR #442 (`remaining_seconds`, arrondi au supérieur comme `buzz_unlocked`, décision #284 du hub) et la copie du protocole est à jour (PR #326). Aucun écran de rapidité n'avait encore de chrono (dette « Chrono : écrans SPEED à faire »), celui du MCQ existant depuis la décision #247.
+
+**Choix d'Olivier** (2026-12-25, cartes du thread) — **périmètre : le chrono de la rapidité en entier et le temps figé sur « X a buzzé »** (écartés : « X a buzzé » seul ; le chrono de #246 sans temps sur « X a buzzé ») ; **emplacement : à droite du bandeau de « X a buzzé »**, comme le chrono de l'en-tête (écartés : dans la zone du titre ; texte seul sans anneau) ; **rien sur « À toi ! »** (`buzz_accepted` ne porte pas de temps ; écartée : y reprendre la valeur figée à l'appui local).
+
+**Décisions** —
+- `SpeedOpeningScreen`, `BuzzSentScreen` et `StatusBannerScreen` portent un `countdown` optionnel. `ScreenPresenter` le pose : `question_open` part de `remaining_seconds` sinon `time_limit` (même règle que le MCQ) ; `buzz_unlocked` repart de son `remaining_seconds` sur le total de la question retenue, **sans lui l'écran revient sans chrono** (le chrono retenu n'est qu'une valeur de départ que personne n'avance) ; `buzz_locked` donne son `remaining_seconds` sur le même total, sans lui pas de temps.
+- `RetainingScreen` fait décompter celui de l'ouverture (même animateur, même horloge, redessin au seul changement de seconde par `RegionRedrawer::RedrawCountdown(const SpeedOpeningScreen &)`) et le **tient** (`Countdown::Held`) sur « Buzz envoyé », à la seconde affichée à l'appui. « Buzz envoyé » et « X a buzzé » ne décomptent pas ; un `timer_tick` (dormant) ne les recale pas.
+- `GfxScreen` : le chrono de l'ouverture et de « Buzz envoyé » est dessiné par `DrawCountdown` à droite de l'en-tête ; sur « X a buzzé » il tient la droite du bandeau et le texte se centre, le nom se tronquant, dans la place à gauche de l'anneau (de x 0 à 672).
+- Écart avec #246 Q1 : « X a buzzé » avait « rien ». Les autres choix (Q2 à Q7) tiennent.
+
+**Écartés** — un drapeau « figé » dans `Countdown` (un chrono qu'on ne fait pas avancer suffit : `Held()` en donne la copie sans heure de départ, et seul l'écran qui décompte est avancé) ; reprendre le chrono retenu à `buzz_unlocked` sans `remaining_seconds` (faux : il n'a pas décompté pendant le buzz).
+
+**Conséquences** — US-FW-012 CA-1 à CA-3, CA-6, CA-9, CA-11 et CA-16 réécrits ; dette « Chrono : écrans SPEED à faire » remplacée par « Chrono SPEED : restes » (smoke et durée du redessin, temps de « À toi ! », 84 px et battements). Références de rendu : sept de plus (67 → 74), `redraw-check` et `overflow-check` étendus. **Non constaté sur la dalle** : smoke à jouer.
+
+**Fichiers** : `lib/rendering/{Countdown,ScreenModel,ScreenPresenter,RetainingScreen,RegionRedrawer}.h`, `src/GfxScreen.h`, `tools/screen-render/`, `test/{test_countdown,test_screen_presenter,test_retaining_screen,test_lcd_renderer,test_deserialization,test_connection}/`, US-FW-012, `DEBTS.md`.

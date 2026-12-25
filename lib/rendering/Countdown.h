@@ -23,6 +23,12 @@ public:
     {
     }
 
+    // Le temps de la question, que l'anneau plein représente : `buzz_locked` le reprend du chrono de l'ouverture pour que son anneau soit la même part (US-FW-012 CA-3).
+    int TotalSeconds() const
+    {
+        return totalSeconds;
+    }
+
     // La valeur affichée : le temps restant arrondi au supérieur, soit le départ moins les secondes entières écoulées.
     int Seconds() const
     {
@@ -60,6 +66,13 @@ public:
     Countdown AdjustedTo(int remainingSeconds) const
     {
         return Countdown{remainingSeconds, totalSeconds};
+    }
+
+    // Le même chrono tenu à la seconde qu'il affiche, sans heure de départ : « Buzz envoyé » et « X a buzzé » le montrent figé (US-FW-012 CA-3, décision #246).
+    // Ces écrans ne le font pas décompter (`RetainingScreen` n'avance que celui de l'écran qui décompte) ; l'anneau garde le total de la question.
+    Countdown Held() const
+    {
+        return Countdown{seconds, totalSeconds};
     }
 
     bool operator==(const Countdown &other) const

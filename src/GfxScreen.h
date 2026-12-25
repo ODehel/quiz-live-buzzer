@@ -207,6 +207,19 @@ public:
         RedrawCountdownUnderTags(screenModel.countdown, MarksOf(screenModel), phase);
     }
 
+    // Le chrono de l'en-tête de l'écran d'ouverture d'une question de rapidité (US-FW-012 CA-3) : même région, sous découpe, que celui des propositions ; le fond de l'en-tête (`#4a27d6`), puis le chrono.
+    // Ni le texte « Question N », ni le trait du bas (hors de la région), ni le titre ni le pied ne sont repeints.
+    void RedrawCountdown(const SpeedOpeningScreen &screenModel) override
+    {
+        if (!screenModel.countdown)
+            return;
+        const ZoneRect region = countdownLayout.Compute(*screenModel.countdown).region;
+        lcd.setClipRect(region.x, region.y, region.width, region.height);
+        DrawHeaderBand(topBarHeight);
+        DrawCountdown(*screenModel.countdown);
+        lcd.clearClipRect();
+    }
+
     // Le redessin du bandeau d'état de 800 × 60 px, sous le bandeau du haut (US-FW-016 CA-8, CA-9) : le fond de la phase, puis le texte (et la coche de « Validé ») ; ni `fillScreen`, ni le titre, ni le pied.
     // Le `fillRect` du fond couvre tout le bandeau : le texte de la phase d'avant n'y survit pas.
     void RedrawBanner(const StatusBannerScreen &screenModel, BlinkPhase phase) override
@@ -789,6 +802,8 @@ private:
     {
         const int headerTop = ClearAndDrawTopBar(topBar);
         DrawRuledHeader(screen.headerText, headerTop);
+        if (screen.countdown)
+            DrawCountdown(*screen.countdown);
         const int titleTop = HeaderBand::Bottom;
         DrawTextIn(screen.title, 0, titleTop, lcd.width(), SpeedOpeningScreen::TitleZoneHeight);
         DrawOpeningFooter(screen.footerText, titleTop + SpeedOpeningScreen::TitleZoneHeight);
@@ -824,6 +839,8 @@ private:
         const int headerMiddle = headerTop + HeaderBand::Height / 2;
         DrawCheck(TextArea::Margin, headerMiddle, Palette::Gold);
         DrawLeftAlignedBandText(ColoredText{{screen.headerText, Palette::Gold}}, headerMiddle, TextArea::Margin + checkSize + checkGap);
+        if (screen.countdown)
+            DrawCountdown(*screen.countdown);
         DrawHeaderRule(headerTop);
         const int bandTop = HeaderBand::Bottom;
         const int labelHeight = measurer.LineHeight(BuzzSentScreen::LabelFontSize);
@@ -859,26 +876,31 @@ private:
     }
 
     // Le bandeau de « À toi ! » ou de « X a buzzé » dans le style `style` (sa phase comprise) : le nom tronqué, puis la partie fixe.
+    // « X a buzzé » avec son temps (US-FW-012 CA-9, décision #246) : le chrono tenu à droite du bandeau, comme dans l'en-tête ; le texte se centre et le nom se tronque dans la place à sa gauche (de 0 au bord gauche de l'anneau).
     void DrawStatusBannerOf(const StatusBannerScreen &screen, int top, const StatusBannerStyle &style)
     {
-        DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, lcd.width(), style.name, style.banner.text), top, style.banner);
+        const int textWidth = screen.countdown ? countdownLayout.Compute(*screen.countdown).region.x : lcd.width();
+        DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, textWidth, style.name, style.banner.text), top, style.banner, textWidth);
+        if (screen.countdown)
+            DrawCountdown(*screen.countdown);
     }
 
     // Le bandeau d'un résultat de rapidité peint selon le verdict et la phase de son clignotement.
     void DrawResultBanner(const SpeedResultScreen &screen, int top, BlinkPhase phase)
     {
         const BannerStyle bannerStyle = BannerStyle::For(screen.verdict, phase);
-        DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, top, bannerStyle);
+        DrawStatusBanner(ColoredText{{screen.bannerText, bannerStyle.text}}, top, bannerStyle, lcd.width());
     }
 
     // Le bandeau d'état de 60 px qui commence à `top` : le fond est celui de `style` (`BannerStyle`), le texte, dont chaque segment porte sa couleur, est centré en 30 px sur une ligne ; avec une coche (« Validé »),
     // le groupe coche, écart et texte est centré sur la largeur de la dalle, le texte d'une seule couleur, celle de `style`.
-    void DrawStatusBanner(const ColoredText &banner, int top, const BannerStyle &style)
+    // `textWidth` : la place du texte, de 0 à ce bord ; la dalle entière, sauf quand un chrono tient la droite du bandeau.
+    void DrawStatusBanner(const ColoredText &banner, int top, const BannerStyle &style, int textWidth)
     {
         lcd.fillRect(0, top, lcd.width(), HeaderBand::Height, style.background);
         if (!style.check)
         {
-            DrawTextIn(banner, 0, top, lcd.width(), HeaderBand::Height);
+            DrawTextIn(banner, 0, top, textWidth, HeaderBand::Height);
             return;
         }
         const std::string text = banner.Plain();

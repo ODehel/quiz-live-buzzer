@@ -94,7 +94,7 @@ struct ZonesScreen
     }
 };
 
-// L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1) : l'en-tête (« Question N »), le titre dans sa zone, puis le pied
+// L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1) : l'en-tête (« Question N » et, à droite, le chrono `countdown`, CA-3 ; vide : pas de chrono), le titre dans sa zone, puis le pied
 // (le bouton rouge dessiné et son libellé).
 struct SpeedOpeningScreen
 {
@@ -106,15 +106,17 @@ struct SpeedOpeningScreen
     std::string headerText;
     std::string title;
     std::string footerText;
+    std::optional<Countdown> countdown = std::nullopt;
 
     bool operator==(const SpeedOpeningScreen &other) const
     {
-        return headerText == other.headerText && title == other.title && footerText == other.footerText;
+        return headerText == other.headerText && title == other.title && footerText == other.footerText && countdown == other.countdown;
     }
 };
 
 // L'écran « Buzz envoyé » (US-FW-012 CA-6, décision #118), à l'appui local sur le bouton rouge : l'en-tête `headerText`, puis dans la bande un disque blanc au-dessus du libellé `waitingText`.
-// Le disque n'est pas dans le modèle : il est toujours là, c'est du dessin. Il n'y a ni titre ni chrono.
+// Le disque n'est pas dans le modèle : il est toujours là, c'est du dessin. Il n'y a pas de titre. `countdown` : le chrono de l'ouverture, figé à la seconde qu'il montrait à l'appui (US-FW-012 CA-3, CA-6,
+// décision #246), à droite de l'en-tête ; laissé vide par les producteurs, `RetainingScreen` y met celui de l'écran d'ouverture qu'il remplace.
 struct BuzzSentScreen
 {
     // L'en-tête (`HeaderBand::Height`, 60 px), puis la bande de 360 px où le groupe (le disque, l'écart, le libellé) est centré : choix de session, la spec ne donne que les 120 px du disque.
@@ -125,10 +127,11 @@ struct BuzzSentScreen
 
     std::string headerText;
     std::string waitingText;
+    std::optional<Countdown> countdown = std::nullopt;
 
     bool operator==(const BuzzSentScreen &other) const
     {
-        return headerText == other.headerText && waitingText == other.waitingText;
+        return headerText == other.headerText && waitingText == other.waitingText && countdown == other.countdown;
     }
 };
 
@@ -136,6 +139,8 @@ struct BuzzSentScreen
 // que l'écran d'ouverture (CA-5, pas de saut) et, pour « À toi ! » seulement, un pied sans disque. Le bandeau est le modèle commun de US-FW-013 CA-7 à CA-9.
 // Le texte du bandeau est `name` suivi de `text` : `name` est la partie tronquable (le nom de qui a buzzé, vide pour « À toi ! »), `text` la partie qui reste toujours entière.
 // La troncature se mesure à l'adaptateur, qui a la police (`StatusBannerText`) : le modèle porte le nom entier.
+// `countdown` : le temps qu'il restait quand l'autre a buzzé, tenu, à droite du bandeau de « X a buzzé » (US-FW-012 CA-9, décision #246) ; vide pour « À toi ! » et sans `remaining_seconds` : le nom et le texte
+// se centrent alors sur toute la largeur.
 struct StatusBannerScreen
 {
     // Les trois bandes sous le bandeau du haut (US-FW-012 CA-5) : le bandeau d'état, la zone du titre et le pied. La zone du titre et le pied sont ceux de l'écran d'ouverture.
@@ -147,6 +152,7 @@ struct StatusBannerScreen
     std::string text;
     std::string title;
     std::string footerText; // vide : pas de pied (« X a buzzé » laisse les 80 px du bas vides)
+    std::optional<Countdown> countdown = std::nullopt;
 
     // Un nom vide est « À toi ! », un nom est celui de qui a buzzé : seul « À toi ! » clignote (US-FW-016 CA-5).
     bool IsYourTurn() const
@@ -156,7 +162,7 @@ struct StatusBannerScreen
 
     bool operator==(const StatusBannerScreen &other) const
     {
-        return name == other.name && text == other.text && title == other.title && footerText == other.footerText;
+        return name == other.name && text == other.text && title == other.title && footerText == other.footerText && countdown == other.countdown;
     }
 };
 

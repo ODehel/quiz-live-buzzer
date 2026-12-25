@@ -99,6 +99,29 @@ TEST(CountdownTest, TheRingIsNeverMoreThanFullNorLessThanEmpty)
     EXPECT_FLOAT_EQ((Countdown{-3, -3}.RemainingShare()), 0.0f);
 }
 
+// US-FW-012 CA-3, décision #246 : « Buzz envoyé » et « X a buzzé » montrent le chrono figé à la seconde qu'il affichait ; le chrono tenu garde le total de la question pour son anneau.
+TEST(CountdownTest, AHeldCountdownShowsTheSecondTheCountdownShowedAndKeepsItsTotalTime)
+{
+    const Countdown held = StartedFrom(30).At(Start + 4000).Held();
+
+    EXPECT_EQ(held.Seconds(), 26);
+    EXPECT_FLOAT_EQ(held.RemainingShare(), 26.0f / 30);
+}
+
+// Tenu à 5 s ou moins, il reste rose ; tenu à 0 s, il reste à « 0 s ».
+TEST(CountdownTest, AHeldCountdownKeepsItsUrgency)
+{
+    EXPECT_TRUE(StartedFrom(30).At(Start + 25000).Held().IsUrgent());
+    EXPECT_FALSE(StartedFrom(30).At(Start + 24000).Held().IsUrgent());
+    EXPECT_EQ(StartedFrom(30).At(Start + 30000).Held().Seconds(), 0);
+}
+
+// Le total de la question est ce que l'anneau plein représente : `buzz_locked` le prend du chrono de l'ouverture, qui le tient de `time_limit`.
+TEST(CountdownTest, ItKnowsTheTotalTimeOfTheQuestion)
+{
+    EXPECT_EQ((Countdown{10, 30}.TotalSeconds()), 30);
+}
+
 // Né vert (contrat, US-FW-016 CA-1) : la durée est une différence non signée, exacte quand le compteur déborde (32 bits sur l'ESP32, la largeur d'`unsigned long` ici).
 TEST(CountdownTest, KeepsItsPaceWhenTheMillisecondCounterOverflows)
 {
