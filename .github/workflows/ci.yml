@@ -257,6 +257,13 @@ jobs:
           pio run -d boards/advance -e esp32-advance | tee "$RUNNER_TEMP/esp32-advance-build.log"
           { echo "esp32-advance :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-advance-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Essai jetable (US-FW-025 tranche 1), gardé jusqu'à la tranche 4 : le jeu entier plus le client TLS à empreinte épinglée sur Arduino 3.3.9 ; la flash est lue ici, comparée à `esp32-advance` juste au-dessus.
+      - name: Build the esp32-advance-tls-trial environment
+        run: |
+          set -o pipefail
+          pio run -d boards/advance -e esp32-advance-tls-trial | tee "$RUNNER_TEMP/esp32-advance-tls-trial-build.log"
+          { echo "esp32-advance-tls-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-advance-tls-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
   # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
   # comparés au pixel exact aux références de tools/screen-render/references (décision #217) et publiés en artefact.
   screen-render:

@@ -8,6 +8,12 @@ pio run -e esp32-tls-trial -t upload
 pio device monitor -e esp32-tls-trial
 ```
 
+Sur la CrowPanel Advance (Arduino 3.3.9, `NetworkClientSecure`, mbedTLS de l'ESP-IDF 5.5.4), le même code se construit avec l'env `esp32-advance-tls-trial` du projet à part (voir `boards/advance/platformio.ini`) :
+
+```sh
+pio run -d boards/advance -e esp32-advance-tls-trial -t upload
+```
+
 `TlsTrial.cpp` est démarré par le crochet `initVariant()` du framework, avant `setup()` : `src/main.cpp` n'est pas touché.
 
 ## Configuration lue
@@ -18,10 +24,10 @@ Le firmware normal ignore ce dernier champ et se connecte au Wi-Fi comme d'habit
 ## Contrat d'essai (provisoire), port série 115 200 bauds
 
 - `TLS-TRIAL START`, puis `TLS-TRIAL FAILED NO-WIFI` ou `FAILED NO-CONFIGURATION` si l'essai ne peut pas jouer.
-- `TLS-TRIAL TARGET <hôte>:<port> CLOCK_YEAR <année>` : l'année de l'horloge du buzzer (1970 sans heure réseau) ; `TLS-TRIAL HEAP_AT_START <octets>` : tas interne libre.
+- `TLS-TRIAL TARGET <hôte>:<port> CLOCK_YEAR <année>` : l'année de l'horloge du buzzer (1970 sans heure réseau) ; `TLS-TRIAL HEAP_AT_START <octets> PSRAM_AT_START <octets>` : tas interne et PSRAM libres.
 - `TLS-TRIAL STEP <nom> <begin|connecting|verifying|closing>` : progression de chaque cas, vidée aussitôt (la dernière ligne lue avant un plantage dit où).
 - Trois cas, `pinned`, `wrong` (premier chiffre de l'empreinte changé), `pinned-again`, chacun sur deux lignes :
-  `TLS-TRIAL CASE <nom> CONNECTED <0|1> VERIFIED <0|1> HANDSHAKE_MS <ms> HEAP_BEFORE <o> HEAP_DURING <o> MIN_FREE_DURING <o>`,
-  puis `TLS-TRIAL CASE <nom> CLOSED HEAP_AFTER <o> MIN_FREE_EVER <o> RESPONSE_BYTES <n>` (octets que le serveur renvoie après la requête ; 0 si rien n'est envoyé).
+  `TLS-TRIAL CASE <nom> CONNECTED <0|1> VERIFIED <0|1> HANDSHAKE_MS <ms> HEAP_BEFORE <o> HEAP_DURING <o> MIN_FREE_DURING <o> PSRAM_BEFORE <o> PSRAM_DURING <o>`,
+  puis `TLS-TRIAL CASE <nom> CLOSED HEAP_AFTER <o> MIN_FREE_EVER <o> RESPONSE_BYTES <n> PSRAM_AFTER <o>` (octets que le serveur renvoie après la requête ; 0 si rien n'est envoyé).
 - Si et seulement si `VERIFIED 1`, le buzzer envoie `GET /tls-trial-<nom> HTTP/1.0` : le serveur (`openssl s_server -www`, qui répond à toute requête lue) ne doit **jamais** répondre au cas `wrong` : `RESPONSE_BYTES 0`.
 - `TLS-TRIAL DONE`.
