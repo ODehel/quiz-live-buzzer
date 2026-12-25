@@ -22,6 +22,6 @@ Le firmware normal ignore ce dernier champ et se connecte au Wi-Fi comme d'habit
 - `TLS-TRIAL STEP <nom> <begin|connecting|verifying|closing>` : progression de chaque cas, vidée aussitôt (la dernière ligne lue avant un plantage dit où).
 - Trois cas, `pinned`, `wrong` (premier chiffre de l'empreinte changé), `pinned-again`, chacun sur deux lignes :
   `TLS-TRIAL CASE <nom> CONNECTED <0|1> VERIFIED <0|1> HANDSHAKE_MS <ms> HEAP_BEFORE <o> HEAP_DURING <o> MIN_FREE_DURING <o>`,
-  puis `TLS-TRIAL CASE <nom> CLOSED HEAP_AFTER <o> MIN_FREE_EVER <o>`.
-- Si et seulement si `VERIFIED 1`, le buzzer envoie `GET /tls-trial-<nom> HTTP/1.0` : le serveur ne doit **jamais** voir `GET /tls-trial-wrong`.
+  puis `TLS-TRIAL CASE <nom> CLOSED HEAP_AFTER <o> MIN_FREE_EVER <o> RESPONSE_BYTES <n>` (octets que le serveur renvoie après la requête ; 0 si rien n'est envoyé).
+- Si et seulement si `VERIFIED 1`, le buzzer envoie `GET /tls-trial-<nom> HTTP/1.0` : le serveur (`openssl s_server -www`, qui répond à toute requête lue) ne doit **jamais** répondre au cas `wrong` : `RESPONSE_BYTES 0`.
 - `TLS-TRIAL DONE`.

@@ -93,21 +93,34 @@ namespace
                       connected ? 1 : 0, accepted ? 1 : 0, static_cast<unsigned>(handshakeMilliseconds), static_cast<unsigned>(heapBefore),
                       static_cast<unsigned>(heapDuring), static_cast<unsigned>(ESP.getMinFreeHeap()));
         Serial.flush();
+        // Les octets que le serveur renvoie après la requête : preuve, côté buzzer, qu'il l'a reçue (`openssl s_server -www` répond à toute requête lue).
+        size_t responseBytes = 0;
         if (accepted)
         {
             // Le premier (et le seul) octet applicatif : après la vérification, jamais avant.
             client.printf("GET /tls-trial-%s HTTP/1.0\r\n\r\n", name);
             client.flush();
-            const uint32_t waitUntil = millis() + 2000;
-            while (client.connected() && !client.available() && millis() < waitUntil)
-                vTaskDelay(pdMS_TO_TICKS(20));
+            const uint32_t waitUntil = millis() + 3000;
+            while (client.connected() && millis() < waitUntil)
+            {
+                const int available = client.available();
+                if (available > 0)
+                {
+                    uint8_t discard[256];
+                    const int read = client.read(discard, sizeof discard);
+                    if (read > 0)
+                        responseBytes += static_cast<size_t>(read);
+                }
+                else
+                    vTaskDelay(pdMS_TO_TICKS(20));
+            }
         }
         Step(name, "closing");
         client.stop();
         // Le tas se rend à la fermeture de la connexion : on laisse la pile finir avant de mesurer.
         vTaskDelay(pdMS_TO_TICKS(500));
-        Serial.printf("TLS-TRIAL CASE %s CLOSED HEAP_AFTER %u MIN_FREE_EVER %u\n", name, static_cast<unsigned>(FreeInternalHeap()),
-                      static_cast<unsigned>(ESP.getMinFreeHeap()));
+        Serial.printf("TLS-TRIAL CASE %s CLOSED HEAP_AFTER %u MIN_FREE_EVER %u RESPONSE_BYTES %u\n", name, static_cast<unsigned>(FreeInternalHeap()),
+                      static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(responseBytes));
     }
 
     // Même empreinte, premier chiffre changé : forcément différente du SHA-256 du certificat.
