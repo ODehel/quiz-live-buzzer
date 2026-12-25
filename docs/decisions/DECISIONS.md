@@ -5287,3 +5287,20 @@ Alternatives écartées :
 **Conséquences** — la dérive du chrono est bornée à 5 s de décompte local ; un saut d'une seconde est possible à chaque tick (non mesuré sur la dalle).
 
 **Fichiers** : `docs/protocol/messages.json`, `test/test_protocol/test_protocol.cpp`, `lib/rendering/CountdownAdjuster.h` (commentaire), `scripts/fake-hub.ps1` (commentaire), docs.
+
+## #260 — docs(specs): log in the buzzer over HTTPS
+
+**Date** : 2026-12-25. **Contexte** — SonarQube Cloud signale `cpp:S5332` (HTTP clair) sur le login de `HttpTokenFetcher.h` depuis le 2026-12-18 : le Security Rating des nouvelles lignes passe à B et la porte de `main` est rouge. Une première PR (`NOSONAR`, #329) a été refusée par la garde de la décision #175 (`NOSONAR` interdit) et fermée.
+
+**Choix d'Olivier** (cartes du 2026-12-25) : passer le login en HTTPS (plutôt qu'accepter l'alerte dans l'interface Sonar) ; commencer par les specs ; certificat auto-signé du hub, **épinglé** par le buzzer, empreinte transmise par Angular pendant l'appairage Bluetooth.
+
+**Décisions** —
+- US-FW-025 couvre tout le trafic buzzer ↔ hub (login, WebSocket, GET de jingle et de photo), pas seulement le login : un login chiffré avec un jeton en clair derrière n'aurait pas de sens.
+- Aucun repli sur HTTP, jamais ; sans empreinte enregistrée le buzzer reste à l'écran d'appairage (CA-9).
+- Quatre tranches : essai de place sur le Basic (firmware), hub, Angular, câblage firmware. La dette Sonar est soldée à la quatrième.
+
+**Écartés** — autorité locale flashée dans chaque buzzer ; TLS sans vérification ; `NOSONAR` ; accepter l'alerte dans l'interface Sonar (recommandé, non retenu).
+
+**Conséquences** — la porte Sonar de `main` reste rouge jusqu'à la tranche 4. Risque nommé : la place du client TLS sur le Basic (constat 1), à mesurer en tranche 1.
+
+**Fichiers** : `docs/specs/US-FW-025-parler-au-hub-en-https.md`, `docs/specs/README.md`, `DEBTS.md`, `docs/decisions/DECISIONS.md`.
