@@ -882,7 +882,7 @@ private:
         const int textWidth = screen.countdown ? countdownLayout.Compute(*screen.countdown).region.x : lcd.width();
         DrawStatusBanner(StatusBannerText::Colored(measurer, statusBannerFontSize, screen.name, screen.text, textWidth, style.name, style.banner.text), top, style.banner, textWidth);
         if (screen.countdown)
-            DrawCountdown(*screen.countdown);
+            DrawCountdown(*screen.countdown, style.banner.background == Palette::Gold);
     }
 
     // Le bandeau d'un résultat de rapidité peint selon le verdict et la phase de son clignotement.
@@ -1021,11 +1021,12 @@ private:
     }
 
     // Le chrono (US-FW-011 CA-7), à la place de `CountdownLayout` et dans les couleurs de `CountdownStyle` : la piste de l'anneau, la part qui reste (depuis le haut, dans le sens horaire), puis « N s ».
-    void DrawCountdown(const Countdown &countdown)
+    // `onGold` : sur le bandeau or allumé de « À toi ! », là où le blanc ne se lit pas (`CountdownStyle::OnGold`).
+    void DrawCountdown(const Countdown &countdown, bool onGold = false)
     {
         constexpr float topAngle = 270.0f; // LovyanGFX compte les angles depuis la droite, dans le sens horaire
         const CountdownBox box = countdownLayout.Compute(countdown);
-        const CountdownStyle style = CountdownStyle::For(countdown);
+        const CountdownStyle style = onGold ? CountdownStyle::OnGold(countdown) : CountdownStyle::For(countdown);
         const auto drawArc = [this, &box](float sweep, uint32_t color)
         { lcd.fillArc(box.ringCenterX, box.ringCenterY, CountdownLayout::RingRadius, CountdownLayout::RingInnerRadius, topAngle, topAngle + sweep, color); };
         drawArc(360.0f, style.track);
