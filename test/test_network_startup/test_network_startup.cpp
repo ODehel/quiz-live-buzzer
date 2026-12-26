@@ -76,6 +76,7 @@ TEST_F(NetworkStartupTest, ShowsThePairingScreenAloneWithAnInvalidConfiguration)
     BuzzerConfiguration invalid = ValidConfiguration();
     invalid.wifiPassword = "short";
     store.Save(invalid);
+    socket.Schedule(2500, HubAnswerText, "192.168.0.12");
 
     EXPECT_FALSE(networkStartup.Run().has_value());
 
