@@ -243,6 +243,21 @@ TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
     EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Redémarre le buzzer"}));
 }
 
+TEST(PairingScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
+{
+    EXPECT_FALSE((PairingScreen{"Appairage", "BuzzOLive-7A3F", "Buzzers > Ajouter"}) == (PairingScreen{"Autre titre", "BuzzOLive-7A3F", "Buzzers > Ajouter"}));
+}
+
+TEST(PairingScreenEqualityTest, ScreensThatDifferByTheBuzzerNameAreNotEqual)
+{
+    EXPECT_FALSE((PairingScreen{"Appairage", "BuzzOLive-7A3F", "Buzzers > Ajouter"}) == (PairingScreen{"Appairage", "BuzzOLive-0000", "Buzzers > Ajouter"}));
+}
+
+TEST(PairingScreenEqualityTest, ScreensThatDifferByTheInstructionAreNotEqual)
+{
+    EXPECT_FALSE((PairingScreen{"Appairage", "BuzzOLive-7A3F", "Buzzers > Ajouter"}) == (PairingScreen{"Appairage", "BuzzOLive-7A3F", "Autre consigne"}));
+}
+
 TEST(ConfigurationScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
 {
     EXPECT_FALSE((ConfigurationScreen{"Configuration", "WIFI:S:a;;"}) == (ConfigurationScreen{"Autre titre", "WIFI:S:a;;"}));

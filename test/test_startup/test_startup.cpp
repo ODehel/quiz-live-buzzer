@@ -7,6 +7,7 @@
 #include "ButtonPressDetector.h"
 #include "ConnectionOpener.h"
 #include "InitScreenDisplay.h"
+#include "PairingScreenDisplay.h"
 #include "ConfigurationScreenDisplay.h"
 #include "LoginOutcomeDisplay.h"
 #include "NetworkHalt.h"
@@ -170,6 +171,35 @@ TEST(InitScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZon
     ASSERT_FALSE(tappableZonesScreen.Zones().empty());
 
     initScreenDisplay.Show();
+
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+}
+
+// US-FW-024 CA-8 : l'écran d'appairage sous le bandeau de l'init (nom vide, liaison coupée) ; le nom du buzzer est lu à l'affichage, `setup()` le remplit après la construction.
+TEST(PairingScreenDisplayTest, ShowsTheBuzzerNameUnderAnEmptyTopBarWithTheLinkCut)
+{
+    MockScreen mockScreen;
+    std::string buzzerName;
+    PairingScreenDisplay pairingScreenDisplay{mockScreen, buzzerName};
+    buzzerName = "BuzzOLive-7A3F";
+
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenModel{PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}})).Times(1);
+
+    pairingScreenDisplay.Show();
+}
+
+// US-FW-024 CA-8 : à travers `TappableZonesScreen`, l'écran d'appairage désactive les quatre zones tactiles, comme l'init et l'écran de refus.
+TEST(PairingScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZonesScreen)
+{
+    MockScreen mockScreen;
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
+    TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
+    const std::string buzzerName = "BuzzOLive-7A3F";
+    PairingScreenDisplay pairingScreenDisplay{tappableZonesScreen, buzzerName};
+    tappableZonesScreen.Display(TopBar::ForPlayer(""), ZonesScreen{{"A", "B", "C", "D"}});
+    ASSERT_EQ(4u, tappableZonesScreen.Zones().size());
+
+    pairingScreenDisplay.Show();
 
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }

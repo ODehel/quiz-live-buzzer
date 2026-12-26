@@ -480,6 +480,16 @@ TEST(ScreenPresenterStartupTest, TheInitScreenPresentsTheLogoAndTheConnectionLab
     EXPECT_EQ(ScreenModel{TextScreen{"Buzz’\nO’Live\nConnexion…"}}, screen);
 }
 
+// US-FW-024 CA-8 : l'écran d'appairage, ses textes exacts et le nom que le buzzer annonce en Bluetooth.
+TEST(ScreenPresenterStartupTest, ThePairingScreenCarriesTheBuzzerNameAndWhereToPairIt)
+{
+    ScreenPresenter presenter;
+
+    const ScreenModel screen = presenter.ScreenForPairing("BuzzOLive-7A3F");
+
+    EXPECT_EQ((ScreenModel{PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}}), screen);
+}
+
 // D6 (US-FW-022 CA-1) : le titre et la chaîne du QR telle que reçue, octet pour octet, sans consigne. En production, la chaîne `WIFI:` du point d'accès (CA-12, 44 octets).
 TEST(ScreenPresenterStartupTest, TheConfigurationScreenCarriesItsTitleAndTheQrTextAsReceived)
 {

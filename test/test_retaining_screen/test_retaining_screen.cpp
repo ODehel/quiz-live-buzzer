@@ -61,6 +61,14 @@ TEST_F(RetainingScreenTest, ForwardsTheLoginRefusedScreenAsItIs)
     screen.Display(CutTopBar, loginRefused);
 }
 
+TEST_F(RetainingScreenTest, ForwardsThePairingScreenAsItIs)
+{
+    const ScreenModel pairing = PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"};
+    EXPECT_CALL(inner, Display(CutTopBar, pairing)).Times(1);
+
+    screen.Display(CutTopBar, pairing);
+}
+
 TEST_F(RetainingScreenTest, ForwardsTheConfigurationScreenAsItIs)
 {
     const ScreenModel configuration = ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"};
