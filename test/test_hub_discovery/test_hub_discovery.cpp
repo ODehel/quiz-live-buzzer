@@ -16,8 +16,6 @@
 #include "ScreenPresenter.h"
 #include "StationConnection.h"
 
-namespace
-{
 // Un paquet lu, nommé pour le rapport des tests.
 struct Packet
 {
@@ -39,7 +37,6 @@ std::string PacketName(const ::testing::TestParamInfo<Packet> &info)
 std::string AnswerOf(size_t size)
 {
     return HubAnswerText + std::string(size - HubAnswerText.size(), ' ');
-}
 }
 
 // US-FW-023 CA-3 : l'adresse du hub est celle qui a envoyé la réponse, le port celui que la réponse donne.
