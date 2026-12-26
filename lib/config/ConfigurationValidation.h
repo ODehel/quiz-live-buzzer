@@ -44,7 +44,7 @@ struct LengthBounds
     size_t maximum;
 };
 
-// Les bornes de CA-7 : un seul endroit pour la validation et pour les messages de la page (CA-15).
+// Les bornes de CA-7 : un seul endroit.
 namespace ConfigurationBounds
 {
     constexpr LengthBounds WifiSsid{1, 32};
@@ -69,7 +69,7 @@ inline bool HasValidAccount(const BuzzerConfiguration &configuration)
            HasLengthWithin(configuration.accountPassword, ConfigurationBounds::AccountPassword);
 }
 
-// Les champs hors de leurs bornes, dans l'ordre de la page (US-FW-022 CA-7) ; aucun : la configuration est valide.
+// Les champs hors de leurs bornes, dans l'ordre de US-FW-024 CA-5 (US-FW-022 CA-7) ; aucun : la configuration est valide.
 // « Sans espace » refuse l'octet 0x20 seul : une tabulation ou un caractère de contrôle passe (décision #232).
 inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &configuration)
 {

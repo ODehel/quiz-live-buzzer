@@ -28,7 +28,7 @@ public:
         return configuration;
     }
 
-    // La configuration enregistrée, même invalide, pour la page (CA-14, CA-15). Absente ou illisible : sans valeur.
+    // La configuration enregistrée, même invalide, pour le Bluetooth (US-FW-024 CA-3, CA-4). Absente ou illisible : sans valeur.
     // Un champ manquant ou d'un autre type est lu vide (0 pour le port).
     // Chaque texte est relu avec sa longueur : un octet 0x00 revient tel quel, sans couper le champ (aucune normalisation).
     std::optional<BuzzerConfiguration> LoadAsSaved()

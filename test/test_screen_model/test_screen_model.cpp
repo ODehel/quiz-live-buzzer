@@ -258,16 +258,6 @@ TEST(PairingScreenEqualityTest, ScreensThatDifferByTheInstructionAreNotEqual)
     EXPECT_FALSE((PairingScreen{"Appairage", "BuzzOLive-7A3F", "Buzzers > Ajouter"}) == (PairingScreen{"Appairage", "BuzzOLive-7A3F", "Autre consigne"}));
 }
 
-TEST(ConfigurationScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
-{
-    EXPECT_FALSE((ConfigurationScreen{"Configuration", "WIFI:S:a;;"}) == (ConfigurationScreen{"Autre titre", "WIFI:S:a;;"}));
-}
-
-TEST(ConfigurationScreenEqualityTest, ScreensThatDifferByTheQrTextAreNotEqual)
-{
-    EXPECT_FALSE((ConfigurationScreen{"Configuration", "WIFI:S:a;;"}) == (ConfigurationScreen{"Configuration", std::nullopt}));
-}
-
 TEST(RankingRowEqualityTest, ScreensThatDifferByTheRankAreNotEqual)
 {
     EXPECT_FALSE((RankingRow{1, "Ana", 30}) == (RankingRow{2, "Ana", 30}));

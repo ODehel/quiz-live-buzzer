@@ -10,7 +10,6 @@
 #include <vector>
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStorage.h"
-#include "RandomSource.h"
 #include "Restarter.h"
 #include "TaskLock.h"
 
@@ -54,26 +53,6 @@ public:
     void Restart() override
     {
         ++restartCount;
-    }
-};
-
-// Rend les nombres donnés, dans l'ordre, puis recommence.
-class SequenceRandomSource : public RandomSource
-{
-private:
-    std::vector<uint32_t> values;
-    size_t next = 0;
-
-public:
-    explicit SequenceRandomSource(std::vector<uint32_t> values) : values(std::move(values))
-    {
-    }
-
-    uint32_t Next() override
-    {
-        const uint32_t value = values[next];
-        next = (next + 1) % values.size();
-        return value;
     }
 };
 
