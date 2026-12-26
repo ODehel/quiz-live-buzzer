@@ -3002,6 +3002,15 @@ TEST_F(ConnectionEventHandlerTest, TellsThePairingOfAnAuthSuccessOnceItIsRendere
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 }
 
+// Seule une ouverture prévient : la réponse à un `auth_refresh` arrive pendant la partie (US-FW-007 CA-6).
+TEST_F(ConnectionEventHandlerTest, TellsThePairingNothingForTheAuthSuccessAnsweringAnAuthRefresh)
+{
+    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
+    EXPECT_CALL(mockAuthSuccessListener, OnAuthSuccess()).Times(0);
+
+    handler.OnMessageReceived(AuthSuccess);
+}
+
 TEST_F(ConnectionEventHandlerTest, TellsThePairingNothingForAnotherMessage)
 {
     EXPECT_CALL(mockAuthSuccessListener, OnAuthSuccess()).Times(0);
