@@ -1,7 +1,7 @@
 # US-FW-024 — Appairage Bluetooth depuis Angular
 
 - **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
-- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). **Tranche 1, le 2026-12-20** (`chore(build): try NimBLE 1.4.x in the flash budget`, décision #242) : **flash mesurée (la pile tient), contrôle à la main fait sur le Basic le 2026-12-20** (82,2 % estimés sans la page, 83,2 % avec ; annonce, réponse au scan, nom, écriture de 512 octets et notification constatés depuis Chrome 158 sous Windows : 11 assertions sur 12 ; la seule en échec, MAC Bluetooth = base + 2, est une erreur de la spec, corrigée dans le contrat ; artefacts sur la dalle au démarrage avec l'essai seulement, en dette). Aucun code de production. **Tranche 3, le 2026-12-20** (`chore(config): configure the buzzer over Bluetooth`, décision #243) : **la logique de CA-2 à CA-7 et celle de CA-11 en `lib/config/`, dormante** (rien n'est appelé depuis `src/`), testée en natif ; UUID définitifs dans le contrat ; CA-1, CA-8 à CA-10, l'adaptateur NimBLE et le câblage restent pour la tranche 5.
+- **Statut** : **CA-2 à CA-11 tenus en logique, CA-1 implémenté depuis le 2026-12-26** (tranche 5, `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; **rien n'est constaté sur le matériel** avec ce code. Rédigée le 2026-12-19 (décision #239) ; tranche 1 le 2026-12-20 (essai de flash, décision #242 : la pile tient, contrôle à la main sur le Basic) ; tranche 3 le 2026-12-20 (logique dormante, décision #243).
 - **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
 
 ## User story
@@ -73,7 +73,7 @@
 2. **Hub** : la réponse UDP de US-FW-023.
 3. **Firmware** `chore(config)` : la logique de CA-2 à CA-7 en `lib/`, dormante, testée en natif. **Faite** (décision #243), avec la logique de CA-11 (boîte aux lettres entre les deux tâches, choix d'Olivier).
 4. **Angular** : l'écran « Buzzers › Ajouter » (Web Bluetooth), contre un faux buzzer en e2e si possible.
-5. **Firmware** `feat(config)` : le câblage (Bluetooth, écran d'appairage, US-FW-023), la configuration à quatre champs, la suppression de la page (CA-10) ; contrôle à la main de bout en bout.
+5. **Firmware** `feat(config)` (**faite**, décision #262) : le câblage (Bluetooth, écran d'appairage, US-FW-023), la configuration à quatre champs, la suppression de la page (CA-10) ; contrôle à la main de bout en bout.
 
 ## Tranche 1 : essai de flash (2026-12-20, décision #242)
 
@@ -129,6 +129,28 @@ Code en `lib/config/`, **appelé par rien dans `src/`** : la tranche 5 crée l'a
 
 Le bloc `nvs` garde ses six clés (décision #239) : une écriture valide remplace le Wi-Fi, et le compte s'il est donné, et garde l'hôte et le port du hub tels qu'enregistrés (vides et `0` sans bloc) ; le firmware de `main` les lit encore pour le login jusqu'à US-FW-023 (constat 11).
 
+## Tranche 5 : câblage (2026-12-26, décision #262)
+
+| CA | Code | Preuve |
+|---|---|---|
+| CA-1 | `NimbleBluetooth::Start` (`src/`), appelé par `setup()` après `lcd.init()` et l'écran d'init, avant le Wi-Fi ; nom : `BuzzerName` (`lib/config/`) | `BuzzerNameTest.*` ; annonce : à constater |
+| CA-2 | `ConnectionEventHandler` avertit `BluetoothWindow` (`AuthSuccessListener`) une fois l'`auth_success` dessiné ; `NimbleBluetooth::TurnOff` libère la pile | `TellsThePairingOfAnAuthSuccessOnceItIsRendered`, `TellsThePairingNothingForAnotherMessage` (`test_connection`), `BluetoothWindowTest.*` |
+| CA-3 à CA-7 | inchangé (tranche 3) ; quatre champs, `hubFingerprint` d'Angular ignoré | `test_bluetooth_configuration`, dont `IgnoresTheHubFingerprintWrittenByAngular`, `KeepsTheAccountOfAnOldSixKeyBlock` |
+| CA-8, CA-9 | `PairingScreenDisplay`, `StationConnection`, `NetworkStartup`, `GfxScreen::ShowPairing` | `StationConnectionTest.*`, `NetworkStartupTest.*`, `PairingScreenDisplayTest.*`, référence `pairing` (`screen-render`) |
+| CA-10 | tout est retiré ; `WebServer` et `DNSServer` ne sont plus inclus | étapes CI et suites supprimées |
+| CA-11 | `PollingSleeper` coupe les attentes de `setup()` en tranches de 100 ms et appelle `Poll` après chacune ; `BuzzerLoop::Tick` l'appelle en premier, même arrêté ; mutex `FreeRtosTaskLock` | `PollingSleeperTest.*`, `TheLoopServesThePairingBeforeTheNetwork`, `TheLoopStillServesThePairingOnceTheNetworkIsHalted`, `TheLoopStillServesThePairingOnceTheStartupLoginIsRefused` (`test_startup`) |
+
+**NimBLE-Arduino 2.6.1** sur les deux cartes, épinglée, rôles central et observateur retirés. Flash et RAM statique, avant (`main`, CI) et après (CI de la PR) :
+
+| Build | Avant | Après | Différence |
+|---|---|---|---|
+| Basic `esp32` (2 031 616 octets) | 1 542 361 octets (75,9 %), RAM 50 932 | 1 673 645 octets (82,4 %), RAM 57 064 | +131 284 octets (+6,5 points), RAM +6 132 |
+| Advance `esp32-advance` (4 194 304 octets) | 1 901 759 octets (45,3 %), RAM 61 452 | 2 066 863 octets (49,3 %), RAM 68 376 | +165 104 octets (+3,9 points), RAM +6 924 |
+
+**Veille du Wi-Fi** : elle reste active (réglage par défaut des deux frameworks) tant que le Bluetooth est allumé, l'ESP-IDF l'exige ; l'Advance la coupe une fois la pile libérée. **Tas** : la mémoire du contrôleur est rendue au tas après l'arrêt (`esp_bt_controller_mem_release`).
+
+**Lignes série** : `Bluetooth: advertising BuzzOLive-XXXX.` ou `Bluetooth: did not start.` ; `Free internal heap: before Bluetooth <n>, with Bluetooth <n>.` ; `No valid configuration: waiting for the pairing.` ; `Hub found at <adresse>:<port>.` ; `Bluetooth: off.` ou `Bluetooth: did not stop.` ; `Free internal heap: after Bluetooth <n>.`
+
 ## Constats reportés
 
 1. **Choix de Claude** : nom annoncé, service unique, trois caractéristiques, JSON de 512 octets au plus, ordre des champs fautifs, délai de 2 s repris, écran d'appairage après 30 s sans Wi-Fi, textes de l'écran. Rien de cela n'est observable en partie.
@@ -141,8 +163,10 @@ Le bloc `nvs` garde ses six clés (décision #239) : une écriture valide rempla
 8. **`identity` sans compte valide** (choix de Claude, décision #243, démarrage) : un compte enregistré hors des bornes de US-FW-022 CA-7 (nom vide, mot de passe trop court…) est lu `null`, comme l'absence de compte : c'est la même règle que « aucun compte valide enregistré » de CA-5, et Angular sait qu'il doit ouvrir le volet « Compte ».
 9. **Écriture qui n'est pas un objet, champ d'un autre type, champ à `null`** (choix de Claude, décision #243, démarrage) : un JSON lisible qui n'est pas un objet (tableau, texte, nombre, `null`) est traité comme illisible (les quatre champs) ; un champ d'un autre type qu'un texte est lu vide, donc fautif (comme le bloc enregistré, US-FW-022 CA-8) ; un champ du compte à `null` n'est pas écrit (deux à `null` gardent le compte enregistré, un seul compte comme « un seul des deux champs »).
 10. **Écriture invalide pendant les 2 s** (choix de Claude **confirmé par Olivier le 2026-12-20**, décision #243 ; CA-7 ne le dit que pour l'écriture valide) : elle n'enregistre rien et ne touche pas au redémarrage déjà prévu, qui a lieu 2 s après la dernière écriture valide et applique celle-ci (« aucun redémarrage » de CA-5 lu comme « aucun de son fait »). Olivier a retenu ce comportement (carte du thread, 2026-12-20) : l'écriture valide étant déjà enregistrée, annuler le redémarrage laisserait le buzzer sur une configuration non appliquée.
-11. **Hôte et port du hub gardés** (décision #239, tranche 3) : tant que le firmware lit l'adresse du hub dans le bloc (jusqu'à US-FW-023), une écriture Bluetooth garde `hubHost` et `hubPort` tels qu'enregistrés ; US-FW-022 constat 23 (« réécrits sans eux ») ne s'appliquera qu'une fois la configuration passée à quatre champs (tranche 5). **Conséquence pour un buzzer neuf** (revue de la PR #307) : sans bloc enregistré, une écriture Bluetooth enregistre `hubHost` vide et `hubPort` `0` ; `ConfigurationStore::Load()` valide les six champs (US-FW-022 CA-7) et rejetterait ce bloc, donc le buzzer démarrerait comme non configuré. Sans effet tant que la logique est dormante ; **à traiter par la tranche 5** (configuration à quatre champs), avant tout câblage.
+11. **Hôte et port du hub gardés** (décision #239, tranche 3) : soldé par la tranche 5 (quatre champs, décision #262).
 12. **JSON suivi de déchets accepté** (choix de Claude, décision #243, démarrage ; constat de la revue de la PR #307) : `deserializeJson` d'ArduinoJson s'arrête à la fin du premier objet et ne signale pas ce qui suit ; `{"wifiSsid":"…","wifiPassword":"…"}xyz` est donc lu comme l'objet seul et enregistré s'il est valide (vérifié avec ArduinoJson 7.4.3). Angular n'écrit que du JSON produit par `JSON.stringify` : comportement le plus simple gardé, sans test qui le fige (ce serait figer une tolérance de la bibliothèque, pas une règle voulue). *À rouvrir* si un client écrit autre chose qu'un objet JSON seul.
+13. **`POST` du login pendant `setup()`** (tranche 5) : l'appel est bloquant ; une écriture reçue pendant lui n'est traitée qu'à sa fin (dette « `setup()` bloquant pendant l'init »). Angular attend `result` 15 s.
+14. **Choix de Claude de la tranche 5** (démarrage) : tranches de 100 ms ; écran d'appairage en trois lignes centrées, titre blanc, nom or, consigne lavande ; un arrêt manqué de la pile est écrit sur le port série et la veille du Wi-Fi reste alors active ; le Wi-Fi perdu pendant les réessais du login ne ramène pas l'écran d'appairage (seules l'attente du Wi-Fi et la recherche le font).
 
 ## Sources
 
