@@ -14,11 +14,12 @@
 #include "ConfigurationValidation.h"
 #include "ConfigurationWrite.h"
 #include "DelayedRestart.h"
+#include "PairingPoller.h"
 #include "Restarter.h"
 
 // L'écriture `configuration` reçue par Bluetooth, traitée dans la tâche principale (US-FW-024 CA-11) : enregistrée en un bloc si elle est valide,
 // le résultat notifié, puis le redémarrage 2 s après (CA-4 à CA-7). La lecture de l'écriture est celle de `ConfigurationWrite`.
-class BluetoothConfiguration
+class BluetoothConfiguration : public PairingPoller
 {
 private:
     ConfigurationMailbox &mailbox;
@@ -58,7 +59,7 @@ public:
     }
 
     // Appelé à chaque tour de la tâche principale : traite l'écriture déposée, puis redémarre quand le délai est écoulé.
-    void Poll()
+    void Poll() override
     {
         const std::optional<std::string> written = mailbox.Take();
         if (written)
