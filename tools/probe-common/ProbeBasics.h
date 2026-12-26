@@ -9,12 +9,14 @@
 #include <string>
 #include "BlinkPhase.h"
 #include "BuzzerConfiguration.h"
+#include "Clock.h"
 #include "ConfigurationStore.h"
 #include "Countdown.h"
-#include "StationConnection.h"
+#include "Sleeper.h"
+#include "WifiStation.h"
 
 // La logique pure des sondes de l'écran qui ne dépend pas de leurs scénarios, lue par `tools/tearing-probe/` (la sonde de l'Advance, qui la partageait, est retirée : décision #251) : cadence, durées, lignes du port série, Wi-Fi enregistré.
-// Sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `StationConnection`, de `lib/`) ; testée en natif par `test/test_tearing_probe`.
+// Sans Arduino (le Wi-Fi passe par `ConfigurationStore` et `WifiStation`, de `lib/`) ; testée en natif par `test/test_tearing_probe`.
 namespace ProbeBasics
 {
     // Une action toutes les 500 ms, la demi-période du clignotement (`RetainingScreen::BlinkHalfPeriodMilliseconds`, privée : valeur recopiée), pendant 10 s.
@@ -109,15 +111,23 @@ namespace ProbeBasics
     // Le port UDP où la sonde reçoit, puis jette, le flot envoyé par le script, dès le Wi-Fi rejoint.
     inline constexpr uint16_t UdpPort = 47474;
 
-    // Rejoint le Wi-Fi de la configuration enregistrée par le firmware normal, comme lui : `ConfigurationStore::Load` (six champs validés), puis `StationConnection`
-    // (30 s au plus). La configuration est relue, jamais écrite. Sans valeur : le Wi-Fi est rejoint.
-    inline std::optional<WifiFailure> JoinSavedWifi(ConfigurationStore &store, StationConnection &connection)
+    // Rejoint le Wi-Fi de la configuration enregistrée par le firmware normal (`ConfigurationStore::Load`), 30 s au plus : la sonde abandonne là, le firmware normal attend sans fin.
+    // La configuration est relue, jamais écrite. Sans valeur : le Wi-Fi est rejoint.
+    inline std::optional<WifiFailure> JoinSavedWifi(ConfigurationStore &store, WifiStation &wifi, Clock &clock, Sleeper &sleeper)
     {
+        constexpr unsigned long TimeoutMilliseconds = 30000;
+        constexpr unsigned long PollMilliseconds = 100;
         const std::optional<BuzzerConfiguration> configuration = store.Load();
         if (!configuration)
             return WifiFailure::NoConfiguration;
-        if (!connection.Connect(configuration->wifiSsid, configuration->wifiPassword))
-            return WifiFailure::NoConnection;
+        const unsigned long begunAt = clock.NowMilliseconds();
+        wifi.Begin(configuration->wifiSsid, configuration->wifiPassword);
+        while (!wifi.IsConnected())
+        {
+            if (clock.NowMilliseconds() - begunAt >= TimeoutMilliseconds)
+                return WifiFailure::NoConnection;
+            sleeper.Sleep(PollMilliseconds);
+        }
         return std::nullopt;
     }
 

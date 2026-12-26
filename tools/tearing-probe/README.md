@@ -19,7 +19,7 @@ Ce qui ne dépend pas de ses scénarios est dans `tools/probe-common/` : `ProbeB
 ## Wi-Fi
 
 - **Le Wi-Fi déjà enregistré** dans le buzzer : la configuration gardée par le firmware normal dans la partition `nvs` (espace `buzzer`, clé `configuration`), lue par
-  `ConfigurationStore::Load` comme au démarrage normal (six champs validés). Elle est **relue, jamais écrite** ; rien à saisir.
+  `ConfigurationStore::Load` comme au démarrage normal. Elle est **relue, jamais écrite** ; rien à saisir.
 - **Rejoint comme le firmware normal** : `WiFi.persistent(false)` avant tout (le pilote garde ses réglages en RAM, `WIFI_STORAGE_RAM`, il n'écrit rien dans `nvs`), puis
   `StationConnection` : `WiFi.begin(ssid, mot de passe)` (station), état relu toutes les 100 ms, **30 s au plus**. Aucun autre réglage : ni mode explicite, ni sommeil du
   modem (défaut du framework 2.0.17 : `WIFI_PS_MIN_MODEM`), ni puissance d'émission, ni nom d'hôte.
