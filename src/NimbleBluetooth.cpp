@@ -4,11 +4,6 @@
 #include <WiFi.h>
 #include <esp_bt.h>
 #include <esp_heap_caps.h>
-#if __has_include(<esp32-hal-alloc-ble-mem.h>)
-// Arduino 3.3.9 rend la mémoire du Bluetooth au tas avant `setup()`, sauf si une bibliothèque s'annonce par cet en-tête : NimBLE-Arduino 2.6.1 ne le fait pas,
-// et le contrôleur ne démarrerait plus. Arduino 2.0.17 n'a pas cet en-tête et garde cette mémoire de lui-même sur l'ESP32-S3.
-#include <esp32-hal-alloc-ble-mem.h>
-#endif
 
 namespace
 {
