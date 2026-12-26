@@ -13,7 +13,7 @@
 ## Contexte
 
 - SonarQube Cloud signale `cpp:S5332` (« Using HTTP is insecure ») sur l'URL du login (`lib/startup/HttpTokenFetcher.h`) : la porte de `main` est rouge depuis le 2026-12-18 (Security Rating B). `NOSONAR` est interdit (décision #175) ; **choix d'Olivier du 2026-12-25 : passer en HTTPS** plutôt que d'accepter l'alerte.
-- Tout le trafic buzzer ↔ hub est aujourd'hui en clair : `POST /api/v1/token` (identifiants), `ws://` (jeton), `GET` des jingles et des photos (jeton `Bearer`). La dette « Login et page de configuration en HTTP clair » (`DEBTS.md`) le constate.
+- Tout le trafic buzzer ↔ hub est aujourd'hui en clair : `POST /api/v1/token` (identifiants), `ws://` (jeton), `GET` des jingles et des photos (jeton `Bearer`). La dette « Login et WebSocket en HTTP clair » (`DEBTS.md`) le constate.
 - Le hub est **trouvé par UDP à une adresse IP qui change** selon le PC (US-FW-023) : **aucune autorité publique ne peut signer** son certificat, et un certificat lié à une IP n'a pas de sens.
 
 ## Choix d'Olivier (2026-12-25, décision #260)
@@ -74,4 +74,4 @@ La porte Sonar de `main` reste rouge jusqu'à la tranche 4 (choix d'Olivier).
 
 ## Sources
 
-`lib/startup/HttpTokenFetcher.h`, `lib/sound/HttpGetRequest.h`, US-FW-004, US-FW-005, US-FW-020, US-FW-021, US-FW-022, US-FW-023, US-FW-024, `DEBTS.md` (« Login et page de configuration en HTTP clair »), décisions #175 (garde Sonar) et #260.
+`lib/startup/HttpTokenFetcher.h`, `lib/sound/HttpGetRequest.h`, US-FW-004, US-FW-005, US-FW-020, US-FW-021, US-FW-022, US-FW-023, US-FW-024, `DEBTS.md` (« Login et WebSocket en HTTP clair »), décisions #175 (garde Sonar) et #260.

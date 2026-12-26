@@ -1,7 +1,7 @@
 # US-FW-024 — Appairage Bluetooth depuis Angular
 
 - **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
-- **Statut** : **CA-2 à CA-11 tenus en logique, CA-1 implémenté depuis le 2026-12-26** (tranche 5, `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; **rien n'est constaté sur le matériel** avec ce code. Rédigée le 2026-12-19 (décision #239) ; tranche 1 le 2026-12-20 (essai de flash, décision #242 : la pile tient, contrôle à la main sur le Basic) ; tranche 3 le 2026-12-20 (logique dormante, décision #243).
+- **Statut** : **CA-2 à CA-11 tenus en logique, CA-1 implémenté depuis le 2026-12-26** (tranche 5, `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262), **sauf CA-5 pour une écriture de plus de 512 octets** : NimBLE la refuse, `result` ne notifie rien (constat 15) ; **rien n'est constaté sur le matériel** avec ce code. Rédigée le 2026-12-19 (décision #239) ; tranche 1 le 2026-12-20 (essai de flash, décision #242 : la pile tient, contrôle à la main sur le Basic) ; tranche 3 le 2026-12-20 (logique dormante, décision #243).
 - **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
 
 ## User story
@@ -46,7 +46,7 @@
 - **Trois caractéristiques** :
   - `identity` (lecture) : JSON `{"account":"quiz_buzzer_03"}`, ou `{"account":null}` sans compte enregistré **valide** (nom et mot de passe dans les bornes de US-FW-022 CA-7 ; constat 8) ; **jamais** de mot de passe ni de Wi-Fi ; le nom est échappé en JSON ;
   - `configuration` (écriture avec réponse) : JSON d'au plus **512 octets** (taille maximale d'un attribut ; écriture longue « Prepare/Execute Write » acceptée, Chrome découpant selon le MTU), échappements JSON compris, un **objet** `{"wifiSsid":"…","wifiPassword":"…"}`, plus, facultatifs ensemble, `"accountName"` et `"accountPassword"` (un champ à `null` vaut absent, un champ d'un autre type qu'un texte est fautif ; constat 9) ;
-  - `result` (notification) : JSON `{"saved":true}` ou `{"invalid":["wifiPassword", …]}`, envoyé après chaque écriture.
+  - `result` (notification) : JSON `{"saved":true}` ou `{"invalid":["wifiPassword", …]}`, envoyé après chaque écriture reçue (une écriture de plus de 512 octets est refusée avant : constat 15).
 
 ## Critères d'acceptance
 
@@ -135,7 +135,7 @@ Le bloc `nvs` garde ses six clés (décision #239) : une écriture valide rempla
 |---|---|---|
 | CA-1 | `NimbleBluetooth::Start` (`src/`), appelé par `setup()` après `lcd.init()` et l'écran d'init, avant le Wi-Fi ; nom : `BuzzerName` (`lib/config/`) | `BuzzerNameTest.*` ; annonce : à constater |
 | CA-2 | `ConnectionEventHandler` avertit `BluetoothWindow` (`AuthSuccessListener`) une fois l'`auth_success` dessiné ; `NimbleBluetooth::TurnOff` libère la pile | `TellsThePairingOfAnAuthSuccessOnceItIsRendered`, `TellsThePairingNothingForAnotherMessage` (`test_connection`), `BluetoothWindowTest.*` |
-| CA-3 à CA-7 | inchangé (tranche 3) ; quatre champs, `hubFingerprint` d'Angular ignoré | `test_bluetooth_configuration`, dont `IgnoresTheHubFingerprintWrittenByAngular`, `KeepsTheAccountOfAnOldSixKeyBlock` |
+| CA-3 à CA-7 | inchangé (tranche 3) ; quatre champs, `hubFingerprint` d'Angular ignoré ; CA-5 non tenu au-delà de 512 octets (constat 15) | `test_bluetooth_configuration`, dont `IgnoresTheHubFingerprintWrittenByAngular`, `KeepsTheAccountOfAnOldSixKeyBlock` |
 | CA-8, CA-9 | `PairingScreenDisplay`, `StationConnection`, `NetworkStartup`, `GfxScreen::ShowPairing` | `StationConnectionTest.*`, `NetworkStartupTest.*`, `PairingScreenDisplayTest.*`, référence `pairing` (`screen-render`) |
 | CA-10 | tout est retiré ; `WebServer` et `DNSServer` ne sont plus inclus | étapes CI et suites supprimées |
 | CA-11 | `PollingSleeper` coupe les attentes de `setup()` en tranches de 100 ms et appelle `Poll` après chacune ; `BuzzerLoop::Tick` l'appelle en premier, même arrêté ; mutex `FreeRtosTaskLock` | `PollingSleeperTest.*`, `TheLoopServesThePairingBeforeTheNetwork`, `TheLoopStillServesThePairingOnceTheNetworkIsHalted`, `TheLoopStillServesThePairingOnceTheStartupLoginIsRefused` (`test_startup`) |
@@ -165,8 +165,9 @@ Le bloc `nvs` garde ses six clés (décision #239) : une écriture valide rempla
 10. **Écriture invalide pendant les 2 s** (choix de Claude **confirmé par Olivier le 2026-12-20**, décision #243 ; CA-7 ne le dit que pour l'écriture valide) : elle n'enregistre rien et ne touche pas au redémarrage déjà prévu, qui a lieu 2 s après la dernière écriture valide et applique celle-ci (« aucun redémarrage » de CA-5 lu comme « aucun de son fait »). Olivier a retenu ce comportement (carte du thread, 2026-12-20) : l'écriture valide étant déjà enregistrée, annuler le redémarrage laisserait le buzzer sur une configuration non appliquée.
 11. **Hôte et port du hub gardés** (décision #239, tranche 3) : soldé par la tranche 5 (quatre champs, décision #262).
 12. **JSON suivi de déchets accepté** (choix de Claude, décision #243, démarrage ; constat de la revue de la PR #307) : `deserializeJson` d'ArduinoJson s'arrête à la fin du premier objet et ne signale pas ce qui suit ; `{"wifiSsid":"…","wifiPassword":"…"}xyz` est donc lu comme l'objet seul et enregistré s'il est valide (vérifié avec ArduinoJson 7.4.3). Angular n'écrit que du JSON produit par `JSON.stringify` : comportement le plus simple gardé, sans test qui le fige (ce serait figer une tolérance de la bibliothèque, pas une règle voulue). *À rouvrir* si un client écrit autre chose qu'un objet JSON seul.
-13. **`POST` du login pendant `setup()`** (tranche 5) : l'appel est bloquant ; une écriture reçue pendant lui n'est traitée qu'à sa fin (dette « `setup()` bloquant pendant l'init »). Angular attend `result` 15 s.
+13. **`POST` du login pendant `setup()`** (tranche 5) : l'appel est bloquant ; une écriture reçue pendant lui n'est traitée qu'à sa fin (dette « `setup()` bloquant pendant l'init »). `HTTPClient` attend 5 s la connexion, puis 5 s sans donnée pour les en-têtes : environ 10 s au pire contre un hub muet, sous les 15 s qu'Angular attend `result`. Lu dans Arduino 2.0.17 et 3.3.9, **non mesuré**. Sur le Basic (2.0.17), un corps de réponse qui s'arrête en route, connexion ouverte, n'est borné par aucun délai.
 14. **Choix de Claude de la tranche 5** (démarrage) : tranches de 100 ms ; écran d'appairage en trois lignes centrées, titre blanc, nom or, consigne lavande ; un arrêt manqué de la pile est écrit sur le port série et la veille du Wi-Fi reste alors active ; le Wi-Fi perdu pendant les réessais du login ne ramène pas l'écran d'appairage (seules l'attente du Wi-Fi et la recherche le font).
+15. **Écriture de plus de 512 octets** (CA-5, revue de la PR #334) : NimBLE la refuse par une erreur ATT (« Invalid Attribute Value Length ») avant `onWrite`. Rien n'est enregistré, mais `result` ne notifie rien : Angular voit un échec d'écriture, pas les quatre champs fautifs. Lu dans NimBLE-Arduino 2.6.1 (`ble_att_svr.c`, `NimBLEServer.cpp`), non constaté. La garde de `ConfigurationWrite` reste testée en natif, sans être atteinte par cet adaptateur ; les deux partagent `ConfigurationWrite::MaxBytes` (dette « Bluetooth : écriture de plus de 512 octets refusée sans `result` »).
 
 ## Sources
 
