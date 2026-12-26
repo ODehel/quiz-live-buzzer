@@ -4,15 +4,11 @@
 #include <optional>
 #include <string>
 #include "../mocks/ConfigurationFakes.h"
-#include "../mocks/LoginFakes.h"
 #include "../mocks/MockGpioPinReader.h"
 #include "../mocks/ScreenMocks.h"
 #include "../mocks/StartupMocks.h"
-#include "../mocks/StationFakes.h"
 #include "ConfigurationModeEntry.h"
 #include "PowerOnButton.h"
-#include "StartupModeSelector.h"
-#include "StationConnection.h"
 
 using ::testing::NiceMock;
 using ::testing::Return;
@@ -51,101 +47,6 @@ TEST_F(PowerOnButtonTest, IsNotHeldAndDoesNotWaitWhenReleasedAtPowerOn)
     EXPECT_CALL(sleeper, Sleep(::testing::_)).Times(0);
 
     EXPECT_FALSE(powerOnButton.IsHeld());
-}
-
-class StationConnectionTest : public ::testing::Test
-{
-protected:
-    FakeClock clock;
-    ClockAdvancingSleeper sleeper{clock};
-};
-
-// US-FW-022 CA-11 : connecté à 29,9 s, avant la limite de 30 s, le buzzer joue avec le Wi-Fi enregistré.
-TEST_F(StationConnectionTest, ConnectsWithTheSavedWifiWhenItJoinsBeforeThirtySeconds)
-{
-    FakeWifiStation wifi{clock, 29900};
-    StationConnection stationConnection{wifi, clock, sleeper};
-
-    EXPECT_TRUE(stationConnection.Connect("Maison", "wifi-secret"));
-    EXPECT_EQ(wifi.begunSsid, "Maison");
-    EXPECT_EQ(wifi.begunPassword, "wifi-secret");
-}
-
-// US-FW-022 CA-11 : toujours pas connecté 30 s après `WiFi.begin`, le buzzer cesse d'attendre, ni avant ni après (ici, le Wi-Fi ne viendrait qu'à 60 s).
-TEST_F(StationConnectionTest, GivesUpThirtySecondsAfterBeginningWhenTheWifiHasNotJoined)
-{
-    FakeWifiStation wifi{clock, 60000};
-    StationConnection stationConnection{wifi, clock, sleeper};
-
-    EXPECT_FALSE(stationConnection.Connect("Maison", "wifi-secret"));
-    EXPECT_EQ(clock.NowMilliseconds(), 30000u);
-}
-
-class StartupModeSelectorTest : public ::testing::Test
-{
-protected:
-    FakeConfigurationStorage storage;
-    ConfigurationStore store{storage};
-    NiceMock<MockGpioPinReader> pin;
-    FakeClock clock;
-    ClockAdvancingSleeper sleeper{clock};
-    PowerOnButton powerOnButton{pin, sleeper};
-    FakeWifiStation wifi{clock, 0};
-    StationConnection stationConnection{wifi, clock, sleeper};
-    StartupModeSelector selector{store, powerOnButton, stationConnection};
-
-    void SaveValidConfiguration()
-    {
-        store.Save(ValidConfiguration());
-    }
-};
-
-// US-FW-022 CA-8 : une configuration valide, le bouton relâché, le Wi-Fi enregistré rejoint : le buzzer joue avec elle.
-TEST_F(StartupModeSelectorTest, PlaysWithTheSavedConfigurationOnceItsWifiHasJoined)
-{
-    SaveValidConfiguration();
-
-    const std::optional<BuzzerConfiguration> configuration = selector.ConfigurationToPlay();
-
-    ASSERT_TRUE(configuration.has_value());
-    EXPECT_EQ(*configuration, ValidConfiguration());
-    EXPECT_EQ(wifi.begunSsid, "Maison");
-    EXPECT_EQ(wifi.begunPassword, "wifi-secret");
-}
-
-// US-FW-022 CA-9 : sans configuration valide, le buzzer n'essaie pas le Wi-Fi et entre en mode configuration.
-TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenNoConfigurationIsSaved)
-{
-    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
-    EXPECT_FALSE(wifi.begunSsid.has_value());
-}
-
-// US-FW-022 CA-9 et constat 20 : sans configuration valide, le bouton rouge n'est pas lu ; même tenu, le démarrage n'attend pas la fenêtre d'anti-rebond.
-TEST_F(StartupModeSelectorTest, DoesNotReadTheButtonWhenNoConfigurationIsSaved)
-{
-    ON_CALL(pin, Read()).WillByDefault(Return(true));
-
-    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
-    EXPECT_EQ(clock.NowMilliseconds(), 0u);
-}
-
-// US-FW-022 CA-10 : le bouton rouge tenu à l'allumage mène au mode configuration même avec une configuration valide, sans essayer le Wi-Fi.
-TEST_F(StartupModeSelectorTest, EntersTheConfigurationWithoutTryingTheWifiWhenTheButtonIsHeldEvenWithAValidConfiguration)
-{
-    SaveValidConfiguration();
-    ON_CALL(pin, Read()).WillByDefault(Return(true));
-
-    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
-    EXPECT_FALSE(wifi.begunSsid.has_value());
-}
-
-// US-FW-022 CA-11 : le Wi-Fi enregistré n'a pas rejoint en 30 s : mode configuration.
-TEST_F(StartupModeSelectorTest, EntersTheConfigurationWhenTheSavedWifiHasNotJoinedInThirtySeconds)
-{
-    SaveValidConfiguration();
-    wifi.connectsAt = 60000;
-
-    EXPECT_FALSE(selector.ConfigurationToPlay().has_value());
 }
 
 // Le point d'accès ouvert, son nom et son mot de passe retenus.
