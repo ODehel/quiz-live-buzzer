@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_bt.h>
 #include <esp_heap_caps.h>
+#include "ConfigurationWrite.h"
 
 namespace
 {
@@ -11,8 +12,6 @@ namespace
     constexpr const char *IdentityUuid = "32978cd4-0cb9-4943-a2ae-befb29ef4546";
     constexpr const char *ConfigurationUuid = "7417d50b-571b-4fe2-bf14-79ebb731c87c";
     constexpr const char *ResultUuid = "197ff8e6-fb4e-408b-b87c-1b15e1fa4266";
-    // La taille maximale d'un attribut Bluetooth : au-delà d'un paquet, le navigateur passe par l'écriture longue, que NimBLE rassemble avant `onWrite`.
-    constexpr uint16_t ConfigurationMaxBytes = 512;
 
     unsigned FreeInternalHeap()
     {
@@ -38,7 +37,8 @@ bool NimbleBluetooth::Advertise(const std::string &name, const std::string &iden
     server->advertiseOnDisconnect(true); // l'annonce reprend après chaque connexion (CA-1)
     NimBLEService *service = server->createService(ServiceUuid);
     service->createCharacteristic(IdentityUuid, NIMBLE_PROPERTY::READ)->setValue(identity);
-    service->createCharacteristic(ConfigurationUuid, NIMBLE_PROPERTY::WRITE, ConfigurationMaxBytes)->setCallbacks(this);
+    // Au-delà d'un paquet, le navigateur passe par l'écriture longue, que NimBLE rassemble avant `onWrite` ; au-delà de la borne, NimBLE la refuse sans appeler `onWrite`.
+    service->createCharacteristic(ConfigurationUuid, NIMBLE_PROPERTY::WRITE, ConfigurationWrite::MaxBytes)->setCallbacks(this);
     resultCharacteristic = service->createCharacteristic(ResultUuid, NIMBLE_PROPERTY::NOTIFY);
 
     // L'annonce : drapeaux (3 octets) et UUID du service (18 octets), 21 sur 31 ; le nom (16 octets) ne tient plus, il est dans la réponse au scan.

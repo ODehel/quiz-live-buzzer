@@ -15,10 +15,11 @@
 // ou les champs fautifs dans l'ordre wifiSsid, wifiPassword, accountName, accountPassword (CA-5).
 class ConfigurationWrite
 {
-private:
-    // La taille d'une écriture, au plus, en octets (CA-5) : la taille maximale d'un attribut Bluetooth.
+public:
+    // La taille d'une écriture, au plus, en octets (CA-5) : la taille maximale d'un attribut Bluetooth. L'adaptateur borne l'attribut avec elle.
     static constexpr size_t MaxBytes = 512;
 
+private:
     // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi), chacun une fois.
     static void MarkTheWholeAccountInvalid(std::vector<ConfigurationField> &invalidFields)
     {
