@@ -19,7 +19,7 @@ public:
     {
     }
 
-    // Absente, illisible ou invalide (CA-7) : sans valeur. Un champ manquant ou d'un autre type est lu vide (0 pour le port), donc invalide.
+    // Absente, illisible ou invalide (CA-7) : sans valeur. Un champ manquant ou d'un autre type est lu vide, donc invalide.
     std::optional<BuzzerConfiguration> Load()
     {
         const std::optional<BuzzerConfiguration> configuration = LoadAsSaved();
@@ -29,7 +29,7 @@ public:
     }
 
     // La configuration enregistrée, même invalide, pour le Bluetooth (US-FW-024 CA-3, CA-4). Absente ou illisible : sans valeur.
-    // Un champ manquant ou d'un autre type est lu vide (0 pour le port).
+    // Un champ manquant ou d'un autre type est lu vide ; une clé inconnue est ignorée, dont `hubHost` et `hubPort` des anciens blocs à six clés (constat 23).
     // Chaque texte est relu avec sa longueur : un octet 0x00 revient tel quel, sans couper le champ (aucune normalisation).
     std::optional<BuzzerConfiguration> LoadAsSaved()
     {
@@ -38,18 +38,15 @@ public:
             return std::nullopt;
         const std::string noText;
         return BuzzerConfiguration{document[FieldKey(ConfigurationField::WifiSsid)] | noText, document[FieldKey(ConfigurationField::WifiPassword)] | noText,
-                                   document[FieldKey(ConfigurationField::HubHost)] | noText, document[FieldKey(ConfigurationField::HubPort)] | 0,
                                    document[FieldKey(ConfigurationField::AccountName)] | noText, document[FieldKey(ConfigurationField::AccountPassword)] | noText};
     }
 
-    // Les six champs en un seul bloc, écrit d'un coup (CA-17).
+    // Les quatre champs en un seul bloc, écrit d'un coup (CA-17).
     void Save(const BuzzerConfiguration &configuration)
     {
         JsonDocument document;
         document[FieldKey(ConfigurationField::WifiSsid)] = configuration.wifiSsid;
         document[FieldKey(ConfigurationField::WifiPassword)] = configuration.wifiPassword;
-        document[FieldKey(ConfigurationField::HubHost)] = configuration.hubHost;
-        document[FieldKey(ConfigurationField::HubPort)] = configuration.hubPort;
         document[FieldKey(ConfigurationField::AccountName)] = configuration.accountName;
         document[FieldKey(ConfigurationField::AccountPassword)] = configuration.accountPassword;
         std::string block;

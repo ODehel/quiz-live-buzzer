@@ -3,13 +3,11 @@
 
 #include <string>
 
-// La configuration du buzzer (US-FW-022 CA-7) : le Wi-Fi, l'adresse du hub et le compte du buzzer, sans normalisation.
+// La configuration du buzzer (US-FW-022 CA-7) : le Wi-Fi et le compte, sans normalisation. Le hub se cherche sur le réseau (US-FW-023).
 struct BuzzerConfiguration
 {
     std::string wifiSsid;
     std::string wifiPassword;
-    std::string hubHost;
-    int hubPort{};
     std::string accountName;
     std::string accountPassword;
 };

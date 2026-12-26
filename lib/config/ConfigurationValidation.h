@@ -10,8 +10,6 @@ enum class ConfigurationField
 {
     WifiSsid,
     WifiPassword,
-    HubHost,
-    HubPort,
     AccountName,
     AccountPassword,
 };
@@ -25,10 +23,6 @@ inline const char *FieldKey(ConfigurationField field)
         return "wifiSsid";
     case ConfigurationField::WifiPassword:
         return "wifiPassword";
-    case ConfigurationField::HubHost:
-        return "hubHost";
-    case ConfigurationField::HubPort:
-        return "hubPort";
     case ConfigurationField::AccountName:
         return "accountName";
     case ConfigurationField::AccountPassword:
@@ -49,9 +43,6 @@ namespace ConfigurationBounds
 {
     constexpr LengthBounds WifiSsid{1, 32};
     constexpr LengthBounds WifiPassword{8, 63};
-    constexpr LengthBounds HubHost{1, 253};
-    constexpr int HubPortMinimum = 1;
-    constexpr int HubPortMaximum = 65535;
     constexpr LengthBounds AccountName{1, 64};
     constexpr LengthBounds AccountPassword{12, 72};
 }
@@ -70,7 +61,6 @@ inline bool HasValidAccount(const BuzzerConfiguration &configuration)
 }
 
 // Les champs hors de leurs bornes, dans l'ordre de US-FW-024 CA-5 (US-FW-022 CA-7) ; aucun : la configuration est valide.
-// « Sans espace » refuse l'octet 0x20 seul : une tabulation ou un caractère de contrôle passe (décision #232).
 inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &configuration)
 {
     std::vector<ConfigurationField> invalidFields;
@@ -78,10 +68,6 @@ inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &
         invalidFields.push_back(ConfigurationField::WifiSsid);
     if (!HasLengthWithin(configuration.wifiPassword, ConfigurationBounds::WifiPassword))
         invalidFields.push_back(ConfigurationField::WifiPassword);
-    if (!HasLengthWithin(configuration.hubHost, ConfigurationBounds::HubHost) || configuration.hubHost.find(' ') != std::string::npos)
-        invalidFields.push_back(ConfigurationField::HubHost);
-    if (configuration.hubPort < ConfigurationBounds::HubPortMinimum || configuration.hubPort > ConfigurationBounds::HubPortMaximum)
-        invalidFields.push_back(ConfigurationField::HubPort);
     if (!HasLengthWithin(configuration.accountName, ConfigurationBounds::AccountName))
         invalidFields.push_back(ConfigurationField::AccountName);
     if (!HasLengthWithin(configuration.accountPassword, ConfigurationBounds::AccountPassword))
