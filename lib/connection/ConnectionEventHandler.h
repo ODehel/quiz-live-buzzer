@@ -14,6 +14,7 @@
 #include "OutOfGameDisplay.h"
 #include "LinkStateDisplay.h"
 #include "AcceptedTokenListener.h"
+#include "AuthSuccessListener.h"
 
 class ConnectionEventHandler : public ConnectionEventListener, public SessionPoller
 {
@@ -27,6 +28,7 @@ private:
     LinkStateDisplay &linkStateDisplay;
     NetworkHalt &networkHalt;
     AcceptedTokenListener &acceptedTokenListener;
+    AuthSuccessListener &authSuccessListener;
 
     void PropagateEliminationIfAny()
     {
@@ -53,8 +55,8 @@ private:
     }
 
 public:
-    ConnectionEventHandler(ReconnectionPolicy &reconnectionPolicy, HubMessageDispatcher &hubMessageDispatcher, SessionMessageSender &sessionMessageSender, MessageRenderer &messageRenderer, OutOfGameDisplay &outOfGameDisplay, LinkStateDisplay &linkStateDisplay, NetworkHalt &networkHalt, AcceptedTokenListener &acceptedTokenListener)
-        : reconnectionPolicy(reconnectionPolicy), hubMessageDispatcher(hubMessageDispatcher), sessionMessageSender(sessionMessageSender), messageRenderer(messageRenderer), outOfGameDisplay(outOfGameDisplay), linkStateDisplay(linkStateDisplay), networkHalt(networkHalt), acceptedTokenListener(acceptedTokenListener)
+    ConnectionEventHandler(ReconnectionPolicy &reconnectionPolicy, HubMessageDispatcher &hubMessageDispatcher, SessionMessageSender &sessionMessageSender, MessageRenderer &messageRenderer, OutOfGameDisplay &outOfGameDisplay, LinkStateDisplay &linkStateDisplay, NetworkHalt &networkHalt, AcceptedTokenListener &acceptedTokenListener, AuthSuccessListener &authSuccessListener)
+        : reconnectionPolicy(reconnectionPolicy), hubMessageDispatcher(hubMessageDispatcher), sessionMessageSender(sessionMessageSender), messageRenderer(messageRenderer), outOfGameDisplay(outOfGameDisplay), linkStateDisplay(linkStateDisplay), networkHalt(networkHalt), acceptedTokenListener(acceptedTokenListener), authSuccessListener(authSuccessListener)
     {
     }
 
@@ -114,6 +116,7 @@ public:
         {
             reconnectionPolicy.OnAuthSuccess();
             hubMessageDispatcher.OnLinkEstablished();
+            authSuccessListener.OnAuthSuccess();
         }
         else if (type == "token_expiring_soon")
         {
