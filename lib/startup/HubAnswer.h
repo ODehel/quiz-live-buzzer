@@ -21,17 +21,10 @@ public:
     {
     }
 
-    // `read` et `readBytes` : les noms qu'ArduinoJson appelle sur un lecteur.
+    // Le nom qu'ArduinoJson appelle sur un lecteur.
     int read()
     {
         return position < text.size() ? static_cast<unsigned char>(text[position++]) : -1;
-    }
-
-    size_t readBytes(char *buffer, size_t length)
-    {
-        const size_t copied = text.copy(buffer, length, position);
-        position += copied;
-        return copied;
     }
 
     bool HasOnlyBlanksLeft() const
