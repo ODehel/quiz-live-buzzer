@@ -3,6 +3,7 @@
 
 #include <gmock/gmock.h>
 #include <string>
+#include "AuthSuccessListener.h"
 #include "PayloadSocketWriter.h"
 #include "ConnectionCloser.h"
 #include "OutOfGameDisplay.h"
@@ -30,6 +31,12 @@ class MockLinkStateDisplay : public LinkStateDisplay
 {
 public:
     MOCK_METHOD(void, ShowLinkLost, (int), (override));
+};
+
+class MockAuthSuccessListener : public AuthSuccessListener
+{
+public:
+    MOCK_METHOD(void, OnAuthSuccess, (), (override));
 };
 
 #endif
