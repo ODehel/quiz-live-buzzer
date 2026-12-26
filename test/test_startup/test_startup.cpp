@@ -326,7 +326,8 @@ protected:
     ButtonPressDetector touchPressDetector{mockTouchButtonReader, mockButtonPressTranslator};
     MockClock mockClock;
     MockScreenAnimator mockScreenAnimator;
-    BuzzerLoop buzzerLoop{startupSequence, networkHalt, mockNetworkLoop, buttonPressDetector, touchPressDetector, mockClock, mockScreenAnimator};
+    ::testing::NiceMock<MockPairingPoller> mockPairingPoller;
+    BuzzerLoop buzzerLoop{mockPairingPoller, startupSequence, networkHalt, mockNetworkLoop, buttonPressDetector, touchPressDetector, mockClock, mockScreenAnimator};
 
     void ExpectNothingIsReadOrPolled()
     {
@@ -523,6 +524,38 @@ TEST_F(StartupAndLoopTest, TheLoopDoesNothingOnceTheNetworkIsHalted)
     ExpectNothingIsReadOrPolled();
 
     buzzerLoop.Tick();
+    buzzerLoop.Tick();
+}
+
+// US-FW-024 CA-11 : une écriture Bluetooth est servie avant le tour du jeu.
+TEST_F(StartupAndLoopTest, TheLoopServesThePairingBeforeTheNetwork)
+{
+    ::testing::InSequence sequence;
+    EXPECT_CALL(mockPairingPoller, Poll()).Times(1);
+    EXPECT_CALL(mockNetworkLoop, Loop()).Times(1);
+
+    buzzerLoop.Tick();
+}
+
+// US-FW-024 CA-2, CA-11 : arrêté par un `401` en reconnexion, le buzzer se reconfigure encore.
+TEST_F(StartupAndLoopTest, TheLoopStillServesThePairingOnceTheNetworkIsHalted)
+{
+    EXPECT_CALL(mockConnectionCloser, Close()).Times(1);
+    networkHalt.Halt();
+    EXPECT_CALL(mockPairingPoller, Poll()).Times(2);
+
+    buzzerLoop.Tick();
+    buzzerLoop.Tick();
+}
+
+// US-FW-024 CA-2, CA-11 : arrêté par un `401` ou un `400` au login de `setup()`, aussi.
+TEST_F(StartupAndLoopTest, TheLoopStillServesThePairingOnceTheStartupLoginIsRefused)
+{
+    EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}));
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(1);
+    startupSequence.Run();
+    EXPECT_CALL(mockPairingPoller, Poll()).Times(1);
+
     buzzerLoop.Tick();
 }
 
