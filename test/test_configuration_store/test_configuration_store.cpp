@@ -55,7 +55,7 @@ INSTANTIATE_TEST_SUITE_P(
     ConfigurationStoreTest,
     NullByteInTextFieldTest,
     ::testing::Values(TextField{"WifiSsid", &BuzzerConfiguration::wifiSsid}, TextField{"WifiPassword", &BuzzerConfiguration::wifiPassword},
-                      TextField{"HubHost", &BuzzerConfiguration::hubHost}, TextField{"AccountName", &BuzzerConfiguration::accountName},
+                      TextField{"AccountName", &BuzzerConfiguration::accountName},
                       TextField{"AccountPassword", &BuzzerConfiguration::accountPassword}),
     [](const ::testing::TestParamInfo<TextField> &info)
     { return std::string(info.param.name); });
@@ -63,11 +63,56 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
 {
     BuzzerConfiguration configuration = ValidConfiguration();
-    configuration.hubPort = 0;
+    configuration.wifiPassword = "short";
     store.Save(configuration);
 
     EXPECT_FALSE(store.Load().has_value());
 }
+
+// Le format du bloc (CA-17) : quatre clés, sans l'adresse du hub, qui se cherche sur le réseau (US-FW-023).
+TEST_F(ConfigurationStoreTest, SavesTheFourFieldsInOneBlock)
+{
+    store.Save(ValidConfiguration());
+
+    EXPECT_EQ(storage.block, R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})");
+}
+
+struct SixKeyBlock
+{
+    const char *name;
+    std::string block;
+};
+
+std::ostream &operator<<(std::ostream &out, const SixKeyBlock &sixKeyBlock)
+{
+    return out << sixKeyBlock.name;
+}
+
+// US-FW-022 CA-8, constat 23 : le bloc à six clés d'un buzzer déjà configuré reste lisible, quelle que soit l'adresse du hub qu'il porte.
+class SixKeyBlockTest : public ConfigurationStoreTest, public ::testing::WithParamInterface<SixKeyBlock>
+{
+};
+
+TEST_P(SixKeyBlockTest, IsLoadedWithoutItsHubAddress)
+{
+    storage.block = GetParam().block;
+
+    const std::optional<BuzzerConfiguration> loaded = store.Load();
+
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(*loaded, ValidConfiguration());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ConfigurationStoreTest,
+    SixKeyBlockTest,
+    ::testing::Values(
+        SixKeyBlock{"WithAHubAddress",
+                    R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","hubHost":"192.168.1.183","hubPort":3000,"accountName":"quiz_buzzer_01","accountPassword":"account-secret"})"},
+        SixKeyBlock{"WithAnEmptyHubAddress",
+                    R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","hubHost":"","hubPort":0,"accountName":"quiz_buzzer_01","accountPassword":"account-secret"})"}),
+    [](const ::testing::TestParamInfo<SixKeyBlock> &info)
+    { return std::string(info.param.name); });
 
 // Écriture interrompue simulée (CA-17) : le bloc enregistré coupé après chacun de ses octets, dernier compris.
 TEST_F(ConfigurationStoreTest, ASavedBlockCutShortIsAbsentWhereverItIsCut)
@@ -143,12 +188,6 @@ INSTANTIATE_TEST_SUITE_P(
                       }},
         UnusableBlock{"AccountPasswordMissing",
                       [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document.remove("accountPassword"); }); }},
-        UnusableBlock{"HubPortAsText",
-                      [](const std::string &validBlock)
-                      { return Changed(validBlock, [](JsonDocument &document) { document["hubPort"] = document["hubPort"].as<std::string>(); }); }},
-        UnusableBlock{"HubPortWithDecimals",
-                      [](const std::string &validBlock)
-                      { return Changed(validBlock, [](JsonDocument &document) { document["hubPort"] = document["hubPort"].as<double>() + 0.5; }); }},
         UnusableBlock{"WifiSsidAsNumber",
                       [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document["wifiSsid"] = 12345; }); }},
         UnusableBlock{"AccountPasswordNull",

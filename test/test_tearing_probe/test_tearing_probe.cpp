@@ -241,11 +241,11 @@ TEST_F(TearingProbeWifiTest, FailsWithAnUnreadableSavedConfiguration)
     EXPECT_EQ(wifi.begunSsid, std::nullopt);
 }
 
-// Comme le firmware normal (`ConfigurationStore::Load`, six champs validés) : une configuration invalide n'est pas jouée, son Wi-Fi n'est pas essayé.
+// Comme le firmware normal (`ConfigurationStore::Load`, quatre champs validés) : une configuration invalide n'est pas jouée, son Wi-Fi n'est pas essayé.
 TEST_F(TearingProbeWifiTest, FailsWithAnInvalidSavedConfiguration)
 {
     BuzzerConfiguration invalid = ValidConfiguration();
-    invalid.hubPort = 0;
+    invalid.wifiPassword = "short";
     store.Save(invalid);
     FakeWifiStation wifi{clock, 0};
 

@@ -13,16 +13,15 @@
 #include "Restarter.h"
 #include "TaskLock.h"
 
-// Une configuration dont les six champs sont dans leurs bornes (US-FW-022 CA-7).
+// Une configuration dont les quatre champs sont dans leurs bornes (US-FW-022 CA-7).
 inline BuzzerConfiguration ValidConfiguration()
 {
-    return BuzzerConfiguration{"Maison", "wifi-secret", "192.168.1.183", 3000, "quiz_buzzer_01", "account-secret"};
+    return BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret"};
 }
 
 inline bool operator==(const BuzzerConfiguration &left, const BuzzerConfiguration &right)
 {
-    return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.hubHost == right.hubHost && left.hubPort == right.hubPort &&
-           left.accountName == right.accountName && left.accountPassword == right.accountPassword;
+    return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.accountName == right.accountName && left.accountPassword == right.accountPassword;
 }
 
 // Le stockage d'un seul bloc, en mémoire : le test lit ou remplace le bloc enregistré.

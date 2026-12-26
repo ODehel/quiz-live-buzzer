@@ -9,7 +9,7 @@
 
 using ::testing::Return;
 
-const BuzzerConfiguration AnyConfiguration{"Maison", "wifi-secret", "hub.local", 3000, "buzzer01", "secret"};
+const BuzzerConfiguration AnyConfiguration{"Maison", "wifi-secret", "buzzer01", "secret"};
 const HubAddress AnyHub{"192.168.0.12", 3000};
 const char *const BodyWithToken = "{\"token\":\"any-token\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
 
@@ -20,7 +20,7 @@ TEST(HttpTokenFetcherTest, PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadA
     BuzzerConfiguration configuration;
     HubAddress hub;
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, configuration, hub};
-    configuration = BuzzerConfiguration{"Maison", "wifi-secret", "hub.local", 8080, "buzzer01", "secret"};
+    configuration = BuzzerConfiguration{"Maison", "wifi-secret", "buzzer01", "secret"};
     hub = HubAddress{"192.168.0.12", 65535};
 
     EXPECT_CALL(mockHttpPoster, PostJson("http://192.168.0.12:65535/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
