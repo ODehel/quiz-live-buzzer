@@ -172,7 +172,8 @@ public:
                        [this, &topBar](const WaitingScreen &waitingScreen) { ShowWaiting(topBar, waitingScreen); },
                        [this, &topBar](const GameIntroScreen &gameIntroScreen) { ShowGameIntro(topBar, gameIntroScreen); },
                        [this, &topBar](const RankingScreen &rankingScreen) { ShowRanking(topBar, rankingScreen); },
-                       [this, &topBar](const ConfigurationScreen &configurationScreen) { ShowConfiguration(topBar, configurationScreen); }},
+                       [this, &topBar](const ConfigurationScreen &configurationScreen) { ShowConfiguration(topBar, configurationScreen); },
+                       [this, &topBar](const PairingScreen &pairingScreen) { ShowPairing(topBar, pairingScreen); }},
                    screenModel);
     }
 
@@ -359,6 +360,30 @@ private:
     {
         const int ringCenterY = DrawRingStack(topBar, screen.title, {screen.cause, screen.wayOut}, Palette::Pink);
         DrawPadlock(lcd.width() / 2, ringCenterY);
+    }
+
+    // L'écran d'appairage (US-FW-024 CA-8) : fond violet, bandeau du haut, puis une pile de trois lignes centrée dans le reste de la dalle : le titre blanc et le nom du buzzer or en 48 px,
+    // la consigne lavande en 38 px ; les boîtes et l'écart de la pile de « Hors jeu ».
+    void ShowPairing(const TopBar &topBar, const PairingScreen &screen)
+    {
+        const int bandTop = ClearAndDrawTopBar(topBar);
+        const int stackHeight = 2 * titleBoxHeight + lineBoxHeight + 2 * stackGap;
+        const int titleTop = bandTop + (lcd.height() - bandTop - stackHeight) / 2;
+        const int nameTop = titleTop + titleBoxHeight + stackGap;
+        const int instructionTop = nameTop + titleBoxHeight + stackGap;
+        DrawCenteredLine(screen.title, 0, Palette::White, titleTop + titleBoxHeight / 2);
+        DrawCenteredLine(screen.buzzerName, 0, Palette::Gold, nameTop + titleBoxHeight / 2);
+        DrawCenteredLine(screen.instruction, 1, Palette::Lavender, instructionTop + lineBoxHeight / 2);
+    }
+
+    // Une ligne centrée sur la largeur de la dalle et sur `centerY`, dans la taille `fontSize`.
+    void DrawCenteredLine(const std::string &line, int fontSize, uint32_t color, int centerY)
+    {
+        UseFont(fontSize);
+        lcd.setTextSize(1);
+        lcd.setTextDatum(middle_center);
+        lcd.setTextColor(color);
+        lcd.drawString(line.c_str(), lcd.width() / 2, centerY);
     }
 
     // D6 (US-FW-022 CA-5, CA-6) : fond violet, bandeau du haut, puis « Configuration » en Oswald 48 blanc et la carte blanche du QR (coins de 20 px), sur une ligne centrée (`ConfigurationLayout`).

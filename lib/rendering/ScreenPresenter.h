@@ -136,6 +136,11 @@ public:
         return OutOfGameScreen{displayState.OutOfGameTitle(), displayState.OutOfGameCause(), displayState.OutOfGameWayOut()};
     }
 
+    ScreenModel ScreenForPairing(const std::string &buzzerName) const
+    {
+        return PairingScreen{displayState.PairingTitle(), buzzerName, displayState.PairingInstruction()};
+    }
+
     // D6 (US-FW-022 CA-1) : la chaîne du QR telle que reçue, octet pour octet. Vide, de plus de `MaxQrTextBytes` octets ou avec un octet nul (LovyanGFX lit une chaîne C) :
     // le titre seul, sans carte (CA-2).
     ScreenModel ScreenForConfiguration(const std::string &qrText) const

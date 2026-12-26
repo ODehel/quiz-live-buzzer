@@ -178,6 +178,7 @@ namespace
             {"connection-lost-ranking", playerLinkCut, connectionLostOver(dimmedRanking)},
             {"out-of-game", playerLinkCut, OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"}},
             {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},
+            {"pairing", init, PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}}, // US-FW-024 CA-8
             {"configuration", init, ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}},
             {"configuration-321-bytes", init, ConfigurationScreen{"Configuration", longestQrText}},
             {"configuration-without-card", init, ConfigurationScreen{"Configuration", std::nullopt}},

@@ -115,6 +115,7 @@ public:
                        },
                        [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
+                       [this, &topBar](const PairingScreen &pairingScreen) { Forward(topBar, pairingScreen); },
                        [this, &topBar](const ConfigurationScreen &configurationScreen) { Forward(topBar, configurationScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen)
                        {

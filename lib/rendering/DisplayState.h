@@ -257,6 +257,17 @@ public:
         return "Préviens le maître du jeu";
     }
 
+    // L'écran d'appairage (US-FW-024 CA-8) : « > » et non « › », absent des glyphes d'Oswald (`src/fonts/README.md`).
+    std::string PairingTitle() const
+    {
+        return "Appairage";
+    }
+
+    std::string PairingInstruction() const
+    {
+        return "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter";
+    }
+
     // D6, l'écran de configuration (US-FW-022 CA-1) : son seul texte, sans consigne.
     std::string ConfigurationTitle() const
     {
