@@ -1,6 +1,5 @@
 #include <Arduino.h>
 #include <WebSocketsNetworkClientSecure.h>
-#include <cstring>
 #include "PinnedTlsClient.h"
 #include "PinnedWebSocketsNetwork.h"
 
@@ -55,7 +54,7 @@ size_t WebSocketsNetworkClient::write(const uint8_t *bytes, size_t size)
 
 size_t WebSocketsNetworkClient::write(const char *text)
 {
-    return _impl->client.write(reinterpret_cast<const uint8_t *>(text), std::strlen(text));
+    return _impl->client.print(text);
 }
 
 int WebSocketsNetworkClient::available()
