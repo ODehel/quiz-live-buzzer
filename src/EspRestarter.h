@@ -3,7 +3,7 @@
 
 #include "Restarter.h"
 
-// `ESP.restart()`, qui ne revient pas : demandé par la page 2 s après l'enregistrement (US-FW-022 CA-16).
+// `ESP.restart()`, qui ne revient pas : demandé 2 s après l'enregistrement d'une configuration (US-FW-024 CA-4).
 class EspRestarter : public Restarter
 {
 public:

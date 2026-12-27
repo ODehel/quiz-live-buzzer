@@ -3,7 +3,11 @@
 #include <string>
 #include <WebSocketsClient.h>
 #include <WiFi.h>
-#include <esp_wifi.h>
+#if __has_include(<esp_mac.h>)
+#include <esp_mac.h>
+#else
+#include <esp_system.h>
+#endif
 #include <vector>
 #include "LcdRenderer.h"
 #include "ArduinoGpioPinReader.h"
@@ -75,17 +79,22 @@
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStore.h"
 #include "PreferencesConfigurationStorage.h"
-#include "PowerOnButton.h"
 #include "ArduinoWifiStation.h"
 #include "StationConnection.h"
-#include "StartupModeSelector.h"
-#include "WiFiAccessPoint.h"
-#include "EspRandomSource.h"
-#include "ConfigurationScreenDisplay.h"
-#include "ConfigurationModeEntry.h"
 #include "EspRestarter.h"
-#include "ConfigurationPage.h"
-#include "ConfigurationPortal.h"
+#include "BluetoothConfiguration.h"
+#include "BluetoothIdentity.h"
+#include "BluetoothWindow.h"
+#include "BuzzerName.h"
+#include "ConfigurationMailbox.h"
+#include "FreeRtosTaskLock.h"
+#include "NimbleBluetooth.h"
+#include "PollingSleeper.h"
+#include "PairingScreenDisplay.h"
+#include "HubAddress.h"
+#include "HubDiscovery.h"
+#include "NetworkStartup.h"
+#include "WiFiUdpDiscoverySocket.h"
 #include "GfxScreen.h"
 
 // Taille de la dalle : celle du profil de la carte (`BoardPanel`), source unique de la configuration de l'écran et des zones tactiles (`TappableZonesScreen`).
@@ -130,11 +139,12 @@ WebSocketMessageSender messageSender{MessageSerializer{}, client};
 PhysicalButtonReader physicalButtonReader{pinBuzzReader};
 BuzzerBehavior buzzerBehavior{messageSender, localFeedback};
 LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
-// La configuration avec laquelle le buzzer joue (Wi-Fi, hub, compte : US-FW-022 CA-8), lue dans la partition `nvs` par `setup()`. Seule source de l'adresse du hub
-// et du compte : le login et le WebSocket la lisent quand ils servent, après `setup()`.
+// La configuration avec laquelle le buzzer joue (Wi-Fi, compte : US-FW-022 CA-8), lue dans la partition `nvs`, et le hub trouvé sur le réseau (US-FW-023 CA-6).
+// Remplis par `setup()` ; le login et le WebSocket les lisent quand ils servent, après.
 BuzzerConfiguration buzzerConfiguration;
+HubAddress hubAddress;
 ArduinoHttpPoster arduinoHttpPoster;
-HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, buzzerConfiguration};
+HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, buzzerConfiguration, hubAddress};
 // Passe par `tappableZonesScreen` pour que les zones tactiles restent masquées sur l'écran de refus.
 LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
 // L'écran d'init passe aussi par `tappableZonesScreen` : zones masquées (US-FW-010 CA-1, CA-2).
@@ -184,7 +194,17 @@ HubMessageDispatcher hubMessageDispatcher{buzzerBehavior};
 #endif
 ButtonPressDetector buttonPressDetector{debouncedPhysicalButtonReader, buzzerButtonPressTranslator};
 ButtonPressDetector touchPressDetector{touchButtonReader, buzzerButtonPressTranslator};
-ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker};
+// L'appairage Bluetooth (US-FW-024) : ouvert dès l'écran d'init, fermé au premier `auth_success`. Une écriture reçue par la tâche de NimBLE est déposée, puis traitée
+// par la tâche principale, pendant les attentes de `setup()` (`PollingSleeper`) et à chaque tour de `loop()`, même arrêté (CA-11).
+PreferencesConfigurationStorage configurationStorage;
+ConfigurationStore configurationStore{configurationStorage};
+FreeRtosTaskLock configurationMailboxLock;
+ConfigurationMailbox configurationMailbox{configurationMailboxLock};
+NimbleBluetooth nimbleBluetooth{configurationMailbox};
+BluetoothWindow bluetoothWindow{nimbleBluetooth};
+EspRestarter espRestarter;
+BluetoothConfiguration bluetoothConfiguration{configurationMailbox, configurationStore, nimbleBluetooth, arduinoClock, espRestarter};
+ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
 BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
 // Un tour de réseau : le WebSocket, puis le login en vol (résultat, délai de 5 s).
@@ -194,6 +214,7 @@ constexpr unsigned long LOGIN_RETRY_DELAY_MS = 5000;
 // US-FW-006 CA-8 : 5 s fixes entre deux tentatives de reconnexion (la bibliothèque rouvre toutes les 500 ms par défaut).
 constexpr unsigned long RECONNECT_INTERVAL_MS = 5000;
 ArduinoSleeper arduinoSleeper;
+PollingSleeper pollingSleeper{arduinoSleeper, bluetoothConfiguration};
 #ifdef BOARD_CROWPANEL_ADVANCE
 // L'attente du contrôleur (0x30) et du tactile (0x5D) au démarrage, 5 s au plus (décision #249). Logique dans `lib/board/`.
 // Le GPIO 1 est la ligne INT du GT911 (`IO1_TP_INT`, schémas Elecrow V1.3 et V1.5).
@@ -203,56 +224,31 @@ WireI2cDevice touchDevice{BoardTouch.i2cAddress};
 ArduinoTouchInterruptLine touchInterruptLine{TouchInterruptPin};
 BoardWakeUp boardWakeUp{controllerDevice, touchDevice, boardController, touchInterruptLine, arduinoClock, arduinoSleeper};
 #endif
-TokenAcquisition tokenAcquisition{httpTokenFetcher, arduinoSleeper, LOGIN_RETRY_DELAY_MS};
-WebSocketConnectionOpener webSocketConnectionOpener{client, buzzerConfiguration, "/ws"};
+TokenAcquisition tokenAcquisition{httpTokenFetcher, pollingSleeper, LOGIN_RETRY_DELAY_MS};
+WebSocketConnectionOpener webSocketConnectionOpener{client, hubAddress, "/ws"};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS};
 // L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
-BuzzerLoop buzzerLoop{startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
+BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
 
-// Le choix du démarrage (US-FW-022 CA-8 à CA-11) : la configuration enregistrée, le bouton rouge tenu à l'allumage, le Wi-Fi connecté en 30 s. Logique dans `lib/startup/`.
-PreferencesConfigurationStorage configurationStorage;
-ConfigurationStore configurationStore{configurationStorage};
-PowerOnButton powerOnButton{pinBuzzReader, arduinoSleeper};
+// Le démarrage jusqu'au hub (US-FW-022 CA-8, CA-9, CA-11 ; US-FW-023) : la configuration enregistrée, le Wi-Fi, la recherche du hub ; ou l'écran d'appairage seul. Logique dans `lib/startup/`.
+// Le nom du buzzer (`BuzzOLive-XXXX`), lu dans sa MAC Bluetooth par `setup()` : le même dans l'annonce et à l'écran.
+std::string buzzerName;
 ArduinoWifiStation wifiStation;
-StationConnection stationConnection{wifiStation, arduinoClock, arduinoSleeper};
-StartupModeSelector startupModeSelector{configurationStore, powerOnButton, stationConnection};
-// Le mode configuration (CA-12, CA-13) : point d'accès, D6 par `tappableZonesScreen` (zones masquées, CA-3), portail captif et page ; redémarrage 2 s après l'enregistrement (CA-16).
-WiFiAccessPoint wifiAccessPoint;
-EspRandomSource espRandomSource;
-ConfigurationScreenDisplay configurationScreenDisplay{tappableZonesScreen};
-ConfigurationModeEntry configurationModeEntry{wifiAccessPoint, espRandomSource, configurationScreenDisplay};
-EspRestarter espRestarter;
-ConfigurationPage configurationPage{configurationStore, arduinoClock, espRestarter};
-ConfigurationPortal configurationPortal{configurationPage};
-// Vrai une fois en mode configuration : `loop()` ne sert que le portail et la page, ni appui ni WebSocket (CA-4).
-bool configurationMode = false;
-
-// Entre en mode configuration (CA-12) : la station coupée et la radio allumée en point d'accès avant le tirage du mot de passe (`esp_random` n'est vraiment
-// aléatoire que radio allumée), puis le point d'accès, D6 et le portail.
-void EnterConfigurationMode()
-{
-    configurationMode = true;
-    WiFi.mode(WIFI_AP);
-    MacAddress mac{};
-    // Lue dans le pilote : avec Arduino 3.3.9, `WiFi.softAPmacAddress` lit une copie remplie plus tard, à l'événement du démarrage, donc parfois encore à zéro ici (deux buzzers auraient le même nom).
-    esp_wifi_get_mac(WIFI_IF_AP, mac.data());
-    configurationModeEntry.Enter(mac);
-    configurationPortal.Begin();
-    // La MAC lue par le point d'accès, pour comparer au contrôle à la main ses 4 derniers chiffres au nom `BuzzOLive-XXXX` (constat 17).
-    Serial.printf("Configuration mode: access point MAC %02X:%02X:%02X:%02X:%02X:%02X.\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-    Serial.println("Configuration mode: access point and configuration page open.");
-}
+PairingScreenDisplay pairingScreenDisplay{tappableZonesScreen, buzzerName};
+StationConnection stationConnection{wifiStation, initScreenDisplay, pairingScreenDisplay, arduinoClock, pollingSleeper};
+WiFiUdpDiscoverySocket discoverySocket;
+HubDiscovery hubDiscovery{discoverySocket, stationConnection, arduinoClock, pollingSleeper};
+NetworkStartup networkStartup{configurationStore, stationConnection, hubDiscovery, pairingScreenDisplay};
+// Faux tant qu'aucune configuration valide n'est enregistrée : `loop()` ne sert alors que l'appairage, ni appui ni WebSocket.
+bool isConfigured = false;
 
 void setup()
 {
-    // Avant tout `WiFi.begin` et `WiFi.softAP` : le pilote Wi-Fi garde ses réglages en RAM (`esp_wifi_set_storage(WIFI_STORAGE_RAM)` à son initialisation),
-    // jamais dans son espace de la partition `nvs` : ni le Wi-Fi de la maison, ni le nom et le mot de passe du point d'accès (US-FW-022 CA-12, constat 18).
+    // Avant tout `WiFi.begin` : le pilote Wi-Fi garde le Wi-Fi de la maison en RAM (`esp_wifi_set_storage(WIFI_STORAGE_RAM)` à son initialisation), jamais dans son espace de la partition `nvs` (US-FW-022 constat 18).
     WiFi.persistent(false);
     Serial.begin(115200);
 #ifdef BOARD_CROWPANEL_ADVANCE
-    // La veille du Wi-Fi, active par défaut, retarde les paquets : ni le son en flux ni les appuis ne l'attendent (décision #253). Retenu jusqu'au démarrage de la station.
-    WiFi.setSleep(false);
     // Le bus d'abord : le GT911 de l'Advance (0x5D) est sur le même que le contrôleur (0x30). Puis l'attente des deux puces (décision #249), avant le rétro-éclairage et le tactile.
     // Une puce muette n'arrête pas le démarrage : l'écran peut rester noir, le tactile muet.
     boardController.Begin();
@@ -284,14 +280,23 @@ void setup()
     lcd.fillScreen(Palette::Background);
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 
-    // Bloquant (US-FW-005 CA-11) : la configuration lue, le bouton lu une fois, le Wi-Fi attendu 30 s au plus ; l'écran d'init reste pendant ce temps.
-    const std::optional<BuzzerConfiguration> configuration = startupModeSelector.ConfigurationToPlay();
-    if (!configuration)
+    // Après la dalle et son premier écran, avant le Wi-Fi (US-FW-024 CA-1).
+    MacAddress mac{};
+    esp_read_mac(mac.data(), ESP_MAC_BT);
+    buzzerName = BuzzerName(mac);
+    nimbleBluetooth.Start(buzzerName, BluetoothIdentity(configurationStore.LoadAsSaved()));
+
+    // Bloquant (US-FW-005 CA-11), l'appairage servi pendant les attentes : le Wi-Fi, puis la recherche du hub, sans fin l'un et l'autre.
+    const std::optional<JoinedNetwork> network = networkStartup.Run();
+    if (!network)
     {
-        EnterConfigurationMode();
+        Serial.println("No valid configuration: waiting for the pairing.");
         return;
     }
-    buzzerConfiguration = *configuration;
+    isConfigured = true;
+    buzzerConfiguration = network->configuration;
+    hubAddress = network->hub;
+    Serial.printf("Hub found at %s:%u.\n", hubAddress.host.c_str(), static_cast<unsigned>(hubAddress.port));
 #ifdef BOARD_CROWPANEL_ADVANCE
     if (!soundTask.Start(soundLoop))
         Serial.println("Sound task did not start: the buzzer stays mute.");
@@ -305,10 +310,9 @@ void setup()
 
 void loop()
 {
-    if (configurationMode)
+    if (!isConfigured)
     {
-        configurationPortal.HandleRequests();
-        configurationPage.Poll();
+        bluetoothConfiguration.Poll();
         return;
     }
     buzzerLoop.Tick();

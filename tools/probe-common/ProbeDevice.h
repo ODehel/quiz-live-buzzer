@@ -16,7 +16,6 @@
 #include "GfxScreen.h"
 #include "PreferencesConfigurationStorage.h"
 #include "ProbeBasics.h"
-#include "StationConnection.h"
 
 // Le code de la carte des sondes de l'écran : port série, écrans de pause, flot UDP, Wi-Fi enregistré, S5. Inclus par un seul fichier `.cpp` par programme.
 // `src/GfxScreen.h` et les adaptateurs du Wi-Fi du firmware normal sont repris tels quels.
@@ -36,13 +35,12 @@ namespace ProbeDevice
     inline constexpr UBaseType_t DrainPriority = 1;
     inline constexpr uint32_t DrainStackBytes = 4096;
 
-    // Le Wi-Fi du firmware normal, mêmes adaptateurs, même attente (`src/main.cpp`) ; la configuration n'est que lue (`JoinSavedWifi`).
+    // Le Wi-Fi du firmware normal, mêmes adaptateurs (`src/main.cpp`), attendu 30 s au plus ; la configuration n'est que lue (`JoinSavedWifi`).
     inline PreferencesConfigurationStorage configurationStorage;
     inline ConfigurationStore configurationStore{configurationStorage};
     inline ArduinoClock arduinoClock;
     inline ArduinoSleeper arduinoSleeper;
     inline ArduinoWifiStation wifiStation;
-    inline StationConnection stationConnection{wifiStation, arduinoClock, arduinoSleeper};
 
     // Le flot UDP du script : lu et jeté par la tâche `DrainDatagrams`, seule à toucher `udp` après `begin` ; `receivedBytes` est remis à zéro au début d'un scénario
     // et lu à sa fin par `loopTask`.
@@ -173,7 +171,7 @@ namespace ProbeDevice
     inline std::optional<WifiFailure> JoinWifiAndListen(lgfx::LGFX_Device &lcd, const std::string &banner)
     {
         DrawBackdrop(lcd, banner, "Connexion au Wi-Fi", "enregistré, 30 s au plus", "La configuration du buzzer est relue, jamais écrite");
-        const std::optional<WifiFailure> failure = JoinSavedWifi(configurationStore, stationConnection);
+        const std::optional<WifiFailure> failure = JoinSavedWifi(configurationStore, wifiStation, arduinoClock, arduinoSleeper);
         if (failure)
             return failure;
         udp.begin(UdpPort);

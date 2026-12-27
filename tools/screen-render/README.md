@@ -91,20 +91,6 @@ pio run -e screen-overflow-check
 Aucun cas n'est exclu : un texte que la zone ne peut pas contenir est coupé par « … » (US-FW-008 CA-7), et tout pixel hors de la zone fait échouer le programme.
 Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premier pixel hors zone.
 
-## Relire les QR de l'écran de configuration
-
-Les trois écrans D6 (US-FW-022) portent, pour deux d'entre eux, un QR dessiné par `qrcode` de LovyanGFX. `scripts/read-qr-codes.py` (zxing-cpp, décision #233) les décode sur les rendus et exige
-la chaîne attendue octet pour octet et la version de la table de la spec : `configuration`, la chaîne `WIFI:` de 44 octets du point d'accès (CA-12, version 3, modules de 8 px) ;
-`configuration-321-bytes`, la plus longue chaîne dessinée (version 11, modules de 4 px) ; `configuration-without-card`, aucun QR (le titre seul, CA-2).
-Ces chaînes sont écrites dans le script, pas relues dans `main.cpp` : une chaîne changée d'un seul côté échoue.
-
-```sh
-pip install --only-binary :all: -r scripts/requirements-read-qr-codes.txt
-python3 scripts/read-qr-codes.py screens
-```
-
-La lecture par zxing-cpp sur l'image exacte de la dalle en mémoire ne prouve pas la lecture par un téléphone sur la dalle réelle (marge de 20 px, reflets, gamma) : smoke de la tranche 4.
-
 ## Limites
 
 - **Rendu de LovyanGFX, pas de la dalle** : couleurs en RVB 565 comme sur le buzzer, mais ni le rétro-éclairage, ni le gamma, ni le timing de la dalle RGB. Un défaut qui ne vient que du matériel ne se voit pas ici.
@@ -112,6 +98,7 @@ La lecture par zxing-cpp sur l'image exacte de la dalle en mémoire ne prouve pa
   Les 25 premières références sont les rendus de `main` au 2026-12-15, tels quels, défauts connus compris (symbole des ondes, traits épais : voir DEBTS.md) ; les 7 `connection-lost-*` ajoutés le 2026-12-16 (décision #223) sont validés à l'œil de même, ainsi que `question-title-cut` (titre coupé par « … », décision #224).
   Les variantes vivantes ajoutées le 2026-12-16 (`ranking-without-buzzer-row`, `podium-one-player`, `podium-two-players`, `mcq-result-correct`, `mcq-result-no-proposal`) le sont de même, ainsi que les six phases éteintes `*-off` du 2026-12-16 (décision #225),
   et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références ; `mcq-highlighted`, `mcq-answer-received`, `mcq-result` et `mcq-result-correct` (avec leurs `-off`) sont redessinés le 2026-12-19 (cadre et étiquette du joueur, décision #241), avec quatre nouvelles : `mcq-highlighted-bottom-colour-10` (et son `-off`), `mcq-highlighted-without-colour`, `mcq-result-unanswered` : 54 références ; et les huit `mcq-countdown*` du 2026-12-21 (le chrono de l'en-tête, décision #247) : 62 références.  Puis `question-sound-listen` et `connection-lost-question-sound` du 2026-12-24 (l'écran « Écoute bien ! », décision #256) : 64 références. Puis `question-image-wait`, `question-photo-wide` et `question-photo-portrait` du 2026-12-24 (l'attente et la photo d'une question, décision #257) : 67 références ; les deux photos sont des JPEG de mire (`PhotoSamples.h`, généré par `generate-photo-samples.py` avec Pillow) décodés pour de bon par LovyanGFX.
+  Les trois écrans D6 sont retirés le 2026-12-26 avec la page au téléphone (US-FW-024 CA-10, décision #262) ; `pairing`, l'écran d'appairage (CA-8), est ajouté et validé à l'œil.
   Les sept références du chrono de la rapidité du 2026-12-25 (décision #258 : `speed-opening-countdown`, `-urgent`, `-zero`, `speed-buzz-sent-countdown`, `speed-someone-buzzed-countdown`, `-urgent`, `-long-name`) sont validées à l'œil de même.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).

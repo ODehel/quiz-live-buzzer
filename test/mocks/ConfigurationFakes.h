@@ -10,20 +10,18 @@
 #include <vector>
 #include "BuzzerConfiguration.h"
 #include "ConfigurationStorage.h"
-#include "RandomSource.h"
 #include "Restarter.h"
 #include "TaskLock.h"
 
-// Une configuration dont les six champs sont dans leurs bornes (US-FW-022 CA-7).
+// Une configuration dont les quatre champs sont dans leurs bornes (US-FW-022 CA-7).
 inline BuzzerConfiguration ValidConfiguration()
 {
-    return BuzzerConfiguration{"Maison", "wifi-secret", "192.168.1.183", 3000, "quiz_buzzer_01", "account-secret"};
+    return BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret"};
 }
 
 inline bool operator==(const BuzzerConfiguration &left, const BuzzerConfiguration &right)
 {
-    return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.hubHost == right.hubHost && left.hubPort == right.hubPort &&
-           left.accountName == right.accountName && left.accountPassword == right.accountPassword;
+    return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.accountName == right.accountName && left.accountPassword == right.accountPassword;
 }
 
 // Le stockage d'un seul bloc, en mémoire : le test lit ou remplace le bloc enregistré.
@@ -54,26 +52,6 @@ public:
     void Restart() override
     {
         ++restartCount;
-    }
-};
-
-// Rend les nombres donnés, dans l'ordre, puis recommence.
-class SequenceRandomSource : public RandomSource
-{
-private:
-    std::vector<uint32_t> values;
-    size_t next = 0;
-
-public:
-    explicit SequenceRandomSource(std::vector<uint32_t> values) : values(std::move(values))
-    {
-    }
-
-    uint32_t Next() override
-    {
-        const uint32_t value = values[next];
-        next = (next + 1) % values.size();
-        return value;
     }
 };
 

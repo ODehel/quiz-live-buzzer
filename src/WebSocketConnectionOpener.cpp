@@ -8,5 +8,5 @@ void WebSocketConnectionOpener::SetReconnectInterval(unsigned long milliseconds)
 
 void WebSocketConnectionOpener::Open()
 {
-    client.begin(configuration.hubHost.c_str(), static_cast<uint16_t>(configuration.hubPort), path);
+    client.begin(hub.host.c_str(), hub.port, path);
 }

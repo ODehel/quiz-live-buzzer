@@ -13,13 +13,6 @@ BuzzerConfiguration WithText(std::string BuzzerConfiguration::*field, const std:
     return configuration;
 }
 
-BuzzerConfiguration WithHubPort(int port)
-{
-    BuzzerConfiguration configuration = ValidConfiguration();
-    configuration.hubPort = port;
-    return configuration;
-}
-
 struct FieldCase
 {
     const char *name;
@@ -42,13 +35,13 @@ TEST(ConfigurationValidationTest, AConfigurationWithinAllBoundsHasNoInvalidField
     EXPECT_TRUE(InvalidFields(ValidConfiguration()).empty());
 }
 
-TEST(ConfigurationValidationTest, ListsEveryFieldOutOfItsBoundsInThePageOrder)
+TEST(ConfigurationValidationTest, ListsEveryFieldOutOfItsBoundsInTheOrderOfTheContract)
 {
-    const BuzzerConfiguration configuration{"", "short", "", 0, "", "short"};
+    const BuzzerConfiguration configuration{"", "short", "", "short"};
 
     EXPECT_EQ(InvalidFields(configuration),
-              (std::vector<ConfigurationField>{ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::HubHost,
-                                               ConfigurationField::HubPort, ConfigurationField::AccountName, ConfigurationField::AccountPassword}));
+              (std::vector<ConfigurationField>{ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName,
+                                               ConfigurationField::AccountPassword}));
 }
 
 class ConfigurationFieldBoundTest : public ::testing::TestWithParam<FieldCase>
@@ -78,30 +71,6 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"EightBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(8, 'p')), {}},
         FieldCase{"SixtyThreeBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(63, 'p')), {}},
         FieldCase{"SixtyFourBytes", WithText(&BuzzerConfiguration::wifiPassword, std::string(64, 'p')), {ConfigurationField::WifiPassword}}),
-    CaseName);
-
-INSTANTIATE_TEST_SUITE_P(
-    HubHost,
-    ConfigurationFieldBoundTest,
-    ::testing::Values(
-        FieldCase{"Empty", WithText(&BuzzerConfiguration::hubHost, ""), {ConfigurationField::HubHost}},
-        FieldCase{"OneByte", WithText(&BuzzerConfiguration::hubHost, "h"), {}},
-        FieldCase{"TwoHundredFiftyThreeBytes", WithText(&BuzzerConfiguration::hubHost, std::string(253, 'h')), {}},
-        FieldCase{"TwoHundredFiftyFourBytes", WithText(&BuzzerConfiguration::hubHost, std::string(254, 'h')), {ConfigurationField::HubHost}},
-        FieldCase{"WithASpace", WithText(&BuzzerConfiguration::hubHost, "hub host"), {ConfigurationField::HubHost}},
-        FieldCase{"EndingWithASpace", WithText(&BuzzerConfiguration::hubHost, "192.168.1.183 "), {ConfigurationField::HubHost}},
-        FieldCase{"WithATabulation", WithText(&BuzzerConfiguration::hubHost, "hub\thost"), {}},
-        FieldCase{"WithAControlCharacter", WithText(&BuzzerConfiguration::hubHost, "hub\x01host"), {}}),
-    CaseName);
-
-INSTANTIATE_TEST_SUITE_P(
-    HubPort,
-    ConfigurationFieldBoundTest,
-    ::testing::Values(
-        FieldCase{"Zero", WithHubPort(0), {ConfigurationField::HubPort}},
-        FieldCase{"One", WithHubPort(1), {}},
-        FieldCase{"SixtyFiveThousandFiveHundredThirtyFive", WithHubPort(65535), {}},
-        FieldCase{"SixtyFiveThousandFiveHundredThirtySix", WithHubPort(65536), {ConfigurationField::HubPort}}),
     CaseName);
 
 INSTANTIATE_TEST_SUITE_P(

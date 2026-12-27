@@ -5322,3 +5322,23 @@ Alternatives écartées :
 **Conséquences** — US-FW-012 CA-8 et CA-3 réécrits ; la dette « Chrono SPEED : restes » perd « À toi ! » ; références de rendu : 3 de plus (74 → 77, `speed-your-turn-countdown`, `-off`, `-urgent`). **Non constaté sur la dalle** : smoke à jouer.
 
 **Fichiers** : `docs/protocol/messages.json`, `lib/rendering/{ScreenPresenter,CountdownStyle,ScreenModel}.h`, `src/GfxScreen.h`, `tools/screen-render/`, `test/{test_screen_presenter,test_countdown_style,test_lcd_renderer,test_protocol}/`, US-FW-012, `DEBTS.md`.
+
+## #262 — feat(config): pair the buzzer over Bluetooth from Angular
+
+**Date** : 2026-12-26. **Contexte** — la décision #239 a remplacé la page au téléphone par l'appairage Bluetooth depuis Angular (US-FW-024) et l'adresse saisie par la découverte du hub (US-FW-023). La logique Bluetooth était dormante (#243), l'écran d'Angular et la réponse UDP du hub existent. Rien de cette décision n'est observable en partie jouée.
+
+**Choix d'Olivier** — la tranche 5 de US-FW-024 et les tranches 2 et 3 de US-FW-023 en une seule PR ; le Bluetooth d'abord, HTTPS (US-FW-025) ensuite.
+
+**Décisions** (choix de Claude, démarrage) —
+- **NimBLE-Arduino 2.6.1 sur les deux cartes**, à la place de la 1.4.3 de l'essai (#242) : la 1.4 ne vise pas l'ESP-IDF 5 de l'Advance, une seule version évite deux adaptateurs.
+- **Bluetooth allumé après la dalle et l'écran d'init**, avant le Wi-Fi ; éteint au premier `auth_success`, après le dessin de son écran. La mémoire du contrôleur est alors rendue au tas, puis l'Advance coupe la veille du Wi-Fi : la couper plus tôt arrêterait l'ESP-IDF (corrige l'ordre de #253).
+- **Attentes de `setup()` coupées en tranches de 100 ms** (`PollingSleeper`), l'appairage servi après chacune ; il est aussi le premier geste de chaque tour de `loop()`, même arrêté par un `401` ou un `400`.
+- **`WiFi.begin` rappelé toutes les 30 s** : le framework ne réessaie pas seul après un second refus du mot de passe, que la box peut opposer à tort.
+- **Écran d'appairage** : trois lignes centrées sous le bandeau d'init, titre blanc, nom or, consigne lavande ; affiché une fois, l'écran d'init revient avec le Wi-Fi.
+- **Un Wi-Fi perdu pendant les réessais du login** ne ramène pas l'écran d'appairage.
+- **Arrêt manqué de la pile** : `Bluetooth: did not stop.` sur le port série, la veille du Wi-Fi reste active ; le jeu continue.
+- **Quatre champs enregistrés** ; un ancien bloc à six clés est lu, puis réécrit à quatre au prochain enregistrement. `hubFingerprint`, qu'Angular écrit déjà, est ignoré.
+
+**Écartés** — deux versions de NimBLE ; garder la page en secours (US-FW-024 CA-10) ; un `setup()` non bloquant (dette existante).
+
+**Conséquences** — un buzzer appairé trouve le hub mais **ne passe pas le login contre le hub de `main`**, qui n'écoute plus qu'en TLS, tant que US-FW-025 n'est pas codée. Les captures D6, `scripts/read-qr-codes.py`, `tools/nimble-trial` et leurs étapes de CI sont retirés. `docs/protocol/messages.json` est recopié du hub (trois `url` en `https://`), sans rapport avec le reste.

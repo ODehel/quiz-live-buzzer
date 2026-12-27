@@ -5,7 +5,7 @@
 #include "Clock.h"
 #include "Restarter.h"
 
-// Le redémarrage 2 s après un enregistrement, le temps que la réponse parte : la page (US-FW-022 CA-16) et le Bluetooth (US-FW-024 CA-4, CA-7).
+// Le redémarrage 2 s après un enregistrement, le temps que la notification du résultat parte (US-FW-024 CA-4, CA-7).
 class DelayedRestart
 {
 private:

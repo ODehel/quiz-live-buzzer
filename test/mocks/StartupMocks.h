@@ -6,6 +6,7 @@
 #include "TokenFetcher.h"
 #include "Sleeper.h"
 #include "HttpPoster.h"
+#include "PairingPoller.h"
 
 class MockTokenFetcher : public TokenFetcher
 {
@@ -28,6 +29,12 @@ class MockClock : public Clock
 {
 public:
     MOCK_METHOD(unsigned long, NowMilliseconds, (), (override));
+};
+
+class MockPairingPoller : public PairingPoller
+{
+public:
+    MOCK_METHOD(void, Poll, (), (override));
 };
 
 #endif

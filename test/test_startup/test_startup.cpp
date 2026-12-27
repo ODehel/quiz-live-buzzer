@@ -7,7 +7,7 @@
 #include "ButtonPressDetector.h"
 #include "ConnectionOpener.h"
 #include "InitScreenDisplay.h"
-#include "ConfigurationScreenDisplay.h"
+#include "PairingScreenDisplay.h"
 #include "LoginOutcomeDisplay.h"
 #include "NetworkHalt.h"
 #include "NetworkLoop.h"
@@ -174,28 +174,31 @@ TEST(InitScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZon
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }
 
-// US-FW-022 CA-1 : D6 remplace l'écran courant, sous le bandeau de l'init (nom vide, liaison coupée), avec la chaîne du QR telle que reçue.
-TEST(ConfigurationScreenDisplayTest, ShowsTheTitleAndTheQrTextUnderAnEmptyTopBarWithTheLinkCut)
+// US-FW-024 CA-8 : l'écran d'appairage sous le bandeau de l'init (nom vide, liaison coupée) ; le nom du buzzer est lu à l'affichage, `setup()` le remplit après la construction.
+TEST(PairingScreenDisplayTest, ShowsTheBuzzerNameUnderAnEmptyTopBarWithTheLinkCut)
 {
     MockScreen mockScreen;
-    ConfigurationScreenDisplay configurationScreenDisplay{mockScreen};
+    std::string buzzerName;
+    PairingScreenDisplay pairingScreenDisplay{mockScreen, buzzerName};
+    buzzerName = "BuzzOLive-7A3F";
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenModel{ConfigurationScreen{"Configuration", "WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;"}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenModel{PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}})).Times(1);
 
-    configurationScreenDisplay.Show("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
+    pairingScreenDisplay.Show();
 }
 
-// US-FW-022 CA-3 : à travers `TappableZonesScreen`, D6 désactive les quatre zones tactiles, comme l'init et l'écran de refus.
-TEST(ConfigurationScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZonesScreen)
+// US-FW-024 CA-8 : à travers `TappableZonesScreen`, l'écran d'appairage désactive les quatre zones tactiles, comme l'init et l'écran de refus.
+TEST(PairingScreenDisplayTest, HidesTheTappableZonesWhenItGoesThroughTheTappableZonesScreen)
 {
     MockScreen mockScreen;
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(::testing::AnyNumber());
     TappableZonesScreen tappableZonesScreen{mockScreen, 800, 480};
-    ConfigurationScreenDisplay configurationScreenDisplay{tappableZonesScreen};
+    const std::string buzzerName = "BuzzOLive-7A3F";
+    PairingScreenDisplay pairingScreenDisplay{tappableZonesScreen, buzzerName};
     tappableZonesScreen.Display(TopBar::ForPlayer(""), ZonesScreen{{"A", "B", "C", "D"}});
     ASSERT_EQ(4u, tappableZonesScreen.Zones().size());
 
-    configurationScreenDisplay.Show("WIFI:T:WPA;S:BuzzOLive-7A3F;P:k7mq2xw9rt4p;;");
+    pairingScreenDisplay.Show();
 
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }
@@ -296,7 +299,8 @@ protected:
     ButtonPressDetector touchPressDetector{mockTouchButtonReader, mockButtonPressTranslator};
     MockClock mockClock;
     MockScreenAnimator mockScreenAnimator;
-    BuzzerLoop buzzerLoop{startupSequence, networkHalt, mockNetworkLoop, buttonPressDetector, touchPressDetector, mockClock, mockScreenAnimator};
+    ::testing::NiceMock<MockPairingPoller> mockPairingPoller;
+    BuzzerLoop buzzerLoop{mockPairingPoller, startupSequence, networkHalt, mockNetworkLoop, buttonPressDetector, touchPressDetector, mockClock, mockScreenAnimator};
 
     void ExpectNothingIsReadOrPolled()
     {
@@ -493,6 +497,38 @@ TEST_F(StartupAndLoopTest, TheLoopDoesNothingOnceTheNetworkIsHalted)
     ExpectNothingIsReadOrPolled();
 
     buzzerLoop.Tick();
+    buzzerLoop.Tick();
+}
+
+// US-FW-024 CA-11 : une écriture Bluetooth est servie avant le tour du jeu.
+TEST_F(StartupAndLoopTest, TheLoopServesThePairingBeforeTheNetwork)
+{
+    ::testing::InSequence sequence;
+    EXPECT_CALL(mockPairingPoller, Poll()).Times(1);
+    EXPECT_CALL(mockNetworkLoop, Loop()).Times(1);
+
+    buzzerLoop.Tick();
+}
+
+// US-FW-024 CA-2, CA-11 : arrêté par un `401` en reconnexion, le buzzer se reconfigure encore.
+TEST_F(StartupAndLoopTest, TheLoopStillServesThePairingOnceTheNetworkIsHalted)
+{
+    EXPECT_CALL(mockConnectionCloser, Close()).Times(1);
+    networkHalt.Halt();
+    EXPECT_CALL(mockPairingPoller, Poll()).Times(2);
+
+    buzzerLoop.Tick();
+    buzzerLoop.Tick();
+}
+
+// US-FW-024 CA-2, CA-11 : arrêté par un `401` ou un `400` au login de `setup()`, aussi.
+TEST_F(StartupAndLoopTest, TheLoopStillServesThePairingOnceTheStartupLoginIsRefused)
+{
+    EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}));
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(1);
+    startupSequence.Run();
+    EXPECT_CALL(mockPairingPoller, Poll()).Times(1);
+
     buzzerLoop.Tick();
 }
 

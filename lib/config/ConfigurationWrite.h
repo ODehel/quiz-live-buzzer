@@ -15,20 +15,11 @@
 // ou les champs fautifs dans l'ordre wifiSsid, wifiPassword, accountName, accountPassword (CA-5).
 class ConfigurationWrite
 {
-private:
-    // La taille d'une écriture, au plus, en octets (CA-5) : la taille maximale d'un attribut Bluetooth.
+public:
+    // La taille d'une écriture, au plus, en octets (CA-5) : la taille maximale d'un attribut Bluetooth. L'adaptateur borne l'attribut avec elle.
     static constexpr size_t MaxBytes = 512;
 
-    // Les champs fautifs parmi les quatre que porte le Bluetooth, dans l'ordre de CA-5 ; l'hôte et le port du hub n'en sont pas (décision #239).
-    static std::vector<ConfigurationField> WrittenFieldsOutOfTheirBounds(const BuzzerConfiguration &configuration)
-    {
-        std::vector<ConfigurationField> invalidFields;
-        for (const ConfigurationField field : InvalidFields(configuration))
-            if (field != ConfigurationField::HubHost && field != ConfigurationField::HubPort)
-                invalidFields.push_back(field);
-        return invalidFields;
-    }
-
+private:
     // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi), chacun une fois.
     static void MarkTheWholeAccountInvalid(std::vector<ConfigurationField> &invalidFields)
     {
@@ -42,8 +33,8 @@ private:
 public:
     using Reading = std::variant<BuzzerConfiguration, std::vector<ConfigurationField>>;
 
-    // `saved` : la configuration telle qu'enregistrée (`ConfigurationStore::LoadAsSaved`). Ce que le Bluetooth ne porte pas (l'hôte et le port du hub,
-    // le compte s'il n'est pas écrit) en est repris ; sans elle, vide. Un champ à null n'est pas écrit ; un champ d'un autre type qu'un texte est lu vide.
+    // `saved` : la configuration telle qu'enregistrée (`ConfigurationStore::LoadAsSaved`). Le compte, s'il n'est pas écrit, en est repris ;
+    // sans elle, vide. Un champ à null n'est pas écrit ; un champ d'un autre type qu'un texte est lu vide.
     static Reading Read(const std::string &written, const std::optional<BuzzerConfiguration> &saved)
     {
         JsonDocument document;
@@ -62,7 +53,7 @@ public:
             configuration.accountName = document[FieldKey(ConfigurationField::AccountName)] | noText;
             configuration.accountPassword = document[FieldKey(ConfigurationField::AccountPassword)] | noText;
         }
-        std::vector<ConfigurationField> invalidFields = WrittenFieldsOutOfTheirBounds(configuration);
+        std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
         // Sans compte entier écrit, le compte enregistré n'est gardé que s'il est valide ; un seul de ses deux champs écrit ne compte pas.
         if (!isAccountWritten && (isNameWritten || isPasswordWritten || !HasValidAccount(configuration)))
             MarkTheWholeAccountInvalid(invalidFields);

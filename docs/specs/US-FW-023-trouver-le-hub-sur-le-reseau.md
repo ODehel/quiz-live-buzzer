@@ -1,8 +1,8 @@
 # US-FW-023 — Trouver le hub sur le réseau
 
 - **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, `WiFiUDP`)
-- **Statut** : À implémenter. Rédigée le 2026-12-19 (`docs(specs): configure the buzzers from Angular over Bluetooth`, décision #239). Aucun code.
-- **Dépend du hub** : **oui**, une réponse UDP nouvelle (section « Contrat attendu du hub »), à spécifier et coder dans `quiz-live-server` (corps de la PR, « À reporter dans quiz-live-server »). Sans elle, aucun buzzer ne trouve le hub : la tranche firmware qui câble cette US attend la PR hub.
+- **Statut** : **CA-1 à CA-7 tenus en logique depuis le 2026-12-26** (tranches 2 et 3 en une PR, choix d'Olivier : `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; adaptateur `WiFiUdpDiscoverySocket` **constaté sur l'Advance** contre un vrai hub (smoke test du 2026-12-27 : CA-1 à CA-6, et la recherche sans fin de CA-7 ; le Wi-Fi perdu pendant la recherche ne l'est pas). Rédigée le 2026-12-19 (décision #239).
+- **Dépend du hub** : **oui**, sa réponse UDP (US-023 du hub, codée : `{"service":"buzzolive-hub","port":<port>}`). Le hub de `main` n'écoute plus qu'en TLS sur ce port : le buzzer le trouve, mais son login en HTTP n'aboutit pas avant US-FW-025.
 
 ## User story
 
@@ -44,13 +44,22 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 | CA-6 | logique | Une adresse est retenue | Le login (`POST http://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`ws://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'au prochain redémarrage ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
 | CA-7 | logique | Aucun hub ne répond | Le buzzer **réessaie sans fin** (CA-2), `setup()` restant bloquant (dette « `setup()` bloquant pendant l'init »). Si le **Wi-Fi tombe** pendant la recherche, il revient à l'attente du Wi-Fi (US-FW-022 CA-11), puis reprend la recherche, comme le login (CDC §9 : il tente indéfiniment, sans jamais s'éliminer) ; l'écran d'init reste ; seul un Wi-Fi perdu plus de 30 s ramène l'écran d'appairage (US-FW-024 CA-8) |
 
-**Preuves attendues** (session de code) : la logique (demande, rythme, lecture de la réponse, choix de la première, adresse transmise au login et au WebSocket) en `lib/startup/`, testée en natif avec un port UDP et une horloge simulés ; l'adaptateur `WiFiUDP` de `src/` compilé par la CI ; le contrôle à la main sur le Basic avec le hub de la PR hub (hub sur un PC branché à la box, buzzer qui trouve le hub sans saisie ; hub lancé **après** le buzzer : il le trouve dès qu'il répond).
+**Preuves** (décision #262), suites `test_hub_discovery` (sauf mention), port UDP et horloge simulés :
+
+| CA | Code | Preuve |
+|---|---|---|
+| CA-1, CA-2 | `HubDiscovery::Find` | `AsksTheWholeNetworkForTheHubAtOnce`, `AsksAgainEverySecondUntilTheHubAnswers` (une socket, demandes à 0, 1, 2 et 3 s), `NetworkStartupTest.SearchesTheHubOnlyOnceTheWifiIsThere` (`test_network_startup`) |
+| CA-3, CA-4 | `HubAddressIn` (`HubAnswer.h`) | les tests de lecture de la réponse (127, 128 et 129 octets, port 0, 1, 65535 et 65536, décimale, texte, octet après l'objet, `service` autre), `IgnoresAnInvalidAnswer`, `ReadsTheAnswerBehindAnInvalidPacketInTheSameTurn` |
+| CA-5 | `HubDiscovery` | `KeepsTheFirstOfTwoValidAnswers`, `ClosesTheSocketOnceTheHubIsFound` |
+| CA-6 | `HttpTokenFetcher`, `WebSocketConnectionOpener` (`src/`, sans test natif) | `HttpTokenFetcherTest.PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadAtTheLogin` |
+| CA-7 | `StationConnection::WaitUntilConnected`, appelé à chaque tour de la recherche | `WaitsForALostWifiThenAsksAgain`, `ShowsThePairingScreenWhenTheWifiIsLostForThirtySeconds` |
+
+La socket est lue toutes les 100 ms (choix de Claude). Le port série écrit `Hub found at <adresse>:<port>.`. Reste à constater : un buzzer qui trouve le hub, et le hub lancé **après** le buzzer.
 
 ## Découpage proposé
 
 1. **Hub** : `docs(specs)` puis `feat` de la réponse UDP (port 47 000) ; c'est le préalable.
-2. **Firmware** `chore(startup)` : la découverte en `lib/startup/` (CA-1 à CA-5, CA-7), dormante, testée en natif.
-3. **Firmware** `feat(config)` : le câblage (`WiFiUDP`, CA-6) ; voir le lot de US-FW-024 pour l'ordre avec l'appairage Bluetooth ; **mesurer la flash** (le Basic est à 74,9 %).
+2. **Firmware** : la découverte et son câblage, **faits** avec la tranche 5 de US-FW-024 (décision #262).
 
 ## Constats reportés
 
@@ -60,7 +69,7 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 4. **Écran pendant la recherche** : l'écran d'init (« Connexion… ») reste, sans libellé propre ; un buzzer qui ne trouve pas le hub ne le dit pas. *À rouvrir* au premier emprunt si l'attente intrigue (piste : « Recherche du hub… » sous « Connexion… »).
 5. **Pare-feu de Windows** : le hub sur le PC de l'emprunteur doit recevoir l'UDP 47 000 et le TCP de son port HTTP ; si le Wi-Fi de la maison est classé « public » dans Windows, Windows bloque par défaut. Hors firmware : à traiter dans la notice d'installation du hub (`quiz-live-server`).
 6. **Diffusion et isolement des clients** : certaines box isolent les clients Wi-Fi entre eux (« isolement », réseau **invité** surtout) ; la diffusion et la réponse ne passent alors pas. *À constater* au premier essai chez un emprunteur ; parade : ne pas utiliser le réseau invité.
-7. **Sécurité** : n'importe quelle machine du réseau peut répondre et se faire passer pour le hub ; le buzzer lui enverrait son compte et son mot de passe en HTTP clair (dette « Login et page de configuration en HTTP clair »). Acceptable sur le Wi-Fi d'une maison (WPA2), cible « soirée entre proches ».
+7. **Sécurité** : n'importe quelle machine du réseau peut répondre et se faire passer pour le hub ; le buzzer lui enverrait son compte et son mot de passe en HTTP clair (dette « Login et WebSocket en HTTP clair »). Acceptable sur le Wi-Fi d'une maison (WPA2), cible « soirée entre proches ».
 
 ## Sources
 

@@ -1,22 +1,22 @@
 #ifndef WEB_SOCKET_CONNECTION_OPENER_H
 #define WEB_SOCKET_CONNECTION_OPENER_H
 
-#include "BuzzerConfiguration.h"
 #include "ConnectionOpener.h"
+#include "HubAddress.h"
 
 class WebSocketsClient;
 
-// Ouvre `ws://<hôte>:<port><chemin>` vers le hub de la configuration enregistrée (US-FW-022 CA-8), lue à l'ouverture : `setup()` la remplit avant.
+// Ouvre `ws://<hôte>:<port><chemin>` vers le hub trouvé sur le réseau (US-FW-023 CA-6), lu à l'ouverture : `setup()` le remplit avant.
 class WebSocketConnectionOpener : public ConnectionOpener
 {
 private:
     WebSocketsClient &client;
-    const BuzzerConfiguration &configuration;
+    const HubAddress &hub;
     const char *path;
 
 public:
-    WebSocketConnectionOpener(WebSocketsClient &client, const BuzzerConfiguration &configuration, const char *path)
-        : client(client), configuration(configuration), path(path)
+    WebSocketConnectionOpener(WebSocketsClient &client, const HubAddress &hub, const char *path)
+        : client(client), hub(hub), path(path)
     {
     }
 

@@ -291,16 +291,16 @@ struct LoginRefusedScreen
     }
 };
 
-// D6, l'écran de configuration (US-FW-022 CA-1, CA-2, décisions #36, #65) : le `title` (« Configuration ») et la chaîne du QR `qrText`, telle que reçue, sous le bandeau de l'init. Ni consigne, ni zones, ni animation.
-// `qrText` vide (`std::nullopt`) : la chaîne ne peut pas être dessinée en QR (CA-2), le titre seul, sans carte.
-struct ConfigurationScreen
+// L'écran d'appairage (US-FW-024 CA-8) : le `title` (« Appairage »), le nom que le buzzer annonce en Bluetooth et où l'appairer dans l'application, sous le bandeau de l'init. Ni zones, ni animation.
+struct PairingScreen
 {
     std::string title;
-    std::optional<std::string> qrText;
+    std::string buzzerName;
+    std::string instruction;
 
-    bool operator==(const ConfigurationScreen &other) const
+    bool operator==(const PairingScreen &other) const
     {
-        return title == other.title && qrText == other.qrText;
+        return title == other.title && buzzerName == other.buzzerName && instruction == other.instruction;
     }
 };
 
@@ -392,6 +392,6 @@ struct ConnectionLostScreen
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen, ConfigurationScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen, PairingScreen>;
 
 #endif

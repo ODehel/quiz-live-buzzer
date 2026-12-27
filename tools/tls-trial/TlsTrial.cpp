@@ -1,6 +1,6 @@
 // Essai de flash, de tas et de comportement d'un client TLS à empreinte épinglée sur le Basic (Arduino 2.0.17) et sur l'Advance (Arduino 3.3.9) (US-FW-025 tranche 1, constats 1 et 3).
 // Compilé par l'env `esp32-tls-trial` seulement, avec tout `src/` : le firmware joué tourne tel quel (il se connecte au Wi-Fi avec la configuration enregistrée),
-// sans une ligne changée. Démarré par `initVariant()`, le crochet faible du framework Arduino 2.0.17 appelé avant `setup()` (même mécanisme que `tools/nimble-trial`).
+// sans une ligne changée. Démarré par `initVariant()`, le crochet faible du framework Arduino 2.0.17 appelé avant `setup()`.
 // Contrat d'essai provisoire (lu par le script de smoke) : lignes `TLS-TRIAL ...` sur le port série, 115 200 bauds. Code jetable : la tranche 4 le remplace.
 //
 // Une fois le Wi-Fi connecté, la tâche lit dans la configuration enregistrée (`nvs`, espace `buzzer`, clé `configuration`) `hubHost`, `hubPort` et `hubFingerprint`
