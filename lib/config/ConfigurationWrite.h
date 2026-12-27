@@ -53,6 +53,8 @@ public:
             configuration.accountName = document[FieldKey(ConfigurationField::AccountName)] | noText;
             configuration.accountPassword = document[FieldKey(ConfigurationField::AccountPassword)] | noText;
         }
+        if (!document[FieldKey(ConfigurationField::HubFingerprint)].isNull())
+            configuration.hubFingerprint = document[FieldKey(ConfigurationField::HubFingerprint)] | noText;
         std::vector<ConfigurationField> invalidFields = InvalidFields(configuration);
         // Sans compte entier écrit, le compte enregistré n'est gardé que s'il est valide ; un seul de ses deux champs écrit ne compte pas.
         if (!isAccountWritten && (isNameWritten || isPasswordWritten || !HasValidAccount(configuration)))
