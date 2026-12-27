@@ -345,6 +345,16 @@ TEST_F(BluetoothConfigurationTest, AWriteOf512BytesIsSaved)
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
+// US-FW-025 CA-5 : les cinq champs à leur longueur maximale tiennent dans les 512 octets, sans caractère que JSON échappe.
+TEST_F(BluetoothConfigurationTest, TheLongestConfigurationFitsInAWrite)
+{
+    const std::string longest = WriteOf(BuzzerConfiguration{std::string(32, 's'), std::string(63, 'p'), std::string(64, 'n'), std::string(72, 'a'), HubFingerprint});
+
+    Write(longest);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"}) << longest.size() << " bytes";
+}
+
 // Choix de Claude (constat reporté d'office) : un JSON lisible qui n'est pas un objet n'est pas l'écriture du contrat, il est illisible (CA-5).
 class NotAnObjectTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<const char *>
 {
