@@ -5,8 +5,8 @@
 
 namespace
 {
-    // Pile de la tâche : la résolution du nom, `WiFiClient::connect`, `write`, et le journal d'erreur d'Arduino sur un hub injoignable ; non mesurée.
-    constexpr uint32_t ConnectTaskStackBytes = 6144;
+    // Pile de la tâche : la poignée de main TLS (RSA), `write`, et le journal d'erreur d'Arduino sur un hub injoignable ; non mesurée, relevée au smoke test (`Stack left` de la ligne `TLS: connected`).
+    constexpr uint32_t ConnectTaskStackBytes = 12288;
     constexpr UBaseType_t ConnectTaskPriority = 1;
 
     using SharedConnection = std::shared_ptr<WiFiHttpStream::Connection>;
@@ -32,11 +32,11 @@ void WiFiHttpStream::Get(const std::string &url, const std::string &authorizatio
     const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For(url, authorization);
     if (!request)
     {
-        // `url` autre que `http://` : aucune connexion, la réponse est illisible.
+        // `url` autre que `https://` : aucune connexion, la réponse est illisible.
         reader.OnConnectionClosed();
         return;
     }
-    connection = std::make_shared<Connection>();
+    connection = std::make_shared<Connection>(hubFingerprint);
     connection->request = *request;
     auto *argument = new SharedConnection(connection);
     if (xTaskCreate(RunConnect, "http", ConnectTaskStackBytes, argument, ConnectTaskPriority, nullptr) != pdPASS)
@@ -53,13 +53,13 @@ void WiFiHttpStream::Advance()
 {
     if (!connection || !connection->finished.load())
         return;
-    WiFiClient &client = connection->client;
+    PinnedTlsClient &client = connection->client;
     while (!reader.Status() && client.available() > 0)
     {
         auto byte = static_cast<uint8_t>(client.read());
         reader.Receive(&byte, 1);
     }
-    // `connected()` d'abord : une fois la fermeture vue, `available()` compte tous les octets restants.
+    // En TLS, la fermeture n'est vue qu'une fois lus tous les octets reçus avant elle : `available()` et `connected()` rendent le reste d'un enregistrement avant de lire le suivant.
     if (!connection->connected || (!client.connected() && client.available() <= 0))
         reader.OnConnectionClosed();
 }

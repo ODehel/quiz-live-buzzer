@@ -139,11 +139,11 @@ WebSocketMessageSender messageSender{MessageSerializer{}, client};
 PhysicalButtonReader physicalButtonReader{pinBuzzReader};
 BuzzerBehavior buzzerBehavior{messageSender, localFeedback};
 LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
-// La configuration avec laquelle le buzzer joue (Wi-Fi, compte : US-FW-022 CA-8), lue dans la partition `nvs`, et le hub trouvé sur le réseau (US-FW-023 CA-6).
+// La configuration avec laquelle le buzzer joue (Wi-Fi, compte, empreinte du hub : US-FW-022 CA-8, US-FW-025 CA-4), lue dans la partition `nvs`, et le hub trouvé sur le réseau (US-FW-023 CA-6).
 // Remplis par `setup()` ; le login et le WebSocket les lisent quand ils servent, après.
 BuzzerConfiguration buzzerConfiguration;
 HubAddress hubAddress;
-ArduinoHttpPoster arduinoHttpPoster;
+ArduinoHttpPoster arduinoHttpPoster{buzzerConfiguration.hubFingerprint};
 HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, buzzerConfiguration, hubAddress};
 // Passe par `tappableZonesScreen` pour que les zones tactiles restent masquées sur l'écran de refus.
 LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
@@ -169,7 +169,7 @@ BuzzerButtonPressTranslator buzzerButtonPressTranslator{buzzerBehavior};
 // Le son d'une `url`, jingle ou son d'une question (US-FW-021 CA-1, CA-7, CA-12, CA-13) : du hub au haut-parleur, ampli allumé le temps du son ;
 // un son système (CA-11) : de son fichier de la partition `spiffs` au même haut-parleur.
 constexpr unsigned long SOUND_TIMEOUT_MS = 10000; // sans premier son, ou sans octet une fois le son commencé (CA-8)
-WiFiHttpStream soundHttpStream;
+WiFiHttpStream soundHttpStream{buzzerConfiguration.hubFingerprint};
 I2sSpeaker speaker;
 BufferedSampleOutput sampleOutput{speaker, arduinoClock};
 JingleDownloader jingleDownloader{soundHttpStream, arduinoClock, acceptedTokenTracker, sampleOutput, SOUND_TIMEOUT_MS};
@@ -184,7 +184,7 @@ SoundTask soundTask;
 // La photo d'une question (US-FW-020 CA-3, CA-8, CA-9) : téléchargée en PSRAM sans bloquer `loop()`, puis dessinée d'un coup sous le bandeau du haut. Un fichier de plus de 1 Mo, ou 10 s sans photo, laissent l'attente « Question N ».
 constexpr unsigned long PHOTO_TIMEOUT_MS = 10000;
 constexpr size_t PHOTO_MAX_BYTES = 1024 * 1024;
-WiFiHttpStream photoHttpStream;
+WiFiHttpStream photoHttpStream{buzzerConfiguration.hubFingerprint};
 PsramPhotoBuffer photoBuffer{PHOTO_MAX_BYTES};
 PhotoLoader photoLoader{photoHttpStream, arduinoClock, acceptedTokenTracker, photoBuffer, gfxScreen, PHOTO_TIMEOUT_MS, PHOTO_MAX_BYTES};
 HubMessageDispatcher hubMessageDispatcher{buzzerBehavior, soundLoop};
@@ -225,7 +225,7 @@ ArduinoTouchInterruptLine touchInterruptLine{TouchInterruptPin};
 BoardWakeUp boardWakeUp{controllerDevice, touchDevice, boardController, touchInterruptLine, arduinoClock, arduinoSleeper};
 #endif
 TokenAcquisition tokenAcquisition{httpTokenFetcher, pollingSleeper, LOGIN_RETRY_DELAY_MS};
-WebSocketConnectionOpener webSocketConnectionOpener{client, hubAddress, "/ws"};
+WebSocketConnectionOpener webSocketConnectionOpener{client, hubAddress, buzzerConfiguration.hubFingerprint, "/ws"};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS};
 // L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
@@ -242,6 +242,10 @@ HubDiscovery hubDiscovery{discoverySocket, stationConnection, arduinoClock, poll
 NetworkStartup networkStartup{configurationStore, stationConnection, hubDiscovery, pairingScreenDisplay};
 // Faux tant qu'aucune configuration valide n'est enregistrée : `loop()` ne sert alors que l'appairage, ni appui ni WebSocket.
 bool isConfigured = false;
+
+// `setup()` et `loop()` font la poignée de main TLS (RSA) du login et du WebSocket par-dessus leurs propres appels (US-FW-025) : 8 192 octets par défaut.
+// Non mesurée, relevée au smoke test (`Stack left` de la ligne `TLS: connected`).
+SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 
 void setup()
 {

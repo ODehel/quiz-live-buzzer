@@ -4,8 +4,8 @@
 
 namespace
 {
-    // Pile de la tâche : celle de `loop()`, où ce tour tournait ; non mesurée.
-    constexpr uint32_t SoundTaskStackBytes = 8192;
+    // Pile de la tâche : le tour du son, qui déchiffre le TLS du téléchargement (US-FW-025) ; non mesurée, à constater au smoke test (aucune ligne ne la donne : la poignée de main est dans la tâche « http »).
+    constexpr uint32_t SoundTaskStackBytes = 12288;
     // Au-dessus de `loop()` (1) : le son interrompt le dessin d'un écran. Sur le même cœur que `loop()`,
     // le seul placement mesuré avec les bibliothèques recompilées (programme d'essai, décision #253) : aucune image décalée, aucun trou.
     constexpr UBaseType_t SoundTaskPriority = 2;
