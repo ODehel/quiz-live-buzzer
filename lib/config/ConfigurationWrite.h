@@ -12,7 +12,7 @@
 #include "ConfigurationValidation.h"
 
 // La lecture de l'écriture `configuration` du contrat Bluetooth (US-FW-024 CA-4 à CA-6) : la configuration à enregistrer,
-// ou les champs fautifs dans l'ordre wifiSsid, wifiPassword, accountName, accountPassword (CA-5).
+// ou les champs fautifs dans l'ordre wifiSsid, wifiPassword, accountName, accountPassword (CA-5), hubFingerprint (US-FW-025 CA-6).
 class ConfigurationWrite
 {
 public:
@@ -20,7 +20,7 @@ public:
     static constexpr size_t MaxBytes = 512;
 
 private:
-    // Les deux champs du compte, à la fin de la liste (CA-5 : leur ordre suit ceux du Wi-Fi), chacun une fois.
+    // Les deux champs du compte, chacun une fois et à leur place dans l'ordre du contrat (CA-5) : celui de `ConfigurationField`.
     static void MarkTheWholeAccountInvalid(std::vector<ConfigurationField> &invalidFields)
     {
         invalidFields.erase(std::remove_if(invalidFields.begin(), invalidFields.end(), [](ConfigurationField field)
@@ -28,16 +28,18 @@ private:
                             invalidFields.end());
         invalidFields.push_back(ConfigurationField::AccountName);
         invalidFields.push_back(ConfigurationField::AccountPassword);
+        std::sort(invalidFields.begin(), invalidFields.end());
     }
 
 public:
     using Reading = std::variant<BuzzerConfiguration, std::vector<ConfigurationField>>;
 
-    // `saved` : la configuration telle qu'enregistrée (`ConfigurationStore::LoadAsSaved`). Le compte, s'il n'est pas écrit, en est repris ;
-    // sans elle, vide. Un champ à null n'est pas écrit ; un champ d'un autre type qu'un texte est lu vide.
+    // `saved` : la configuration telle qu'enregistrée (`ConfigurationStore::LoadAsSaved`). Le compte et l'empreinte du hub, s'ils ne sont pas écrits, en sont repris ;
+    // sans elle, vides. Un champ à null n'est pas écrit ; un champ d'un autre type qu'un texte est lu vide.
     static Reading Read(const std::string &written, const std::optional<BuzzerConfiguration> &saved)
     {
         JsonDocument document;
+        // Illisible ou trop longue : les quatre champs de US-FW-024 CA-5, sans l'empreinte (contrat inchangé par US-FW-025).
         if (written.size() > MaxBytes || deserializeJson(document, written) || !document.is<JsonObject>())
             return std::vector<ConfigurationField>{ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName,
                                                    ConfigurationField::AccountPassword};

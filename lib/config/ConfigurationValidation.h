@@ -1,11 +1,14 @@
 #ifndef CONFIGURATION_VALIDATION_H
 #define CONFIGURATION_VALIDATION_H
 
+#include <algorithm>
+#include <cctype>
 #include <cstddef>
 #include <string>
 #include <vector>
 #include "BuzzerConfiguration.h"
 
+// Dans l'ordre de US-FW-024 CA-5, puis `hubFingerprint` (US-FW-025 CA-6) : `ConfigurationWrite` trie les champs fautifs avec lui.
 enum class ConfigurationField
 {
     WifiSsid,
@@ -56,6 +59,14 @@ inline bool HasLengthWithin(const std::string &value, const LengthBounds &bounds
     return value.size() >= bounds.minimum && value.size() <= bounds.maximum;
 }
 
+// Le SHA-256 du certificat du hub : 64 chiffres hexadécimaux exactement, en minuscules ou en majuscules (US-FW-025 CA-4).
+inline bool IsSha256Fingerprint(const std::string &value)
+{
+    constexpr size_t digits = 64;
+    return value.size() == digits && std::all_of(value.begin(), value.end(), [](unsigned char character)
+                                                 { return std::isxdigit(character) != 0; });
+}
+
 // Le nom et le mot de passe du compte sont tous deux dans leurs bornes (CA-7) : un compte enregistré, pour US-FW-024 (CA-3, CA-5).
 inline bool HasValidAccount(const BuzzerConfiguration &configuration)
 {
@@ -63,7 +74,7 @@ inline bool HasValidAccount(const BuzzerConfiguration &configuration)
            HasLengthWithin(configuration.accountPassword, ConfigurationBounds::AccountPassword);
 }
 
-// Les champs hors de leurs bornes, dans l'ordre de US-FW-024 CA-5 (US-FW-022 CA-7) ; aucun : la configuration est valide.
+// Les champs hors de leurs bornes (US-FW-022 CA-7, US-FW-025 CA-4), dans l'ordre de `ConfigurationField` ; aucun : la configuration est valide.
 inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &configuration)
 {
     std::vector<ConfigurationField> invalidFields;
@@ -75,6 +86,8 @@ inline std::vector<ConfigurationField> InvalidFields(const BuzzerConfiguration &
         invalidFields.push_back(ConfigurationField::AccountName);
     if (!HasLengthWithin(configuration.accountPassword, ConfigurationBounds::AccountPassword))
         invalidFields.push_back(ConfigurationField::AccountPassword);
+    if (!IsSha256Fingerprint(configuration.hubFingerprint))
+        invalidFields.push_back(ConfigurationField::HubFingerprint);
     return invalidFields;
 }
 
