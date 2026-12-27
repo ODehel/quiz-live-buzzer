@@ -65,8 +65,8 @@
 
 | Build | `main` (`2f8b89a`) | Tranche 4 | Différence |
 |---|---|---|---|
-| Basic `esp32` (2 031 616 octets) | 1 673 645 octets (82,4 %), RAM 57 064 | 1 676 989 octets (82,5 %), RAM 57 116 | +3 344 octets, RAM +52 |
-| Advance `esp32-advance` (4 194 304 octets) | 2 066 863 octets (49,3 %), RAM 68 376 | 1 999 619 octets (47,7 %), RAM 68 440 | −67 244 octets, RAM +64 |
+| Basic `esp32` (2 031 616 octets) | 1 673 645 octets (82,4 %), RAM 57 064 | 1 676 985 octets (82,5 %), RAM 57 116 | +3 340 octets, RAM +52 |
+| Advance `esp32-advance` (4 194 304 octets) | 2 066 863 octets (49,3 %), RAM 68 376 | 1 999 615 octets (47,7 %), RAM 68 440 | −67 248 octets, RAM +64 |
 
 `HTTPClient` et la bibliothèque WebSockets liaient déjà mbedTLS dans `main`, d'où le faible écart du Basic. La baisse de l'Advance vient probablement du paquet de certificats racine, que la bibliothèque WebSockets n'appelle plus (**déduit**, non vérifié).
 
