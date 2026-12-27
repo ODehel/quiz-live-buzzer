@@ -105,6 +105,13 @@ TEST_P(SixKeyBlockTest, IsLoadedAsSavedWithoutItsHubAddress)
     EXPECT_EQ(*loaded, withoutFingerprint);
 }
 
+TEST_P(SixKeyBlockTest, IsNotAValidConfiguration)
+{
+    storage.block = GetParam().block;
+
+    EXPECT_FALSE(store.Load().has_value());
+}
+
 INSTANTIATE_TEST_SUITE_P(
     ConfigurationStoreTest,
     SixKeyBlockTest,
@@ -190,6 +197,8 @@ INSTANTIATE_TEST_SUITE_P(
                       }},
         UnusableBlock{"AccountPasswordMissing",
                       [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document.remove("accountPassword"); }); }},
+        UnusableBlock{"HubFingerprintMissing",
+                      [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document.remove("hubFingerprint"); }); }},
         UnusableBlock{"WifiSsidAsNumber",
                       [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document["wifiSsid"] = 12345; }); }},
         UnusableBlock{"AccountPasswordNull",

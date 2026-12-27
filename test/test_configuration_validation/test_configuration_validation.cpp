@@ -93,7 +93,7 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"SeventyThreeBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(73, 'a')), {ConfigurationField::AccountPassword}}),
     CaseName);
 
-// US-FW-025 CA-4 : 64 chiffres hexadécimaux exactement, casse libre ; les caractères refusés sont les voisins de '0'-'9', 'A'-'F' et 'a'-'f'.
+// US-FW-025 CA-4 : 64 chiffres hexadécimaux exactement, casse libre ; ni séparateur ':' (la forme d'openssl), ni octet nul.
 INSTANTIATE_TEST_SUITE_P(
     HubFingerprint,
     ConfigurationFieldBoundTest,

@@ -84,6 +84,21 @@ TEST_F(NetworkStartupTest, ShowsThePairingScreenAloneWithAnInvalidConfiguration)
     EXPECT_FALSE(wifi.begunSsid.has_value());
 }
 
+// US-FW-025 CA-9 : un buzzer d'avant l'empreinte (un compte et un Wi-Fi valides) ne rejoint ni le Wi-Fi ni le hub ; l'écran demande de le réappairer.
+TEST_F(NetworkStartupTest, ShowsThePairingScreenAloneWithoutAHubFingerprint)
+{
+    BuzzerConfiguration withoutFingerprint = ValidConfiguration();
+    withoutFingerprint.hubFingerprint = "";
+    store.Save(withoutFingerprint);
+    socket.Schedule(2500, HubAnswerText, "192.168.0.12");
+
+    EXPECT_FALSE(networkStartup.Run().has_value());
+
+    EXPECT_EQ(screen.shown, (std::vector<ShownScreen>{{0, ScreenPresenter{}.ScreenForPairing(buzzerName)}}));
+    EXPECT_FALSE(wifi.begunSsid.has_value());
+    EXPECT_EQ(socket.openCount, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
