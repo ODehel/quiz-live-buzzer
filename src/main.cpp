@@ -3,6 +3,9 @@
 #include <string>
 #include <WebSocketsClient.h>
 #include <WiFi.h>
+#ifdef BOARD_CROWPANEL_ADVANCE
+#include <mbedtls/platform.h>
+#endif
 #if __has_include(<esp_mac.h>)
 #include <esp_mac.h>
 #else
@@ -253,6 +256,8 @@ void setup()
     WiFi.persistent(false);
     Serial.begin(115200);
 #ifdef BOARD_CROWPANEL_ADVANCE
+    // Avant toute connexion : la mémoire de mbedTLS en PSRAM. Une connexion TLS demande deux blocs d'environ 17 Ko d'un seul tenant, que la RAM interne n'a plus quand le Bluetooth et le Wi-Fi tournent ensemble (US-FW-025 constat 10).
+    mbedtls_platform_set_calloc_free(ps_calloc, free);
     // Le bus d'abord : le GT911 de l'Advance (0x5D) est sur le même que le contrôleur (0x30). Puis l'attente des deux puces (décision #249), avant le rétro-éclairage et le tactile.
     // Une puce muette n'arrête pas le démarrage : l'écran peut rester noir, le tactile muet.
     boardController.Begin();
