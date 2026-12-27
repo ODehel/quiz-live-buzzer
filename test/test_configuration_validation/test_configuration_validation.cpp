@@ -37,11 +37,11 @@ TEST(ConfigurationValidationTest, AConfigurationWithinAllBoundsHasNoInvalidField
 
 TEST(ConfigurationValidationTest, ListsEveryFieldOutOfItsBoundsInTheOrderOfTheContract)
 {
-    const BuzzerConfiguration configuration{"", "short", "", "short", HubFingerprint};
+    const BuzzerConfiguration configuration{"", "short", "", "short", "short"};
 
     EXPECT_EQ(InvalidFields(configuration),
               (std::vector<ConfigurationField>{ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName,
-                                               ConfigurationField::AccountPassword}));
+                                               ConfigurationField::AccountPassword, ConfigurationField::HubFingerprint}));
 }
 
 class ConfigurationFieldBoundTest : public ::testing::TestWithParam<FieldCase>
@@ -91,6 +91,23 @@ INSTANTIATE_TEST_SUITE_P(
         FieldCase{"TwelveBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(12, 'a')), {}},
         FieldCase{"SeventyTwoBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(72, 'a')), {}},
         FieldCase{"SeventyThreeBytes", WithText(&BuzzerConfiguration::accountPassword, std::string(73, 'a')), {ConfigurationField::AccountPassword}}),
+    CaseName);
+
+// US-FW-025 CA-4 : 64 chiffres hexadécimaux exactement, casse libre ; les caractères refusés sont les voisins de '0'-'9', 'A'-'F' et 'a'-'f'.
+INSTANTIATE_TEST_SUITE_P(
+    HubFingerprint,
+    ConfigurationFieldBoundTest,
+    ::testing::Values(
+        FieldCase{"Empty", WithText(&BuzzerConfiguration::hubFingerprint, ""), {ConfigurationField::HubFingerprint}},
+        FieldCase{"SixtyThreeDigits", WithText(&BuzzerConfiguration::hubFingerprint, std::string(63, 'a')), {ConfigurationField::HubFingerprint}},
+        FieldCase{"SixtyFourDigits", WithText(&BuzzerConfiguration::hubFingerprint, std::string(64, 'a')), {}},
+        FieldCase{"SixtyFiveDigits", WithText(&BuzzerConfiguration::hubFingerprint, std::string(65, 'a')), {ConfigurationField::HubFingerprint}},
+        FieldCase{"EveryLowercaseDigit", WithText(&BuzzerConfiguration::hubFingerprint, std::string(48, '0') + "0123456789abcdef"), {}},
+        FieldCase{"EveryUppercaseDigit", WithText(&BuzzerConfiguration::hubFingerprint, std::string(48, '0') + "0123456789ABCDEF"), {}},
+        FieldCase{"LowercaseG", WithText(&BuzzerConfiguration::hubFingerprint, std::string(63, 'a') + "g"), {ConfigurationField::HubFingerprint}},
+        FieldCase{"UppercaseG", WithText(&BuzzerConfiguration::hubFingerprint, "G" + std::string(63, 'a')), {ConfigurationField::HubFingerprint}},
+        FieldCase{"Colon", WithText(&BuzzerConfiguration::hubFingerprint, std::string(32, 'a') + ":" + std::string(31, 'a')), {ConfigurationField::HubFingerprint}},
+        FieldCase{"NullByte", WithText(&BuzzerConfiguration::hubFingerprint, std::string(63, 'a') + std::string(1, '\0')), {ConfigurationField::HubFingerprint}}),
     CaseName);
 
 int main(int argc, char **argv)
