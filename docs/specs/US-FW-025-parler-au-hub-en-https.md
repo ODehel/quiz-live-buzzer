@@ -1,8 +1,8 @@
 # US-FW-025 — Parler au hub en HTTPS
 
 - **Couche** : logique (`lib/startup/`, `lib/config/`) et adaptateur (`src/`, client TLS)
-- **Statut** : À implémenter. Rédigée le 2026-12-25 (`docs(specs): log in the buzzer over HTTPS`, décision #260). Aucun code.
-- **Dépend du hub** : **oui**, trois choses nouvelles, à spécifier et coder dans `quiz-live-server` (section « À reporter dans quiz-live-server ») : le hub sert en TLS, il génère son certificat, il en publie l'empreinte. Et **dépend d'Angular** : l'empreinte passe par l'écran d'appairage (US-FW-024).
+- **Statut** : **Implémentée (CA-1 à CA-9) le 2026-12-27** (tranche 4, `feat(startup): talk to the hub over HTTPS with a pinned certificate`, décision #263), **non constatée sur carte** : smoke test à jouer sur l'Advance ; le Basic n'est que compilé. Rédigée le 2026-12-25 (décision #260).
+- **Dépend du hub** : **oui**, il sert en TLS seul, génère son certificat et en publie l'empreinte (US-024 du hub, **codée**) : `GET /api/v1/certificate/fingerprint`, jeton `admin`, 64 chiffres hexadécimaux **en minuscules**. Et **dépend d'Angular** : il lit cette route et écrit `hubFingerprint` à l'appairage (US-ANG-013, **codée** ; US-FW-024).
 
 ## User story
 
@@ -13,7 +13,7 @@
 ## Contexte
 
 - SonarQube Cloud signale `cpp:S5332` (« Using HTTP is insecure ») sur l'URL du login (`lib/startup/HttpTokenFetcher.h`) : la porte de `main` est rouge depuis le 2026-12-18 (Security Rating B). `NOSONAR` est interdit (décision #175) ; **choix d'Olivier du 2026-12-25 : passer en HTTPS** plutôt que d'accepter l'alerte.
-- Tout le trafic buzzer ↔ hub est aujourd'hui en clair : `POST /api/v1/token` (identifiants), `ws://` (jeton), `GET` des jingles et des photos (jeton `Bearer`). La dette « Login et WebSocket en HTTP clair » (`DEBTS.md`) le constate.
+- Avant cette US, tout le trafic buzzer ↔ hub était en clair : `POST /api/v1/token` (identifiants), `ws://` (jeton), `GET` des jingles et des photos (jeton `Bearer`). La dette « Login et WebSocket en HTTP clair » est soldée par la tranche 4.
 - Le hub est **trouvé par UDP à une adresse IP qui change** selon le PC (US-FW-023) : **aucune autorité publique ne peut signer** son certificat, et un certificat lié à une IP n'a pas de sens.
 
 ## Choix d'Olivier (2026-12-25, décision #260)
@@ -46,7 +46,39 @@
 
 **Preuves attendues** : l'URL, le refus de `http`, la validation et l'enregistrement de l'empreinte par des tests natifs en `lib/` (client TLS simulé) ; la comparaison d'empreinte par un test natif sur des certificats fixes ; l'adaptateur TLS compilé par la CI ; le contrôle contre le vrai hub, puis contre un hub au certificat différent, par un smoke test.
 
+## Tranche 4 : câblage (2026-12-27, décision #263)
+
+| CA | Code | Preuve |
+|---|---|---|
+| CA-1 | `HttpTokenFetcher` ; `ArduinoHttpPoster` (`src/`) sur `PinnedTlsClient` | `HttpTokenFetcherTest.PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadAtTheLogin` |
+| CA-2 | `WebSocketConnectionOpener` (`beginSSL`) et `PinnedWebSocketsNetwork` (`src/`) | compilé par la CI ; smoke test |
+| CA-3 | `HttpGetRequest` (`https` seul, port 443 par défaut) ; `WiFiHttpStream` (`src/`) sur `PinnedTlsClient` | `HttpGetRequestTest.*`, `RefusedUrlTest.HasNoRequest` (dont `http://`), `PortBoundTest` (`test_http_stream`) |
+| CA-4 | `BuzzerConfiguration::hubFingerprint`, `IsSha256Fingerprint`, `ConfigurationStore` | `HubFingerprint/ConfigurationFieldBoundTest` (0, 63, 64, 65 chiffres, minuscules, majuscules, caractère non hexadécimal, octet nul), `SavesTheFiveFieldsInOneBlock`, `LoadsTheSavedConfigurationUnchanged` |
+| CA-5 | `ConfigurationWrite`, `BluetoothIdentity` | `SavesTheWrittenHubFingerprint`, `TheLongestConfigurationFitsInAWrite`, `WithoutAHubFingerprintGivesTheSavedAccountAlone` |
+| CA-6 | `ConfigurationWrite` | `FieldOutOfItsBoundsTest` (quatre cas `hubFingerprint` : rien d'enregistré, champ notifié, pas de redémarrage), `KeepsTheSavedAccountWhenOnlyTheWifiIsWritten` et `AHubFingerprintWrittenAsNullKeepsTheSavedOne` (gardée), `WithoutAValidHubFingerprintTest` |
+| CA-7, CA-8 | `PinnedTlsClient` (`src/`) : `setInsecure()`, puis `verify(empreinte, nullptr)` du framework avant que `connect` ne rende un succès ; sinon `stop()` et 0 | `verify` constaté sur les deux cartes par l'essai de la tranche 1 (2026-12-25 et 26 : bonne empreinte acceptée, mauvaise refusée sans octet applicatif, dates ignorées) ; statut négatif rendu `Failed` : `FailsEvenWhenTheBodyCarriesAToken` ; la classe elle-même : compilée, smoke test |
+| CA-9 | `ConfigurationStore::Load` sans valeur, donc `NetworkStartup` affiche l'écran d'appairage existant | `ShowsThePairingScreenAloneWithoutAHubFingerprint`, `SixKeyBlockTest.IsNotAValidConfiguration` |
+
+**Écart avec les « Preuves attendues »** : pas de test natif de la comparaison d'empreinte sur des certificats fixes. Elle est faite par `verify` du framework, que les tests natifs ne lient pas.
+
+**Flash et RAM statique** (CI) :
+
+| Build | `main` (`2f8b89a`) | Tranche 4 | Différence |
+|---|---|---|---|
+| Basic `esp32` (2 031 616 octets) | 1 673 645 octets (82,4 %), RAM 57 064 | 1 676 989 octets (82,5 %), RAM 57 116 | +3 344 octets, RAM +52 |
+| Advance `esp32-advance` (4 194 304 octets) | 2 066 863 octets (49,3 %), RAM 68 376 | 1 999 619 octets (47,7 %), RAM 68 440 | −67 244 octets, RAM +64 |
+
+`HTTPClient` et la bibliothèque WebSockets liaient déjà mbedTLS dans `main`, d'où le faible écart du Basic. La baisse de l'Advance vient probablement du paquet de certificats racine, que la bibliothèque WebSockets n'appelle plus (**déduit**, non vérifié).
+
+**Lignes série**, une par connexion TLS (login, WebSocket, son, photo), jamais de secret :
+- `TLS: connected to <hôte>:<port> in <n> ms, certificate accepted. Free internal heap: <n>, lowest <n>. Stack left: <n>.` (octets ; `lowest` depuis le démarrage)
+- `TLS: certificate refused from <hôte>:<port>, nothing sent.`
+- `TLS: could not connect to <hôte>:<port>.`
+
 ## À reporter dans quiz-live-server
+
+Fait par US-024 du hub (décision #289 du hub), qui fait foi ; la demande d'origine :
+
 
 - Servir **HTTP et WebSocket en TLS** sur le **même port** que maintenant (le port de la découverte UDP, US-FW-023, ne change pas) ; TLS 1.2 au moins.
 - Générer au premier démarrage une paire clé / certificat auto-signé (durée de vie longue, plusieurs années), la garder dans un dossier de données du hub, la **réutiliser** ensuite : une empreinte qui change à chaque lancement obligerait à réappairer tous les buzzers.
@@ -55,23 +87,29 @@
 
 ## Constats reportés d'office
 
-1. **Place sur le Basic** : la partition d'application du Basic fait 1 310 720 octets et le build `esp32` y occupait 82,8 % à `cd23b5f` (`JALON-ecrans-des-maquettes.md`, constat flash, à relire sur la CI) ; un client TLS (mbedTLS) et sa mémoire vive ne sont **pas mesurés**. La tranche 1 le mesure avant tout le reste ; si le Basic ne tient pas, la décision revient à Olivier (l'Advance a 16 Mo de flash).
+1. **Place sur le Basic** : la partition d'application du Basic fait 1 310 720 octets et le build `esp32` y occupait 82,8 % à `cd23b5f` (`JALON-ecrans-des-maquettes.md`, constat flash, à relire sur la CI). **Levé** : le client TLS tient (tableau de la tranche 4) ; environ 40 Ko de tas interne par connexion (essai de la tranche 1).
 2. **Certificat renouvelé** : si le hub perd son certificat (dossier supprimé, nouveau PC), toutes les empreintes sont fausses : il faut réappairer chaque buzzer (CA-9). Pas de renouvellement prévu.
-3. **Validité et date** : l'ESP32 n'a pas d'horloge fiable ; la comparaison d'empreinte **ignore les dates** du certificat (à vérifier à la tranche 1 : l'API du framework Arduino 2.0.17 peut vérifier les dates avant l'empreinte).
+3. **Validité et date** : l'ESP32 n'a pas d'horloge fiable ; la comparaison d'empreinte **ignore les dates** du certificat, **constaté** sur les deux cartes à la tranche 1.
 4. **Hôte et empreinte** : le certificat n'est pas lié à une IP ; seul le SHA-256 compte.
 5. **Découverte UDP en clair** : l'annonce `BUZZOLIVE?HUB` reste en clair ; elle n'authentifie rien et n'en a plus besoin, l'empreinte le fait.
+
+6. **Choix de Claude de la tranche 4** (démarrage, hors partie jouée) : un bloc enregistré sans empreinte valide est une configuration invalide, l'écran d'appairage existant s'affiche et sa consigne (« Dans Buzz’O’Live sur le PC : Buzzers > Ajouter ») est la ligne de CA-9 ; une écriture sans `hubFingerprint` alors qu'aucune empreinte valide n'est enregistrée est refusée (`{"invalid":["hubFingerprint"]}`) ; ce champ vient après `accountPassword` dans `invalid` ; `null` vaut absent ; un JSON illisible ou trop long rend toujours les quatre champs d'origine ; minuscules et majuscules acceptées.
+7. **512 octets** : les cinq champs à leur longueur maximale y tiennent (`TheLongestConfigurationFitsInAWrite`), sauf si plus d'une centaine de leurs caractères sont échappés par JSON (`"`, `\`) : écriture alors refusée (US-FW-024 constat 15).
+8. **Bibliothèque WebSockets** : sa couche ESP32 n'appelle pas `setInsecure()` quand on lui donne une empreinte (la connexion échoue) et cherche l'hôte dans le certificat. Le firmware fournit donc la couche réseau (`WEBSOCKETS_NETWORK_TYPE=10`), pour `ws://` comme pour `wss://` : aucune connexion en clair n'est possible. La version publiée 2.7.3 ne compile pas ainsi (issue #975) : le commit qui la corrige est épinglé (dette).
+9. **Délais** : 5 s pour la connexion TCP, puis 5 s pour la poignée de main (120 s par défaut dans le framework). `loop()` peut donc attendre environ 10 s à chaque tentative de reconnexion du WebSocket contre un hub qui accepte la connexion sans répondre, 5 s auparavant.
+10. **Mémoire de l'Advance** : jusqu'à quatre connexions TLS à la fois (WebSocket, login de renouvellement, son, photo) pour 101 Ko de tas interne libre : les allocations de mbedTLS vont en PSRAM (`CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC`). Les piles qui font du TLS passent à 12 288 octets. Creux du tas, piles et débit du son en TLS : **à mesurer** au smoke test.
 
 ## Découpage proposé (une PR par session)
 
 | Tranche | Dépôt | Contenu |
 |---|---|---|
-| 1 | firmware | `chore(build)` essai : client TLS à empreinte sur le Basic, flash et tas mesurés (constats 1 et 3) |
-| 2 | hub | `feat` : TLS, certificat persistant, empreinte publiée |
-| 3 | Angular | `feat` : confiance au certificat, lecture de l'empreinte, écriture au buzzer à l'appairage |
-| 4 | firmware | `feat(startup)` : CA-1 à CA-9 câblés (login, WSS, GET) ; **la dette Sonar est soldée ici** |
+| 1 | firmware | **Faite** : `chore(build)` essai, client TLS à empreinte sur le Basic puis l'Advance, flash et tas mesurés (constats 1 et 3) ; retiré à la tranche 4 |
+| 2 | hub | **Faite** (US-024 du hub) : `feat` : TLS, certificat persistant, empreinte publiée |
+| 3 | Angular | **Faite** (US-ANG-013) : `feat` : confiance au certificat, lecture de l'empreinte, écriture au buzzer à l'appairage |
+| 4 | firmware | **Faite** : `feat(startup)`, CA-1 à CA-9 câblés (login, WSS, GET) ; **la dette Sonar est soldée ici** |
 
-La porte Sonar de `main` reste rouge jusqu'à la tranche 4 (choix d'Olivier).
+La porte Sonar de `main` est restée rouge jusqu'à la tranche 4 (choix d'Olivier).
 
 ## Sources
 
-`lib/startup/HttpTokenFetcher.h`, `lib/sound/HttpGetRequest.h`, US-FW-004, US-FW-005, US-FW-020, US-FW-021, US-FW-022, US-FW-023, US-FW-024, `DEBTS.md` (« Login et WebSocket en HTTP clair »), décisions #175 (garde Sonar) et #260.
+`lib/startup/HttpTokenFetcher.h`, `lib/sound/HttpGetRequest.h`, US-FW-004, US-FW-005, US-FW-020, US-FW-021, US-FW-022, US-FW-023, US-FW-024, US-024 du hub, US-ANG-013, décisions #175 (garde Sonar), #260 et #263.
