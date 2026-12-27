@@ -69,12 +69,12 @@ TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
     EXPECT_FALSE(store.Load().has_value());
 }
 
-// Le format du bloc (CA-17) : quatre clés, sans l'adresse du hub, qui se cherche sur le réseau (US-FW-023).
-TEST_F(ConfigurationStoreTest, SavesTheFourFieldsInOneBlock)
+// Le format du bloc (CA-17) : cinq clés, dont l'empreinte du hub (US-FW-025 CA-4), sans son adresse, qui se cherche sur le réseau (US-FW-023).
+TEST_F(ConfigurationStoreTest, SavesTheFiveFieldsInOneBlock)
 {
     store.Save(ValidConfiguration());
 
-    EXPECT_EQ(storage.block, R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})");
+    EXPECT_EQ(storage.block, R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret","hubFingerprint":")" + HubFingerprint + R"("})");
 }
 
 struct SixKeyBlock
@@ -88,19 +88,21 @@ std::ostream &operator<<(std::ostream &out, const SixKeyBlock &sixKeyBlock)
     return out << sixKeyBlock.name;
 }
 
-// US-FW-022 CA-8, constat 23 : le bloc à six clés d'un buzzer déjà configuré reste lisible, quelle que soit l'adresse du hub qu'il porte.
+// US-FW-022 CA-8, constat 23 : le bloc à six clés d'un ancien buzzer reste lisible, quelle que soit l'adresse du hub qu'il porte ; il n'a pas d'empreinte (US-FW-025 CA-9).
 class SixKeyBlockTest : public ConfigurationStoreTest, public ::testing::WithParamInterface<SixKeyBlock>
 {
 };
 
-TEST_P(SixKeyBlockTest, IsLoadedWithoutItsHubAddress)
+TEST_P(SixKeyBlockTest, IsLoadedAsSavedWithoutItsHubAddress)
 {
     storage.block = GetParam().block;
 
-    const std::optional<BuzzerConfiguration> loaded = store.Load();
+    const std::optional<BuzzerConfiguration> loaded = store.LoadAsSaved();
 
+    BuzzerConfiguration withoutFingerprint = ValidConfiguration();
+    withoutFingerprint.hubFingerprint = "";
     ASSERT_TRUE(loaded.has_value());
-    EXPECT_EQ(*loaded, ValidConfiguration());
+    EXPECT_EQ(*loaded, withoutFingerprint);
 }
 
 INSTANTIATE_TEST_SUITE_P(

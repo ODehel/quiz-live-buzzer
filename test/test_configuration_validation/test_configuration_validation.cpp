@@ -37,7 +37,7 @@ TEST(ConfigurationValidationTest, AConfigurationWithinAllBoundsHasNoInvalidField
 
 TEST(ConfigurationValidationTest, ListsEveryFieldOutOfItsBoundsInTheOrderOfTheContract)
 {
-    const BuzzerConfiguration configuration{"", "short", "", "short"};
+    const BuzzerConfiguration configuration{"", "short", "", "short", HubFingerprint};
 
     EXPECT_EQ(InvalidFields(configuration),
               (std::vector<ConfigurationField>{ConfigurationField::WifiSsid, ConfigurationField::WifiPassword, ConfigurationField::AccountName,

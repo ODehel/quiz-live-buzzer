@@ -52,7 +52,7 @@ TEST_F(BluetoothConfigurationTest, SavesAValidWifiAndAccount)
 {
     Write(ValidWifiAndAccount);
 
-    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret"}));
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret", ""}));
 }
 
 TEST_F(BluetoothConfigurationTest, NotifiesThatAValidWriteIsSaved)
@@ -92,17 +92,19 @@ TEST_F(BluetoothConfigurationTest, KeepsTheSavedAccountWhenOnlyTheWifiIsWritten)
 
     Write(ValidWifiOnly);
 
-    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "quiz_buzzer_01", "account-secret"}));
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "quiz_buzzer_01", "account-secret", HubFingerprint}));
 }
 
-// Le bloc à six clés d'un buzzer déjà configuré (US-FW-022 constat 23) : son compte est gardé, le bloc est réécrit à quatre clés.
+// Le bloc à six clés d'un buzzer déjà configuré (US-FW-022 constat 23) : son compte est gardé.
 TEST_F(BluetoothConfigurationTest, KeepsTheAccountOfAnOldSixKeyBlock)
 {
     storage.block = R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","hubHost":"192.168.1.183","hubPort":3000,"accountName":"quiz_buzzer_01","accountPassword":"account-secret"})";
 
     Write(ValidWifiOnly);
 
-    EXPECT_EQ(storage.block, R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})");
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_01");
+    EXPECT_EQ(store.LoadAsSaved()->accountPassword, "account-secret");
 }
 
 // US-FW-024 CA-4 : un compte écrit remplace le compte enregistré, même valide.
@@ -403,15 +405,6 @@ TEST_F(BluetoothConfigurationTest, NeverRestartsWithoutAWrite)
     bluetooth.Poll();
 
     EXPECT_EQ(restarter.restartCount, 0);
-}
-
-// US-FW-024 CA-5 : les clés inconnues sont ignorées, donc jamais enregistrées ; Angular écrit déjà `hubFingerprint` (US-FW-025, à venir).
-TEST_F(BluetoothConfigurationTest, IgnoresTheHubFingerprintWrittenByAngular)
-{
-    Write(R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret","hubFingerprint":")" + std::string(64, 'a') + R"("})");
-
-    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
-    EXPECT_EQ(storage.block, ValidWifiAndAccount);
 }
 
 // Choix de Claude (constat reporté d'office) : un champ d'un autre type qu'un texte est lu vide, donc hors bornes, comme le bloc enregistré (US-FW-022 CA-8).
