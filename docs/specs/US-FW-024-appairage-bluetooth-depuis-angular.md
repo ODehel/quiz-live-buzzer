@@ -1,7 +1,7 @@
 # US-FW-024 — Appairage Bluetooth depuis Angular
 
 - **Couche** : logique (`lib/config/`, `lib/startup/`), adaptateur (`src/`, Bluetooth basse consommation) et rendu (écran d'appairage)
-- **Statut** : **CA-2 à CA-11 tenus en logique, CA-1 implémenté depuis le 2026-12-26** (tranche 5, `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262), **sauf CA-5 pour une écriture de plus de 512 octets** : NimBLE la refuse, `result` ne notifie rien (constat 15) ; **rien n'est constaté sur le matériel** avec ce code. Rédigée le 2026-12-19 (décision #239) ; tranche 1 le 2026-12-20 (essai de flash, décision #242 : la pile tient, contrôle à la main sur le Basic) ; tranche 3 le 2026-12-20 (logique dormante, décision #243).
+- **Statut** : **CA-1 à CA-11 tenus depuis le 2026-12-26** (tranche 5, `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262), **sauf CA-5 pour une écriture de plus de 512 octets** : NimBLE la refuse, `result` ne notifie rien (constat 15) ; **constatés sur l'Advance** depuis Chrome (smoke test du 2026-12-27, 40 sur 40), sauf le retour de l'écran d'init sans redémarrage (CA-9) et le `400` (CA-2, CA-11) ; le Basic n'est que compilé. Rédigée le 2026-12-19 (décision #239) ; tranche 1 le 2026-12-20 (essai de flash, décision #242 : la pile tient, contrôle à la main sur le Basic) ; tranche 3 le 2026-12-20 (logique dormante, décision #243).
 - **Dépend du hub** : non (l'adresse du hub vient de US-FW-023). **Dépend d'Angular** : un écran « Buzzers › Ajouter » qui écrit par Web Bluetooth (corps de la PR, « À reporter dans quiz-live-angular »).
 
 ## User story
@@ -33,7 +33,7 @@
 
 ## Contrat Bluetooth (choix de Claude, constats reportés d'office : démarrage, hors partie jouée)
 
-- **Nom** : `BuzzOLive-XXXX`, XXXX = les 4 derniers chiffres hexadécimaux, en majuscules, de l'adresse MAC **Bluetooth** du buzzer (MAC de base + 1 sur ce buzzer, constaté le 2026-12-20 : le framework Arduino 2.0.17 est configuré à deux adresses universelles, où station Wi-Fi = base et Bluetooth = base + 1 ; la règle « + 2 » est celle de quatre adresses ; toujours lue par `esp_read_mac(…, ESP_MAC_BT)`, avant même d'initialiser la pile). L'annonce (31 octets au plus) porte les drapeaux et l'**UUID du service** (21 octets) ; le **nom** va dans la **réponse au scan** (16 octets), que Chrome lit pour sa liste.
+- **Nom** : `BuzzOLive-XXXX`, XXXX = les 4 derniers chiffres hexadécimaux, en majuscules, de l'adresse MAC **Bluetooth** du buzzer (MAC de base + 1, constaté sur le Basic le 2026-12-20 et sur l'Advance le 2026-12-27 : le framework Arduino 2.0.17 est configuré à deux adresses universelles, où station Wi-Fi = base et Bluetooth = base + 1 ; la règle « + 2 » est celle de quatre adresses ; toujours lue par `esp_read_mac(…, ESP_MAC_BT)`, avant même d'initialiser la pile). L'annonce (31 octets au plus) porte les drapeaux et l'**UUID du service** (21 octets) ; le **nom** va dans la **réponse au scan** (16 octets), que Chrome lit pour sa liste.
 - **Un service** à UUID propre au projet, annoncé pour que Chrome filtre la liste sur lui (`requestDevice({filters:[{services:[…]}]})`). **UUID définitifs** (choix d'Olivier du 2026-12-20, décision #243 : ceux de l'essai de la tranche 1 sont repris, `identity` est tiré à la tranche 3) ; à écrire tels quels dans l'US d'Angular :
 
   | Attribut | UUID |
@@ -133,7 +133,7 @@ Le bloc `nvs` garde ses six clés (décision #239) : une écriture valide rempla
 
 | CA | Code | Preuve |
 |---|---|---|
-| CA-1 | `NimbleBluetooth::Start` (`src/`), appelé par `setup()` après `lcd.init()` et l'écran d'init, avant le Wi-Fi ; nom : `BuzzerName` (`lib/config/`) | `BuzzerNameTest.*` ; annonce : à constater |
+| CA-1 | `NimbleBluetooth::Start` (`src/`), appelé par `setup()` après `lcd.init()` et l'écran d'init, avant le Wi-Fi ; nom : `BuzzerName` (`lib/config/`) | `BuzzerNameTest.*` ; annonce constatée sur l'Advance (smoke test du 2026-12-27) |
 | CA-2 | `ConnectionEventHandler` avertit `BluetoothWindow` (`AuthSuccessListener`) une fois l'`auth_success` dessiné ; `NimbleBluetooth::TurnOff` libère la pile | `TellsThePairingOfAnAuthSuccessOnceItIsRendered`, `TellsThePairingNothingForAnotherMessage` (`test_connection`), `BluetoothWindowTest.*` |
 | CA-3 à CA-7 | inchangé (tranche 3) ; quatre champs, `hubFingerprint` d'Angular ignoré ; CA-5 non tenu au-delà de 512 octets (constat 15) | `test_bluetooth_configuration`, dont `IgnoresTheHubFingerprintWrittenByAngular`, `KeepsTheAccountOfAnOldSixKeyBlock` |
 | CA-8, CA-9 | `PairingScreenDisplay`, `StationConnection`, `NetworkStartup`, `GfxScreen::ShowPairing` | `StationConnectionTest.*`, `NetworkStartupTest.*`, `PairingScreenDisplayTest.*`, référence `pairing` (`screen-render`) |

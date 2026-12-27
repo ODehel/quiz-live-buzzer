@@ -1,7 +1,7 @@
 # US-FW-023 — Trouver le hub sur le réseau
 
 - **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, `WiFiUDP`)
-- **Statut** : **CA-1 à CA-7 tenus en logique depuis le 2026-12-26** (tranches 2 et 3 en une PR, choix d'Olivier : `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; adaptateur `WiFiUdpDiscoverySocket` compilé, **non constaté** contre un vrai hub. Rédigée le 2026-12-19 (décision #239).
+- **Statut** : **CA-1 à CA-7 tenus en logique depuis le 2026-12-26** (tranches 2 et 3 en une PR, choix d'Olivier : `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; adaptateur `WiFiUdpDiscoverySocket` **constaté sur l'Advance** contre un vrai hub (smoke test du 2026-12-27 : CA-1 à CA-6, et la recherche sans fin de CA-7 ; le Wi-Fi perdu pendant la recherche ne l'est pas). Rédigée le 2026-12-19 (décision #239).
 - **Dépend du hub** : **oui**, sa réponse UDP (US-023 du hub, codée : `{"service":"buzzolive-hub","port":<port>}`). Le hub de `main` n'écoute plus qu'en TLS sur ce port : le buzzer le trouve, mais son login en HTTP n'aboutit pas avant US-FW-025.
 
 ## User story
