@@ -407,6 +407,33 @@ TEST_F(BluetoothConfigurationTest, NeverRestartsWithoutAWrite)
     EXPECT_EQ(restarter.restartCount, 0);
 }
 
+// Une autre empreinte valide que celle enregistrée par `ValidConfiguration` : celle d'un autre hub, en majuscules.
+const std::string OtherFingerprint = "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210";
+
+// US-FW-025 CA-5 : l'empreinte écrite par Angular remplace celle enregistrée (un autre hub, ou un nouveau certificat).
+TEST_F(BluetoothConfigurationTest, SavesTheWrittenHubFingerprint)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubFingerprint":")" + OtherFingerprint + R"("})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubFingerprint, OtherFingerprint);
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+// US-FW-025 CA-6 : sans le champ, l'empreinte enregistrée est gardée ; un champ à null n'est pas écrit, comme ceux du compte.
+TEST_F(BluetoothConfigurationTest, AHubFingerprintWrittenAsNullKeepsTheSavedOne)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubFingerprint":null})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubFingerprint, HubFingerprint);
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
 // Choix de Claude (constat reporté d'office) : un champ d'un autre type qu'un texte est lu vide, donc hors bornes, comme le bloc enregistré (US-FW-022 CA-8).
 TEST_F(BluetoothConfigurationTest, AFieldThatIsNotATextIsInvalid)
 {
