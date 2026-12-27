@@ -372,12 +372,12 @@ INSTANTIATE_TEST_SUITE_P(StatusAndHeaderWithOrWithoutCarriageReturn, LongLineTes
                          ::testing::Combine(::testing::Values(StatusLine, HeaderLine), ::testing::Bool(),
                                             ::testing::Values(size_t{0}, size_t{1}, size_t{7}, size_t{1000}, size_t{1025})));
 
-// US-FW-021 CA-12 : le GET de l'`url` absolue telle que reçue, avec le jeton courant ; `Connection: close` demande au hub de
+// US-FW-021 CA-12, US-FW-025 CA-3 : le GET de l'`url` absolue telle que reçue, avec le jeton courant ; `Connection: close` demande au hub de
 // fermer la connexion à la fin du corps.
 TEST(HttpGetRequestTest, AsksForThePathOfTheUrlFromItsHostWithTheAuthorization)
 {
     const std::optional<HttpGetRequest::Request> request =
-        HttpGetRequest::For("http://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav", "Bearer eyJ.current.token");
+        HttpGetRequest::For("https://192.168.1.183:3000/uploads/sounds/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f70.wav", "Bearer eyJ.current.token");
 
     ASSERT_TRUE(request.has_value());
     EXPECT_EQ(request->host, "192.168.1.183");
@@ -389,45 +389,45 @@ TEST(HttpGetRequestTest, AsksForThePathOfTheUrlFromItsHostWithTheAuthorization)
                              "\r\n");
 }
 
-// US-FW-021 CA-12 : sans port dans l'`url`, le port HTTP par défaut, 80 ; l'en-tête `Host` reste l'hôte tel qu'écrit.
-TEST(HttpGetRequestTest, ConnectsToPort80WhenTheUrlHasNoPort)
+// US-FW-021 CA-12 : sans port dans l'`url`, le port HTTPS par défaut, 443 ; l'en-tête `Host` reste l'hôte tel qu'écrit.
+TEST(HttpGetRequestTest, ConnectsToPort443WhenTheUrlHasNoPort)
 {
-    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("http://hub.local/uploads/sounds/a.wav", "Bearer t");
+    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("https://hub.local/uploads/sounds/a.wav", "Bearer t");
 
     ASSERT_TRUE(request.has_value());
     EXPECT_EQ(request->host, "hub.local");
-    EXPECT_EQ(request->port, 80);
+    EXPECT_EQ(request->port, 443);
     EXPECT_EQ(request->text, "GET /uploads/sounds/a.wav HTTP/1.1\r\nHost: hub.local\r\nAuthorization: Bearer t\r\nConnection: close\r\n\r\n");
 }
 
 // US-FW-021 CA-12 : une `url` sans chemin demande la racine.
 TEST(HttpGetRequestTest, AsksForTheRootWhenTheUrlHasNoPath)
 {
-    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("http://hub.local:3000", "Bearer t");
+    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("https://hub.local:3000", "Bearer t");
 
     ASSERT_TRUE(request.has_value());
     EXPECT_EQ(request->port, 3000);
     EXPECT_EQ(request->text, "GET / HTTP/1.1\r\nHost: hub.local:3000\r\nAuthorization: Bearer t\r\nConnection: close\r\n\r\n");
 }
 
-// US-FW-021 CA-8 et CA-12 (constat reporté d'office) : une `url` autre que `http://hôte[:port][/chemin]` (https, autre schéma,
+// US-FW-021 CA-8 et CA-12 (constat reporté d'office), US-FW-025 CA-3 : une `url` autre que `https://hôte[:port][/chemin]` (http, autre schéma,
 // schéma en majuscules, hôte vide, port vide, non numérique ou hors de 1 à 65535) n'a pas de GET : le téléchargement échoue,
-// donc le silence. Le hub sert ses fichiers en http.
+// donc le silence. Le jeton ne part jamais en clair.
 TEST_P(RefusedUrlTest, HasNoRequest)
 {
     EXPECT_EQ(HttpGetRequest::For(GetParam(), "Bearer t"), std::nullopt);
 }
 
 INSTANTIATE_TEST_SUITE_P(SchemeHostOrPort, RefusedUrlTest,
-                         ::testing::Values("https://hub.local/a.wav", "ftp://hub.local/a.wav", "HTTP://hub.local/a.wav", "hub.local/a.wav", "",
-                                           "http://", "http:///a.wav", "http://:3000/a.wav", "http://hub.local:/a.wav",
-                                           "http://hub.local:30x0/a.wav", "http://hub.local:0/a.wav", "http://hub.local:65536/a.wav",
-                                           "http://hub.local:-80/a.wav"));
+                         ::testing::Values("http://hub.local/a.wav", "ftp://hub.local/a.wav", "HTTPS://hub.local/a.wav", "hub.local/a.wav", "",
+                                           "https://", "https:///a.wav", "https://:3000/a.wav", "https://hub.local:/a.wav",
+                                           "https://hub.local:30x0/a.wav", "https://hub.local:0/a.wav", "https://hub.local:65536/a.wav",
+                                           "https://hub.local:-80/a.wav"));
 
 // US-FW-021 CA-12 : de l'autre côté de la borne, les ports 1 et 65535 sont pris tels quels.
 TEST_P(PortBoundTest, IsTakenAsWritten)
 {
-    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("http://hub.local:" + std::to_string(GetParam()) + "/a.wav", "Bearer t");
+    const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For("https://hub.local:" + std::to_string(GetParam()) + "/a.wav", "Bearer t");
 
     ASSERT_TRUE(request.has_value());
     EXPECT_EQ(request->port, GetParam());
