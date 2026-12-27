@@ -17,11 +17,11 @@ namespace HttpGetRequest
         std::string text;
     };
 
-    // Le seul schéma lu, en minuscules : le hub sert ses fichiers en clair (US-FW-021 constat 21).
-    constexpr const char *httpScheme = "http";
+    // Le seul schéma lu, en minuscules : le hub ne parle plus que TLS et le jeton ne part jamais en clair (US-FW-025 CA-3).
+    constexpr const char *httpsScheme = "https";
     constexpr const char *schemeSeparator = "://";
     constexpr size_t schemeSeparatorLength = 3;
-    constexpr uint16_t defaultPort = 80;
+    constexpr uint16_t defaultPort = 443;
     constexpr size_t maxPortDigits = 5;
     constexpr unsigned long maxPort = 65535;
 
@@ -34,12 +34,12 @@ namespace HttpGetRequest
         return static_cast<uint16_t>(*port);
     }
 
-    // Le GET de `url` (`http://hôte[:port][/chemin]`, port 80 et chemin `/` par défaut) avec l'en-tête
-    // `Authorization: <authorization>` ; rien pour toute autre `url` (https, autre schéma, hôte vide, port illisible).
+    // Le GET de `url` (`https://hôte[:port][/chemin]`, port 443 et chemin `/` par défaut) avec l'en-tête
+    // `Authorization: <authorization>` ; rien pour toute autre `url` (http, autre schéma, hôte vide, port illisible).
     inline std::optional<Request> For(const std::string &url, const std::string &authorization)
     {
         const size_t schemeEnd = url.find(schemeSeparator);
-        if (schemeEnd == std::string::npos || url.compare(0, schemeEnd, httpScheme) != 0)
+        if (schemeEnd == std::string::npos || url.compare(0, schemeEnd, httpsScheme) != 0)
             return std::nullopt;
         const std::string afterScheme = url.substr(schemeEnd + schemeSeparatorLength);
         const size_t slash = afterScheme.find('/');
