@@ -12,6 +12,7 @@ enum class ConfigurationField
     WifiPassword,
     AccountName,
     AccountPassword,
+    HubFingerprint,
 };
 
 // Le nom d'un champ dans le JSON : le bloc enregistré (US-FW-022 CA-17) et le contrat Bluetooth (US-FW-024 : `configuration`, `result`).
@@ -27,6 +28,8 @@ inline const char *FieldKey(ConfigurationField field)
         return "accountName";
     case ConfigurationField::AccountPassword:
         return "accountPassword";
+    case ConfigurationField::HubFingerprint:
+        return "hubFingerprint";
     }
     return "";
 }

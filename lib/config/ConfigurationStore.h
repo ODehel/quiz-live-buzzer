@@ -38,10 +38,11 @@ public:
             return std::nullopt;
         const std::string noText;
         return BuzzerConfiguration{document[FieldKey(ConfigurationField::WifiSsid)] | noText, document[FieldKey(ConfigurationField::WifiPassword)] | noText,
-                                   document[FieldKey(ConfigurationField::AccountName)] | noText, document[FieldKey(ConfigurationField::AccountPassword)] | noText};
+                                   document[FieldKey(ConfigurationField::AccountName)] | noText, document[FieldKey(ConfigurationField::AccountPassword)] | noText,
+                                   document[FieldKey(ConfigurationField::HubFingerprint)] | noText};
     }
 
-    // Les quatre champs en un seul bloc, écrit d'un coup (CA-17).
+    // Les cinq champs en un seul bloc, écrit d'un coup (CA-17).
     void Save(const BuzzerConfiguration &configuration)
     {
         JsonDocument document;
@@ -49,6 +50,7 @@ public:
         document[FieldKey(ConfigurationField::WifiPassword)] = configuration.wifiPassword;
         document[FieldKey(ConfigurationField::AccountName)] = configuration.accountName;
         document[FieldKey(ConfigurationField::AccountPassword)] = configuration.accountPassword;
+        document[FieldKey(ConfigurationField::HubFingerprint)] = configuration.hubFingerprint;
         std::string block;
         serializeJson(document, block);
         storage.Write(block);
