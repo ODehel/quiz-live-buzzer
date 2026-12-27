@@ -98,6 +98,7 @@ Fait par US-024 du hub (décision #289 du hub), qui fait foi ; la demande d'orig
 8. **Bibliothèque WebSockets** : sa couche ESP32 n'appelle pas `setInsecure()` quand on lui donne une empreinte (la connexion échoue) et cherche l'hôte dans le certificat. Le firmware fournit donc la couche réseau (`WEBSOCKETS_NETWORK_TYPE=10`), pour `ws://` comme pour `wss://` : aucune connexion en clair n'est possible. La version publiée 2.7.3 ne compile pas ainsi (issue #975) : le commit qui la corrige est épinglé (dette).
 9. **Délais** : 5 s pour la connexion TCP, puis 5 s pour la poignée de main (120 s par défaut dans le framework). `loop()` peut donc attendre environ 10 s à chaque tentative de reconnexion du WebSocket contre un hub qui accepte la connexion sans répondre, 5 s auparavant.
 10. **Mémoire de l'Advance** : jusqu'à quatre connexions TLS à la fois (WebSocket, login de renouvellement, son, photo) pour 101 Ko de tas interne libre : les allocations de mbedTLS vont en PSRAM (`CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC`). Les piles qui font du TLS passent à 12 288 octets. Creux du tas, piles et débit du son en TLS : **à mesurer** au smoke test.
+11. **Hub tué** : il ferme la connexion TCP sans l'annoncer en TLS ; le buzzer doit y voir une coupure (US-FW-006), comme sans TLS. **À constater** au smoke test (hub arrêté de force).
 
 ## Découpage proposé (une PR par session)
 
