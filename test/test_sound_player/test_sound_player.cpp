@@ -19,7 +19,7 @@ using namespace jingledownload;
 using namespace wavfiles;
 
 // Le son d'`url` qui suit le jingle, dans la file ou en remplacement.
-const std::string NextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
+const std::string NextUrl = "https://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
 
 class StreamingSoundPlayerTest : public JingleDownloaderFixture
 {

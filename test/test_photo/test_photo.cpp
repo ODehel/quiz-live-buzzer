@@ -299,7 +299,7 @@ namespace
 {
 constexpr unsigned long TimeoutMilliseconds = 10000;
 constexpr size_t MaxBytes = 1024 * 1024;
-const std::string PhotoUrl = "http://192.168.1.183:3000/uploads/questions/q3-image.jpg";
+const std::string PhotoUrl = "https://192.168.1.183:3000/uploads/questions/q3-image.jpg";
 const std::string AcceptedToken = "eyJ.accepted.token";
 }
 
