@@ -25,7 +25,7 @@ Le personnage est **celui du buzzer**, fixé à la compilation (CA-9). Un messag
 - le stockage et le décodage des images en mémoire ;
 - les fonds or, rose et lavande, les clignotements, les sons ;
 - les écrans de résultat et d'élimination eux-mêmes : US-FW-013 et US-FW-012 (CA-10) ;
-- la coupure, la reconnexion, Éliminé : US-FW-015 et US-FW-006 ;
+- la coupure, la reconnexion : US-FW-015 et US-FW-006 ;
 - le bandeau du haut : US-FW-009.
 
 ## Critères d'acceptance

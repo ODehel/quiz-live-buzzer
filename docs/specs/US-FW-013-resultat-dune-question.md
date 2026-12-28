@@ -29,7 +29,7 @@ La distinction MCQ/SPEED se déduit du **contenu** du message (CA-1). L'écran r
 - les points, le rang et la batterie du bandeau du haut (le message porte `cumulative_score`) : US-FW-009 ;
 - l'armement et le désarmement : US-FW-002, US-FW-003, US-FW-004 CA-5 ;
 - la mise en page d'un texte dans une zone : US-FW-008 ; l'état « ce buzzer a buzzé » : US-FW-012 CA-7 ;
-- la coupure, la reconnexion, Éliminé : US-FW-015 et US-FW-006.
+- la coupure, la reconnexion : US-FW-015 et US-FW-006.
 
 ## Critères d'acceptance
 

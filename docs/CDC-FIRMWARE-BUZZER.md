@@ -23,7 +23,7 @@ Le buzzer est un **exécutant piloté par le serveur** (le hub Node.js est le ch
 
 1. Le **feedback immédiat** (écran, éventuellement son) lors d'un appui armé (évite la latence réseau).
 2. L'**auto-verrouillage** après un appui armé.
-3. Le passage en mode **Éliminé** après 3 échecs consécutifs de reconnexion WiFi.
+3. La **reconnexion** au hub après une coupure (§5).
 
 ---
 
@@ -99,32 +99,21 @@ Les deux modes armés sont **deux variantes d'un même patron**. Patron commun :
 
 > **Note SPEED réentrant** : le mode SPEED peut être ré-armé plusieurs fois sur une même question. Après un buzze invalidé par le maître, le serveur renvoie `buzz_unlocked` aux buzzers non invalidés (US-012), ce qui les ré-arme (Inerte → SPEED armé). Le cycle `SPEED armé → Inerte → SPEED armé` peut donc se répéter. Les deux chemins d'armement (`question_open`, `buzz_unlocked`) produisent **la même transition** — un seul comportement, deux déclencheurs.
 
-### 4.4 Mode Éliminé
+### 4.4 Mode Éliminé (retiré)
 
-- Atteint **de la propre initiative du buzzer**, après **3 échecs consécutifs** de reconnexion WiFi (voir §5).
-- **Terminal et non récupérable** : aucun appui, aucun message serveur ne l'en sort. Seul un **redémarrage physique** du buzzer réinitialise.
-- Spécification comportementale : rien ne produit d'effet. (KISS : aucune transition sortante à spécifier.)
+Retiré par la décision #264 : une coupure, même longue, ne sort plus le buzzer du jeu. Le numéro est gardé pour les renvois.
 
 ---
 
-## 5. Règle de reconnexion WiFi
+## 5. Règle de reconnexion
 
-Règle issue du `VISION.md` (« tentatives 1 à 3 : reconnexion auto ; après 3 échecs : perte définitive → éliminé »), précisée ainsi :
+La liaison est le WebSocket vers le hub : hub arrêté et Wi-Fi coupé sont traités pareil.
 
-- La **temporisation** et le **déclenchement** des tentatives sont **délégués à la couche réseau** (`src/`), pas à la logique métier. La logique testable **ne sait rien** du WiFi réel.
-- La logique reçoit exactement **deux signaux entrants**, qui suffisent :
-  - **Échec d'une tentative** de reconnexion → incrémente le compteur.
-  - **Succès d'une tentative** → remet le compteur à **0**.
-- Le compteur compte les **échecs consécutifs**. La **perte initiale** de connexion ne compte pas comme un échec : ce sont les **tentatives de reconnexion infructueuses** qui sont comptées.
-- Au **3ᵉ échec consécutif exactement** → bascule en mode **Éliminé** (terminal).
-
-### Complément — Armement du compteur au premier `auth_success`
-
-Le compteur d'échecs consécutifs est **inactif tant que le buzzer n'a pas reçu son premier `auth_success`**. La phase d'initialisation (mise sous tension → WiFi → WebSocket → première authentification, voir §10) n'est **pas** soumise au compteur : un buzzer qui n'a jamais été connecté ne peut pas être éliminé. Le compteur est armé (et mis à 0) au premier `auth_success`, puis suit la règle ci-dessus : échec de reconnexion → +1 ; succès → remise à 0 ; 3 échecs consécutifs → Éliminé.
-
-> Conséquence pour le TDD : la logique de reconnexion a **trois** entrées et non deux — un signal « connexion réussie » qui arme (et remet à 0), un signal « échec » qui n'incrémente **que si le compteur est armé**, et le seuil (3) qui déclenche Éliminé. Le premier test devient « un compteur non armé ignore les échecs » avant « 3 échecs → éliminé ».
-
-Cette logique est un **pur compteur**, totalement ignorant du matériel → **meilleur candidat pour le premier cycle TDD** (zéro abstraction à mocker, juste des signaux et un compteur).
+- La **temporisation** et le **déclenchement** des tentatives sont **délégués à la couche réseau** (`src/`) : une tentative toutes les **5 s**, **sans limite** de nombre ni de durée.
+- La logique testable reçoit deux signaux : la **perte de la connexion établie** (après un `auth_success`) commence la coupure ; l'**`auth_success`** suivant la termine. Une tentative ratée entre les deux ne change rien.
+- **Pendant la coupure** : les appuis sont ignorés, le mode est conservé, l'écran de coupure reste (§8.2).
+- **Avant le premier `auth_success`** (§9), une connexion fermée n'est pas une coupure : l'écran d'init reste et le buzzer réessaie.
+- **Seul arrêt définitif** : un `401` ou un `400` au login (« Connexion refusée »), jusqu'au redémarrage.
 
 ---
 
@@ -146,9 +135,8 @@ La logique d'état du buzzer se réduit à cette table. Chaque ligne est un comp
 | SPEED armé | appui zone A–D | SPEED armé | ignoré (hors famille) | — |
 | *(tout mode armé)* | second appui après lock | inchangé | ignoré (déjà verrouillé) | — |
 | Inerte | tout appui (zone ou bouton rouge) | Inerte | ignoré | — |
-| Inerte | 3ᵉ échec reco. WiFi consécutif | Éliminé | — | — |
-| *(tout sauf Éliminé)* | 3ᵉ échec reco. WiFi consécutif | Éliminé | — | — |
-| Éliminé | tout | Éliminé | ignoré (terminal) | — |
+| *(tout mode)* | perte de la connexion établie (§5) | inchangé, liaison coupée | tout appui ignoré | — |
+| *(tout mode, liaison coupée)* | `auth_success` | inchangé, liaison établie | les appuis comptent de nouveau | — |
 
 Règles transverses (rappel) :
 
@@ -156,7 +144,6 @@ Règles transverses (rappel) :
 - **Désarmement par expiration** : `timer_end` désarme le mode armé courant s'il en existe un ; sinon affichage seul.
 - **Lock-first** : le verrou est posé synchroniquement *avant* feedback et émission, garantissant qu'un second appui ultra-rapide tombe sur un buzzer déjà inerte.
 - **Invalidé pour la question** (SPEED, décision #112) : `buzz_invalidated` pose un drapeau (ce n'est **pas** un mode : un appui y est ignoré comme en Inerte), remis à faux par `question_open` et par l'`auth_success` d'une connexion, jamais par `buzz_unlocked` ni `buzz_locked`. Tant qu'il est posé, `buzz_unlocked` n'arme pas le buzzer et `buzz_locked` est sans effet (ni mode, ni écran). Le hub envoie pourtant `buzz_locked` aux invalidés et exclut ceux-ci de `buzz_unlocked` : la règle ne dépend pas de ce filtre.
-- **Élimination** : atteinte par la seule initiative du buzzer (3 échecs WiFi consécutifs, §5), terminale, sortie par reboot physique uniquement.
 - Tout message non listé ou hors contexte est ignoré silencieusement (§3).
 
 ---
@@ -237,7 +224,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 > - **Chrono** (tranché par la décision #246, 2026-12-21) : le firmware décompte localement, à la réception du message, à partir de `remaining_seconds` s'il est présent (rejeu à la reconnexion), sinon de `time_limit` ; `started_at` est ignoré et la latence n'est pas compensée ; arrondi au supérieur ; arrêt et maintien à « 0 s » ; recalé à `buzz_unlocked` ; le chrono est recalé à chaque `timer_tick` (US-011 CA-11), que le hub émet toutes les 5 s depuis sa PR #443 (décision #259). Écrans : propositions, appui et « Réponse enregistrée » (QCM), ouverture et « Buzz envoyé », où il est figé (SPEED) : US-FW-011 CA-7, US-FW-012 CA-3.
 > - **Capsules du titre** : le temps imparti vient de `time_limit` ; le **thème** et les **points à gagner** sont **à définir** côté hub.
 > - **Reporté** : les écrans de démarrage et d'attente (`start-*`), les écrans QCM et SPEED, les écrans de coupure (`fail-*`) et les réactions du personnage (maquettes `reaction-*`), décrites dans le tableau et le sous-tableau qui le suit.
-> - **Coupures** : les lignes `(réseau : …)` ne naissent d'aucun message du §8.1 mais d'événements de la couche réseau (§5, §9). Le rendu les prend de la même façon que les lignes `(local : …)`. **Tentative N/3** : N est la tentative **en cours** (la perte initiale n'en compte pas ; l'échec de la 3ᵉ mène à « Hors jeu ») ; le compteur vit dans `ReconnectionPolicy` et **aucun port ne l'expose au rendu** (voir `DEBTS.md`). Le fait que zones, bouton rouge et chrono soient inactifs pendant la reconnexion est **déduit** des maquettes : le §5 ne le spécifie pas. À la reconnexion, `auth_success` ramène l'écran d'attente ; le retour à la question en cours n'est **pas spécifié** (chrono : il repart du `remaining_seconds` que le hub rejoue, décision #246, US-FW-015 CA-7). Le libellé « Hors jeu » évite « éliminé », déjà pris par `buzz_invalidated`.
+> - **Coupures** : les lignes `(réseau : …)` ne naissent d'aucun message du §8.1 mais d'événements de la couche réseau (§5, §9). Le rendu les prend de la même façon que les lignes `(local : …)`. Le bandeau dit « Reconnexion… » sans numéro, tant que le hub est absent (décision #264). À la reconnexion, `auth_success` ramène l'écran d'attente ; le retour à la question en cours n'est **pas spécifié** (chrono : il repart du `remaining_seconds` que le hub rejoue, décision #246, US-FW-015 CA-7).
 
 | Message | Condition | Effet écran | LCD | Son |
 |---|---|---|---|---|
@@ -265,8 +252,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 | `question_result` | sinon (SPEED), `correct: false`, ce buzzer n'a pas buzzé | Zones masquées | Réaction « sans réponse » (Endormi), puis bandeau sobre « Question terminée », « Bonne réponse » et `correct_answer` ; ni gain ni perte | — |
 | *(local : appui sur la zone x, MCQ armé)* | — | Mettre en évidence zone(x), sous l'en-tête | — | — |
 | *(local : appui sur le bouton rouge, SPEED armé)* | — | Zones masquées | En-tête « Buzz envoyé » + chrono **figé** à la valeur affichée au moment de l'appui (décision #246) ; le titre disparaît, le bouton rouge s'enfonce, « En attente de confirmation » ; retient « ce buzzer a buzzé » | — |
-| *(réseau : connexion coupée après le premier `auth_success`, QCM ou SPEED armé, tentative N de reconnexion en cours, N = 1 à 3)* | — | Zones masquées d'office (propositions ou titre atténués, inactifs ; le bouton physique ne buzze pas) | Bandeau rouge sous le bandeau du haut, à la place de l'en-tête : « Connexion perdue » et « Tentative N/3 » avec trois points (un point plein par tentative commencée) ; la question reste affichée, atténuée (le titre seul, dans la zone qu'il occupe sur l'écran vivant, sans pied : décision #115) ; ni chrono ni bouton rouge actif ; liaison barrée | — |
-| *(réseau : 3ᵉ échec consécutif de reconnexion, mode Éliminé §4.4)* | — | Zones masquées | Anneau rouge avec le symbole marche/arrêt, « Hors jeu », « Connexion perdue après 3 tentatives », « Redémarre le buzzer pour revenir » ; terminal : ni appui ni message ne change l'écran | — |
+| *(réseau : connexion coupée après le premier `auth_success`, jusqu'à l'`auth_success` suivant)* | — | Zones masquées d'office (propositions ou titre atténués, inactifs ; le bouton physique ne buzze pas) | Bandeau rouge sous le bandeau du haut, à la place de l'en-tête : « Connexion perdue » et « Reconnexion… » ; la question reste affichée, atténuée (le titre seul, dans la zone qu'il occupe sur l'écran vivant, sans pied : décision #115) ; ni chrono ni bouton rouge actif ; liaison barrée | — |
 | *(réseau : `401` au login `POST /api/v1/token`, init §9)* | — | Zones masquées | Anneau rouge avec un cadenas, « Connexion refusée », « Le hub n’a pas accepté ce buzzer », « Préviens le maître du jeu » ; bandeau du haut sans nom ni points ; l'écran reste jusqu'au redémarrage (pas de réessai) | — |
 | `play_sound_url` | — | inchangé | inchangé | fichier distant (HTTPS GET) |
 | `play_system_sound` | — | inchangé | inchangé | son préchargé (selon `sound_id`) |
@@ -275,7 +261,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 >
 > **« Ce buzzer a buzzé » (SPEED)** : le hub envoie `question_result` à **tous** les buzzers, avec `correct: false` pour un joueur invalidé, un joueur qui n'a pas buzzé ou un joueur dont un autre a gagné (US-012 CA-31) : le message ne les distingue pas. Le rendu retient donc **un seul état mémorisé**, « ce buzzer a buzzé pendant cette question » : posé à l'appui local sur le bouton rouge, remis à faux à `question_open`. C'est la seule exception à « rendu indépendant de la logique d'état » ci-dessus. Limites : un buzzer qui a appuyé trop tard (un autre avait été accepté d'abord) voit « Raté » ; une reconnexion en cours de question efface l'état (écran « Question terminée »).
 
-> **« Invalidé pour la question » (SPEED, décision #112)** : le hub envoie `buzz_locked` à tous les autres buzzers, **invalidés compris**, et `buzz_unlocked` aux seuls non-invalidés ; il n'informe pas un invalidé que l'autre joueur est invalidé à son tour. Le rendu retient donc un second état mémorisé, « ce buzzer est invalidé pour cette question » : posé à `buzz_invalidated`, remis à faux à `question_open` et à `auth_success`. Tant qu'il est posé, l'écran d'élimination reste jusqu'à `question_result` (qui s'affiche normalement : « Raté », car « ce buzzer a buzzé » est vrai). Distinct de « ce buzzer a buzzé » (vrai aussi pour le perdant d'une course, qui voit « X a buzzé » puis, réarmé, l'écran d'ouverture) et du mode Éliminé (§4.4). Limite : un perdant de course réarmé qui ne rappuie pas voit « Raté » à `question_result`.
+> **« Invalidé pour la question » (SPEED, décision #112)** : le hub envoie `buzz_locked` à tous les autres buzzers, **invalidés compris**, et `buzz_unlocked` aux seuls non-invalidés ; il n'informe pas un invalidé que l'autre joueur est invalidé à son tour. Le rendu retient donc un second état mémorisé, « ce buzzer est invalidé pour cette question » : posé à `buzz_invalidated`, remis à faux à `question_open` et à `auth_success`. Tant qu'il est posé, l'écran d'élimination reste jusqu'à `question_result` (qui s'affiche normalement : « Raté », car « ce buzzer a buzzé » est vrai). Distinct de « ce buzzer a buzzé » (vrai aussi pour le perdant d'une course, qui voit « X a buzzé » puis, réarmé, l'écran d'ouverture). Limite : un perdant de course réarmé qui ne rappuie pas voit « Raté » à `question_result`.
 
 > **Rendu local** : le rendu d'un appui armé s'exécute dans la séquence lock-first (§4.2), après la pose du verrou et avant l'émission. Il vaut jusqu'au message suivant du hub (`answer_received`, `buzz_accepted`, `buzz_locked`…), qui le remplace selon le tableau. Le SPEED n'affiche pas `Bandeau clignotant` à l'appui : le hub peut avoir accepté un autre buzzer d'abord, le bandeau n'est donc posé qu'à `buzz_accepted`.
 
@@ -321,9 +307,9 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 
 La séquence est linéaire : chaque étape déclenche la suivante, sans décision métier. La temporisation, les tentatives et la gestion des erreurs réseau sont déléguées à la couche réseau (`src/`), cohérent avec §5.
 
-### Articulation avec le compteur d'élimination (§5)
+### Articulation avec la reconnexion (§5)
 
-Le compteur d'échecs consécutifs est **inactif pendant toute cette phase**. Il n'est armé qu'au **premier `auth_success`** (voir complément §5). Conséquence : un buzzer qui n'a jamais réussi à se connecter tente indéfiniment sans jamais s'auto-éliminer ; le rendu d'init reste affiché tant que la connexion n'est pas établie. La logique d'armement est testable et fait partie du premier cycle TDD (compteur de reconnexion).
+Un buzzer qui n'a jamais reçu d'`auth_success` tente de se connecter indéfiniment ; le rendu d'init reste affiché tant que la connexion n'est pas établie. La coupure du §5 n'existe qu'après le premier `auth_success`.
 
 ### Appui pendant l'init
 
@@ -344,15 +330,6 @@ Aucune écoute active de mode n'existe avant l'entrée en Inerte : un appui pend
 
 ## 11. Prochaine étape TDD
 
-Premier cycle red/green recommandé : la **logique de reconnexion WiFi** (§5) — pur compteur, zéro mock — enrichie de l'**armement au premier `auth_success`**.
-
-Premiers baby-steps pressentis (dans l'ordre) :
-1. Un compteur **non armé** ignore un échec (reste à 0, pas d'élimination).
-2. Après un premier `auth_success`, le compteur est armé (et à 0).
-3. Un échec sur compteur armé incrémente.
-4. Un succès remet à 0.
-5. 3 échecs consécutifs → Éliminé.
-
-À démarrer en supprimant le smoke test `Smoke.ToolchainWorks` et en créant la première vraie assertion dans `test/test_reconnection/`.
+Historique : le premier cycle portait sur le compteur d'échecs de reconnexion, retiré depuis (décision #264).
 
 Rappel méthode : Claude **ne code pas** la production ; il guide par questions, valide les pas, et laisse Olivier écrire. Baby-steps stricts (tiniest test → tiniest implémentation → refactor). Principes : SOLID, DRY, KISS, YAGNI.

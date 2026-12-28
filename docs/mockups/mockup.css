@@ -404,7 +404,7 @@ body {
 .intro-title { font-size: calc(var(--u) * 17); font-weight: 400; line-height: 1; }
 .cap.mid { font-size: calc(var(--u) * 5); }
 
-/* ---- Coupures : bandeau de reconnexion (à la place de l'en-tête), buzzer hors jeu, connexion refusée ---- */
+/* ---- Coupures : bandeau de reconnexion (à la place de l'en-tête), connexion refusée ---- */
 
 .lostbar {
   position: absolute;
@@ -419,10 +419,6 @@ body {
   font-size: calc(var(--u) * 3.75);
   font-weight: 400;
 }
-.lostbar .try { display: flex; align-items: center; gap: calc(var(--u) * 1.5); }
-.lostbar .dots { display: flex; gap: calc(var(--u) * 1); }
-.lostbar .dots i { width: calc(var(--u) * 2); height: calc(var(--u) * 2); border-radius: 50%; border: calc(var(--u) * 0.4) solid var(--text); }
-.lostbar .dots i.on { background: var(--text); }
 /* Contenu de la question pendant la coupure : visible mais inactif. */
 .grid.dim, .buzz-foot.dim { opacity: 0.4; }
 .fail-ring { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
