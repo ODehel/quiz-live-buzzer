@@ -1118,14 +1118,14 @@ TEST(ScreenPresenterOutOfGameTest, PresentsTheTitleTheCauseAndTheOnlyWayOut)
     EXPECT_EQ(expected, screen);
 }
 
-TEST(ScreenPresenterConnectionLostTest, PresentsTheTitleAndTheAttemptInProgressOutOfThree)
+TEST(ScreenPresenterConnectionLostTest, SaysTheReconnectionIsInProgressWithoutNumberingIt)
 {
     ScreenPresenter presenter;
 
     const ScreenModel screen = presenter.ScreenForConnectionLost(2);
 
-    const ScreenModel expected = ConnectionLostScreen{"Connexion perdue", "Tentative 2/3", 2, 3};
-    EXPECT_EQ(expected, screen);
+    EXPECT_EQ(std::get<ConnectionLostScreen>(screen).title, "Connexion perdue");
+    EXPECT_EQ(std::get<ConnectionLostScreen>(screen).attemptLabel, "Reconnexion…");
 }
 
 TEST(ScreenPresenterConnectionLostTest, NumbersTheFirstAndTheLastAttempt)
