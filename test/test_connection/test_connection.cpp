@@ -82,36 +82,27 @@ TEST_F(ConnectionEventHandlerTest, ABuzzerWhoseHubStayedAwayForLongPlaysAgainOnc
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, LinkLostIsShownAtTheLossOfTheEstablishedConnectionAsTheFirstAttempt)
+TEST_F(ConnectionEventHandlerTest, LinkLostIsShownAtTheLossOfTheEstablishedConnection)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
 
     handler.OnConnectionLost();
 }
 
-TEST_F(ConnectionEventHandlerTest, LinkLostIsRedrawnAtEachCountedFailureWithTheNextAttempt)
+// US-FW-015 CA-1 (décision #264) : l'écran de coupure ne compte rien, il est donc affiché une fois, puis laissé tel quel jusqu'au retour du hub.
+TEST_F(ConnectionEventHandlerTest, LinkLostIsShownOnceHoweverManyAttemptsFail)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    ::testing::InSequence inSequence;
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(2)).Times(1);
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(3)).Times(1);
+
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
 
     handler.OnConnectionLost();
     handler.OnConnectionAttemptFailed();
+    handler.OnConnectionEstablished();
+    handler.OnConnectionLost();
     handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, ADisconnectionCountedAsAFailureIsRedrawnWithTheNextAttempt)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(2)).Times(1);
-
-    handler.OnConnectionLost();
 }
 
 TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenBeforeTheFirstAuthSuccess)
@@ -191,14 +182,13 @@ TEST_F(ConnectionEventHandlerTest, ThePressGoesOutAgainOnceTheAuthSuccessIsRecei
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, ACutLinkRestoredByTheAuthSuccessRestartsTheAttemptsAtOne)
+TEST_F(ConnectionEventHandlerTest, EachNewLossAfterAnAuthSuccessShowsLinkLostAgain)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
 
     handler.OnConnectionLost();
 }
