@@ -1284,56 +1284,6 @@ int main(int argc, char **argv)
     return RUN_ALL_TESTS();
 }
 
-TEST(LcdRendererOutOfGameTest, ShowsTheOutOfGameScreenWithTheLastKnownName)
-{
-    MockScreen mockScreen;
-    testing::NiceMock<MockArmedModeReader> armedModeReader;
-    VisibleTopBar visibleTopBar;
-    BuzzedState buzzedState;
-    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
-    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
-
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
-
-    lcdRenderer.ShowOutOfGame();
-}
-
-TEST(LcdRendererOutOfGameTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessages)
-{
-    MockScreen mockScreen;
-    testing::NiceMock<MockArmedModeReader> armedModeReader;
-    VisibleTopBar visibleTopBar;
-    BuzzedState buzzedState;
-    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
-    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
-    lcdRenderer.Apply(HubMessage{"buzz_accepted"});
-    lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"));
-    lcdRenderer.Apply(HubMessage{"buzz_accepted"});
-
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_02").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
-
-    lcdRenderer.ShowOutOfGame();
-}
-
-TEST(LcdRendererOutOfGameTest, ShowsAnEmptyNameWhenNoAuthSuccessWasEverReceived)
-{
-    MockScreen mockScreen;
-    testing::NiceMock<MockArmedModeReader> armedModeReader;
-    VisibleTopBar visibleTopBar;
-    BuzzedState buzzedState;
-    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
-
-    EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
-
-    lcdRenderer.ShowOutOfGame();
-}
-
 TEST(LcdRendererLinkLostTest, ShowsTheConnectionLostScreenWithTheCutLinkAndTheLastKnownName)
 {
     MockScreen mockScreen;
@@ -1523,14 +1473,5 @@ TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheLossOfTheLink)
 
     EXPECT_CALL(photoRequests, Cancel());
     lcdRenderer.ShowLinkLost();
-}
-
-TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheElimination)
-{
-    EXPECT_CALL(photoRequests, Request(testing::_));
-    lcdRenderer.Apply(QuestionImage());
-
-    EXPECT_CALL(photoRequests, Cancel());
-    lcdRenderer.ShowOutOfGame();
 }
 

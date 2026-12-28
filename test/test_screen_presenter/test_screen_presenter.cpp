@@ -793,7 +793,7 @@ TEST(TopBarTest, TwoTopBarsOfDifferentPlayerColorsAreDifferent)
     EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille"));
 }
 
-// L'écran de coupure et « Hors jeu » gardent le bandeau du dernier nom (US-FW-009 CA-4) : sa pastille aussi.
+// L'écran de coupure garde le bandeau du dernier nom (US-FW-009 CA-4) : sa pastille aussi.
 TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
 {
     const TopBar cut = TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu).WithLinkCut();
@@ -1108,16 +1108,6 @@ int main(int argc, char **argv)
     return RUN_ALL_TESTS();
 }
 
-TEST(ScreenPresenterOutOfGameTest, PresentsTheTitleTheCauseAndTheOnlyWayOut)
-{
-    ScreenPresenter presenter;
-
-    const ScreenModel screen = presenter.ScreenForOutOfGame();
-
-    const ScreenModel expected = OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"};
-    EXPECT_EQ(expected, screen);
-}
-
 TEST(ScreenPresenterConnectionLostTest, SaysTheReconnectionIsInProgressWithoutNumberingIt)
 {
     ScreenPresenter presenter;
@@ -1135,7 +1125,6 @@ TEST(ScreenPresenterConnectionLostTest, LeavesTheDimmedScreenToTheRetainedOne)
     const ConnectionLostScreen screen = std::get<ConnectionLostScreen>(presenter.ScreenForConnectionLost());
 
     EXPECT_EQ(DimmedScreen{}, screen.dimmed);
-    EXPECT_FALSE(screen.bannerOnly);
 }
 
 // L'écran « Écoute bien ! » (US-FW-020 CA-2, décision #256) : un `question_media` exploitable de type `sound`, reçu par un buzzer Inerte, remplace l'écran par la pile des attentes (anneau, symbole, titre, sous-titre) :

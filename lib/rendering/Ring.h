@@ -1,7 +1,7 @@
 #ifndef RING_H
 #define RING_H
 
-// L'anneau vide de « Hors jeu », de « Connexion refusée », de « Trop tard » et de D3 et D4 (US-FW-015 CA-12, décision #128) : `GfxScreen` le dessine, et les symboles posés dedans
+// L'anneau vide de « Connexion refusée », de « Trop tard » et de D3 et D4 (US-FW-015 CA-12, décision #128) : `GfxScreen` le dessine, et les symboles posés dedans
 // (`WaitingSymbol`, à l'échelle 128/36 de la maquette) doivent tenir dans son vide intérieur.
 namespace Ring
 {

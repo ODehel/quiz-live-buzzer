@@ -21,11 +21,10 @@ ConnectionLostScreen LostScreen()
     return ConnectionLostScreen{"Connexion perdue", "Reconnexion…"};
 }
 
-ConnectionLostScreen LostScreenDimming(DimmedScreen dimmed, bool bannerOnly = false)
+ConnectionLostScreen LostScreenDimming(DimmedScreen dimmed)
 {
     ConnectionLostScreen screen = LostScreen();
     screen.dimmed = dimmed;
-    screen.bannerOnly = bannerOnly;
     return screen;
 }
 } // namespace
@@ -43,14 +42,6 @@ TEST_F(RetainingScreenTest, ForwardsAScreenWithItsTopBarAsItIs)
     EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), ScreenModel{TextScreen{"Connecté"}})).Times(1);
 
     screen.Display(TopBar::ForPlayer("Camille"), TextScreen{"Connecté"});
-}
-
-TEST_F(RetainingScreenTest, ForwardsTheOutOfGameScreenAsItIs)
-{
-    const ScreenModel outOfGame = OutOfGameScreen{"Hors jeu", "cause", "sortie"};
-    EXPECT_CALL(inner, Display(CutTopBar, outOfGame)).Times(1);
-
-    screen.Display(CutTopBar, outOfGame);
 }
 
 TEST_F(RetainingScreenTest, ForwardsTheLoginRefusedScreenAsItIs)
@@ -522,59 +513,6 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsAnMcqResultAsTheZonesWith
     EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"", FourZones, 1})})).Times(1);
 
     screen.Display(CutTopBar, LostScreen());
-}
-
-TEST_F(RetainingScreenTest, TheNextConnectionLostScreenOnlyRepaintsTheBannerAndKeepsTheDimmedScreenOfBeforeTheLoss)
-{
-    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
-    screen.Display(CutTopBar, LostScreen());
-
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedScreen{"", FourZones, std::nullopt}, true)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen());
-}
-
-TEST_F(RetainingScreenTest, TheFirstConnectionLostScreenRepaintsEverything)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"Connecté", {}, std::nullopt}, false)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen());
-}
-
-TEST_F(RetainingScreenTest, ALossAfterTheRecoveryRepaintsEverythingAgain)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-    screen.Display(CutTopBar, LostScreen());
-    screen.Display(CutTopBar, LostScreen());
-    screen.Display(TopBar::ForPlayer("Camille"), TextScreen{"Connecté"});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"Connecté", {}, std::nullopt}, false)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen());
-}
-
-TEST_F(RetainingScreenTest, AnUnchangedScreenBetweenTwoConnectionLostScreensStillRepaintsOnlyTheBanner)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-    screen.Display(CutTopBar, LostScreen());
-    screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"Connecté", {}, std::nullopt}, true)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen());
-}
-
-TEST_F(RetainingScreenTest, TheOutOfGameScreenAfterTheConnectionLostScreenIsDrawnInFull)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-    screen.Display(CutTopBar, LostScreen());
-
-    const ScreenModel outOfGame = OutOfGameScreen{"Hors jeu", "cause", "sortie"};
-    EXPECT_CALL(inner, Display(CutTopBar, outOfGame)).Times(1);
-
-    screen.Display(CutTopBar, outOfGame);
 }
 
 TEST_F(RetainingScreenTest, TheLastScreenIsTheLastOneDisplayedWhoeverProducedIt)
@@ -1335,7 +1273,7 @@ TEST_P(ScreenThatEndsTheCountdownTest, NothingIsCountedAnymore)
 
 INSTANTIATE_TEST_SUITE_P(ScreensWithoutACountdown, ScreenThatEndsTheCountdownTest,
                          ::testing::Values(ScreenModel{QuestionTitleScreen{"Question 4", "Capitales"}}, ScreenModel{TimeUpScreen{"Question 3"}}, ScreenModel{LostScreen()},
-                                           ScreenModel{OutOfGameScreen{"Hors jeu", "cause", "sortie"}}, ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}));
+                                           ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}));
 
 // US-FW-011 CA-7, US-FW-015 CA-7 : un seul chrono à la fois ; la question suivante, ou la même rejouée à la reconnexion, remplace le chrono et prend pour départ l'heure de son tour.
 TEST_F(CountdownRetainingTest, AReplayedQuestionStartsItsOwnCountdown)

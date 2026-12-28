@@ -9,14 +9,13 @@
 #include "CountdownAdjuster.h"
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
-#include "OutOfGameDisplay.h"
 #include "PhotoRequests.h"
 #include "RetainedZonesEraser.h"
 #include "Screen.h"
 #include "ScreenPresenter.h"
 #include "VisibleTopBar.h"
 
-class LcdRenderer : public MessageRenderer, public OutOfGameDisplay, public LinkStateDisplay
+class LcdRenderer : public MessageRenderer, public LinkStateDisplay
 {
 private:
     Screen &screen;
@@ -70,14 +69,7 @@ public:
         ClearThePreviousQuestionFor(message.Type());
     }
 
-    // « Hors jeu » est terminal (US-FW-015 CA-8) : le bandeau cesse d'être redessiné, donc l'état partagé n'a pas à retenir la coupure.
     // La liaison coupée garde le dernier nom connu (US-FW-015 CA-1, CA-8) ; le dernier écran atténué est ajouté par `RetainingScreen`.
-    void ShowOutOfGame() override
-    {
-        screen.Display(visibleTopBar.Current().WithLinkCut(), presenter.ScreenForOutOfGame());
-        CancelThePhoto();
-    }
-
     // La perte de la liaison vaut jusqu'au prochain `auth_success` (US-FW-009 CA-4) : les écrans qui changent entre-temps la gardent coupée.
     void ShowLinkLost() override
     {

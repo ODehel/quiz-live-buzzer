@@ -127,11 +127,6 @@ public:
         return LoginRefusedScreen{displayState.LoginRefusedTitle(), displayState.LoginRefusedCause(), displayState.LoginRefusedWayOut()};
     }
 
-    ScreenModel ScreenForOutOfGame() const
-    {
-        return OutOfGameScreen{displayState.OutOfGameTitle(), displayState.OutOfGameCause(), displayState.OutOfGameWayOut()};
-    }
-
     ScreenModel ScreenForPairing(const std::string &buzzerName) const
     {
         return PairingScreen{displayState.PairingTitle(), buzzerName, displayState.PairingInstruction()};

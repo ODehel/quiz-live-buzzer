@@ -694,11 +694,10 @@ protected:
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
     ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
-    static ScreenModel Lost(DimmedScreen dimmed, bool bannerOnly = false)
+    static ScreenModel Lost(DimmedScreen dimmed)
     {
         ConnectionLostScreen screen = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost());
         screen.dimmed = dimmed;
-        screen.bannerOnly = bannerOnly;
         return screen;
     }
 };

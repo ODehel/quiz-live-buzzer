@@ -168,7 +168,6 @@ namespace
             {"connection-lost-podium", playerLinkCut, connectionLostOver(dimmedPodium)},
             {"connection-lost-game-intro", playerLinkCut, connectionLostOver(dimmedGameIntro)},
             {"connection-lost-ranking", playerLinkCut, connectionLostOver(dimmedRanking)},
-            {"out-of-game", playerLinkCut, OutOfGameScreen{"Hors jeu", "Connexion perdue après 3 tentatives", "Redémarre le buzzer pour revenir"}},
             {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},
             {"pairing", init, PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}}, // US-FW-024 CA-8
         };

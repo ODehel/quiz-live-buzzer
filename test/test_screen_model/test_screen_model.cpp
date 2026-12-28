@@ -213,21 +213,6 @@ TEST(MarkedZonesScreenEqualityTest, ScreensThatDifferByWhatIsRedrawnAreNotEqual)
     EXPECT_FALSE(markOnly == markAndHeader);
 }
 
-TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
-{
-    EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Autre titre", "Trop de joueurs", "Préviens le maître du jeu"}));
-}
-
-TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheCauseAreNotEqual)
-{
-    EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Hors jeu", "Jeton expiré", "Préviens le maître du jeu"}));
-}
-
-TEST(OutOfGameScreenEqualityTest, ScreensThatDifferByTheWayOutAreNotEqual)
-{
-    EXPECT_FALSE((OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Préviens le maître du jeu"}) == (OutOfGameScreen{"Hors jeu", "Trop de joueurs", "Redémarre le buzzer"}));
-}
-
 TEST(LoginRefusedScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
 {
     EXPECT_FALSE((LoginRefusedScreen{"Connexion refusée", "Trop de joueurs", "Préviens le maître du jeu"}) == (LoginRefusedScreen{"Autre titre", "Trop de joueurs", "Préviens le maître du jeu"}));
@@ -432,7 +417,7 @@ namespace
 {
 ConnectionLostScreen ReferenceConnectionLost()
 {
-    return ConnectionLostScreen{"Connexion perdue", "Reconnexion…", ReferenceDimmed(), false};
+    return ConnectionLostScreen{"Connexion perdue", "Reconnexion…", ReferenceDimmed()};
 }
 } // namespace
 
@@ -456,14 +441,6 @@ TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheDimmedAreNotEqual)
 {
     ConnectionLostScreen other = ReferenceConnectionLost();
     other.dimmed.title = "Capitale de l'Italie ?"; // un seul champ du `DimmedScreen` diffère
-
-    EXPECT_FALSE(ReferenceConnectionLost() == other);
-}
-
-TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheBannerOnlyAreNotEqual)
-{
-    ConnectionLostScreen other = ReferenceConnectionLost();
-    other.bannerOnly = true;
 
     EXPECT_FALSE(ReferenceConnectionLost() == other);
 }

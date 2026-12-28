@@ -29,7 +29,6 @@ private:
     std::optional<size_t> chosenZone;
     bool chosenZoneIsChoice = false; // la zone retenue est le choix d'un vote (US-FW-011 CA-10), non la bonne réponse d'un résultat ; posé avec elle, lu seulement avec elle
     DimmedScreen dimmed;
-    bool connectionLostIsShown = false;
     ScreenModel lastScreen = ScreenUnchanged{};
     TopBar lastTopBar; // celui de `lastScreen` ; avant tout écran, il n'est pas lu
     // Le dernier écran affiché clignote (la zone en évidence, « À toi ! » ou « Validé », US-FW-016 CA-5) : son départ et la phase dessinée. Le départ est l'heure du premier `Animate` qui suit l'affichage,
@@ -64,8 +63,6 @@ public:
     {
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
-        const bool wasConnectionLostShown = connectionLostIsShown;
-        connectionLostIsShown = std::holds_alternative<ConnectionLostScreen>(screenModel);
         std::visit(Overloaded{
                        [](const ScreenUnchanged &) {},
                        [this, &topBar](const TextScreen &textScreen)
@@ -113,7 +110,6 @@ public:
                            if (completed.highlightedZone)
                                StartBlinking();
                        },
-                       [this, &topBar](const OutOfGameScreen &outOfGameScreen) { Forward(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { Forward(topBar, loginRefusedScreen); },
                        [this, &topBar](const PairingScreen &pairingScreen) { Forward(topBar, pairingScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen)
@@ -180,11 +176,10 @@ public:
                            dimmed.ranking = rankingScreen;
                            Forward(topBar, rankingScreen);
                        },
-                       [this, &topBar, wasConnectionLostShown](const ConnectionLostScreen &connectionLostScreen)
+                       [this, &topBar](const ConnectionLostScreen &connectionLostScreen)
                        {
                            ConnectionLostScreen completed = connectionLostScreen;
                            completed.dimmed = dimmed;
-                           completed.bannerOnly = wasConnectionLostShown;
                            Forward(topBar, completed);
                        }},
                    screenModel);

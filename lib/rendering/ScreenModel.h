@@ -69,7 +69,7 @@ struct QuestionTitleScreen
 struct TimeUpScreen
 {
     std::string headerText;
-    std::string text = "Trop tard"; // fixe : le libellé de l'écran, comme les titres de « Hors jeu » et de la coupure, mais sans producteur qui le varie
+    std::string text = "Trop tard"; // fixe : le libellé de l'écran, comme les titres de « Connexion refusée » et de la coupure, mais sans producteur qui le varie
 
     bool operator==(const TimeUpScreen &other) const
     {
@@ -212,7 +212,7 @@ enum class MarkedZonesRedraw
 // qui porte le cadre et l'étiquette (US-FW-013 CA-4). `playerColor` : la couleur du joueur (US-FW-009 CA-9), remplie par `RetainingScreen` depuis le bandeau du haut ; vide hors des dix comptes du hub.
 // `countdown` : le chrono de la question, à droite de l'en-tête (US-FW-011 CA-7, CA-12) ; laissé vide par les producteurs, `RetainingScreen` y poursuit celui de l'écran d'avant, sauf sur un résultat (US-FW-013 CA-5).
 // `textWithoutZones` : le texte plein écran que le résultat prend quand aucune proposition n'est retenue (CA-6) ; vide pour les écrans qui n'ont pas ce repli.
-// `redraw` : ce qui change par rapport à l'écran affiché ; laissé par les producteurs, rempli par `RetainingScreen`, comme `ConnectionLostScreen::bannerOnly`.
+// `redraw` : ce qui change par rapport à l'écran affiché ; laissé par les producteurs, rempli par `RetainingScreen`.
 struct MarkedZonesScreen
 {
     ColoredText headerText = {};
@@ -238,7 +238,7 @@ struct MarkedZonesScreen
     }
 };
 
-// D4 (`auth_success`, US-FW-019 CA-1, CA-8) et D3 (`game_resumed`, US-FW-010 CA-4, CA-5), décision #128 : la pile de « Hors jeu » sans cause ni sortie, l'anneau or avec le `symbol` (horloge ou triangle de lecture)
+// D4 (`auth_success`, US-FW-019 CA-1, CA-8) et D3 (`game_resumed`, US-FW-010 CA-4, CA-5), décision #128 : la pile de « Connexion refusée » sans cause ni sortie, l'anneau or avec le `symbol` (horloge ou triangle de lecture)
 // dedans, le `title` en 48 px blanc, le `subtitle` en 38 px lavande, sous le bandeau du haut. Ni zones, ni tactile. Remplace le texte de deux lignes séparées par un retour à la ligne (`TextScreen`).
 struct WaitingScreen
 {
@@ -262,19 +262,6 @@ struct GameIntroScreen
     bool operator==(const GameIntroScreen &other) const
     {
         return quizName == other.quizName && questionCountLabel == other.questionCountLabel;
-    }
-};
-
-// « Hors jeu » (CDC §8.2, US-FW-015 CA-8) : un anneau avec le symbole marche/arrêt, le titre, la cause et la seule sortie, sans zones.
-struct OutOfGameScreen
-{
-    std::string title;
-    std::string cause;
-    std::string wayOut;
-
-    bool operator==(const OutOfGameScreen &other) const
-    {
-        return title == other.title && cause == other.cause && wayOut == other.wayOut;
     }
 };
 
@@ -369,8 +356,7 @@ struct DimmedScreen
 };
 
 // La coupure de la connexion établie (US-FW-015 CA-1, CA-2) : le bandeau rouge « Connexion perdue · Reconnexion… » sous le bandeau du haut,
-// le dernier écran atténué dessous. `dimmed` et `bannerOnly` : laissés par les producteurs, remplis par `RetainingScreen` ;
-// `bannerOnly` : la coupure était déjà à l'écran, seul le bandeau est repeint.
+// le dernier écran atténué dessous. `dimmed` : laissé par les producteurs, rempli par `RetainingScreen`.
 struct ConnectionLostScreen
 {
     // Le bandeau rouge (US-FW-015 CA-11) : la bande de 60 px sous le bandeau du haut, à la place de l'en-tête. Le dernier écran est atténué dessous, à partir de `DimmedTop` (y 120) :
@@ -381,14 +367,13 @@ struct ConnectionLostScreen
     std::string title;
     std::string status;
     DimmedScreen dimmed = {};
-    bool bannerOnly = false;
 
     bool operator==(const ConnectionLostScreen &other) const
     {
-        return title == other.title && status == other.status && dimmed == other.dimmed && bannerOnly == other.bannerOnly;
+        return title == other.title && status == other.status && dimmed == other.dimmed;
     }
 };
 
-using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, OutOfGameScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen, PairingScreen>;
+using ScreenModel = std::variant<ScreenUnchanged, TextScreen, QuestionTitleScreen, ZonesScreen, MarkedZonesScreen, LoginRefusedScreen, ConnectionLostScreen, PodiumScreen, SpeedOpeningScreen, StatusBannerScreen, BuzzSentScreen, SpeedResultScreen, TimeUpScreen, WaitingScreen, GameIntroScreen, RankingScreen, PairingScreen>;
 
 #endif

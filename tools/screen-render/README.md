@@ -102,7 +102,7 @@ Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premi
   Les sept références du chrono de la rapidité du 2026-12-25 (décision #258 : `speed-opening-countdown`, `-urgent`, `-zero`, `speed-buzz-sent-countdown`, `speed-someone-buzzed-countdown`, `-urgent`, `-long-name`) sont validées à l'œil de même.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
-- **Écrans figés** : un seul état par image. Les écrans qui clignotent ont leur phase éteinte (`*-off`), mais ni la suite du clignotement dans le temps, ni le redessin du seul bandeau de coupure (`bannerOnly`) n'ont d'image.
+- **Écrans figés** : un seul état par image. Les écrans qui clignotent ont leur phase éteinte (`*-off`), mais la suite du clignotement dans le temps n'a pas d'image.
 - **Données saisies à la main** : les modèles sont construits ici, pas par `ScreenPresenter` à partir de messages du hub. Les libellés fixes sont recopiés de `DisplayState` ; s'ils changent là-bas, cette galerie ne suit pas.
 - **Windows** : l'env ne se construit pas ; passer par WSL ou par l'artefact de la CI.
 - **Avertissements** : le dossier `tools/` n'est pas dans la liste blanche de `scripts/compiler-warnings.py` (`-Wall -Wextra -Werror`) : les en-têtes de LovyanGFX pour Linux lèvent `-Wunused-parameter`. Le code de l'outil compile sans avertissement avec `-Wall -Wextra -Wno-unused-parameter`.

@@ -69,7 +69,7 @@ private:
 
     // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60 (`ConnectionLostScreen::BannerHeight`), à la place de l'en-tête ; le dernier écran atténué dessous (`ConnectionLostScreen::DimmedTop`).
 
-    // « Hors jeu » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
+    // « Connexion refusée » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
     static const int stackGap = 24;          // écart entre l'anneau, le titre et les deux lignes
     static const int titleBoxHeight = 62;    // boîte d'encre du titre en 48 px
     static const int lineBoxHeight = 50;     // boîte d'encre d'une ligne en 38 px
@@ -155,7 +155,6 @@ public:
                        [this, &topBar](const QuestionTitleScreen &titleScreen) { ShowQuestionTitle(topBar, titleScreen); },
                        [this, &topBar](const ZonesScreen &zonesScreen) { ShowZones(topBar, zonesScreen); },
                        [this, &topBar](const MarkedZonesScreen &markedZonesScreen) { ShowMarkedZones(topBar, markedZonesScreen); },
-                       [this, &topBar](const OutOfGameScreen &outOfGameScreen) { ShowOutOfGame(topBar, outOfGameScreen); },
                        [this, &topBar](const LoginRefusedScreen &loginRefusedScreen) { ShowLoginRefused(topBar, loginRefusedScreen); },
                        [this, &topBar](const ConnectionLostScreen &connectionLostScreen) { ShowConnectionLost(topBar, connectionLostScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen) { ShowPodium(topBar, podiumScreen); },
@@ -327,7 +326,7 @@ private:
         DrawRingAndTitle(areaTop + (areaHeight - timeUpStackHeight) / 2, text, Palette::Pink, dimmed);
     }
 
-    // L'anneau vide de `Ring::Diameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Hors jeu », de « Trop tard » et de D3 et D4.
+    // L'anneau vide de `Ring::Diameter` dont le haut est à `stackTop`, puis le titre en 48 px blanc dans sa boîte de `titleBoxHeight` sous lui, centrés sur la largeur de la dalle : le début commun de la pile de « Connexion refusée », de « Trop tard » et de D3 et D4.
     // Rend l'ordonnée du centre de l'anneau. Laisse la police et la couleur du titre : l'appelant les change s'il dessine d'autres textes.
     int DrawRingAndTitle(int stackTop, const std::string &title, uint32_t ringColor, bool dimmed = false)
     {
@@ -342,13 +341,6 @@ private:
         return ringCenterY;
     }
 
-    // « Hors jeu » : la pile commune, avec le symbole marche/arrêt dans l'anneau.
-    void ShowOutOfGame(const TopBar &topBar, const OutOfGameScreen &screen)
-    {
-        const int ringCenterY = DrawRingStack(topBar, screen.title, {screen.cause, screen.wayOut}, Palette::Pink);
-        DrawPowerSymbol(lcd.width() / 2, ringCenterY);
-    }
-
     // « Connexion refusée » (US-FW-015 CA-13) : la même pile, avec un cadenas dans l'anneau.
     void ShowLoginRefused(const TopBar &topBar, const LoginRefusedScreen &screen)
     {
@@ -357,7 +349,7 @@ private:
     }
 
     // L'écran d'appairage (US-FW-024 CA-8) : fond violet, bandeau du haut, puis une pile de trois lignes centrée dans le reste de la dalle : le titre blanc et le nom du buzzer or en 48 px,
-    // la consigne lavande en 38 px ; les boîtes et l'écart de la pile de « Hors jeu ».
+    // la consigne lavande en 38 px ; les boîtes et l'écart de la pile de « Connexion refusée ».
     void ShowPairing(const TopBar &topBar, const PairingScreen &screen)
     {
         const int bandTop = ClearAndDrawTopBar(topBar);
@@ -380,7 +372,7 @@ private:
         lcd.drawString(line.c_str(), lcd.width() / 2, centerY);
     }
 
-    // D4 et D3 (US-FW-019 CA-8, US-FW-010 CA-4, décision #128) : la pile de « Hors jeu » avec une seule ligne, en lavande, sous le titre ; l'anneau or `#ffd23f`, et dedans l'horloge ou le triangle de lecture (`WaitingSymbol`).
+    // D4 et D3 (US-FW-019 CA-8, US-FW-010 CA-4, décision #128) : la pile de « Connexion refusée » avec une seule ligne, en lavande, sous le titre ; l'anneau or `#ffd23f`, et dedans l'horloge ou le triangle de lecture (`WaitingSymbol`).
     void ShowWaiting(const TopBar &topBar, const WaitingScreen &screen)
     {
         const int ringCenterY = DrawRingStack(topBar, screen.title, {screen.subtitle}, Palette::Gold);
@@ -412,7 +404,7 @@ private:
     }
 
     // Fond violet, bandeau du haut, puis la pile centrée dans le reste de la dalle (`DrawCenteredStack`) : l'anneau vide de la couleur `ringColor`, le titre en 48 px blanc, puis une ligne en 38 px lavande (décision #128 Q5)
-    // par élément de `lines` (la cause et la sortie de « Hors jeu » ; le sous-titre de D3 et D4). Rend l'ordonnée du centre de l'anneau : le symbole s'y dessine ensuite.
+    // par élément de `lines` (la cause et la sortie de « Connexion refusée » ; le sous-titre de D3 et D4). Rend l'ordonnée du centre de l'anneau : le symbole s'y dessine ensuite.
     int DrawRingStack(const TopBar &topBar, const std::string &title, const std::vector<std::string> &lines, uint32_t ringColor)
     {
         lcd.fillScreen(Palette::Background);
@@ -492,36 +484,11 @@ private:
         }
     }
 
-    // L'anneau de 128 px (trait de 9 px), de la couleur `ringColor` (rose `#ff8fa6` pour « Hors jeu », « Connexion refusée » et « Trop tard », or `#ffd23f` pour D3 et D4), dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
+    // L'anneau de 128 px (trait de 9 px), de la couleur `ringColor` (rose `#ff8fa6` pour « Connexion refusée » et « Trop tard », or `#ffd23f` pour D3 et D4), dessiné au pinceau plein (deux disques, le second de la couleur du fond), sans dépendre du sens des angles de `fillArc`.
     void DrawRing(int centerX, int centerY, uint32_t ringColor, bool dimmed = false)
     {
         lcd.fillCircle(centerX, centerY, Ring::Diameter / 2, Palette::DimmedIf(ringColor, dimmed));
         lcd.fillCircle(centerX, centerY, Ring::InnerRadius, Palette::Background);
-    }
-
-    // Le symbole marche/arrêt de la maquette `fail-02-out.html` (viewBox 36, échelle 128/36) : un arc ouvert en haut (rayon 29 px, centre 3 px sous
-    // celui de l'anneau, ouverture de 86°) et une barre verticale de 30 px qui part du haut du centre ; même trait que l'anneau, bouts ronds.
-    // Dessinés au pinceau rond (des disques), sans dépendre du sens des angles de `fillArc`.
-    void DrawPowerSymbol(int centerX, int centerY)
-    {
-        const uint32_t ringColor = Palette::Pink;
-        const int brushRadius = Ring::Stroke / 2;
-        const int arcRadius = 29;
-        const int arcCenterY = centerY + 3;
-        const float arcStartDegrees = 43.0f; // depuis la verticale, vers la droite, dans le sens des aiguilles d'une montre
-        const float arcEndDegrees = 317.0f;
-        const float degreesToRadians = 3.14159265f / 180.0f;
-        for (float degrees = arcStartDegrees; degrees <= arcEndDegrees; degrees += 1.0f)
-        {
-            const float radians = degrees * degreesToRadians;
-            lcd.fillCircle(centerX + static_cast<int>(lroundf(arcRadius * sinf(radians))),
-                           arcCenterY - static_cast<int>(lroundf(arcRadius * cosf(radians))),
-                           brushRadius, ringColor);
-        }
-        const int barTop = centerY - 30;
-        lcd.fillRect(centerX - brushRadius, barTop, Ring::Stroke, centerY - barTop, ringColor);
-        lcd.fillCircle(centerX, barTop, brushRadius, ringColor);
-        lcd.fillCircle(centerX, centerY, brushRadius, ringColor);
     }
 
     // Le cadenas de la maquette `fail-03-refused.html`, rose `#ff8fa6`, centré sur l'anneau : le corps plein (46 × 34 px, coins arrondis) et l'arceau
@@ -570,7 +537,7 @@ private:
         DrawLinkIcon(topBar.linkCut);
     }
 
-    // Un point du pinceau rond : le trait de l'icône est une suite de disques (comme `DrawPowerRing`), sans dépendre du sens des angles de `fillArc`.
+    // Un point du pinceau rond : le trait de l'icône est une suite de disques, sans dépendre du sens des angles de `fillArc`.
     void Brush(float x, float y, int radius, uint32_t color)
     {
         lcd.fillCircle(static_cast<int>(lroundf(x)), static_cast<int>(lroundf(y)), radius, color);
@@ -713,15 +680,11 @@ private:
     }
 
     // La coupure : fond violet, bandeau du haut (liaison barrée), le dernier écran atténué sous le bandeau rouge, puis le bandeau.
-    // Quand la coupure est déjà à l'écran (`bannerOnly`), seul le bandeau est repeint : ni le bandeau du haut ni le contenu n'ont changé.
     void ShowConnectionLost(const TopBar &topBar, const ConnectionLostScreen &screen)
     {
-        if (!screen.bannerOnly)
-        {
-            lcd.fillScreen(Palette::Background);
-            DrawTopBar(topBar);
-            DrawDimmed(screen.dimmed);
-        }
+        lcd.fillScreen(Palette::Background);
+        DrawTopBar(topBar);
+        DrawDimmed(screen.dimmed);
         DrawLostBanner(screen);
     }
 

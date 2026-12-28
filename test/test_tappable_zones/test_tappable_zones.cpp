@@ -215,17 +215,6 @@ TEST_F(TappableZonesScreenTest, AnIntermediateRankingDeactivatesTheZonesAndForwa
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
-TEST_F(TappableZonesScreenTest, AnOutOfGameScreenDeactivatesTheZonesAndForwardsItsTopBar)
-{
-    ShowTheFourZones();
-    const ScreenModel outOfGame = OutOfGameScreen{"Hors jeu", "cause", "sortie"};
-
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), outOfGame));
-    screen.Display(TopBar::ForPlayer("Camille"), outOfGame);
-
-    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
-}
-
 TEST_F(TappableZonesScreenTest, ALoginRefusedScreenDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();

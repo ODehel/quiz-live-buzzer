@@ -297,21 +297,6 @@ public:
         return "Reconnexion…";
     }
 
-    std::string OutOfGameTitle() const
-    {
-        return "Hors jeu";
-    }
-
-    std::string OutOfGameCause() const
-    {
-        return "Connexion perdue après 3 tentatives";
-    }
-
-    std::string OutOfGameWayOut() const
-    {
-        return "Redémarre le buzzer pour revenir";
-    }
-
 private:
     // « Question » seul : une question sans numéro connu.
     static std::string QuestionLabelWithoutNumber()
