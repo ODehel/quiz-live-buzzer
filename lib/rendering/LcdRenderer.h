@@ -69,7 +69,7 @@ public:
         ClearThePreviousQuestionFor(message.Type());
     }
 
-    // La liaison coupée garde le dernier nom connu (US-FW-015 CA-1, CA-8) ; le dernier écran atténué est ajouté par `RetainingScreen`.
+    // La liaison coupée garde le dernier nom connu (US-FW-015 CA-1) ; le dernier écran atténué est ajouté par `RetainingScreen`.
     // La perte de la liaison vaut jusqu'au prochain `auth_success` (US-FW-009 CA-4) : les écrans qui changent entre-temps la gardent coupée.
     void ShowLinkLost() override
     {

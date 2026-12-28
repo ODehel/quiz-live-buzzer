@@ -69,7 +69,7 @@ private:
 
     // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60 (`ConnectionLostScreen::BannerHeight`), à la place de l'en-tête ; le dernier écran atténué dessous (`ConnectionLostScreen::DimmedTop`).
 
-    // « Connexion refusée » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
+    // « Connexion refusée » (US-FW-015 CA-13) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
     static const int stackGap = 24;          // écart entre l'anneau, le titre et les deux lignes
     static const int titleBoxHeight = 62;    // boîte d'encre du titre en 48 px
     static const int lineBoxHeight = 50;     // boîte d'encre d'une ligne en 38 px

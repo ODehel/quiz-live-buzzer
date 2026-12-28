@@ -104,7 +104,7 @@ TEST_F(BufferedSampleOutputTest, GivesTheSamplesInOrderAcrossTheEndOfTheBuffer)
     EXPECT_EQ(output.FreeSamples(), BufferedSampleOutput::capacity);
 }
 
-// US-FW-021 CA-5 et CA-6 : jeter ce qui attend vide le tampon, rien n'en est plus donné au haut-parleur, et fait taire ce que le
+// US-FW-021 CA-6 : jeter ce qui attend vide le tampon, rien n'en est plus donné au haut-parleur, et fait taire ce que le
 // haut-parleur garde encore.
 TEST_F(BufferedSampleOutputTest, DiscardDropsWhatWaitsAndSilencesTheSpeaker)
 {
@@ -234,7 +234,7 @@ TEST_F(BufferedSampleOutputTest, SamplesTakenAfterASilenceArePendingForTheirOwnD
     EXPECT_EQ(output.PendingSamples(), 70u);
 }
 
-// US-FW-021 CA-5 et CA-6 : jeter ce qui attend fait aussi oublier ce que le haut-parleur avait pris : il se tait aussitôt.
+// US-FW-021 CA-6 : jeter ce qui attend fait aussi oublier ce que le haut-parleur avait pris : il se tait aussitôt.
 TEST_F(BufferedSampleOutputTest, DiscardForgetsWhatTheSpeakerTook)
 {
     output.SetSampleRate(1000);

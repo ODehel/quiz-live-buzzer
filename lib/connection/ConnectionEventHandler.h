@@ -43,7 +43,7 @@ public:
     }
 
     // La liaison est coupée dès la perte de la connexion établie et le reste jusqu'à l'`auth_success` suivant (US-FW-015 CA-1, CA-4) : les appuis sont
-    // ignorés et l'écran de coupure s'affiche, une seule fois. La bibliothèque retente sans fin (US-FW-006 CA-3) ; un essai raté passe aussi par ici et ne change rien.
+    // ignorés et l'écran de coupure s'affiche, une seule fois. La bibliothèque retente sans fin (US-FW-006 CA-7, CA-8) ; un essai raté passe aussi par ici et ne change rien.
     void OnConnectionLost() override
     {
         // Fermer le client émet une déconnexion : une fermeture voulue n'est pas une coupure (US-FW-006 CA-11).

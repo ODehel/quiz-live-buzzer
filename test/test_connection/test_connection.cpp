@@ -61,7 +61,7 @@ protected:
     ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 };
 
-// US-FW-006 CA-3 (décision #264) : aucun nombre d'essais ratés ne met le buzzer hors jeu, le client n'est jamais fermé et la partie reprend au retour du hub.
+// US-FW-006 CA-7 (décision #264) : aucun nombre d'essais ratés ne met le buzzer hors jeu, le client n'est jamais fermé et la partie reprend au retour du hub.
 TEST_F(ConnectionEventHandlerTest, ABuzzerWhoseHubStayedAwayForLongPlaysAgainOnceItIsBack)
 {
     BuzzerEventTranslator translator{handler};
@@ -917,7 +917,7 @@ protected:
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
     ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
-    // Une question QCM à l'écran, puis la perte de la connexion établie : l'écran de coupure est affiché, sa tentative est la 1ʳᵉ.
+    // Une question QCM à l'écran, puis la perte de la connexion établie : l'écran de coupure est affiché.
     void LoseTheConnectionWhileTheQuestionIsOnScreen()
     {
         handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);

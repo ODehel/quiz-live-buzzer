@@ -5,7 +5,7 @@
 #include "SessionPoller.h"
 
 // Un tour de réseau : les lectures du WebSocket d'abord (messages, fermetures), puis le login en vol de la session, qui voit ainsi une connexion à jour.
-// Rien n'est lu ni recueilli une fois le réseau arrêté : `BuzzerLoop` n'appelle plus ce tour (`401` en reconnexion).
+// Rien n'est lu ni recueilli une fois le réseau arrêté : `BuzzerLoop` n'appelle plus ce tour (`401` ou `400` en reconnexion).
 class SessionPollingNetworkLoop : public NetworkLoop
 {
 private:

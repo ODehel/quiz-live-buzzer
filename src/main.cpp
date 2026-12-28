@@ -151,7 +151,7 @@ LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
 // L'écran d'init passe aussi par `tappableZonesScreen` : zones masquées (US-FW-010 CA-1, CA-2).
 InitScreenDisplay initScreenDisplay{tappableZonesScreen};
 // Arrêt terminal du réseau (US-FW-006 CA-10) : ferme le client et fait que `loop()` ne fait plus rien. Une seule cause :
-// un `401` au login d'une reconnexion (`LoginRefusalHalt`).
+// un `401` ou un `400` au login d'une reconnexion (`LoginRefusalHalt`).
 WebSocketConnectionCloser connectionCloser{client};
 NetworkHalt networkHalt{connectionCloser};
 LoginRefusalHalt loginRefusalHalt{loginOutcomeDisplay, networkHalt};

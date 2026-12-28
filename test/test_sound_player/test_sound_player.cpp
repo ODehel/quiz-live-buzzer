@@ -223,7 +223,7 @@ TEST_F(StreamingSoundPlayerTest, StopClosesTheStreamOfTheSoundOfTheUrl)
     EXPECT_EQ(http.closes, 1);
 }
 
-// US-FW-021 CA-5 et CA-6, contrat du port `SoundPlayer` : couper un son téléchargé en entier jette ce qui attend encore dans la
+// US-FW-021 CA-6, contrat du port `SoundPlayer` : couper un son téléchargé en entier jette ce qui attend encore dans la
 // sortie (rien ne s'en joue plus) ; le son n'est plus en cours.
 TEST_F(StreamingSoundPlayerTest, StopDropsTheSamplesWaitingInTheOutput)
 {
@@ -399,7 +399,7 @@ TEST_F(StreamingSoundPlayerTest, TheEndOfASystemSoundFinishesTheOutput)
     EXPECT_EQ(output.finishes, 1);
 }
 
-// US-FW-021 CA-5 et CA-6 : arrêter ferme le fichier du son système et vide la sortie.
+// US-FW-021 CA-6 : arrêter ferme le fichier du son système et vide la sortie.
 TEST_F(StreamingSoundPlayerTest, StopClosesTheFileOfTheSystemSoundAndDiscardsTheOutput)
 {
     ProvideSystemSound("BUZZ_PRESSED", Samples(1000, 7));
