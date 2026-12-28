@@ -5362,10 +5362,11 @@ Alternatives écartées :
 
 **Date** : 2026-12-28. **Contexte** — depuis la #49, trois échecs de reconnexion (environ 15 s) retiraient le buzzer du jeu jusqu'à son redémarrage. Un hub relancé en pleine partie perdait donc tous ses buzzers, alors qu'il sait leur rejouer la question. **Rouvre la #49** ; remplace « Tentative N/3 » et « Hors jeu » de #29, #58, #66 et #67.
 
-**Choix d'Olivier** (trois cartes) —
+**Choix d'Olivier** (quatre cartes) —
 - **Toutes les 5 s, sans fin** : 12 tentatives par minute, sous la limite du hub (15).
 - **Un seul écran de coupure** : le dernier écran atténué sous « Connexion perdue » et « Reconnexion… », sans numéro.
 - **Hub revenu à une autre adresse : en dette**, pas dans cette PR.
+- **Au retour du hub, le buzzer repasse Inerte** (relevé par la revue) : la question d'avant la coupure a pu finir, le hub rejoue celle qui est ouverte. Remplace, dans #58, le mode conservé après la reconnexion ; il l'est toujours pendant la coupure.
 
 **Décisions** (choix de Claude) —
 - **Le mode Éliminé est supprimé**, pas mis en sommeil : compteur, écran, son et login qui le suivaient sont retirés. Le seul arrêt définitif reste le `401` ou le `400` au login.

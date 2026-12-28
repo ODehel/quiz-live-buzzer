@@ -110,7 +110,7 @@ Retiré par la décision #264 : une coupure, même longue, ne sort plus le buzze
 La liaison est le WebSocket vers le hub : hub arrêté et Wi-Fi coupé sont traités pareil.
 
 - La **temporisation** et le **déclenchement** des tentatives sont **délégués à la couche réseau** (`src/`) : une tentative toutes les **5 s**, **sans limite** de nombre ni de durée.
-- La logique testable reçoit deux signaux : la **perte de la connexion établie** (après un `auth_success`) commence la coupure ; l'**`auth_success`** suivant la termine. Une tentative ratée entre les deux ne change rien.
+- La logique testable reçoit deux signaux : la **perte de la connexion établie** (après un `auth_success`) commence la coupure ; l'**`auth_success`** suivant la termine et remet le buzzer **Inerte** : le hub rejoue la question encore ouverte, qui le réarme. Une tentative ratée entre les deux ne change rien.
 - **Pendant la coupure** : les appuis sont ignorés, le mode est conservé, l'écran de coupure reste (§8.2).
 - **Avant le premier `auth_success`** (§9), une connexion fermée n'est pas une coupure : l'écran d'init reste et le buzzer réessaie.
 - **Seul arrêt définitif** : un `401` ou un `400` au login (« Connexion refusée »), jusqu'au redémarrage.
@@ -136,7 +136,7 @@ La logique d'état du buzzer se réduit à cette table. Chaque ligne est un comp
 | *(tout mode armé)* | second appui après lock | inchangé | ignoré (déjà verrouillé) | — |
 | Inerte | tout appui (zone ou bouton rouge) | Inerte | ignoré | — |
 | *(tout mode)* | perte de la connexion établie (§5) | inchangé, liaison coupée | tout appui ignoré | — |
-| *(tout mode, liaison coupée)* | `auth_success` | inchangé, liaison établie | les appuis comptent de nouveau | — |
+| *(tout mode, liaison coupée)* | `auth_success` | Inerte, liaison établie | les appuis comptent de nouveau | — |
 
 Règles transverses (rappel) :
 
@@ -224,7 +224,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 > - **Chrono** (tranché par la décision #246, 2026-12-21) : le firmware décompte localement, à la réception du message, à partir de `remaining_seconds` s'il est présent (rejeu à la reconnexion), sinon de `time_limit` ; `started_at` est ignoré et la latence n'est pas compensée ; arrondi au supérieur ; arrêt et maintien à « 0 s » ; recalé à `buzz_unlocked` ; le chrono est recalé à chaque `timer_tick` (US-011 CA-11), que le hub émet toutes les 5 s depuis sa PR #443 (décision #259). Écrans : propositions, appui et « Réponse enregistrée » (QCM), ouverture et « Buzz envoyé », où il est figé (SPEED) : US-FW-011 CA-7, US-FW-012 CA-3.
 > - **Capsules du titre** : le temps imparti vient de `time_limit` ; le **thème** et les **points à gagner** sont **à définir** côté hub.
 > - **Reporté** : les écrans de démarrage et d'attente (`start-*`), les écrans QCM et SPEED, les écrans de coupure (`fail-*`) et les réactions du personnage (maquettes `reaction-*`), décrites dans le tableau et le sous-tableau qui le suit.
-> - **Coupures** : les lignes `(réseau : …)` ne naissent d'aucun message du §8.1 mais d'événements de la couche réseau (§5, §9). Le rendu les prend de la même façon que les lignes `(local : …)`. Le bandeau dit « Reconnexion… » sans numéro, tant que le hub est absent (décision #264). À la reconnexion, `auth_success` ramène l'écran d'attente ; le retour à la question en cours n'est **pas spécifié** (chrono : il repart du `remaining_seconds` que le hub rejoue, décision #246, US-FW-015 CA-7).
+> - **Coupures** : les lignes `(réseau : …)` ne naissent d'aucun message du §8.1 mais d'événements de la couche réseau (§5, §9). Le rendu les prend de la même façon que les lignes `(local : …)`. Le bandeau dit « Reconnexion… » sans numéro, tant que le hub est absent (décision #264). À la reconnexion, `auth_success` ramène l'écran d'attente ; le buzzer repasse Inerte et le hub rejoue la question encore ouverte (chrono : il repart du `remaining_seconds` que le hub rejoue, décision #246, US-FW-015 CA-7).
 
 | Message | Condition | Effet écran | LCD | Son |
 |---|---|---|---|---|
