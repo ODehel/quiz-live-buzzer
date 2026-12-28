@@ -14,7 +14,6 @@ public:
     MOCK_METHOD(void, SendAuth, (), (override));
     MOCK_METHOD(bool, PollLogin, (), (override));
     MOCK_METHOD(void, OnConnectionClosed, (), (override));
-    MOCK_METHOD(void, Abandon, (), (override));
 };
 
 class MockLoginRefusalListener : public LoginRefusalListener

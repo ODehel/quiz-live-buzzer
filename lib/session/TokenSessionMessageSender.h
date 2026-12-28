@@ -119,14 +119,6 @@ public:
         connectionOpen = false;
     }
 
-    void Abandon() override
-    {
-        if (!loginInFlight)
-            return;
-        asyncLogin.Abandon();
-        loginInFlight.reset();
-    }
-
     void UpdateToken(const std::string &token) override
     {
         this->token = token;

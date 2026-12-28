@@ -18,14 +18,13 @@ private:
     Mode mode = Mode::Inert;
     HubMessageSender &hubMessageSender;
     LocalFeedback &localFeedback;
-    bool isEliminated = false;
     bool isLinkCut = false;
     // « Invalidé pour cette question » (US-FW-003 CA-13, US-FW-012 CA-17, décision #112) : posé par `buzz_invalidated`. Ce n'est pas un mode (un appui y est
     // ignoré comme en Inerte) ; lu par `buzz_unlocked` et, par `IsInvalidated`, par le rendu.
     bool isInvalidated = false;
     void ArmFromInert(Mode armedMode)
     {
-        if (!isEliminated && mode == Mode::Inert)
+        if (mode == Mode::Inert)
             mode = armedMode;
     }
 
@@ -54,7 +53,7 @@ public:
 
     void OnMcqPressed(char value)
     {
-        if (isEliminated || isLinkCut)
+        if (isLinkCut)
             return;
 
         if (mode == Mode::McqArmed)
@@ -68,7 +67,7 @@ public:
 
     void OnBuzzPressed()
     {
-        if (isEliminated || isLinkCut)
+        if (isLinkCut)
             return;
 
         if (mode == Mode::SpeedArmed)
@@ -85,7 +84,7 @@ public:
         ArmFromInert(Mode::McqArmed);
     }
 
-    // Une question qui s'ouvre remet le buzzer à zéro avant de l'armer, même déjà armé (US-FW-003 CA-12, décision #101) ; un Éliminé ne s'arme pas.
+    // Une question qui s'ouvre remet le buzzer à zéro avant de l'armer, même déjà armé (US-FW-003 CA-12, décision #101).
     void OnQuestionOpen()
     {
         isInvalidated = false;
@@ -129,12 +128,6 @@ public:
     {
         isLinkCut = false;
         isInvalidated = false;
-    }
-
-    void OnEliminated()
-    {
-        isEliminated = true;
-        mode = Mode::Inert;
     }
 };
 

@@ -15,8 +15,6 @@ public:
     virtual bool PollLogin() = 0;
     // La connexion qui a demandé le login en vol est fermée : il pourra se terminer, mais n'enverra rien.
     virtual void OnConnectionClosed() = 0;
-    // Le buzzer est Éliminé : le login en vol est abandonné, son résultat jeté.
-    virtual void Abandon() = 0;
 };
 
 #endif

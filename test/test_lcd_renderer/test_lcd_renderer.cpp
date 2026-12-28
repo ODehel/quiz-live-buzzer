@@ -755,7 +755,7 @@ INSTANTIATE_TEST_SUITE_P(
     QuestionOpenRenderingTest,
     ::testing::Values(false, true));
 
-// `game_completed` est rendu dans tous les modes sauf Éliminé, buzzer armé ou non (US-FW-018 CA-6) : le podium remplace l'écran, sous le bandeau
+// `game_completed` est rendu dans tous les modes, buzzer armé ou non (US-FW-018 CA-6) : le podium remplace l'écran, sous le bandeau
 // du haut de l'`auth_success` (nom retenu, US-FW-018 CA-2). Un classement inexploitable ne change pas l'écran.
 class GameCompletedRenderingTest : public ::testing::TestWithParam<bool>
 {

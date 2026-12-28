@@ -283,59 +283,11 @@ TEST_F(TokenSessionMessageSenderTest, KeepsNoTokenFromTheLoginAbandonedByANewCon
     sender.PollLogin();
 }
 
-TEST_F(TokenSessionMessageSenderTest, AbandonsTheLoginInFlightWhenTheBuzzerIsEliminated)
-{
-    sender.UpdateToken("startup-token");
-    sender.SendAuth();
-    sender.OnConnectionClosed();
-
-    sender.Abandon();
-    login.Finish(AFreshToken("abandoned-token"));
-
-    EXPECT_EQ(login.abandons, 1);
-    EXPECT_FALSE(sender.PollLogin());
-}
-
-TEST_F(TokenSessionMessageSenderTest, KeepsNoTokenFromTheLoginAbandonedByTheElimination)
-{
-    sender.UpdateToken("startup-token");
-    sender.SendAuth();
-    login.Finish(AFreshToken("abandoned-token"));
-    sender.OnConnectionClosed();
-    sender.Abandon();
-
-    sender.SendAuth();
-    login.Finish(ALoginThatFailed);
-
-    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("startup-token"))).Times(1);
-
-    sender.PollLogin();
-}
-
-TEST_F(TokenSessionMessageSenderTest, NeverPollsAgainTheLoginAbandonedByTheElimination)
-{
-    sender.SendAuth();
-    sender.OnConnectionClosed();
-    sender.Abandon();
-
-    clock.Advance(LoginTimeoutMilliseconds);
-
-    EXPECT_FALSE(sender.PollLogin());
-    EXPECT_EQ(login.abandons, 1);
-}
-
 TEST_F(TokenSessionMessageSenderTest, PollsNothingWhenNoLoginIsInFlight)
 {
     clock.Advance(2 * LoginTimeoutMilliseconds);
 
     EXPECT_FALSE(sender.PollLogin());
-    EXPECT_EQ(login.abandons, 0);
-}
-
-TEST_F(TokenSessionMessageSenderTest, AbandonsNothingWhenNoLoginIsInFlight)
-{
-    sender.Abandon();
-
     EXPECT_EQ(login.abandons, 0);
 }
 
@@ -610,22 +562,6 @@ TEST_F(TokenSessionMessageSenderTest, AbandonsTheRenewalLoginInFlightWhenANewCon
     EXPECT_EQ(login.starts, 3);
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token"))).Times(1);
     sender.PollLogin();
-}
-
-TEST_F(TokenSessionMessageSenderTest, AbandonsTheRenewalLoginInFlightWhenTheBuzzerIsEliminated)
-{
-    sender.SendAuth();
-    login.Finish(AFreshToken("opening-token"));
-    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token"))).Times(1);
-    sender.PollLogin();
-    sender.SendAuthRefresh();
-    sender.OnConnectionClosed();
-
-    sender.Abandon();
-    login.Finish(AFreshToken("abandoned-token"));
-
-    EXPECT_EQ(login.abandons, 1);
-    EXPECT_FALSE(sender.PollLogin());
 }
 
 TEST(LoginRefusalHaltTest, NetworkIsNotHaltedBeforeAnyRefusal)

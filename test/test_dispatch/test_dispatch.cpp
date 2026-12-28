@@ -299,7 +299,7 @@ class KnownTypeWithoutEffectOnTheModeTest : public ModeUnchangedByHubTypeTest
 };
 
 // Un message qui ouvre ou ferme une question remet le buzzer à Inerte, sans rien émettre (US-FW-002 CA-11, décision #101) ;
-// reçu par un buzzer Inerte ou Éliminé, il ne l'arme jamais.
+// reçu par un buzzer Inerte, il ne l'arme jamais.
 class QuestionBoundaryDisarmsTheBuzzerTest : public ModeUnchangedByHubTypeTest
 {
 protected:
@@ -354,15 +354,6 @@ TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, DisarmsSpeedArmedBuzzer)
 
 TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, KeepsAnInertBuzzerInert)
 {
-    DispatchLeavesNothingSent(GetParam().type);
-
-    ExpectNothingIsSentOrAcknowledgedOnAnyPress();
-}
-
-TEST_P(QuestionBoundaryDisarmsTheBuzzerTest, KeepsAnEliminatedBuzzerInert)
-{
-    dispatcher.OnEliminated();
-
     DispatchLeavesNothingSent(GetParam().type);
 
     ExpectNothingIsSentOrAcknowledgedOnAnyPress();
@@ -609,21 +600,6 @@ TEST_F(HubMessageDispatcherSoundTest, AnArmedPressPlaysNoLocalSound)
     EXPECT_TRUE(player.attempts.empty());
 }
 
-// US-FW-021 CA-5 : l'élimination coupe le son en cours, vide la file et rend muet le message de lecture suivant.
-TEST_F(HubMessageDispatcherSoundTest, EliminationCutsTheCurrentSoundEmptiesTheQueueAndSilencesTheNextMessage)
-{
-    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
-    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_LOCKED"));
-
-    dispatcher.OnEliminated();
-    dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("GAME_END"));
-    queue.Advance();
-
-    EXPECT_EQ(player.stops, 1);
-    EXPECT_FALSE(player.IsPlaying());
-    EXPECT_EQ(player.attempts, (std::vector<std::string>{"BUZZ_PRESSED"}));
-}
-
 // US-FW-021 CA-6 : la perte de liaison laisse finir le son préchargé en cours.
 TEST_F(HubMessageDispatcherSoundTest, LinkLostLetsTheCurrentSoundFinish)
 {
@@ -685,9 +661,8 @@ TEST(HubMessageDispatcherWithoutSoundQueueTest, WithoutAQueueThePlayMessageHasNo
     dispatcher.Dispatch("question_open");
     dispatcher.Dispatch(HubMessage{"play_system_sound"}.WithSoundId("BUZZ_PRESSED"));
     dispatcher.OnLinkLost();
-    dispatcher.OnEliminated();
 
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
+    EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
 
 // Le son d'une question (US-FW-021 CA-7, US-FW-020 CA-4) : un `question_media` exploitable de type `sound` part dans la file par son `url`.
@@ -870,20 +845,5 @@ TEST_F(JingleQueueTest, CutsAnAmbienceInProgress)
     dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
 
     EXPECT_EQ(player.stops, 1);
-    EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
-}
-
-// US-FW-021 CA-5 : l'élimination coupe le jingle en cours, vide la file et rend muet le jingle suivant.
-TEST_F(JingleQueueTest, EliminationCutsTheJingleInProgressEmptiesTheQueueAndSilencesTheNextJingle)
-{
-    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j1.wav"));
-    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j2.wav"));
-
-    dispatcher.OnEliminated();
-    dispatcher.Dispatch(Jingle("http://hub/uploads/sounds/j3.wav"));
-    queue.Advance();
-
-    EXPECT_EQ(player.stops, 1);
-    EXPECT_FALSE(player.IsPlaying());
     EXPECT_EQ(player.urlAttempts, (std::vector<std::string>{"http://hub/uploads/sounds/j1.wav"}));
 }

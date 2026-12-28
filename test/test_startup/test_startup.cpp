@@ -468,7 +468,7 @@ TEST_F(StartupAndLoopTest, TheLoopReadsTheTimeOnceAndGivesItToTheAnimatorAfterTh
     buzzerLoop.Tick();
 }
 
-// US-FW-016 CA-6 : un réseau arrêté pendant le tour (élimination, `401` au renouvellement, dont l'écran de refus vient d'être dessiné) n'est plus animé, dès ce tour.
+// US-FW-016 CA-6 : un réseau arrêté pendant le tour (`401` en reconnexion, dont l'écran de refus vient d'être dessiné) n'est plus animé, dès ce tour.
 TEST_F(StartupAndLoopTest, TheLoopDoesNotAnimateTheScreenOnceTheNetworkIsHaltedDuringTheTurn)
 {
     EXPECT_CALL(mockClock, NowMilliseconds()).WillOnce(Return(1234ul));

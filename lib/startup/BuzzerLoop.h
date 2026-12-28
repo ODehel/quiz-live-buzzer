@@ -10,7 +10,7 @@
 #include "StartupSequence.h"
 
 // Un tour de `loop()` : l'appairage d'abord (US-FW-024 CA-11), puis l'heure lue une seule fois, le réseau, les deux lectures d'appui (bouton physique, tactile), puis l'animateur de l'écran avec l'heure du tour
-// (US-FW-016 CA-1, CA-2). L'appairage seul quand le démarrage est arrêté par un login refusé (US-FW-005 CA-5) ou quand le réseau est arrêté (élimination, `401` en reconnexion).
+// (US-FW-016 CA-1, CA-2). L'appairage seul quand le démarrage est arrêté par un login refusé (US-FW-005 CA-5) ou quand le réseau est arrêté (`401` en reconnexion).
 class BuzzerLoop
 {
 private:
@@ -40,7 +40,7 @@ public:
         networkLoop.Loop();
         buttonPressDetector.Poll();
         touchPressDetector.Poll();
-        // Le réseau a pu s'arrêter pendant ce tour (élimination, `401`) : l'écran qu'il vient de dessiner n'est plus animé (US-FW-016 CA-6).
+        // Le réseau a pu s'arrêter pendant ce tour (`401` en reconnexion) : l'écran qu'il vient de dessiner n'est plus animé (US-FW-016 CA-6).
         if (!IsHalted())
             screenAnimator.Animate(now);
     }

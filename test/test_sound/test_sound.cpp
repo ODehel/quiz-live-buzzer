@@ -321,48 +321,6 @@ TEST(SoundQueueTest, EveryWaitingSoundFailingEmptiesTheQueue)
     EXPECT_FALSE(player.IsPlaying());
 }
 
-// US-FW-021 CA-5 : devenu Éliminé, le buzzer coupe le son en cours aussitôt.
-TEST(SoundQueueTest, BeingEliminatedCutsTheCurrentSound)
-{
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    queue.Enqueue("BUZZ_PRESSED");
-
-    queue.OnEliminated();
-
-    EXPECT_EQ(player.stops, 1);
-    EXPECT_FALSE(player.IsPlaying());
-}
-
-// US-FW-021 CA-5 : la file est vidée, aucun son en attente ne se joue ensuite.
-TEST(SoundQueueTest, BeingEliminatedEmptiesTheQueue)
-{
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    queue.Enqueue("BUZZ_PRESSED");
-    queue.Enqueue("BUZZ_LOCKED");
-    queue.Enqueue("TIMER_END");
-
-    queue.OnEliminated();
-    player.Finish();
-    queue.Advance();
-
-    EXPECT_EQ(player.attempts, (Sounds{"BUZZ_PRESSED"}));
-}
-
-// US-FW-021 CA-5 : plus aucun message de lecture n'est joué une fois Éliminé.
-TEST(SoundQueueTest, AnEliminatedBuzzerPlaysNoMoreSound)
-{
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    queue.OnEliminated();
-
-    queue.Enqueue("GAME_END");
-    queue.Advance();
-
-    EXPECT_TRUE(player.attempts.empty());
-}
-
 // US-FW-021 CA-6 : la perte de liaison vide la file (un son d'événement passé est périmé).
 TEST(SoundQueueTest, ALostLinkEmptiesTheQueue)
 {
@@ -488,19 +446,6 @@ TEST(QuestionSoundQueueTest, AnUrlThatFailsToStartIsSkippedForTheNextSound)
 
     EXPECT_EQ(player.attempts, (Sounds{"GAME_START", "http://hub/media/missing.wav", "TIMER_END"}));
     EXPECT_TRUE(player.IsPlaying());
-}
-
-// US-FW-021 CA-5 : une fois Éliminé, le son d'une question n'est pas joué non plus.
-TEST(QuestionSoundQueueTest, AnEliminatedBuzzerPlaysNoSoundOfAQuestion)
-{
-    FakeSoundPlayer player;
-    SoundQueue queue{player};
-    queue.OnEliminated();
-
-    queue.EnqueueUrl("http://hub/media/q1.wav");
-    queue.Advance();
-
-    EXPECT_TRUE(player.attempts.empty());
 }
 
 // US-FW-021 CA-6 : la perte de liaison coupe le son d'une question en cours, lu en flux (le son préchargé, lui, se termine : `ALostLinkLetsThePreloadedCurrentSoundFinish`).

@@ -6,7 +6,7 @@
 #include "NetworkHalt.h"
 
 // Arrête le buzzer quand le login d'une reconnexion est refusé : même écran « Connexion refusée » qu'au démarrage,
-// et même arrêt du réseau que l'élimination.
+// et arrêt du réseau, terminal (US-FW-006 CA-10).
 class LoginRefusalHalt : public LoginRefusalListener
 {
 private:
