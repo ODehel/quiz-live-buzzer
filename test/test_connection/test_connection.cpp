@@ -198,16 +198,17 @@ TEST_F(ConnectionEventHandlerTest, AConnectionLostBeforeTheFirstAuthSuccessLeave
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, ArmedBuzzerStillAnswersAfterThreeDisconnectionsOnceTheAuthSuccessIsReceived)
+// Le hub renvoie la question encore ouverte après l'`auth_success` : le joueur y répond.
+TEST_F(ConnectionEventHandlerTest, TheQuestionReplayedByTheHubAfterTheReconnectionIsAnswered)
 {
     EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_choices\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnMessageReceived("{\"type\":\"question_title\"}");
+    handler.OnMessageReceived("{\"type\":\"question_choices\"}");
     buzzerBehavior.OnMcqPressed('B');
 }
 

@@ -444,9 +444,9 @@ TEST(HubMessageDispatcherLinkTest, LinkEstablishedMakesTheBuzzerHearItsPressesAg
 
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
-    dispatcher.Dispatch("question_open");
     dispatcher.OnLinkLost();
     dispatcher.OnLinkEstablished();
+    dispatcher.Dispatch("question_open");
     buzzerBehavior.OnBuzzPressed();
 }
 

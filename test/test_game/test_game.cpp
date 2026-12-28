@@ -476,36 +476,23 @@ TEST_F(BuzzerBehaviorTest, ArmedBuzzerKeepsItsModeWhileTheLinkIsCut)
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
 
-TEST_F(BuzzerBehaviorTest, McqArmedBuzzerSendsItsAnswerOnceTheLinkIsEstablishedAgain)
+TEST_F(BuzzerBehaviorTest, TheLinkEstablishedAgainDisarmsTheMcqArmedBuzzer)
 {
-    EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
-    EXPECT_CALL(mockLocalFeedback, AcknowledgeAnswer('B')).Times(1);
-
     buzzerBehavior.OnQuestionChoices();
     buzzerBehavior.OnLinkLost();
-    buzzerBehavior.OnMcqPressed('B');
     buzzerBehavior.OnLinkEstablished();
-    buzzerBehavior.OnMcqPressed('B');
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
 
-TEST_F(BuzzerBehaviorTest, SpeedArmedBuzzerSendsItsBuzzOnceTheLinkIsEstablishedAgain)
+TEST_F(BuzzerBehaviorTest, ABuzzerArmedAfterTheLinkIsEstablishedAgainSendsItsBuzz)
 {
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
     EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(1);
 
-    buzzerBehavior.OnQuestionOpen();
     buzzerBehavior.OnLinkLost();
-    buzzerBehavior.OnBuzzPressed();
     buzzerBehavior.OnLinkEstablished();
-    buzzerBehavior.OnBuzzPressed();
-}
-
-TEST_F(BuzzerBehaviorTest, ALinkEstablishedWithoutAnyLossChangesNothing)
-{
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
-
     buzzerBehavior.OnQuestionOpen();
-    buzzerBehavior.OnLinkEstablished();
     buzzerBehavior.OnBuzzPressed();
 }
 

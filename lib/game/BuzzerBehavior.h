@@ -118,14 +118,16 @@ public:
     }
 
     // Pendant la coupure (de la perte de la connexion établie à l'`auth_success` suivant), un appui est ignoré : ni envoi, ni verrou,
-    // ni feedback local, et le mode est conservé (US-FW-015 CA-4, CA-7).
+    // ni feedback local, et le mode est conservé (US-FW-015 CA-4).
     void OnLinkLost()
     {
         isLinkCut = true;
     }
 
+    // La question d'avant la coupure est oubliée : le hub renvoie celle qui est encore ouverte, et elle réarme (US-FW-015 CA-7, décision #264).
     void OnLinkEstablished()
     {
+        Disarm();
         isLinkCut = false;
         isInvalidated = false;
     }
