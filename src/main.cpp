@@ -207,7 +207,7 @@ NimbleBluetooth nimbleBluetooth{configurationMailbox};
 BluetoothWindow bluetoothWindow{nimbleBluetooth};
 EspRestarter espRestarter;
 BluetoothConfiguration bluetoothConfiguration{configurationMailbox, configurationStore, nimbleBluetooth, arduinoClock, espRestarter};
-ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
+ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
 BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
 // Un tour de réseau : le WebSocket, puis le login en vol (résultat, délai de 5 s).
