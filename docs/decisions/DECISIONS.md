@@ -5352,7 +5352,8 @@ Alternatives écartées :
 - **La couche réseau de WebSockets est la nôtre** (`WEBSOCKETS_NETWORK_TYPE=10`), en TLS épinglé même pour `ws://` ; bibliothèque épinglée au commit `08292d6`.
 - **Sans empreinte valide, la configuration est invalide** : l'écran d'appairage existant, sans Wi-Fi ; le compte enregistré est gardé.
 - Poignée de main bornée à 5 s ; piles qui font du TLS à 12 288 octets ; mémoire de mbedTLS en PSRAM sur l'Advance, demandée au démarrage (`mbedtls_platform_set_calloc_free`) : le réglage du `sdkconfig` n'atteint pas `libmbedcrypto.a`, que pioarduino ne recopie pas (échec du premier smoke test).
+- **Mémoire du Wi-Fi et de lwIP en PSRAM sur l'Advance**, tampons d'émission fixes (4 en réception, 6 en émission) : au deuxième smoke test, le HTTPS passe mais le tas interne tombe à 188 octets.
 
 **Écartés** — l'empreinte donnée à la bibliothèque WebSockets (connexion en échec, hôte cherché dans le certificat) ; une sous-classe de `WebSocketsClient` ; un repli sur HTTP.
 
-**Conséquences** — un buzzer déjà appairé doit l'être **une fois de plus** depuis Angular. `scripts/fake-hub.ps1` ne sert plus au buzzer (dette). L'essai TLS (`tools/tls-trial`) et ses deux envs sont retirés. L'alerte Sonar `cpp:S5332` est soldée. Non constaté sur carte.
+**Conséquences** — un buzzer déjà appairé doit l'être **une fois de plus** depuis Angular. `scripts/fake-hub.ps1` ne sert plus au buzzer (dette). L'essai TLS (`tools/tls-trial`) et ses deux envs sont retirés. L'alerte Sonar `cpp:S5332` est soldée. Constaté sur l'Advance le 2026-12-28, sauf l'effet de la mémoire du Wi-Fi en PSRAM ; Basic compilé seulement.
