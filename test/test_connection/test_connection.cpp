@@ -74,6 +74,24 @@ protected:
     }
 };
 
+// US-FW-006 CA-3 (décision #264) : aucun nombre d'essais ratés ne met le buzzer hors jeu, le client n'est jamais fermé et la partie reprend au retour du hub.
+TEST_F(ConnectionEventHandlerTest, ABuzzerWhoseHubStayedAwayForLongPlaysAgainOnceItIsBack)
+{
+    BuzzerEventTranslator translator{handler};
+    translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
+    EXPECT_CALL(mockConnectionCloser, Close()).Times(0);
+    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "Connection lost"});
+    for (int attempt = 0; attempt < 1000; ++attempt)
+        translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
+
+    translator.TranslateBuzzerEvent({BuzzerEventType::Connected, ""});
+    translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
+    translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"question_open\"}"});
+
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    buzzerBehavior.OnBuzzPressed();
+}
+
 TEST_F(ConnectionEventHandlerTest, BuzzerEliminatedAtTheFourthDisconnectionAfterAuthSuccess)
 {
     policy.OnAuthSuccess();
