@@ -291,12 +291,10 @@ public:
         return "Connexion perdue";
     }
 
-    // Le « 3 » est celui de la politique de reconnexion : trois échecs comptés mènent à « Hors jeu ».
-    static constexpr int ReconnectionAttemptCount = 3;
-
-    std::string ConnectionLostAttemptLabel(int attempt) const
+    // Rien à faire pour le joueur : le buzzer retente seul, sans fin (US-FW-015 CA-1, décision #264).
+    std::string ConnectionLostStatus() const
     {
-        return "Tentative " + std::to_string(attempt) + "/" + std::to_string(ReconnectionAttemptCount);
+        return "Reconnexion…";
     }
 
     std::string OutOfGameTitle() const

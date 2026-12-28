@@ -368,7 +368,7 @@ struct DimmedScreen
     }
 };
 
-// La coupure de la connexion établie (US-FW-015 CA-1, CA-2) : le bandeau rouge « Connexion perdue · Tentative N/3 » sous le bandeau du haut,
+// La coupure de la connexion établie (US-FW-015 CA-1, CA-2) : le bandeau rouge « Connexion perdue · Reconnexion… » sous le bandeau du haut,
 // le dernier écran atténué dessous. `dimmed` et `bannerOnly` : laissés par les producteurs, remplis par `RetainingScreen` ;
 // `bannerOnly` : la coupure était déjà à l'écran, seul le bandeau est repeint.
 struct ConnectionLostScreen
@@ -379,16 +379,13 @@ struct ConnectionLostScreen
     static constexpr int DimmedTop = HeaderBand::Bottom;
 
     std::string title;
-    std::string attemptLabel;
-    int attempt;      // les points pleins
-    int attemptCount; // tous les points
+    std::string status;
     DimmedScreen dimmed = {};
     bool bannerOnly = false;
 
     bool operator==(const ConnectionLostScreen &other) const
     {
-        return title == other.title && attemptLabel == other.attemptLabel && attempt == other.attempt && attemptCount == other.attemptCount &&
-               dimmed == other.dimmed && bannerOnly == other.bannerOnly;
+        return title == other.title && status == other.status && dimmed == other.dimmed && bannerOnly == other.bannerOnly;
     }
 };
 

@@ -83,7 +83,7 @@ TEST_F(ConnectionEventHandlerTest, LinkLostIsShownAtTheLossOfTheEstablishedConne
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -93,7 +93,7 @@ TEST_F(ConnectionEventHandlerTest, LinkLostIsShownOnceHoweverManyAttemptsFail)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(1);
 
     handler.OnConnectionLost();
     handler.OnConnectionLost();
@@ -104,7 +104,7 @@ TEST_F(ConnectionEventHandlerTest, LinkLostIsShownOnceHoweverManyAttemptsFail)
 
 TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenBeforeTheFirstAuthSuccess)
 {
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(0);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(0);
 
     for (int i = 0; i < 5; ++i)
     {
@@ -118,7 +118,7 @@ TEST_F(ConnectionEventHandlerTest, ClosingTheConnectionToHaltTheNetworkIsNotALos
     // La bibliothèque émet la déconnexion pendant la fermeture du client.
     ON_CALL(mockConnectionCloser, Close()).WillByDefault([this]() { handler.OnConnectionLost(); });
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(0);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(0);
 
     networkHalt.Halt();
 }
@@ -183,7 +183,7 @@ TEST_F(ConnectionEventHandlerTest, EachNewLossAfterAnAuthSuccessShowsLinkLostAga
     handler.OnConnectionLost();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -694,9 +694,9 @@ protected:
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
     ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
-    static ScreenModel Lost(int attempt, DimmedScreen dimmed, bool bannerOnly = false)
+    static ScreenModel Lost(DimmedScreen dimmed, bool bannerOnly = false)
     {
-        ConnectionLostScreen screen = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost(attempt));
+        ConnectionLostScreen screen = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost());
         screen.dimmed = dimmed;
         screen.bannerOnly = bannerOnly;
         return screen;
@@ -710,7 +710,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossOfTheEstablishedConnectionShowsTheCon
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     const DimmedScreen question{"", {"un", "deux", "trois", "quatre"}, std::nullopt};
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, question))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(question))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -724,7 +724,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuesti
 
     DimmedScreen title;
     title.title = "Quel est le plus long fleuve de France ?";
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, title))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(title))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -737,7 +737,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterTheEliminationDimsItsTwoLinesOfT
     handler.OnMessageReceived("{\"type\":\"buzz_invalidated\"}");
 
     const DimmedScreen elimination{"Raté…\nÉliminé pour cette question", {}, std::nullopt};
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, elimination))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(elimination))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -751,7 +751,7 @@ TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheCo
     localFeedback.AcknowledgeAnswer('C');
 
     const DimmedScreen chosen{"", {"un", "deux", "trois", "quatre"}, 2};
-    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, chosen))).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(chosen))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -849,7 +849,7 @@ TEST_F(ConnectionLostRenderingTest, TheQuestionIsNotRestoredByTheAuthSuccessAndT
 
     DimmedScreen connected;
     connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
-    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, connected))).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(connected))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -862,7 +862,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterTheResumedGameDimsTheRingThePlay
 
     DimmedScreen resumed;
     resumed.waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
-    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, resumed))).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(resumed))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1575,13 +1575,13 @@ TEST_F(UnsentPressRenderingTest, ABuzzThatIsNotSentBringsTheOpenQuestionScreenBa
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
 
-TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsTheQuestionAsItWasAndCountsTheFirstAttempt)
+TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsTheQuestionAsItWas)
 {
     ArmAnMcqQuestion();
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
     buzzerBehavior.OnMcqPressed('C');
 
-    ConnectionLostScreen lost = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost(1));
+    ConnectionLostScreen lost = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost());
     lost.dimmed = DimmedScreen{"", fourZones, std::nullopt};
     EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), ScreenModel{lost})).Times(1);
 
@@ -1668,7 +1668,7 @@ TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows
     DimmedScreen dimmed;
     dimmed.podium = {{1, "Camille", 195}, {2, "Louis", 120}};
 
-    EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), Lost(1, dimmed))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), Lost(dimmed))).Times(1);
 
     handler.OnConnectionLost();
 }

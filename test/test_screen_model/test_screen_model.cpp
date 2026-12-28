@@ -432,7 +432,7 @@ namespace
 {
 ConnectionLostScreen ReferenceConnectionLost()
 {
-    return ConnectionLostScreen{"Connexion perdue", "Tentative 1/3", 1, 3, ReferenceDimmed(), false};
+    return ConnectionLostScreen{"Connexion perdue", "Reconnexion…", ReferenceDimmed(), false};
 }
 } // namespace
 
@@ -444,26 +444,10 @@ TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheTitleAreNotEqual)
     EXPECT_FALSE(ReferenceConnectionLost() == other);
 }
 
-TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheAttemptLabelAreNotEqual)
+TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheStatusAreNotEqual)
 {
     ConnectionLostScreen other = ReferenceConnectionLost();
-    other.attemptLabel = "Tentative 2/3";
-
-    EXPECT_FALSE(ReferenceConnectionLost() == other);
-}
-
-TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheAttemptAreNotEqual)
-{
-    ConnectionLostScreen other = ReferenceConnectionLost();
-    other.attempt = 2;
-
-    EXPECT_FALSE(ReferenceConnectionLost() == other);
-}
-
-TEST(ConnectionLostScreenEqualityTest, ScreensThatDifferByTheAttemptCountAreNotEqual)
-{
-    ConnectionLostScreen other = ReferenceConnectionLost();
-    other.attemptCount = 5;
+    other.status = "Autre";
 
     EXPECT_FALSE(ReferenceConnectionLost() == other);
 }

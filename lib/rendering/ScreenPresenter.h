@@ -137,10 +137,10 @@ public:
         return PairingScreen{displayState.PairingTitle(), buzzerName, displayState.PairingInstruction()};
     }
 
-    // Le bandeau de coupure de la tentative en cours ; le dernier écran à atténuer est ajouté par `RetainingScreen`.
-    ScreenModel ScreenForConnectionLost(int attempt) const
+    // Le bandeau de coupure ; le dernier écran à atténuer est ajouté par `RetainingScreen`.
+    ScreenModel ScreenForConnectionLost() const
     {
-        return ConnectionLostScreen{displayState.ConnectionLostTitle(), displayState.ConnectionLostAttemptLabel(attempt), attempt, DisplayState::ReconnectionAttemptCount};
+        return ConnectionLostScreen{displayState.ConnectionLostTitle(), displayState.ConnectionLostStatus()};
     }
 
     ScreenModel ScreenForTappedAnswer(char letter) const

@@ -30,7 +30,7 @@ public:
 class MockLinkStateDisplay : public LinkStateDisplay
 {
 public:
-    MOCK_METHOD(void, ShowLinkLost, (int), (override));
+    MOCK_METHOD(void, ShowLinkLost, (), (override));
 };
 
 class MockAuthSuccessListener : public AuthSuccessListener

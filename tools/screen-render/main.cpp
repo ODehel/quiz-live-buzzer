@@ -36,12 +36,12 @@ namespace
         const TopBar tenthAccount = TopBar::ForAccount("quiz_buzzer_10");
 
         const WaitingScreen waitingForGameMaster{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
-        ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Tentative 2/3", 2, 3};
+        ConnectionLostScreen connectionLostOverChoices{"Connexion perdue", "Reconnexion…"};
         connectionLostOverChoices.dimmed = DimmedScreen{"", mcqChoices, 1};
         const WaitingScreen listen{"Écoute bien !", "Question 3", WaitingSymbol::Kind::Speaker};
-        ConnectionLostScreen connectionLostOverListen{"Connexion perdue", "Tentative 1/3", 1, 3};
+        ConnectionLostScreen connectionLostOverListen{"Connexion perdue", "Reconnexion…"};
         connectionLostOverListen.dimmed.waiting = listen;
-        ConnectionLostScreen connectionLostOverWaiting{"Connexion perdue", "Tentative 1/3", 1, 3};
+        ConnectionLostScreen connectionLostOverWaiting{"Connexion perdue", "Reconnexion…"};
         connectionLostOverWaiting.dimmed.waiting = waitingForGameMaster;
 
         std::string wideTitle; // 250 « ¼ » d'un seul mot, la borne du hub dans le glyphe le plus large : coupé par « … » aux lignes qui tiennent (US-FW-008 CA-7)
@@ -54,7 +54,7 @@ namespace
         const GameIntroScreen gameIntroScreen{"Culture générale : spécial fêtes de fin d’année", "12 questions"};
         const auto connectionLostOver = [](DimmedScreen dimmed)
         {
-            ConnectionLostScreen screen{"Connexion perdue", "Tentative 1/3", 1, 3};
+            ConnectionLostScreen screen{"Connexion perdue", "Reconnexion…"};
             screen.dimmed = std::move(dimmed);
             return screen;
         };

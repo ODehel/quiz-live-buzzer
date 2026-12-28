@@ -1122,25 +1122,17 @@ TEST(ScreenPresenterConnectionLostTest, SaysTheReconnectionIsInProgressWithoutNu
 {
     ScreenPresenter presenter;
 
-    const ScreenModel screen = presenter.ScreenForConnectionLost(2);
+    const ScreenModel screen = presenter.ScreenForConnectionLost();
 
     EXPECT_EQ(std::get<ConnectionLostScreen>(screen).title, "Connexion perdue");
-    EXPECT_EQ(std::get<ConnectionLostScreen>(screen).attemptLabel, "Reconnexion…");
-}
-
-TEST(ScreenPresenterConnectionLostTest, NumbersTheFirstAndTheLastAttempt)
-{
-    ScreenPresenter presenter;
-
-    EXPECT_EQ((ScreenModel{ConnectionLostScreen{"Connexion perdue", "Tentative 1/3", 1, 3}}), presenter.ScreenForConnectionLost(1));
-    EXPECT_EQ((ScreenModel{ConnectionLostScreen{"Connexion perdue", "Tentative 3/3", 3, 3}}), presenter.ScreenForConnectionLost(3));
+    EXPECT_EQ(std::get<ConnectionLostScreen>(screen).status, "Reconnexion…");
 }
 
 TEST(ScreenPresenterConnectionLostTest, LeavesTheDimmedScreenToTheRetainedOne)
 {
     ScreenPresenter presenter;
 
-    const ConnectionLostScreen screen = std::get<ConnectionLostScreen>(presenter.ScreenForConnectionLost(1));
+    const ConnectionLostScreen screen = std::get<ConnectionLostScreen>(presenter.ScreenForConnectionLost());
 
     EXPECT_EQ(DimmedScreen{}, screen.dimmed);
     EXPECT_FALSE(screen.bannerOnly);

@@ -79,10 +79,10 @@ public:
     }
 
     // La perte de la liaison vaut jusqu'au prochain `auth_success` (US-FW-009 CA-4) : les écrans qui changent entre-temps la gardent coupée.
-    void ShowLinkLost(int attempt) override
+    void ShowLinkLost() override
     {
         visibleTopBar.Set(visibleTopBar.Current().WithLinkCut());
-        screen.Display(visibleTopBar.Current(), presenter.ScreenForConnectionLost(attempt));
+        screen.Display(visibleTopBar.Current(), presenter.ScreenForConnectionLost());
         CancelThePhoto();
     }
 

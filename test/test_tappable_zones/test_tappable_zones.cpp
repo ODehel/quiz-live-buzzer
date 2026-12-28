@@ -343,7 +343,7 @@ TEST_F(TappableZonesScreenTest, AnUnchangedScreenTouchesNeitherTheScreenNorTheZo
 TEST_F(TappableZonesScreenTest, AConnectionLostScreenCarryingTheQuestionDeactivatesTheZonesAndForwardsItself)
 {
     ShowTheFourZones();
-    ConnectionLostScreen lost{"Connexion perdue", "Tentative 1/3", 1, 3};
+    ConnectionLostScreen lost{"Connexion perdue", "Reconnexion…"};
     lost.dimmed.zoneTexts = {"un", "deux", "trois", "quatre"};
     const ScreenModel connectionLost = lost;
     const TopBar cutTopBar = TopBar::ForPlayer("Camille").WithLinkCut();

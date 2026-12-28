@@ -68,10 +68,6 @@ private:
     static const int pressedHaloStroke = 12;
 
     // L'écran de coupure (US-FW-015 CA-11) : le bandeau rouge de 60 px à y 60 (`ConnectionLostScreen::BannerHeight`), à la place de l'en-tête ; le dernier écran atténué dessous (`ConnectionLostScreen::DimmedTop`).
-    static const int attemptDotDiameter = 16;
-    static const int attemptDotGap = 8;
-    static const int attemptLabelGap = 12;   // entre « Tentative N/3 » et les points
-    static const int attemptDotOutline = 2;  // épaisseur du contour d'un point non plein
 
     // « Hors jeu » (US-FW-015 CA-12) : une pile centrée (362 px avec ses deux lignes), dont les mesures viennent de la spec. D3 et D4 (décision #128) la reprennent avec une seule ligne, l'anneau or : 288 px.
     static const int stackGap = 24;          // écart entre l'anneau, le titre et les deux lignes
@@ -765,26 +761,14 @@ private:
         DrawSymbolOf(waiting.symbol, lcd.width() / 2, ringCenterY, true);
     }
 
-    // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Tentative N/3 » puis trois points de 16 px espacés de 8 px
-    // à droite (N pleins, les autres en contour), le tout en 38 px blanc.
+    // Le bandeau rouge de 800 × 60 px à y 60 : « Connexion perdue » à gauche (x 10), « Reconnexion… » à droite (jusqu'à x 790), le tout en 38 px blanc.
     void DrawLostBanner(const ConnectionLostScreen &screen)
     {
         lcd.fillRect(0, topBarHeight, lcd.width(), ConnectionLostScreen::BannerHeight, Palette::Red);
         const int middle = topBarHeight + ConnectionLostScreen::BannerHeight / 2;
         DrawLeftAlignedBandText(screen.title, middle);
-
-        const int radius = attemptDotDiameter / 2;
-        const int dotsWidth = screen.attemptCount * attemptDotDiameter + (screen.attemptCount - 1) * attemptDotGap;
-        const int dotsLeft = lcd.width() - TextArea::Margin - dotsWidth;
-        for (int i = 0; i < screen.attemptCount; ++i)
-        {
-            const int centerX = dotsLeft + i * (attemptDotDiameter + attemptDotGap) + radius;
-            lcd.fillCircle(centerX, middle, radius, Palette::White);
-            if (i >= screen.attempt)
-                lcd.fillCircle(centerX, middle, radius - attemptDotOutline, Palette::Red);
-        }
         lcd.setTextDatum(middle_right);
-        lcd.drawString(screen.attemptLabel.c_str(), dotsLeft - attemptLabelGap, middle);
+        lcd.drawString(screen.status.c_str(), lcd.width() - TextArea::Margin, middle);
     }
 
     // Fond violet, puis le bandeau du haut. Rend le haut de la place du contenu : 60 px, sous le bandeau (US-FW-009 CA-7).

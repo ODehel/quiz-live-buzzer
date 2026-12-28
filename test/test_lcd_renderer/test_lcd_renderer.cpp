@@ -1240,7 +1240,7 @@ TEST(LcdRendererTopBarTest, TheScreensThatFollowALossOfTheLinkKeepTheCutLinkUnti
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
-    lcdRenderer.ShowLinkLost(1);
+    lcdRenderer.ShowLinkLost();
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), YourTurn())).Times(1);
 
@@ -1258,7 +1258,7 @@ TEST(LcdRendererTopBarTest, TheLossOfTheLinkIsSharedWithTheOtherUsersOfTheVisibl
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    lcdRenderer.ShowLinkLost(1);
+    lcdRenderer.ShowLinkLost();
 
     EXPECT_EQ(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), visibleTopBar.Current());
 }
@@ -1345,24 +1345,9 @@ TEST(LcdRendererLinkLostTest, ShowsTheConnectionLostScreenWithTheCutLinkAndTheLa
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForConnectionLost(1))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForConnectionLost())).Times(1);
 
-    lcdRenderer.ShowLinkLost(1);
-}
-
-TEST(LcdRendererLinkLostTest, NumbersTheAttemptItIsGiven)
-{
-    MockScreen mockScreen;
-    testing::NiceMock<MockArmedModeReader> armedModeReader;
-    VisibleTopBar visibleTopBar;
-    BuzzedState buzzedState;
-    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
-    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
-
-    EXPECT_CALL(mockScreen, Display(::testing::_, ScreenPresenter{}.ScreenForConnectionLost(3))).Times(1);
-
-    lcdRenderer.ShowLinkLost(3);
+    lcdRenderer.ShowLinkLost();
 }
 
 TEST(LcdRendererLinkLostTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessages)
@@ -1379,7 +1364,7 @@ TEST(LcdRendererLinkLostTest, KeepsTheNameOfTheLastAuthSuccessAfterOtherMessages
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_02").WithLinkCut(), ::testing::_)).Times(1);
 
-    lcdRenderer.ShowLinkLost(1);
+    lcdRenderer.ShowLinkLost();
 }
 
 TEST(LcdRendererLinkLostTest, ShowsAnEmptyNameWhenNoAuthSuccessWasEverReceived)
@@ -1394,7 +1379,7 @@ TEST(LcdRendererLinkLostTest, ShowsAnEmptyNameWhenNoAuthSuccessWasEverReceived)
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForPlayer("").WithLinkCut(), ::testing::_)).Times(1);
 
-    lcdRenderer.ShowLinkLost(1);
+    lcdRenderer.ShowLinkLost();
 }
 
 TEST(LcdRendererLinkLostTest, AnAuthSuccessAfterTheLossShowsALinkedTopBarAgain)
@@ -1407,7 +1392,7 @@ TEST(LcdRendererLinkLostTest, AnAuthSuccessAfterTheLossShowsALinkedTopBarAgain)
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
-    lcdRenderer.ShowLinkLost(1);
+    lcdRenderer.ShowLinkLost();
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
@@ -1537,7 +1522,7 @@ TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheLossOfTheLink)
     lcdRenderer.Apply(QuestionImage());
 
     EXPECT_CALL(photoRequests, Cancel());
-    lcdRenderer.ShowLinkLost(1);
+    lcdRenderer.ShowLinkLost();
 }
 
 TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheElimination)
