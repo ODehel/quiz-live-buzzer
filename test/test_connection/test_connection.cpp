@@ -161,20 +161,20 @@ TEST_F(ConnectionEventHandlerTest, PressesStayIgnoredWhenTheConnectionOpensAgain
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, ThePressGoesOutAgainOnceTheAuthSuccessIsReceivedAndTheModeIsTheOneOfBeforeTheLoss)
+// US-FW-015 CA-7 (décision #264) : la coupure n'a plus de limite, la question d'avant peut être finie ; le hub renvoie celle qui est encore ouverte.
+TEST_F(ConnectionEventHandlerTest, TheQuestionOpenBeforeTheLossIsForgottenAtTheAuthSuccess)
 {
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
-    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(1);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
 
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_open\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionLost();
     handler.OnConnectionEstablished();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-
-    EXPECT_TRUE(buzzerBehavior.IsArmed());
     buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
 
 TEST_F(ConnectionEventHandlerTest, EachNewLossAfterAnAuthSuccessShowsLinkLostAgain)
