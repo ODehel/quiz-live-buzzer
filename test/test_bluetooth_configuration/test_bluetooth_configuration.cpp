@@ -45,26 +45,27 @@ protected:
     }
 };
 
-const std::string ValidWifiAndAccount =
-    R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})";
+// L'écriture d'Angular pour un nouveau buzzer : le Wi-Fi, le compte et l'empreinte du hub (US-FW-025 CA-5).
+const std::string ValidWrite =
+    R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret","hubFingerprint":")" + HubFingerprint + R"("})";
 
-TEST_F(BluetoothConfigurationTest, SavesAValidWifiAndAccount)
+TEST_F(BluetoothConfigurationTest, SavesAValidWrite)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
 
-    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret"}));
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret", HubFingerprint}));
 }
 
 TEST_F(BluetoothConfigurationTest, NotifiesThatAValidWriteIsSaved)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
 
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
 TEST_F(BluetoothConfigurationTest, RestartsTwoSecondsAfterAValidWrite)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
 
     clock.Advance(2000);
     bluetooth.Poll();
@@ -75,7 +76,7 @@ TEST_F(BluetoothConfigurationTest, RestartsTwoSecondsAfterAValidWrite)
 // Le temps que la notification parte (US-FW-024 CA-4).
 TEST_F(BluetoothConfigurationTest, DoesNotRestartBeforeTwoSecondsAfterAValidWrite)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
 
     clock.Advance(1999);
     bluetooth.Poll();
@@ -84,6 +85,8 @@ TEST_F(BluetoothConfigurationTest, DoesNotRestartBeforeTwoSecondsAfterAValidWrit
 }
 
 const std::string ValidWifiOnly = R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret"})";
+// L'écriture d'Angular pour un buzzer dont le compte est déjà enregistré.
+const std::string ValidWifiAndFingerprint = R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubFingerprint":")" + HubFingerprint + R"("})";
 
 // US-FW-024 CA-4 : le Wi-Fi est remplacé, le compte gardé.
 TEST_F(BluetoothConfigurationTest, KeepsTheSavedAccountWhenOnlyTheWifiIsWritten)
@@ -92,17 +95,19 @@ TEST_F(BluetoothConfigurationTest, KeepsTheSavedAccountWhenOnlyTheWifiIsWritten)
 
     Write(ValidWifiOnly);
 
-    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "quiz_buzzer_01", "account-secret"}));
+    EXPECT_EQ(store.LoadAsSaved(), std::optional<BuzzerConfiguration>(BuzzerConfiguration{"Bureau", "bureau-secret", "quiz_buzzer_01", "account-secret", HubFingerprint}));
 }
 
-// Le bloc à six clés d'un buzzer déjà configuré (US-FW-022 constat 23) : son compte est gardé, le bloc est réécrit à quatre clés.
+// Le bloc à six clés d'un buzzer déjà configuré (US-FW-022 constat 23) : son compte est gardé.
 TEST_F(BluetoothConfigurationTest, KeepsTheAccountOfAnOldSixKeyBlock)
 {
     storage.block = R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","hubHost":"192.168.1.183","hubPort":3000,"accountName":"quiz_buzzer_01","accountPassword":"account-secret"})";
 
-    Write(ValidWifiOnly);
+    Write(ValidWifiAndFingerprint);
 
-    EXPECT_EQ(storage.block, R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret"})");
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_01");
+    EXPECT_EQ(store.LoadAsSaved()->accountPassword, "account-secret");
 }
 
 // US-FW-024 CA-4 : un compte écrit remplace le compte enregistré, même valide.
@@ -117,7 +122,7 @@ TEST_F(BluetoothConfigurationTest, ReplacesAValidSavedAccountWithTheWrittenOne)
     EXPECT_EQ(store.LoadAsSaved()->accountPassword, "other-account-secret");
 }
 
-// Le JSON écrit par Angular, pour les quatre champs donnés.
+// Le JSON écrit par Angular, pour les cinq champs donnés.
 std::string WriteOf(const BuzzerConfiguration &fields)
 {
     JsonDocument document;
@@ -125,6 +130,7 @@ std::string WriteOf(const BuzzerConfiguration &fields)
     document["wifiPassword"] = fields.wifiPassword;
     document["accountName"] = fields.accountName;
     document["accountPassword"] = fields.accountPassword;
+    document["hubFingerprint"] = fields.hubFingerprint;
     std::string written;
     serializeJson(document, written);
     return written;
@@ -188,7 +194,11 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldOutOfItsBoundsTest,
                                            WrittenField{"EmptyAccountName", &BuzzerConfiguration::accountName, "", "accountName"},
                                            WrittenField{"AccountNameOf65Bytes", &BuzzerConfiguration::accountName, std::string(65, 'n'), "accountName"},
                                            WrittenField{"AccountPasswordOf11Bytes", &BuzzerConfiguration::accountPassword, std::string(11, 'p'), "accountPassword"},
-                                           WrittenField{"AccountPasswordOf73Bytes", &BuzzerConfiguration::accountPassword, std::string(73, 'p'), "accountPassword"}),
+                                           WrittenField{"AccountPasswordOf73Bytes", &BuzzerConfiguration::accountPassword, std::string(73, 'p'), "accountPassword"},
+                                           WrittenField{"EmptyHubFingerprint", &BuzzerConfiguration::hubFingerprint, "", "hubFingerprint"},
+                                           WrittenField{"HubFingerprintOf63Digits", &BuzzerConfiguration::hubFingerprint, std::string(63, 'a'), "hubFingerprint"},
+                                           WrittenField{"HubFingerprintOf65Digits", &BuzzerConfiguration::hubFingerprint, std::string(65, 'a'), "hubFingerprint"},
+                                           WrittenField{"HubFingerprintWithANonHexadecimalCharacter", &BuzzerConfiguration::hubFingerprint, std::string(63, 'a') + "g", "hubFingerprint"}),
                          [](const ::testing::TestParamInfo<WrittenField> &info)
                          { return std::string(info.param.name); });
 
@@ -213,7 +223,8 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, FieldWithinItsBoundsTest,
                                            WrittenField{"AccountNameOf1Byte", &BuzzerConfiguration::accountName, "n", "accountName"},
                                            WrittenField{"AccountNameOf64Bytes", &BuzzerConfiguration::accountName, std::string(64, 'n'), "accountName"},
                                            WrittenField{"AccountPasswordOf12Bytes", &BuzzerConfiguration::accountPassword, std::string(12, 'p'), "accountPassword"},
-                                           WrittenField{"AccountPasswordOf72Bytes", &BuzzerConfiguration::accountPassword, std::string(72, 'p'), "accountPassword"}),
+                                           WrittenField{"AccountPasswordOf72Bytes", &BuzzerConfiguration::accountPassword, std::string(72, 'p'), "accountPassword"},
+                                           WrittenField{"HubFingerprintOf64Digits", &BuzzerConfiguration::hubFingerprint, std::string(64, 'a'), "hubFingerprint"}),
                          [](const ::testing::TestParamInfo<WrittenField> &info)
                          { return std::string(info.param.name); });
 
@@ -272,12 +283,12 @@ class WithoutAValidSavedAccountTest : public BluetoothConfigurationTest, public 
 {
 };
 
-TEST_P(WithoutAValidSavedAccountTest, AWifiAloneNotifiesBothAccountFields)
+TEST_P(WithoutAValidSavedAccountTest, AWifiAndAFingerprintNotifyBothAccountFields)
 {
     if (GetParam().saved)
         store.Save(*GetParam().saved);
 
-    Write(ValidWifiOnly);
+    Write(ValidWifiAndFingerprint);
 
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["accountName","accountPassword"]})"});
 }
@@ -290,15 +301,16 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, WithoutAValidSavedAccountTe
                          [](const ::testing::TestParamInfo<SavedState> &info)
                          { return std::string(info.param.name); });
 
-const std::string AllFourFieldsInvalid = R"({"invalid":["wifiSsid","wifiPassword","accountName","accountPassword"]})";
-
-// US-FW-024 CA-5 : l'ordre wifiSsid, wifiPassword, accountName, accountPassword, quel que soit celui des clés écrites ; sans compte écrit ni enregistré.
+// US-FW-024 CA-5, US-FW-025 CA-6 : l'ordre wifiSsid, wifiPassword, accountName, accountPassword, hubFingerprint, quel que soit celui des clés écrites ; sans compte ni empreinte, écrits ou enregistrés.
 TEST_F(BluetoothConfigurationTest, NotifiesTheInvalidFieldsInTheOrderOfTheContract)
 {
     Write(R"({"wifiPassword":"short","wifiSsid":""})");
 
-    EXPECT_EQ(notifier.notified, std::vector<std::string>{AllFourFieldsInvalid});
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["wifiSsid","wifiPassword","accountName","accountPassword","hubFingerprint"]})"});
 }
+
+// Ce que rend une écriture illisible ou trop longue : les quatre champs de US-FW-024 CA-5, sans `hubFingerprint` (US-FW-025 ne change pas ce cas).
+const std::string AllFourFieldsInvalid = R"({"invalid":["wifiSsid","wifiPassword","accountName","accountPassword"]})";
 
 // US-FW-024 CA-5 : un JSON illisible rend les quatre champs fautifs, même avec un compte valide enregistré.
 TEST_F(BluetoothConfigurationTest, AnUnreadableWriteNotifiesTheFourFields)
@@ -313,7 +325,7 @@ TEST_F(BluetoothConfigurationTest, AnUnreadableWriteNotifiesTheFourFields)
 // Une écriture valide allongée jusqu'à `size` octets par une clé inconnue (ignorée, CA-5).
 std::string ValidWriteOf(size_t size)
 {
-    const std::string start = ValidWifiAndAccount.substr(0, ValidWifiAndAccount.size() - 1) + R"(,"padding":")";
+    const std::string start = ValidWrite.substr(0, ValidWrite.size() - 1) + R"(,"padding":")";
     const std::string end = R"("})";
     return start + std::string(size - start.size() - end.size(), 'x') + end;
 }
@@ -331,6 +343,16 @@ TEST_F(BluetoothConfigurationTest, AWriteOf512BytesIsSaved)
     Write(ValidWriteOf(512));
 
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+// US-FW-025 CA-5 : les cinq champs à leur longueur maximale tiennent dans les 512 octets, sans caractère que JSON échappe.
+TEST_F(BluetoothConfigurationTest, TheLongestConfigurationFitsInAWrite)
+{
+    const std::string longest = WriteOf(BuzzerConfiguration{std::string(32, 's'), std::string(63, 'p'), std::string(64, 'n'), std::string(72, 'a'), HubFingerprint});
+
+    Write(longest);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"}) << longest.size() << " bytes";
 }
 
 // Choix de Claude (constat reporté d'office) : un JSON lisible qui n'est pas un objet n'est pas l'écriture du contrat, il est illisible (CA-5).
@@ -352,7 +374,7 @@ INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, NotAnObjectTest, ::testing:
 // US-FW-024 CA-7 : une écriture valide pendant l'attente réenregistre et repousse le redémarrage de 2 s.
 TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitPostponesTheRestart)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
     clock.Advance(1500);
     Write(ValidWifiOnly);
 
@@ -366,7 +388,7 @@ TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitPostponesTheRestart)
 
 TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitIsSavedAgain)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
     clock.Advance(1500);
 
     Write(ValidWifiOnly);
@@ -380,7 +402,7 @@ TEST_F(BluetoothConfigurationTest, AValidWriteDuringTheWaitIsSavedAgain)
 // déjà prévu, qui applique la dernière écriture valide (CA-5 : « aucun redémarrage » de son fait).
 TEST_F(BluetoothConfigurationTest, AnInvalidWriteDuringTheWaitKeepsTheRestartAlreadyPlanned)
 {
-    Write(ValidWifiAndAccount);
+    Write(ValidWrite);
     clock.Advance(1500);
     Write(R"({"wifiSsid":""})");
 
@@ -405,13 +427,67 @@ TEST_F(BluetoothConfigurationTest, NeverRestartsWithoutAWrite)
     EXPECT_EQ(restarter.restartCount, 0);
 }
 
-// US-FW-024 CA-5 : les clés inconnues sont ignorées, donc jamais enregistrées ; Angular écrit déjà `hubFingerprint` (US-FW-025, à venir).
-TEST_F(BluetoothConfigurationTest, IgnoresTheHubFingerprintWrittenByAngular)
-{
-    Write(R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret","hubFingerprint":")" + std::string(64, 'a') + R"("})");
+// Une autre empreinte valide que celle enregistrée par `ValidConfiguration` : celle d'un autre hub, en majuscules.
+const std::string OtherFingerprint = "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210";
 
+// US-FW-025 CA-5 : l'empreinte écrite par Angular remplace celle enregistrée (un autre hub, ou un nouveau certificat).
+TEST_F(BluetoothConfigurationTest, SavesTheWrittenHubFingerprint)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubFingerprint":")" + OtherFingerprint + R"("})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubFingerprint, OtherFingerprint);
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
-    EXPECT_EQ(storage.block, ValidWifiAndAccount);
+}
+
+struct FingerprintLessWrite
+{
+    const char *name;
+    std::string saved;
+    std::string written;
+};
+
+std::ostream &operator<<(std::ostream &out, const FingerprintLessWrite &write)
+{
+    return out << write.name;
+}
+
+// US-FW-025 CA-6, CA-9 : le compte enregistré est valide, mais aucune empreinte valide n'est écrite ni enregistrée.
+class WithoutAValidHubFingerprintTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<FingerprintLessWrite>
+{
+};
+
+TEST_P(WithoutAValidHubFingerprintTest, NotifiesTheHubFingerprintAndSavesNothing)
+{
+    BuzzerConfiguration saved = ValidConfiguration();
+    saved.hubFingerprint = GetParam().saved;
+    store.Save(saved);
+
+    Write(GetParam().written);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["hubFingerprint"]})"});
+    EXPECT_EQ(storage.writeCount, 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, WithoutAValidHubFingerprintTest,
+                         ::testing::Values(FingerprintLessWrite{"NeitherWrittenNorSaved", "", ValidWifiOnly},
+                                           FingerprintLessWrite{"NotWrittenAndSavedInvalid", std::string(63, 'a'), ValidWifiOnly},
+                                           FingerprintLessWrite{"WrittenAsANumber", HubFingerprint, R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubFingerprint":12345})"}),
+                         [](const ::testing::TestParamInfo<FingerprintLessWrite> &info)
+                         { return std::string(info.param.name); });
+
+// US-FW-025 CA-6 : sans le champ, l'empreinte enregistrée est gardée ; un champ à null n'est pas écrit, comme ceux du compte.
+TEST_F(BluetoothConfigurationTest, AHubFingerprintWrittenAsNullKeepsTheSavedOne)
+{
+    store.Save(ValidConfiguration());
+
+    Write(R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","hubFingerprint":null})");
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->hubFingerprint, HubFingerprint);
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
 // Choix de Claude (constat reporté d'office) : un champ d'un autre type qu'un texte est lu vide, donc hors bornes, comme le bloc enregistré (US-FW-022 CA-8).

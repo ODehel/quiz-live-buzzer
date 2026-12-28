@@ -32,7 +32,7 @@ constexpr uint32_t sampleRate = 8000;
 // Le délai de grâce de l'ampli (US-FW-021 CA-13).
 constexpr unsigned long graceMilliseconds = 150;
 
-const std::string NextUrl = "http://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
+const std::string NextUrl = "https://192.168.1.183:3000/uploads/questions/0193b1f4-7c2e-7d1a-9f00-2b3c4d5e6f71-audio.wav";
 
 Bytes JingleOf(const Samples &samples)
 {

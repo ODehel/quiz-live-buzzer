@@ -183,7 +183,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 
 ### 8.1 Protocole de messages WebSocket
 
-> Transport : WebSocket sur `ws://<ip>:<port>/ws`. Sérialisation : JSON (messages texte). Le buzzer s'authentifie par JWT obtenu via `POST /api/v1/token`, transmis en premier message ; le serveur résout lui-même `sub → participant` (US-010), le firmware n'a donc **pas** connaissance de son numéro de participant.
+> Transport : WebSocket sur `wss://<ip>:<port>/ws` (TLS, certificat du hub épinglé : US-FW-025). Sérialisation : JSON (messages texte). Le buzzer s'authentifie par JWT obtenu via `POST /api/v1/token`, transmis en premier message ; le serveur résout lui-même `sub → participant` (US-010), le firmware n'a donc **pas** connaissance de son numéro de participant.
 
 **Principe directeur de la table** : un message **arme** un mode ssi un appui devient pertinent après réception. Un message **désarme** s'il rend un appui de nouveau sans effet. Tout le reste est affichage, son, session ou accusé — sans effet sur la logique d'état (`lib/`). Règle unifiée du désarmement par expiration : `timer_end` désarme le mode armé courant s'il en existe un ; sinon il est affichage seul.
 
@@ -206,7 +206,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 | `buzz_invalidated` | Inerte (post-buzz) | aucun sur le mode — déjà Inerte ; pose le drapeau « invalidé pour la question » (§6) ; écran d'élimination (rendu §8.2) | — | Affichage |
 | `buzz_unlocked` | Inerte | **Inerte → SPEED armé** (ré-armement ; serveur ne l'envoie qu'aux non-invalidés ; un buzzer invalidé l'ignorerait, §6) | — | Armement |
 | `question_result` | Inerte | aucun (affichage du résultat) | — | Affichage |
-| `play_sound_url` | tout | aucun | requête HTTP GET du fichier | Son |
+| `play_sound_url` | tout | aucun | requête HTTPS GET du fichier (US-FW-025) | Son |
 | `play_system_sound` | tout | aucun | — | Son |
 
 #### Messages émis (buzzer → hub)
@@ -268,7 +268,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 | *(réseau : connexion coupée après le premier `auth_success`, QCM ou SPEED armé, tentative N de reconnexion en cours, N = 1 à 3)* | — | Zones masquées d'office (propositions ou titre atténués, inactifs ; le bouton physique ne buzze pas) | Bandeau rouge sous le bandeau du haut, à la place de l'en-tête : « Connexion perdue » et « Tentative N/3 » avec trois points (un point plein par tentative commencée) ; la question reste affichée, atténuée (le titre seul, dans la zone qu'il occupe sur l'écran vivant, sans pied : décision #115) ; ni chrono ni bouton rouge actif ; liaison barrée | — |
 | *(réseau : 3ᵉ échec consécutif de reconnexion, mode Éliminé §4.4)* | — | Zones masquées | Anneau rouge avec le symbole marche/arrêt, « Hors jeu », « Connexion perdue après 3 tentatives », « Redémarre le buzzer pour revenir » ; terminal : ni appui ni message ne change l'écran | — |
 | *(réseau : `401` au login `POST /api/v1/token`, init §9)* | — | Zones masquées | Anneau rouge avec un cadenas, « Connexion refusée », « Le hub n’a pas accepté ce buzzer », « Préviens le maître du jeu » ; bandeau du haut sans nom ni points ; l'écran reste jusqu'au redémarrage (pas de réessai) | — |
-| `play_sound_url` | — | inchangé | inchangé | fichier distant (HTTP GET) |
+| `play_sound_url` | — | inchangé | inchangé | fichier distant (HTTPS GET) |
 | `play_system_sound` | — | inchangé | inchangé | son préchargé (selon `sound_id`) |
 
 > **Distinction MCQ/SPEED pour `question_result`** : déduite du **contenu** du message (pas d'un état mémorisé). Si `correct_answer` est une lettre A–D → MCQ (mettre en évidence la zone correspondante) ; sinon → SPEED (bandeau clignotant si `correct: true`, zones masquées sinon). Le contrat hub garantit cette discrimination : MCQ renvoie une lettre, SPEED renvoie un texte de réponse.
@@ -315,7 +315,7 @@ Les quatre points historiquement « À DÉCIDER » du §8 ont été tranchés (v
 
 1. Mise sous tension. Affichage du rendu d'init (logo + bandeau clignotant — voir §8.2).
 2. Connexion au réseau WiFi local.
-3. Ouverture de la connexion WebSocket sur `ws://<ip>:<port>/ws`.
+3. Ouverture de la connexion WebSocket sur `wss://<ip>:<port>/ws` (TLS, certificat du hub épinglé : US-FW-025).
 4. Envoi du message d'authentification `{ "type": "auth", "token": "<JWT>" }`. Le JWT est obtenu juste avant par `POST /api/v1/token`, **à chaque connexion**, reconnexions comprises (un JWT dure 3600 s par défaut). Un seul essai : en cas d'échec, le dernier JWT connu est envoyé.
 5. Réception de `auth_success` → **fin de la phase d'init**, entrée en mode Inerte (la machine à états de jeu démarre).
 

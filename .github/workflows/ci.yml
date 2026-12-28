@@ -95,7 +95,7 @@ jobs:
         continue-on-error: true
         run: |
           pio pkg install -e esp32 --skip-dependencies --no-save \
-            --library "links2004/WebSockets@^2.7.3" \
+            --library "https://github.com/Links2004/arduinoWebSockets.git#08292d631bac3c9bd5ccfe73916185a4705040f3" \
             --library "https://github.com/lovyan03/LovyanGFX.git#1.3.0"
           test -f .pio/libdeps/esp32/LovyanGFX/src/LovyanGFX.hpp
           test -f .pio/libdeps/esp32/WebSockets/src/WebSocketsClient.h
@@ -159,13 +159,6 @@ jobs:
           pio run -e esp32 | tee "$RUNNER_TEMP/esp32-build.log"
           { echo "esp32 :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Essai jetable (US-FW-025 tranche 1), gardé jusqu'à la tranche 4 : le firmware entier plus un client TLS à empreinte épinglée ; la flash est lue ici, comparée à `esp32` juste au-dessus.
-      - name: Build the esp32-tls-trial environment
-        run: |
-          set -o pipefail
-          pio run -e esp32-tls-trial | tee "$RUNNER_TEMP/tls-trial-build.log"
-          { echo "esp32-tls-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/tls-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
-
       # Sonde jetable du déchirement (décision #244), gardée jusqu'à ce que la mesure confirme le correctif du déchirement (décision #248) : `tools/tearing-probe/TearingProbe.cpp` à la place de `src/main.cpp`.
       - name: Build the esp32-tearing-probe environment
         run: |
@@ -207,13 +200,6 @@ jobs:
           set -o pipefail
           pio run -d boards/advance -e esp32-advance | tee "$RUNNER_TEMP/esp32-advance-build.log"
           { echo "esp32-advance :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-advance-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # Essai jetable (US-FW-025 tranche 1), gardé jusqu'à la tranche 4 : le jeu entier plus le client TLS à empreinte épinglée sur Arduino 3.3.9 ; la flash est lue ici, comparée à `esp32-advance` juste au-dessus.
-      - name: Build the esp32-advance-tls-trial environment
-        run: |
-          set -o pipefail
-          pio run -d boards/advance -e esp32-advance-tls-trial | tee "$RUNNER_TEMP/esp32-advance-tls-trial-build.log"
-          { echo "esp32-advance-tls-trial :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-advance-tls-trial-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
   # comparés au pixel exact aux références de tools/screen-render/references (décision #217) et publiés en artefact.

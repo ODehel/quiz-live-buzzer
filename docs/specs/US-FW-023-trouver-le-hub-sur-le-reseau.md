@@ -2,7 +2,7 @@
 
 - **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, `WiFiUDP`)
 - **Statut** : **CA-1 à CA-7 tenus en logique depuis le 2026-12-26** (tranches 2 et 3 en une PR, choix d'Olivier : `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; adaptateur `WiFiUdpDiscoverySocket` **constaté sur l'Advance** contre un vrai hub (smoke test du 2026-12-27 : CA-1 à CA-6, et la recherche sans fin de CA-7 ; le Wi-Fi perdu pendant la recherche ne l'est pas). Rédigée le 2026-12-19 (décision #239).
-- **Dépend du hub** : **oui**, sa réponse UDP (US-023 du hub, codée : `{"service":"buzzolive-hub","port":<port>}`). Le hub de `main` n'écoute plus qu'en TLS sur ce port : le buzzer le trouve, mais son login en HTTP n'aboutit pas avant US-FW-025.
+- **Dépend du hub** : **oui**, sa réponse UDP (US-023 du hub, codée : `{"service":"buzzolive-hub","port":<port>}`). Ce port est celui du TLS, le seul du hub (US-FW-025).
 
 ## User story
 
@@ -27,9 +27,9 @@ Le 2026-12-18, Olivier a essayé la configuration par point d'accès (US-FW-022,
 
 Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), à confirmer par la session `docs(specs)` du hub, qui fait foi une fois écrite :
 
-- **Port UDP de découverte** : **47 000**, fixe et identique pour tous (le port HTTP du hub, lui, est réglable et c'est justement ce que la réponse apprend au buzzer).
+- **Port UDP de découverte** : **47 000**, fixe et identique pour tous (le port HTTPS du hub, lui, est réglable et c'est justement ce que la réponse apprend au buzzer).
 - **Demande** (buzzer → diffusion `255.255.255.255:47000`) : les 13 octets ASCII `BUZZOLIVE?HUB`, rien d'autre.
-- **Réponse** (hub → adresse et port **source** de la demande, en unicast) : un objet JSON d'une ligne, `{"service":"buzzolive-hub","port":<port HTTP du hub>}`, 128 octets au plus. L'**adresse du hub** est l'adresse **source** du paquet de réponse : le hub n'écrit pas son adresse (il peut en avoir plusieurs).
+- **Réponse** (hub → adresse et port **source** de la demande, en unicast) : un objet JSON d'une ligne, `{"service":"buzzolive-hub","port":<port HTTPS du hub>}`, 128 octets au plus. L'**adresse du hub** est l'adresse **source** du paquet de réponse : le hub n'écrit pas son adresse (il peut en avoir plusieurs).
 - Le hub ne répond à rien d'autre sur ce port.
 
 ## Critères d'acceptance
@@ -41,7 +41,7 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 | CA-3 | logique | Un paquet arrive en réponse | Il est **valide** si c'est, en 128 octets au plus, **un seul** objet JSON (blancs JSON permis autour, dont un `\n` final ; tout autre octet après l'objet : invalide) dont `service` vaut exactement la chaîne `buzzolive-hub` et dont `port` est un **nombre entier JSON** de **1 à 65535** (`3000.0`, `"3000"` : invalides) ; les autres clés sont **ignorées**. Le buzzer retient alors l'**adresse source** du paquet et ce port, et cesse de diffuser |
 | CA-4 | logique | Un paquet invalide arrive (autre texte, JSON illisible, `service` différent, `port` absent, non entier ou hors bornes, plus de 128 octets) | Il est **ignoré** : ni adresse retenue, ni message, ni arrêt des demandes |
 | CA-5 | logique | Plusieurs réponses valides arrivent | La **première** lue est retenue, les autres sont ignorées (un seul hub par réseau, constat 2) |
-| CA-6 | logique | Une adresse est retenue | Le login (`POST http://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`ws://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'au prochain redémarrage ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
+| CA-6 | logique | Une adresse est retenue | Le login (`POST https://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`wss://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'au prochain redémarrage ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
 | CA-7 | logique | Aucun hub ne répond | Le buzzer **réessaie sans fin** (CA-2), `setup()` restant bloquant (dette « `setup()` bloquant pendant l'init »). Si le **Wi-Fi tombe** pendant la recherche, il revient à l'attente du Wi-Fi (US-FW-022 CA-11), puis reprend la recherche, comme le login (CDC §9 : il tente indéfiniment, sans jamais s'éliminer) ; l'écran d'init reste ; seul un Wi-Fi perdu plus de 30 s ramène l'écran d'appairage (US-FW-024 CA-8) |
 
 **Preuves** (décision #262), suites `test_hub_discovery` (sauf mention), port UDP et horloge simulés :
@@ -67,9 +67,9 @@ La socket est lue toutes les 100 ms (choix de Claude). Le port série écrit `Hu
 2. **Plusieurs hubs sur le même réseau** : le premier qui répond gagne (CA-5). Un seul hub par box : non traité. *À rouvrir* si deux hubs doivent cohabiter (alors : nom du hub dans la réponse).
 3. **Adresse retenue jusqu'au redémarrage** (CA-6) : une coupure du WebSocket en partie (US-FW-005, US-FW-015) reprend vers la même adresse, sans nouvelle découverte. Si le PC change d'adresse en cours de soirée (bail DHCP de la box), il faut rallumer les buzzers. *À rouvrir* si c'est constaté.
 4. **Écran pendant la recherche** : l'écran d'init (« Connexion… ») reste, sans libellé propre ; un buzzer qui ne trouve pas le hub ne le dit pas. *À rouvrir* au premier emprunt si l'attente intrigue (piste : « Recherche du hub… » sous « Connexion… »).
-5. **Pare-feu de Windows** : le hub sur le PC de l'emprunteur doit recevoir l'UDP 47 000 et le TCP de son port HTTP ; si le Wi-Fi de la maison est classé « public » dans Windows, Windows bloque par défaut. Hors firmware : à traiter dans la notice d'installation du hub (`quiz-live-server`).
+5. **Pare-feu de Windows** : le hub sur le PC de l'emprunteur doit recevoir l'UDP 47 000 et le TCP de son port HTTPS ; si le Wi-Fi de la maison est classé « public » dans Windows, Windows bloque par défaut. Hors firmware : à traiter dans la notice d'installation du hub (`quiz-live-server`).
 6. **Diffusion et isolement des clients** : certaines box isolent les clients Wi-Fi entre eux (« isolement », réseau **invité** surtout) ; la diffusion et la réponse ne passent alors pas. *À constater* au premier essai chez un emprunteur ; parade : ne pas utiliser le réseau invité.
-7. **Sécurité** : n'importe quelle machine du réseau peut répondre et se faire passer pour le hub ; le buzzer lui enverrait son compte et son mot de passe en HTTP clair (dette « Login et WebSocket en HTTP clair »). Acceptable sur le Wi-Fi d'une maison (WPA2), cible « soirée entre proches ».
+7. **Sécurité** : n'importe quelle machine du réseau peut répondre et se faire passer pour le hub ; le buzzer refuse alors son certificat et ne lui envoie rien (US-FW-025 CA-8), mais il garde cette adresse et la réessaie sans fin jusqu'au redémarrage (constat 3). Acceptable sur le Wi-Fi d'une maison (WPA2), cible « soirée entre proches ».
 
 ## Sources
 

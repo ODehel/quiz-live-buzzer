@@ -24,6 +24,15 @@ TEST(BluetoothIdentityTest, EscapesTheNameInJson)
     EXPECT_EQ(BluetoothIdentity(configuration), R"({"account":"quiz\"buzzer\\01"})");
 }
 
+// US-FW-025 CA-9 : le compte d'un buzzer sans empreinte reste rendu, Angular n'a pas à le recréer ; l'empreinte n'est jamais exposée (CA-5).
+TEST(BluetoothIdentityTest, WithoutAHubFingerprintGivesTheSavedAccountAlone)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.hubFingerprint = "";
+
+    EXPECT_EQ(BluetoothIdentity(configuration), R"({"account":"quiz_buzzer_01"})");
+}
+
 struct SavedAccount
 {
     const char *name;

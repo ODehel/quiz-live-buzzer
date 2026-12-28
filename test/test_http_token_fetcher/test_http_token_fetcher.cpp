@@ -9,21 +9,21 @@
 
 using ::testing::Return;
 
-const BuzzerConfiguration AnyConfiguration{"Maison", "wifi-secret", "buzzer01", "secret"};
+const BuzzerConfiguration AnyConfiguration{"Maison", "wifi-secret", "buzzer01", "secret", "any-fingerprint"};
 const HubAddress AnyHub{"192.168.0.12", 3000};
 const char *const BodyWithToken = "{\"token\":\"any-token\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
 
-// US-FW-022 CA-8, US-FW-023 CA-6 : le login part vers le hub trouvé sur le réseau, avec le compte enregistré ; `setup()` remplit les deux après la construction.
+// US-FW-025 CA-1, US-FW-022 CA-8, US-FW-023 CA-6 : le login part en HTTPS vers le hub trouvé sur le réseau, avec le compte enregistré ; `setup()` remplit les deux après la construction.
 TEST(HttpTokenFetcherTest, PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadAtTheLogin)
 {
     MockHttpPoster mockHttpPoster;
     BuzzerConfiguration configuration;
     HubAddress hub;
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, configuration, hub};
-    configuration = BuzzerConfiguration{"Maison", "wifi-secret", "buzzer01", "secret"};
+    configuration = BuzzerConfiguration{"Maison", "wifi-secret", "buzzer01", "secret", "any-fingerprint"};
     hub = HubAddress{"192.168.0.12", 65535};
 
-    EXPECT_CALL(mockHttpPoster, PostJson("http://192.168.0.12:65535/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
+    EXPECT_CALL(mockHttpPoster, PostJson("https://192.168.0.12:65535/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
         .WillOnce(Return(HttpResponse{200, BodyWithToken}));
 
     httpTokenFetcher.Fetch();

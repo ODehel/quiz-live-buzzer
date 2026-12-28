@@ -5342,3 +5342,18 @@ Alternatives écartées :
 **Écartés** — deux versions de NimBLE ; garder la page en secours (US-FW-024 CA-10) ; un `setup()` non bloquant (dette existante).
 
 **Conséquences** — un buzzer appairé trouve le hub mais **ne passe pas le login contre le hub de `main`**, qui n'écoute plus qu'en TLS, tant que US-FW-025 n'est pas codée. Les captures D6, `scripts/read-qr-codes.py`, `tools/nimble-trial` et leurs étapes de CI sont retirés. `docs/protocol/messages.json` est recopié du hub (trois `url` en `https://`), sans rapport avec le reste.
+
+## #263 — feat(startup): talk to the hub over HTTPS with a pinned certificate
+
+**Date** : 2026-12-27. **Contexte** — tranche 4 de US-FW-025 (décision #260) : le hub ne parle plus que TLS, Angular écrit déjà l'empreinte ; le buzzer l'ignorait et ne passait pas le login.
+
+**Décisions** (choix de Claude, démarrage) —
+- **Une classe, `PinnedTlsClient`**, pour les quatre usages : `verify` du framework avant que `connect` ne rende un succès, donc avant tout octet applicatif ; sans nom d'hôte.
+- **La couche réseau de WebSockets est la nôtre** (`WEBSOCKETS_NETWORK_TYPE=10`), en TLS épinglé même pour `ws://` ; bibliothèque épinglée au commit `08292d6`.
+- **Sans empreinte valide, la configuration est invalide** : l'écran d'appairage existant, sans Wi-Fi ; le compte enregistré est gardé.
+- Poignée de main bornée à 5 s ; piles qui font du TLS à 12 288 octets ; mémoire de mbedTLS en PSRAM sur l'Advance, demandée au démarrage (`mbedtls_platform_set_calloc_free`) : le réglage du `sdkconfig` n'atteint pas `libmbedcrypto.a`, que pioarduino ne recopie pas (échec du premier smoke test).
+- **Mémoire du Wi-Fi et de lwIP en PSRAM sur l'Advance**, tampons d'émission fixes (4 en réception, 6 en émission) : au deuxième smoke test, le HTTPS passe mais le tas interne tombe à 188 octets ; au troisième, il ne descend plus sous 6 380.
+
+**Écartés** — l'empreinte donnée à la bibliothèque WebSockets (connexion en échec, hôte cherché dans le certificat) ; une sous-classe de `WebSocketsClient` ; un repli sur HTTP.
+
+**Conséquences** — un buzzer déjà appairé doit l'être **une fois de plus** depuis Angular. `scripts/fake-hub.ps1` ne sert plus au buzzer (dette). L'essai TLS (`tools/tls-trial`) et ses deux envs sont retirés. L'alerte Sonar `cpp:S5332` est soldée. Constaté sur l'Advance le 2026-12-28 ; Basic compilé seulement.

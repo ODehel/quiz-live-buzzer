@@ -5,8 +5,8 @@
 
 namespace
 {
-    // Pile de la tâche : l'appel `HTTPClient`, la lecture de la réponse et le décodage JSON du token.
-    constexpr uint32_t LoginTaskStackBytes = 8192;
+    // Pile de la tâche : la poignée de main TLS (RSA) sous `HTTPClient`, la lecture de la réponse et le décodage JSON du token ; non mesurée, relevée au smoke test (`Stack left` de la ligne `TLS: connected`).
+    constexpr uint32_t LoginTaskStackBytes = 12288;
     constexpr UBaseType_t LoginTaskPriority = 1;
 
     struct LoginTaskArguments
