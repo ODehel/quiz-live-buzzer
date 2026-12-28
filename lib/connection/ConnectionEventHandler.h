@@ -3,7 +3,6 @@
 
 #include <optional>
 #include <string>
-#include "ReconnectionPolicy.h"
 #include "HubMessageDispatcher.h"
 #include "SessionMessageSender.h"
 #include "SessionPoller.h"
@@ -18,7 +17,6 @@
 class ConnectionEventHandler : public ConnectionEventListener, public SessionPoller
 {
 private:
-    ReconnectionPolicy &reconnectionPolicy;
     HubMessageDispatcher &hubMessageDispatcher;
     SessionMessageSender &sessionMessageSender;
     MessageDeserializer messageDeserializer;
@@ -28,19 +26,12 @@ private:
     AcceptedTokenListener &acceptedTokenListener;
     AuthSuccessListener &authSuccessListener;
 
-    // La liaison est coupée dès la perte de la connexion établie et le reste jusqu'à l'`auth_success` suivant (US-FW-015 CA-1, CA-4) :
-    // les appuis sont ignorés et l'écran de coupure s'affiche. Rien avant le premier `auth_success` (CA-6), ni une fois le réseau arrêté par le refus du login.
-    void ShowLinkLostIfAny()
-    {
-        if (!reconnectionPolicy.IsArmed() || networkHalt.IsHalted())
-            return;
-        hubMessageDispatcher.OnLinkLost();
-        linkStateDisplay.ShowLinkLost(reconnectionPolicy.CurrentAttempt());
-    }
+    // Vrai de l'`auth_success` d'une connexion à sa perte.
+    bool isLinkEstablished = false;
 
 public:
-    ConnectionEventHandler(ReconnectionPolicy &reconnectionPolicy, HubMessageDispatcher &hubMessageDispatcher, SessionMessageSender &sessionMessageSender, MessageRenderer &messageRenderer, LinkStateDisplay &linkStateDisplay, NetworkHalt &networkHalt, AcceptedTokenListener &acceptedTokenListener, AuthSuccessListener &authSuccessListener)
-        : reconnectionPolicy(reconnectionPolicy), hubMessageDispatcher(hubMessageDispatcher), sessionMessageSender(sessionMessageSender), messageRenderer(messageRenderer), linkStateDisplay(linkStateDisplay), networkHalt(networkHalt), acceptedTokenListener(acceptedTokenListener), authSuccessListener(authSuccessListener)
+    ConnectionEventHandler(HubMessageDispatcher &hubMessageDispatcher, SessionMessageSender &sessionMessageSender, MessageRenderer &messageRenderer, LinkStateDisplay &linkStateDisplay, NetworkHalt &networkHalt, AcceptedTokenListener &acceptedTokenListener, AuthSuccessListener &authSuccessListener)
+        : hubMessageDispatcher(hubMessageDispatcher), sessionMessageSender(sessionMessageSender), messageRenderer(messageRenderer), linkStateDisplay(linkStateDisplay), networkHalt(networkHalt), acceptedTokenListener(acceptedTokenListener), authSuccessListener(authSuccessListener)
     {
     }
 
@@ -51,20 +42,23 @@ public:
         sessionMessageSender.SendAuth();
     }
 
+    // La liaison est coupée dès la perte de la connexion établie et le reste jusqu'à l'`auth_success` suivant (US-FW-015 CA-1, CA-4) : les appuis sont
+    // ignorés et l'écran de coupure s'affiche, une seule fois. La bibliothèque retente sans fin (US-FW-006 CA-3) ; un essai raté passe aussi par ici et ne change rien.
     void OnConnectionLost() override
     {
         // Fermer le client émet une déconnexion : une fermeture voulue n'est pas une coupure (US-FW-006 CA-11).
         if (networkHalt.IsHalted())
             return;
         sessionMessageSender.OnConnectionClosed();
-        reconnectionPolicy.OnConnectionLost();
-        ShowLinkLostIfAny();
+        if (!isLinkEstablished)
+            return;
+        isLinkEstablished = false;
+        hubMessageDispatcher.OnLinkLost();
+        linkStateDisplay.ShowLinkLost(1);
     }
 
     void OnConnectionAttemptFailed() override
     {
-        reconnectionPolicy.OnReconnectFailed();
-        ShowLinkLostIfAny();
     }
 
     // Un tour de `loop()` : recueille le login terminé ou dépassé (US-FW-005 CA-9, US-FW-007 CA-2). Le jeton envoyé est connu du suivi par `TokenSentListener`.
@@ -82,18 +76,14 @@ public:
         HubMessage hubMessage = *parsed;
         const std::string &type = hubMessage.Type();
         const bool isAuthSuccess = type == "auth_success";
-        // Les deux chemins : la réponse à un `auth_refresh` comme l'`auth_success` d'une ouverture.
         const bool answersAnAuthRefresh = isAuthSuccess && acceptedTokenListener.OnAuthSuccess();
         // La réponse à un `auth_refresh` ne change ni l'écran, ni le bandeau, ni le mode (US-FW-007 CA-6).
         if (answersAnAuthRefresh)
-        {
-            reconnectionPolicy.OnAuthSuccess();
             return;
-        }
         messageRenderer.Apply(hubMessage);
         if (isAuthSuccess)
         {
-            reconnectionPolicy.OnAuthSuccess();
+            isLinkEstablished = true;
             hubMessageDispatcher.OnLinkEstablished();
             authSuccessListener.OnAuthSuccess();
         }

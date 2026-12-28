@@ -14,7 +14,6 @@
 #include <vector>
 #include "LcdRenderer.h"
 #include "ArduinoGpioPinReader.h"
-#include "ReconnectionPolicy.h"
 #include "WebSocketPayloadSocketWriter.h"
 #include "WebSocketMessageSender.h"
 #include "PhysicalButtonReader.h"
@@ -135,7 +134,6 @@ VisibleTopBar visibleTopBar;
 // L'état « ce buzzer a buzzé », partagé : `ScreenLocalFeedback` le pose à l'appui, `LcdRenderer` le lit à un `question_result` SPEED (US-FW-012 CA-7).
 BuzzedState buzzedState;
 ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
-ReconnectionPolicy reconnectionPolicy;
 WebSocketsClient client;
 WebSocketPayloadSocketWriter payloadSocketWriter{client};
 WebSocketMessageSender messageSender{MessageSerializer{}, client};
@@ -207,7 +205,7 @@ NimbleBluetooth nimbleBluetooth{configurationMailbox};
 BluetoothWindow bluetoothWindow{nimbleBluetooth};
 EspRestarter espRestarter;
 BluetoothConfiguration bluetoothConfiguration{configurationMailbox, configurationStore, nimbleBluetooth, arduinoClock, espRestarter};
-ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
+ConnectionEventHandler connectionEventHandler{hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
 BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
 // Un tour de réseau : le WebSocket, puis le login en vol (résultat, délai de 5 s).
