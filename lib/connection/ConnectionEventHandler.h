@@ -57,10 +57,6 @@ public:
         linkStateDisplay.ShowLinkLost(1);
     }
 
-    void OnConnectionAttemptFailed() override
-    {
-    }
-
     // Un tour de `loop()` : recueille le login terminé ou dépassé (US-FW-005 CA-9, US-FW-007 CA-2). Le jeton envoyé est connu du suivi par `TokenSentListener`.
     void PollSession() override
     {

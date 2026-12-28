@@ -14,8 +14,8 @@ void WebSocketEventListener::Begin()
             buzzerEventTranslator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, std::string(reinterpret_cast<char *>(payload), length)});
             break;
         case WStype_DISCONNECTED:
-            // La raison de la fermeture (absente à une fermeture sans motif) distingue la perte d'une connexion établie de l'échec d'une tentative.
-            buzzerEventTranslator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, payload ? std::string(reinterpret_cast<char *>(payload), length) : std::string()});
+            // La bibliothèque l'émet aussi, au tour suivant, pour un essai de connexion raté : `ConnectionEventHandler` n'en fait rien.
+            buzzerEventTranslator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
             break;
         default:
             break;

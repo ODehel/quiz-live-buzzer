@@ -41,7 +41,6 @@ class MockConnectionEventListener : public ConnectionEventListener
 public:
     MOCK_METHOD(void, OnConnectionEstablished, (), (override));
     MOCK_METHOD(void, OnConnectionLost, (), (override));
-    MOCK_METHOD(void, OnConnectionAttemptFailed, (), (override));
     MOCK_METHOD(void, OnMessageReceived, (const std::string &), (override));
 };
 
@@ -68,9 +67,9 @@ TEST_F(ConnectionEventHandlerTest, ABuzzerWhoseHubStayedAwayForLongPlaysAgainOnc
     BuzzerEventTranslator translator{handler};
     translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
     EXPECT_CALL(mockConnectionCloser, Close()).Times(0);
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "Connection lost"});
+    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
     for (int attempt = 0; attempt < 1000; ++attempt)
-        translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
+        translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
 
     translator.TranslateBuzzerEvent({BuzzerEventType::Connected, ""});
     translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
@@ -97,10 +96,10 @@ TEST_F(ConnectionEventHandlerTest, LinkLostIsShownOnceHoweverManyAttemptsFail)
     EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(1);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
     handler.OnConnectionEstablished();
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 }
 
 TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenBeforeTheFirstAuthSuccess)
@@ -110,7 +109,6 @@ TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenBeforeTheFirstAuthSuccess)
     for (int i = 0; i < 5; ++i)
     {
         handler.OnConnectionLost();
-        handler.OnConnectionAttemptFailed();
     }
 }
 
@@ -146,7 +144,7 @@ TEST_F(ConnectionEventHandlerTest, McqArmedBuzzerIgnoresAPressWhileTheLinkIsCutA
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_choices\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
     buzzerBehavior.OnMcqPressed('A');
 
     EXPECT_TRUE(buzzerBehavior.IsArmed());
@@ -171,7 +169,7 @@ TEST_F(ConnectionEventHandlerTest, ThePressGoesOutAgainOnceTheAuthSuccessIsRecei
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_open\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
     handler.OnConnectionEstablished();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
@@ -195,7 +193,7 @@ TEST_F(ConnectionEventHandlerTest, AConnectionLostBeforeTheFirstAuthSuccessLeave
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
     handler.OnMessageReceived("{\"type\":\"question_open\"}");
     buzzerBehavior.OnBuzzPressed();
 }
@@ -246,41 +244,6 @@ TEST(BuzzerEventTranslatorTest, DisconnectionTriggersConnectionLost)
     EXPECT_CALL(mock, OnConnectionLost()).Times(1);
 
     translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
-}
-
-TEST(BuzzerEventTranslatorTest, ConnectionAttemptFailedTriggersConnectionAttemptFailed)
-{
-    MockConnectionEventListener mock;
-    BuzzerEventTranslator translator{mock};
-
-    EXPECT_CALL(mock, OnConnectionAttemptFailed()).Times(1);
-    EXPECT_CALL(mock, OnConnectionLost()).Times(0);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::ConnectionAttemptFailed, ""});
-}
-
-// La bibliothèque WebSockets 2.7.3 n'émet rien au connect raté lui-même : au tour suivant, elle nettoie le client jamais ouvert et émet alors
-// une déconnexion de raison « TCP connection cleanup ». Cette fermeture est l'échec de la tentative, pas une perte de connexion établie.
-TEST(BuzzerEventTranslatorTest, DisconnectionOfAnAttemptThatNeverOpenedTriggersConnectionAttemptFailedOnly)
-{
-    MockConnectionEventListener mock;
-    BuzzerEventTranslator translator{mock};
-
-    EXPECT_CALL(mock, OnConnectionAttemptFailed()).Times(1);
-    EXPECT_CALL(mock, OnConnectionLost()).Times(0);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
-}
-
-TEST(BuzzerEventTranslatorTest, DisconnectionWithAnotherReasonStaysAConnectionLost)
-{
-    MockConnectionEventListener mock;
-    BuzzerEventTranslator translator{mock};
-
-    EXPECT_CALL(mock, OnConnectionLost()).Times(1);
-    EXPECT_CALL(mock, OnConnectionAttemptFailed()).Times(0);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "Connection lost"});
 }
 
 TEST(BuzzerEventTranslatorTest, TextReceivedTriggersMessageReceived)
@@ -870,7 +833,7 @@ TEST_F(ConnectionLostRenderingTest, AnAuthSuccessDuringTheLossReplacesTheConnect
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
@@ -909,7 +872,6 @@ TEST_F(ConnectionLostRenderingTest, NothingIsDisplayedWhenTheConnectionClosesBef
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
     handler.OnConnectionLost();
 }
 
@@ -921,7 +883,7 @@ TEST_F(ConnectionLostRenderingTest, NoLinkLostScreenReplacesTheRefusalOfAHaltedN
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
 
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 }
 
 namespace
@@ -1055,8 +1017,6 @@ TEST(ConnectionEventHandlerSessionTest, LoginRefusedDuringAReconnectionClosesThe
     ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
     // La bibliothèque émet la déconnexion pendant la fermeture du client.
     ON_CALL(mockConnectionCloser, Close()).WillByDefault([&handler]() { handler.OnConnectionLost(); });
 
@@ -1158,13 +1118,13 @@ TEST_F(ConnectionEventHandlerTest, SignalsNoAuthSuccessForAnotherMessage)
     handler.OnMessageReceived("{\"type\":\"token_expired\"}");
 }
 
-TEST_F(ConnectionEventHandlerTest, SignalsNoOpeningWhenTheConnectionIsLostOrAnAttemptFails)
+TEST_F(ConnectionEventHandlerTest, SignalsNoOpeningWhenTheConnectionIsLost)
 {
     handler.OnConnectionEstablished();
     EXPECT_CALL(mockAcceptedTokenListener, OnConnectionEstablished()).Times(0);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 }
 
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshLeavesTheArmedModeUntouched)

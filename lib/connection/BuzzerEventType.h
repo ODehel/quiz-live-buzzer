@@ -5,8 +5,7 @@ enum class BuzzerEventType
 {
     Connected,
     TextReceived,
-    Disconnected,
-    ConnectionAttemptFailed
+    Disconnected
 };
 
 #endif
