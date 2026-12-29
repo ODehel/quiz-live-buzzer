@@ -125,7 +125,8 @@ TEST(HttpTokenFetcherTest, AcquisitionRetriesAfterAnAnswer200WithoutToken)
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration, AnyHub};
-    TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{httpTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
         .WillOnce(Return(HttpResponse{200, "{}"}))
@@ -142,7 +143,8 @@ TEST(HttpTokenFetcherTest, AcquisitionRetriesAfterAnyOtherStatusUntilTheLoginSuc
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration, AnyHub};
-    TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{httpTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
         .WillOnce(Return(HttpResponse{-1, ""}))
@@ -162,7 +164,8 @@ TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers400)
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration, AnyHub};
-    TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{httpTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_))
         .WillOnce(Return(HttpResponse{400, ""}))
@@ -179,7 +182,8 @@ TEST(HttpTokenFetcherTest, AcquisitionStopsWithoutRetryWhenTheHubAnswers401)
     MockHttpPoster mockHttpPoster;
     MockSleeper mockSleeper;
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, AnyConfiguration, AnyHub};
-    TokenAcquisition tokenAcquisition{httpTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{httpTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockHttpPoster, PostJson(::testing::_, ::testing::_)).WillOnce(Return(HttpResponse{401, ""}));
     EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);

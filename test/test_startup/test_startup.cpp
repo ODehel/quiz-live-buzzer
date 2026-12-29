@@ -22,7 +22,8 @@ TEST(TokenAcquisitionTest, ReturnsTheTokenWithoutWaitingWhenTheLoginSucceedsImme
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Success, "any-token"}));
     EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);
@@ -37,7 +38,8 @@ TEST(TokenAcquisitionTest, WaitsTheRetryDelayThenTriesAgainWhenTheLoginFails)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 1234};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 1234};
 
     ::testing::InSequence sequence;
     EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Failed, ""}));
@@ -54,7 +56,8 @@ TEST(TokenAcquisitionTest, KeepsTryingAsLongAsTheLoginFails)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch())
         .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
@@ -68,11 +71,32 @@ TEST(TokenAcquisitionTest, KeepsTryingAsLongAsTheLoginFails)
     EXPECT_EQ("any-token", result.token);
 }
 
+// US-FW-005 : le Wi-Fi est attendu avant chaque essai, pas seulement avant le premier.
+TEST(TokenAcquisitionTest, WaitsForTheWifiBeforeEachAttempt)
+{
+    MockTokenFetcher mockTokenFetcher;
+    MockWifiWaiter mockWifiWaiter;
+    MockSleeper mockSleeper;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockWifiWaiter, mockSleeper, 5000};
+
+    ::testing::InSequence sequence;
+    EXPECT_CALL(mockWifiWaiter, WaitUntilConnected()).Times(1);
+    EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Failed, ""}));
+    EXPECT_CALL(mockSleeper, Sleep(5000)).Times(1);
+    EXPECT_CALL(mockWifiWaiter, WaitUntilConnected()).Times(1);
+    EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Success, "any-token"}));
+
+    LoginResult result = tokenAcquisition.Acquire();
+
+    EXPECT_EQ("any-token", result.token);
+}
+
 TEST(TokenAcquisitionTest, StopsAtOnceWhenTheCredentialsAreRefused)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch()).Times(1).WillOnce(Return(LoginResult{LoginStatus::InvalidCredentials, ""}));
     EXPECT_CALL(mockSleeper, Sleep(::testing::_)).Times(0);
@@ -87,7 +111,8 @@ TEST(TokenAcquisitionTest, StopsWhenTheCredentialsAreRefusedAfterAFailure)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch())
         .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
@@ -104,7 +129,8 @@ TEST(TokenAcquisitionTest, StopsAtOnceWhenTheLoginIsRejected)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch())
         .WillOnce(Return(LoginResult{LoginStatus::Rejected, ""}))
@@ -121,7 +147,8 @@ TEST(TokenAcquisitionTest, StopsWhenTheLoginIsRejectedAfterAFailure)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch())
         .WillOnce(Return(LoginResult{LoginStatus::Failed, ""}))
@@ -138,7 +165,8 @@ TEST(TokenAcquisitionTest, TreatsASuccessWithoutTokenAsAFailure)
 {
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, 5000};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, 5000};
 
     EXPECT_CALL(mockTokenFetcher, Fetch())
         .WillOnce(Return(LoginResult{LoginStatus::Success, ""}))
@@ -290,7 +318,8 @@ protected:
 
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
-    TokenAcquisition tokenAcquisition{mockTokenFetcher, mockSleeper, RetryDelayMilliseconds};
+    ConnectedWifi connectedWifi;
+    TokenAcquisition tokenAcquisition{mockTokenFetcher, connectedWifi, mockSleeper, RetryDelayMilliseconds};
     MockScreen mockScreen;
     LoginOutcomeDisplay loginOutcomeDisplay{mockScreen};
     MockTokenUpdater mockTokenUpdater;

@@ -230,19 +230,20 @@ WireI2cDevice touchDevice{BoardTouch.i2cAddress};
 ArduinoTouchInterruptLine touchInterruptLine{TouchInterruptPin};
 BoardWakeUp boardWakeUp{controllerDevice, touchDevice, boardController, touchInterruptLine, arduinoClock, arduinoSleeper};
 #endif
-TokenAcquisition tokenAcquisition{httpTokenFetcher, pollingSleeper, LOGIN_RETRY_DELAY_MS};
-WebSocketConnectionOpener webSocketConnectionOpener{client, hubAddress, buzzerConfiguration.hubFingerprint, "/ws"};
-// Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
-StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS, HUB_HEARTBEAT};
-// L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
-BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
-
 // Le démarrage jusqu'au hub (US-FW-022 CA-8, CA-9, CA-11 ; US-FW-023) : la configuration enregistrée, le Wi-Fi, la recherche du hub ; ou l'écran d'appairage seul. Logique dans `lib/startup/`.
 // Le nom du buzzer (`BuzzOLive-XXXX`), lu dans sa MAC Bluetooth par `setup()` : le même dans l'annonce et à l'écran.
 std::string buzzerName;
 ArduinoWifiStation wifiStation;
 PairingScreenDisplay pairingScreenDisplay{tappableZonesScreen, buzzerName};
 StationConnection stationConnection{wifiStation, initScreenDisplay, pairingScreenDisplay, arduinoClock, pollingSleeper};
+// Le login de `setup()` attend le Wi-Fi avant chaque essai, par `stationConnection`.
+TokenAcquisition tokenAcquisition{httpTokenFetcher, stationConnection, pollingSleeper, LOGIN_RETRY_DELAY_MS};
+WebSocketConnectionOpener webSocketConnectionOpener{client, hubAddress, buzzerConfiguration.hubFingerprint, "/ws"};
+// Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
+StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS, HUB_HEARTBEAT};
+// L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
+BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
+
 WiFiUdpDiscoverySocket discoverySocket;
 HubDiscovery hubDiscovery{discoverySocket, stationConnection, arduinoClock, pollingSleeper};
 NetworkStartup networkStartup{configurationStore, stationConnection, hubDiscovery, pairingScreenDisplay};

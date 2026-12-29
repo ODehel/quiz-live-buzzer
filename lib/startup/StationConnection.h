@@ -7,10 +7,11 @@
 #include "PairingScreenDisplay.h"
 #include "Sleeper.h"
 #include "WifiStation.h"
+#include "WifiWaiter.h"
 
 // Rejoint le Wi-Fi enregistré, sans fin (US-FW-022 CA-11) ; après 30 s sans connexion, l'écran d'appairage remplace l'écran d'init, qui revient une fois le Wi-Fi rejoint (US-FW-024 CA-8, CA-9).
 // Bloquant, comme tout `setup()` (US-FW-005 CA-11). Un mot de passe faux et un réseau absent ne sont pas distingués.
-class StationConnection
+class StationConnection : public WifiWaiter
 {
 private:
     WifiStation &wifi;
@@ -42,7 +43,7 @@ public:
     }
 
     // Rend la main tout de suite si le Wi-Fi est là ; perdu depuis `Join`, il est attendu de la même façon (US-FW-023 CA-7).
-    void WaitUntilConnected()
+    void WaitUntilConnected() override
     {
         unsigned long triedAt = clock.NowMilliseconds();
         bool isPairingShown = false;
