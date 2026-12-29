@@ -37,7 +37,7 @@ public:
 
     void OnConnectionEstablished() override
     {
-        // Avant `SendAuth` : l'`auth` part plus tard (`PollLogin`), après que le suivi a vidé ses attentes.
+        // Avant `SendAuth` : à la première ouverture, l'`auth` part dans cet appel même (US-FW-005 CA-9) ; vider le suivi après perdrait son jeton.
         acceptedTokenListener.OnConnectionEstablished();
         sessionMessageSender.SendAuth();
     }

@@ -22,7 +22,7 @@ Messages WebSocket JSON (texte) échangés avec le hub :
 
 - ce que chaque message change au mode armé ou inerte : US-FW-002 (MCQ, règles communes) et US-FW-003 (SPEED, dont `buzz_locked`, CA-8) ;
 - ce que le joueur voit à la réception de chaque message : US-FW-008 à US-FW-016 ; ici, seul l'ordre rendu puis aiguillage compte (CA-2) ;
-- quand `auth` est émis et avec quel token (token frais avant chaque `auth`) : US-FW-005 ; `auth_refresh` sur `token_expiring_soon` et la fermeture `token_expired` : US-FW-007 ;
+- quand `auth` est émis et avec quel token (celui du login du démarrage pour le premier `auth`, un token frais avant chacun des suivants) : US-FW-005 ; `auth_refresh` sur `token_expiring_soon` et la fermeture `token_expired` : US-FW-007 ;
 - la perte de connexion et la reconnexion : US-FW-006 ;
 - la requête HTTP du fichier de `play_sound_url` et les sons : US-FW-021 ;
 - l'adresse du hub, l'ouverture du WebSocket et l'obtention du token HTTP : US-FW-005.

@@ -156,7 +156,7 @@ InitScreenDisplay initScreenDisplay{tappableZonesScreen};
 WebSocketConnectionCloser connectionCloser{client};
 NetworkHalt networkHalt{connectionCloser};
 LoginRefusalHalt loginRefusalHalt{loginOutcomeDisplay, networkHalt};
-// Le login en jeu (à l'ouverture du WebSocket, au renouvellement) tourne dans une tâche, borné à 5 s depuis son lancement (US-FW-005 CA-8, CA-9) :
+// Le login en jeu (à chaque ouverture du WebSocket après la première, au renouvellement) tourne dans une tâche, borné à 5 s depuis son lancement (US-FW-005 CA-8, CA-9) :
 // `loop()` continue pendant ce temps. Le login de `setup()` reste bloquant (`TokenAcquisition`).
 constexpr unsigned long LOGIN_TIMEOUT_MS = 5000;
 TaskAsyncLogin taskAsyncLogin{httpTokenFetcher};

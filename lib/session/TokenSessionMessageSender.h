@@ -32,6 +32,8 @@ private:
     LoginRefusalListener &loginRefusalListener;
     TokenSentListener &tokenSentListener;
     std::string token;
+    // Le jeton du login de `setup()` dispense de login une seule fois, à la première ouverture (US-FW-005 CA-9, décision #266).
+    bool startupTokenUnused = false;
     std::optional<LoginPurpose> loginInFlight;
     unsigned long loginStartedAt = 0;
     // La connexion qui a demandé le login en vol est encore ouverte. Une nouvelle connexion abandonne le login en vol, donc il n'y a toujours
@@ -43,6 +45,12 @@ private:
         asyncLogin.Start();
         loginStartedAt = clock.NowMilliseconds();
         loginInFlight = purpose;
+    }
+
+    void WriteAuth()
+    {
+        payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
+        tokenSentListener.OnTokenSent(token, TokenKind::Auth);
     }
 
     // Le token frais est retenu comme dernier token connu même si la connexion est fermée (US-FW-005 CA-9, US-FW-007 CA-9). Fermée, rien n'est envoyé,
@@ -61,8 +69,7 @@ private:
                 loginRefusalListener.OnLoginRefused();
                 return false;
             }
-            payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
-            tokenSentListener.OnTokenSent(token, TokenKind::Auth);
+            WriteAuth();
             return false;
         }
         // Échec, `200` sans token, `401`, `400` ou délai dépassé : aucun `auth_refresh`, rien ne relance et rien ne s'arrête (CA-3, CA-4). Pas de repli sur
@@ -85,6 +92,12 @@ public:
         if (loginInFlight)
             asyncLogin.Abandon();
         connectionOpen = true;
+        if (startupTokenUnused)
+        {
+            startupTokenUnused = false;
+            WriteAuth();
+            return;
+        }
         StartLogin(LoginPurpose::Opening);
     }
 
@@ -122,6 +135,7 @@ public:
     void UpdateToken(const std::string &token) override
     {
         this->token = token;
+        startupTokenUnused = true;
     }
 };
 
