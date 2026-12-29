@@ -2,6 +2,7 @@
 #define STARTUP_SEQUENCE_H
 
 #include "ConnectionOpener.h"
+#include "HeartbeatSettings.h"
 #include "LoginOutcomeDisplay.h"
 #include "LoginResult.h"
 #include "TokenAcquisition.h"
@@ -23,11 +24,12 @@ private:
     TokenUpdater &tokenUpdater;
     ConnectionOpener &connectionOpener;
     const unsigned long reconnectIntervalMilliseconds;
+    const HeartbeatSettings heartbeat;
     bool halted = false;
 
 public:
-    StartupSequence(TokenAcquisition &tokenAcquisition, LoginOutcomeDisplay &loginOutcomeDisplay, TokenUpdater &tokenUpdater, ConnectionOpener &connectionOpener, unsigned long reconnectIntervalMilliseconds)
-        : tokenAcquisition(tokenAcquisition), loginOutcomeDisplay(loginOutcomeDisplay), tokenUpdater(tokenUpdater), connectionOpener(connectionOpener), reconnectIntervalMilliseconds(reconnectIntervalMilliseconds)
+    StartupSequence(TokenAcquisition &tokenAcquisition, LoginOutcomeDisplay &loginOutcomeDisplay, TokenUpdater &tokenUpdater, ConnectionOpener &connectionOpener, unsigned long reconnectIntervalMilliseconds, const HeartbeatSettings &heartbeat)
+        : tokenAcquisition(tokenAcquisition), loginOutcomeDisplay(loginOutcomeDisplay), tokenUpdater(tokenUpdater), connectionOpener(connectionOpener), reconnectIntervalMilliseconds(reconnectIntervalMilliseconds), heartbeat(heartbeat)
     {
     }
 
