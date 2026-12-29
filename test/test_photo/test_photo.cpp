@@ -8,7 +8,7 @@
 #include "../mocks/LoginFakes.h"
 #include "../mocks/PhotoFakes.h"
 
-// US-FW-020 CA-8 et CA-9 : le buzzer ne décode que du JPEG « baseline » ; sa taille, lue dans l'en-tête, sert à recadrer la photo (CA-9). Tout autre fichier est refusé avant d'être dessiné.
+// US-FW-020 CA-8 et CA-9 : le buzzer ne décode que du JPEG « baseline » ; sa taille, lue dans l'en-tête, sert à placer la photo entière à l'écran (CA-9). Tout autre fichier est refusé avant d'être dessiné.
 TEST(JpegHeaderTest, ReadsTheSizeOfABaselineJpeg)
 {
     const std::vector<uint8_t> file = jpegfiles::Baseline(4032, 3024);
@@ -238,10 +238,11 @@ constexpr int ScreenWidth = 800;
 constexpr int ScreenHeight = 480;
 }
 
-TEST(PhotoLayoutTest, CentersTheFrameOf764By400PixelsUnderTheTopBar)
+TEST(PhotoLayoutTest, FillsTheSpaceUnderTheTopBarWithAPhotoOfItsRatio)
 {
-    const PhotoPlacement placement = PhotoLayout::For(JpegSize{764, 400}, ScreenWidth, ScreenHeight);
+    const PhotoPlacement placement = PhotoLayout::For(JpegSize{1520, 792}, ScreenWidth, ScreenHeight);
 
+    EXPECT_FLOAT_EQ(0.5f, placement.scale);
     EXPECT_EQ(18, placement.frameX);
     EXPECT_EQ(70, placement.frameY);
     EXPECT_EQ(764, placement.frameWidth);
@@ -250,49 +251,58 @@ TEST(PhotoLayoutTest, CentersTheFrameOf764By400PixelsUnderTheTopBar)
 
 TEST(PhotoLayoutTest, KeepsAWhiteBorderAroundThePhoto)
 {
-    const PhotoPlacement placement = PhotoLayout::For(JpegSize{764, 400}, ScreenWidth, ScreenHeight);
+    const PhotoPlacement placement = PhotoLayout::For(JpegSize{3024, 4032}, ScreenWidth, ScreenHeight);
 
     EXPECT_EQ(2, PhotoLayout::BorderWidth);
     EXPECT_EQ(placement.frameX + PhotoLayout::BorderWidth, placement.windowX);
     EXPECT_EQ(placement.frameY + PhotoLayout::BorderWidth, placement.windowY);
-    EXPECT_EQ(764 - 2 * PhotoLayout::BorderWidth, placement.windowWidth);
-    EXPECT_EQ(400 - 2 * PhotoLayout::BorderWidth, placement.windowHeight);
+    EXPECT_EQ(placement.frameWidth - 2 * PhotoLayout::BorderWidth, placement.windowWidth);
+    EXPECT_EQ(placement.frameHeight - 2 * PhotoLayout::BorderWidth, placement.windowHeight);
 }
 
-TEST(PhotoLayoutTest, ScalesAPhotoOfTheWindowRatioWithoutCropping)
+TEST(PhotoLayoutTest, ShowsTheWholeOfAPhotoWiderThanTheSpace)
 {
-    const PhotoPlacement placement = PhotoLayout::For(JpegSize{1520, 792}, ScreenWidth, ScreenHeight);
-
-    EXPECT_FLOAT_EQ(0.5f, placement.scale);
-    EXPECT_EQ(placement.windowX, placement.originX);
-    EXPECT_EQ(placement.windowY, placement.originY);
-}
-
-TEST(PhotoLayoutTest, CropsTheSidesOfAPhotoWiderThanTheWindow)
-{
-    // 3000 × 1000 : la hauteur remplit la fenêtre (396 px), 1188 px de large, 214 px rognés de chaque côté.
+    // 3000 × 1000 : la largeur commande (760 px), 253 px de haut, le cadre centré sous le bandeau.
     const PhotoPlacement placement = PhotoLayout::For(JpegSize{3000, 1000}, ScreenWidth, ScreenHeight);
 
-    EXPECT_FLOAT_EQ(0.396f, placement.scale);
-    EXPECT_EQ(placement.windowX + (760 - 1188) / 2, placement.originX);
-    EXPECT_EQ(placement.windowY, placement.originY);
+    EXPECT_FLOAT_EQ(760.0f / 3000.0f, placement.scale);
+    EXPECT_EQ(760, placement.windowWidth);
+    EXPECT_EQ(253, placement.windowHeight);
+    EXPECT_EQ(18, placement.frameX);
+    EXPECT_EQ(60 + (420 - 257) / 2, placement.frameY);
 }
 
-TEST(PhotoLayoutTest, CropsTheTopAndBottomOfAPhotoTallerThanTheWindow)
+TEST(PhotoLayoutTest, ShowsTheWholeOfAPhotoTallerThanTheSpace)
 {
-    // 3024 × 4032 (portrait) : la largeur remplit la fenêtre (760 px), 1013 px de haut, rognés au centre.
+    // 3024 × 4032 (portrait) : la hauteur commande (396 px), 297 px de large, le cadre centré.
     const PhotoPlacement placement = PhotoLayout::For(JpegSize{3024, 4032}, ScreenWidth, ScreenHeight);
 
-    EXPECT_NEAR(760.0f / 3024.0f, placement.scale, 0.0001f);
-    EXPECT_EQ(placement.windowX, placement.originX);
-    EXPECT_EQ(placement.windowY + (396 - 1013) / 2, placement.originY);
+    EXPECT_FLOAT_EQ(396.0f / 4032.0f, placement.scale);
+    EXPECT_EQ(297, placement.windowWidth);
+    EXPECT_EQ(396, placement.windowHeight);
+    EXPECT_EQ((800 - 301) / 2, placement.frameX);
+    EXPECT_EQ(70, placement.frameY);
 }
 
-TEST(PhotoLayoutTest, EnlargesAPhotoSmallerThanTheWindow)
+TEST(PhotoLayoutTest, RoundsTheReducedSideToTheNearestPixel)
+{
+    // 640 × 800 : 316,8 px de large ; 800 × 570 : 555,8 px ; 700 × 900 : 308 px juste.
+    EXPECT_EQ(317, PhotoLayout::For(JpegSize{640, 800}, ScreenWidth, ScreenHeight).windowWidth);
+    EXPECT_EQ(556, PhotoLayout::For(JpegSize{800, 570}, ScreenWidth, ScreenHeight).windowWidth);
+    EXPECT_EQ(308, PhotoLayout::For(JpegSize{700, 900}, ScreenWidth, ScreenHeight).windowWidth);
+}
+
+TEST(PhotoLayoutTest, EnlargesAPhotoSmallerThanTheSpace)
 {
     const PhotoPlacement placement = PhotoLayout::For(JpegSize{380, 198}, ScreenWidth, ScreenHeight);
 
     EXPECT_FLOAT_EQ(2.0f, placement.scale);
+}
+
+TEST(PhotoLayoutTest, KeepsAtLeastOnePixelOfAnExtremelyThinPhoto)
+{
+    EXPECT_EQ(1, PhotoLayout::For(JpegSize{8000, 2}, ScreenWidth, ScreenHeight).windowHeight);
+    EXPECT_EQ(1, PhotoLayout::For(JpegSize{2, 8000}, ScreenWidth, ScreenHeight).windowWidth);
 }
 
 namespace
