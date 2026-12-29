@@ -1211,6 +1211,23 @@ protected:
     }
 };
 
+// Le jeton du login de `setup()` ne dispense de login qu'une fois, même si le hub n'y a jamais répondu (US-FW-005 CA-9).
+TEST_F(ConnectionEventHandlerRenewalSessionTest, TheReopeningAfterAFirstConnectionLostBeforeItsAuthSuccessAsksForAFreshLogin)
+{
+    tokenSessionMessageSender.UpdateToken("startup-token");
+    EXPECT_CALL(mockPayloadSocketWriter, Write("{\"type\":\"auth\",\"token\":\"startup-token\"}")).Times(1);
+    handler.OnConnectionEstablished();
+    EXPECT_EQ(login.starts, 0);
+    handler.OnConnectionLost();
+
+    handler.OnConnectionEstablished();
+
+    EXPECT_EQ(login.starts, 1);
+    login.Finish(LoginResult{LoginStatus::Success, "fresh-token"});
+    EXPECT_CALL(mockPayloadSocketWriter, Write("{\"type\":\"auth\",\"token\":\"fresh-token\"}")).Times(1);
+    handler.PollSession();
+}
+
 TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonSendsAnAuthRefreshCarryingTheTokenOfAFreshLogin)
 {
     AnAuthenticatedConnection();
@@ -2494,6 +2511,16 @@ TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthIsCurrentOnceTheHubAnsweredAuthSu
     HubAnswersAuthSuccess();
 
     EXPECT_EQ(tracker.CurrentToken(), "opening-token");
+}
+
+TEST_F(AcceptedTokenFlowTest, TheStartupTokenIsCurrentOnceTheHubAnsweredTheFirstAuth)
+{
+    sender.UpdateToken("startup-token");
+    handler.OnConnectionEstablished();
+
+    HubAnswersAuthSuccess();
+
+    EXPECT_EQ(tracker.CurrentToken(), "startup-token");
 }
 
 TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthIsTheLastKnownOneWhenTheLoginFailed)

@@ -71,6 +71,29 @@ TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheStartupTokenWithoutAny
     EXPECT_EQ(login.starts, 0);
 }
 
+TEST_F(TokenSessionMessageSenderTest, StartsALoginWithoutSendingAnythingWhenTheSecondConnectionOpens)
+{
+    TheFirstConnectionUsedTheStartupToken("startup-token");
+
+    sender.SendAuth();
+
+    EXPECT_EQ(login.starts, 1);
+    EXPECT_FALSE(sender.PollLogin());
+}
+
+TEST_F(TokenSessionMessageSenderTest, RenewsTheSessionOpenedWithTheStartupToken)
+{
+    sender.UpdateToken("startup-token");
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("startup-token"))).Times(1);
+    sender.SendAuth();
+    sender.SendAuthRefresh();
+    login.Finish(AFreshToken("renewed-token"));
+
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthRefreshWith("renewed-token"))).Times(1);
+
+    EXPECT_TRUE(sender.PollLogin());
+}
+
 // ---- Login d'ouverture (US-FW-005 CA-9, CA-12) ----
 
 TEST_F(TokenSessionMessageSenderTest, StartsALoginWithoutSendingAnythingWhenAConnectionOpens)
