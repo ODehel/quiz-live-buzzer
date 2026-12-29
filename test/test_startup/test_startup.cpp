@@ -323,6 +323,7 @@ protected:
     {
         EXPECT_CALL(mockTokenUpdater, UpdateToken(::testing::_)).Times(0);
         EXPECT_CALL(mockConnectionOpener, SetReconnectInterval(::testing::_)).Times(0);
+        EXPECT_CALL(mockConnectionOpener, SetHeartbeat(::testing::_)).Times(0);
         EXPECT_CALL(mockConnectionOpener, Open()).Times(0);
     }
 
