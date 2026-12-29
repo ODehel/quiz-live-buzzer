@@ -24,6 +24,7 @@ public:
     }
 
     void SetReconnectInterval(unsigned long milliseconds) override;
+    void SetHeartbeat(const HeartbeatSettings &settings) override;
     void Open() override;
 };
 

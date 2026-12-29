@@ -7,6 +7,12 @@ void WebSocketConnectionOpener::SetReconnectInterval(unsigned long milliseconds)
     client.setReconnectInterval(milliseconds);
 }
 
+void WebSocketConnectionOpener::SetHeartbeat(const HeartbeatSettings &settings)
+{
+    // La bibliothèque garde ces réglages d'une reconnexion à l'autre : un appel avant `beginSSL` suffit.
+    client.enableHeartbeat(settings.pingIntervalMilliseconds, settings.pongTimeoutMilliseconds, settings.missedPongsBeforeDisconnect);
+}
+
 void WebSocketConnectionOpener::Open()
 {
     PinnedWebSocketsNetwork::UseHubFingerprint(hubFingerprint);

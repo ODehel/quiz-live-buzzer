@@ -252,8 +252,15 @@ class MockConnectionOpener : public ConnectionOpener
 {
 public:
     MOCK_METHOD(void, SetReconnectInterval, (unsigned long), (override));
+    MOCK_METHOD(void, SetHeartbeat, (const HeartbeatSettings &), (override));
     MOCK_METHOD(void, Open, (), (override));
 };
+
+MATCHER_P(IsTheHeartbeat, expected, "")
+{
+    return arg.pingIntervalMilliseconds == expected.pingIntervalMilliseconds && arg.pongTimeoutMilliseconds == expected.pongTimeoutMilliseconds &&
+           arg.missedPongsBeforeDisconnect == expected.missedPongsBeforeDisconnect;
+}
 
 class MockNetworkLoop : public NetworkLoop
 {
@@ -279,6 +286,7 @@ class StartupAndLoopTest : public ::testing::Test
 protected:
     static constexpr unsigned long RetryDelayMilliseconds = 5000;
     static constexpr unsigned long ReconnectIntervalMilliseconds = 4321;
+    static constexpr HeartbeatSettings Heartbeat{7001, 1302, 5};
 
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
@@ -287,7 +295,7 @@ protected:
     LoginOutcomeDisplay loginOutcomeDisplay{mockScreen};
     MockTokenUpdater mockTokenUpdater;
     MockConnectionOpener mockConnectionOpener;
-    StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, mockTokenUpdater, mockConnectionOpener, ReconnectIntervalMilliseconds};
+    StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, mockTokenUpdater, mockConnectionOpener, ReconnectIntervalMilliseconds, Heartbeat};
 
     MockConnectionCloser mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
@@ -315,6 +323,7 @@ protected:
     {
         EXPECT_CALL(mockTokenUpdater, UpdateToken(::testing::_)).Times(0);
         EXPECT_CALL(mockConnectionOpener, SetReconnectInterval(::testing::_)).Times(0);
+        EXPECT_CALL(mockConnectionOpener, SetHeartbeat(::testing::_)).Times(0);
         EXPECT_CALL(mockConnectionOpener, Open()).Times(0);
     }
 
@@ -338,6 +347,17 @@ TEST_F(StartupAndLoopTest, OpensTheWebSocketWithTheTokenOnceTheLoginSucceeds)
 
     EXPECT_EQ(StartupOutcome::Started, outcome);
     EXPECT_FALSE(startupSequence.IsHalted());
+}
+
+// US-FW-006 CA-12 : le ping est réglé avant l'ouverture, comme l'intervalle de reconnexion, pour que la première connexion le porte déjà.
+TEST_F(StartupAndLoopTest, SetsTheHeartbeatBeforeOpeningTheWebSocket)
+{
+    EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Success, "any-token"}));
+    ::testing::InSequence sequence;
+    EXPECT_CALL(mockConnectionOpener, SetHeartbeat(IsTheHeartbeat(Heartbeat))).Times(1);
+    EXPECT_CALL(mockConnectionOpener, Open()).Times(1);
+
+    startupSequence.Run();
 }
 
 TEST_F(StartupAndLoopTest, OpensTheWebSocketWithTheTokenOfTheLoginThatSucceedsAfterFailures)
