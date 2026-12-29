@@ -5,6 +5,7 @@
 #include <esp_bt.h>
 #include <esp_heap_caps.h>
 #include "ConfigurationWrite.h"
+#include "HeapProbe.h"
 
 namespace
 {
@@ -80,6 +81,7 @@ void NimbleBluetooth::TurnOff()
 #endif
     Serial.println("Bluetooth: off.");
     Serial.printf("Free internal heap: after Bluetooth %u.\n", FreeInternalHeap());
+    LogHeap("ble-off");
 }
 
 void NimbleBluetooth::Notify(const std::string &result)

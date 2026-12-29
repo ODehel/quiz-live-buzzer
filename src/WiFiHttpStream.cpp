@@ -2,6 +2,7 @@
 #include <freertos/task.h>
 #include <algorithm>
 #include "WiFiHttpStream.h"
+#include "HeapProbe.h"
 
 namespace
 {
@@ -28,6 +29,7 @@ namespace
 void WiFiHttpStream::Get(const std::string &url, const std::string &authorization)
 {
     Close();
+    LogHeap("http-get");
     reader = HttpResponseReader{};
     const std::optional<HttpGetRequest::Request> request = HttpGetRequest::For(url, authorization);
     if (!request)
@@ -101,5 +103,7 @@ void WiFiHttpStream::Close()
     // Pendant la connexion, la tâche garde le client et le détruit en finissant (son destructeur le ferme) ; après, il est fermé ici.
     if (connection && connection->finished.load())
         connection->client.stop();
+    if (connection)
+        LogHeap("http-closed");
     connection.reset();
 }
