@@ -47,6 +47,12 @@ private:
         loginInFlight = purpose;
     }
 
+    void WriteAuth()
+    {
+        payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
+        tokenSentListener.OnTokenSent(token, TokenKind::Auth);
+    }
+
     // Le token frais est retenu comme dernier token connu même si la connexion est fermée (US-FW-005 CA-9, US-FW-007 CA-9). Fermée, rien n'est envoyé,
     // pas même le refus d'un `401` (le login de la connexion suivante le recevra). Retourne vrai si un `auth_refresh` est parti.
     bool Complete(LoginPurpose purpose, const LoginResult &result)
@@ -63,8 +69,7 @@ private:
                 loginRefusalListener.OnLoginRefused();
                 return false;
             }
-            payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
-            tokenSentListener.OnTokenSent(token, TokenKind::Auth);
+            WriteAuth();
             return false;
         }
         // Échec, `200` sans token, `401`, `400` ou délai dépassé : aucun `auth_refresh`, rien ne relance et rien ne s'arrête (CA-3, CA-4). Pas de repli sur
@@ -90,8 +95,7 @@ public:
         if (startupTokenUnused)
         {
             startupTokenUnused = false;
-            payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
-            tokenSentListener.OnTokenSent(token, TokenKind::Auth);
+            WriteAuth();
             return;
         }
         StartLogin(LoginPurpose::Opening);

@@ -3,7 +3,7 @@
 
 #include <string>
 
-// Reçoit le token du login du démarrage : c'est celui du premier `auth` si le login frais de l'ouverture n'aboutit pas.
+// Reçoit le token du login du démarrage : c'est celui du premier `auth`, envoyé sans second login (US-FW-005 CA-9).
 class TokenUpdater
 {
 public:
