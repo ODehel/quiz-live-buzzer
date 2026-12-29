@@ -8,6 +8,28 @@
 #include "PairingScreenDisplay.h"
 #include "ScreenPresenter.h"
 #include "StationConnection.h"
+#include "TokenAcquisition.h"
+
+// Un login qui n'aboutit que si le Wi-Fi est là, et qui note l'instant de chaque essai.
+class WifiDependentTokenFetcher : public TokenFetcher
+{
+private:
+    FakeClock &clock;
+    WifiStation &wifi;
+
+public:
+    std::vector<unsigned long> attemptedAt;
+
+    WifiDependentTokenFetcher(FakeClock &clock, WifiStation &wifi) : clock(clock), wifi(wifi)
+    {
+    }
+
+    LoginResult Fetch() override
+    {
+        attemptedAt.push_back(clock.NowMilliseconds());
+        return wifi.IsConnected() ? LoginResult{LoginStatus::Success, "any-token"} : LoginResult{LoginStatus::Failed, ""};
+    }
+};
 
 class StationConnectionTest : public ::testing::Test
 {
@@ -96,6 +118,24 @@ TEST_F(StationConnectionTest, ShowsThePairingScreenOnceTheWifiIsLostForThirtySec
     stationConnection.WaitUntilConnected();
 
     EXPECT_EQ(screen.shown, (std::vector<ShownScreen>{PairingAt(35000), InitAt(40000)}));
+}
+
+// Le Wi-Fi perdu pendant les réessais du login (dette « Wi-Fi perdu pendant les réessais ») : aucun essai pendant la coupure, le Wi-Fi est relancé, et le login reprend à son retour.
+TEST_F(StationConnectionTest, KeepsTheLoginWaitingForAWifiLostDuringItsRetries)
+{
+    stationConnection.Join("Maison", "wifi-secret");
+    wifi.dropsAt = 1000;
+    wifi.returnsAt = 40000;
+    WifiDependentTokenFetcher tokenFetcher{clock, wifi};
+    TokenAcquisition tokenAcquisition{tokenFetcher, stationConnection, sleeper, 5000};
+    clock.Advance(1000);
+
+    const LoginResult result = tokenAcquisition.Acquire();
+
+    EXPECT_EQ("any-token", result.token);
+    EXPECT_EQ(tokenFetcher.attemptedAt, (std::vector<unsigned long>{40000}));
+    EXPECT_EQ(wifi.begunAt, (std::vector<unsigned long>{0, 31000}));
+    EXPECT_EQ(screen.shown, (std::vector<ShownScreen>{PairingAt(31000), InitAt(40000)}));
 }
 
 int main(int argc, char **argv)

@@ -7,6 +7,7 @@
 #include "Sleeper.h"
 #include "HttpPoster.h"
 #include "PairingPoller.h"
+#include "WifiWaiter.h"
 
 class MockTokenFetcher : public TokenFetcher
 {
@@ -29,6 +30,21 @@ class MockClock : public Clock
 {
 public:
     MOCK_METHOD(unsigned long, NowMilliseconds, (), (override));
+};
+
+class MockWifiWaiter : public WifiWaiter
+{
+public:
+    MOCK_METHOD(void, WaitUntilConnected, (), (override));
+};
+
+// Un Wi-Fi qui ne tombe jamais : pour les tests qui ne s'y intéressent pas.
+class ConnectedWifi : public WifiWaiter
+{
+public:
+    void WaitUntilConnected() override
+    {
+    }
 };
 
 class MockPairingPoller : public PairingPoller
