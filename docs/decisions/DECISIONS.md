@@ -835,6 +835,8 @@ Alternatives écartées :
 ## #48 — docs(specs): write US-FW-005, start up and authenticate
 
 > **Remplacée en partie par #210 et #211** (2026-12-15) : au démarrage et à la reconnexion, un `400` arrête le login (statut `Rejected`). Reste valable pour les autres échecs.
+>
+> **Remplacée en partie par #266** (2026-12-29) : un seul login au démarrage, le premier `auth` part avec le jeton de `setup()`. Reste valable pour toute ouverture suivante (login frais).
 
 **Contexte** — Le démarrage vit dans `src/main.cpp` (`setup()` bloquant), `lib/startup/` (`TokenAcquisition`, `LoginOutcomeDisplay`), `lib/session/` (`TokenSessionMessageSender`) et l'adaptateur `src/HttpTokenFetcher`. Le CDC §9 dit « un token frais à chaque connexion, reconnexions comprises », « un seul essai : le dernier JWT connu sinon », et que le compteur est inactif avant `auth_success`. Le code obtient un premier token dans `setup()`, puis `SendAuth()` en redemande un à l'ouverture du WebSocket : deux logins au démarrage. Sonde de `LoginResponseDeserializer` (hors dépôt, 2026-11-22) : tout corps sans `token` texte donne un échec, un corps tronqué après un token complet est lu quand même. `LoginRequestSerializer` n'échappe pas les identifiants.
 
@@ -5393,3 +5395,17 @@ Alternatives écartées :
 
 **Conséquences** — CA-12 de US-FW-006. Dans la bibliothèque, `handleHBPing` et `handleHBTimeout` ne tournent que si `status == WSC_CONNECTED` ; `connect()` n'est que dans la branche non connectée : un `connect()` bloquant ne retarde donc pas la détection. Reste lu, non constaté : `pongTimeoutCount`, `pongReceived` et `lastPing` ne sont remis à zéro que dans `beginSocket` (appelé une fois) ; après une coupure par heartbeat le compteur reste à 2, et à la reconnexion un 1er pong de plus de 3 s coupe aussitôt (risque faible). L'adaptateur n'a pas de test natif, les valeurs de production ne sont couvertes par aucun test (le test utilise `{7001, 1302, 5}`) et la détection n'est pas constatée sur le matériel : dette « Perte silencieuse du hub : détection lue, non constatée ».
 
+## #266 — fix(startup): connect to the hub on the first try
+
+**Date** : 2026-12-29. **Contexte** — depuis la #48, le démarrage faisait deux logins : celui de `setup()`, puis un autre dès l'ouverture du WebSocket. Le second ouvrait une connexion TLS dans une tâche de 12 288 octets de pile, WebSocket ouvert et Bluetooth allumé : sur l'Advance, la RAM interne manquait (`esp-aes: Failed to allocate memory`, `Login HTTP status: -1`), environ 6 s perdues à chaque démarrage mesuré (deux sur deux). **Révise la #48** (« deux logins au démarrage »).
+
+**Choix d'Olivier** — **réutiliser le jeton du démarrage** : à la première ouverture du WebSocket, `auth` part tout de suite avec le jeton du login de `setup()`, sans second login. Ce jeton ne dispense de login qu'une fois : toute ouverture suivante, premier `auth_success` reçu ou non, garde les règles actuelles (US-FW-005 CA-9).
+
+**Décisions** (choix de Claude) —
+- **Un drapeau dans `TokenSessionMessageSender`**, levé par `UpdateToken` (que seul `StartupSequence` appelle), baissé au premier `SendAuth` ; ni nouveau port, ni changement dans `src/`.
+- **`UpdateToken` garde son nom** ; seul le commentaire de `TokenUpdater`, devenu faux, change.
+- **L'envoi d'`auth` et son signal au suivi tiennent en un seul endroit** (`WriteAuth`). Le premier `auth` part désormais dans l'appel de `OnConnectionEstablished` : le suivi doit être vidé avant, ce qu'un test de bout en bout fige.
+
+**Écartés** — couper le Bluetooth avant d'ouvrir le WebSocket (l'appairage se fermerait trop tôt, US-FW-024) ; faire les deux.
+
+**Conséquences** — une seule connexion TLS à la fois jusqu'au premier `auth_success`, si la première connexion aboutit. Sinon la suivante refait un login Bluetooth allumé : dette « NimBLE : tas interne juste ». Si la première connexion s'ouvre longtemps après le login (hub arrêté entre-temps), le jeton peut être expiré : le hub refuse, la réouverture suivante prend un jeton frais (un cycle de 5 s). Gain non constaté : smoke test sur l'Advance.
