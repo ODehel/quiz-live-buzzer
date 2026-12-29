@@ -214,8 +214,11 @@ SessionPollingNetworkLoop sessionPollingNetworkLoop{webSocketEventListener, conn
 constexpr unsigned long LOGIN_RETRY_DELAY_MS = 5000;
 // US-FW-006 CA-8 : 5 s fixes entre deux tentatives de reconnexion (la bibliothèque rouvre toutes les 500 ms par défaut).
 constexpr unsigned long RECONNECT_INTERVAL_MS = 5000;
-// US-FW-006 CA-12 : un hub muet (PC en veille ou débranché) est coupé au plus 21 s après le début du silence : un ping toutes les 15 s, deux pongs manqués de 3 s chacun.
-constexpr HeartbeatSettings HUB_HEARTBEAT{15000, 3000, 2};
+// US-FW-006 CA-12 : un hub muet (PC en veille ou débranché) est coupé environ 21 s après le début du silence : un ping toutes les 15 s, deux pongs manqués de 3 s chacun.
+constexpr unsigned long HUB_PING_INTERVAL_MS = 15000;
+constexpr unsigned long HUB_PONG_TIMEOUT_MS = 3000;
+constexpr unsigned int HUB_MISSED_PONGS_BEFORE_DISCONNECT = 2;
+constexpr HeartbeatSettings HUB_HEARTBEAT{HUB_PING_INTERVAL_MS, HUB_PONG_TIMEOUT_MS, HUB_MISSED_PONGS_BEFORE_DISCONNECT};
 ArduinoSleeper arduinoSleeper;
 PollingSleeper pollingSleeper{arduinoSleeper, bluetoothConfiguration};
 #ifdef BOARD_CROWPANEL_ADVANCE
