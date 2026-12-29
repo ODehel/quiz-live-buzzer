@@ -134,12 +134,12 @@ TEST_F(SoundLoopTest, TheAmplifierStaysOnWhileTheSpeakerPlaysWhatItTookInAdvance
     EXPECT_EQ(controller.commands, (Commands{switchOn}));
 }
 
-// US-FW-021 CA-5 et CA-13 : un buzzer éliminé pendant un jingle se tait aussitôt, et les tours qui suivent coupent son ampli.
-TEST_F(SoundLoopTest, AfterTheEliminationTheTurnsSwitchTheAmplifierOff)
+// US-FW-021 CA-6 et CA-13 : une liaison perdue pendant un jingle le coupe aussitôt, et les tours qui suivent coupent l'ampli.
+TEST_F(SoundLoopTest, AfterALostLinkTheTurnsSwitchTheAmplifierOff)
 {
     PlayAShortJingle();
 
-    queue.OnEliminated();
+    queue.OnLinkLost();
     loop.Tick();
     clock.Advance(graceMilliseconds);
     loop.Tick();
@@ -176,18 +176,14 @@ TEST_F(SoundLoopTest, ARequestGoesToTheQueue)
     EXPECT_EQ(http.requests[0].url, JingleUrl);
 }
 
-// US-FW-021 CA-5 et CA-6 : l'élimination et la perte de liaison passent par le tour du son ; les deux coupent le jingle en cours.
-TEST_F(SoundLoopTest, TheEliminationAndALostLinkCutTheJingleInProgress)
+// US-FW-021 CA-6 : la perte de liaison passe par le tour du son ; elle coupe le jingle en cours, et le suivant se joue.
+TEST_F(SoundLoopTest, ALostLinkCutsTheJingleInProgress)
 {
     loop.EnqueueUrl(JingleUrl);
     loop.OnLinkLost();
-    ASSERT_EQ(http.closes, 1);
+    EXPECT_EQ(http.closes, 1);
 
     loop.EnqueueUrl(NextUrl);
-    loop.OnEliminated();
-    EXPECT_EQ(http.closes, 2);
-
-    loop.EnqueueUrl(JingleUrl);
     EXPECT_EQ(http.requests.size(), 2u);
 }
 
@@ -222,7 +218,6 @@ INSTANTIATE_TEST_SUITE_P(EveryCall, SoundLoopFromAnotherTaskTest,
                          ::testing::Values([](SoundLoop &loop) { loop.Tick(); },
                                            [](SoundLoop &loop) { loop.Enqueue("buzz"); },
                                            [](SoundLoop &loop) { loop.EnqueueUrl(JingleUrl); },
-                                           [](SoundLoop &loop) { loop.OnEliminated(); },
                                            [](SoundLoop &loop) { loop.OnLinkLost(); }));
 
 int main(int argc, char **argv)

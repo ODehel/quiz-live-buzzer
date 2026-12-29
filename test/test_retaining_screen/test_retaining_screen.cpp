@@ -16,16 +16,15 @@ namespace
 const std::vector<std::string> FourZones{"un", "deux", "trois", "quatre"};
 const TopBar CutTopBar = TopBar::ForPlayer("Camille").WithLinkCut();
 
-ConnectionLostScreen LostScreen(int attempt)
+ConnectionLostScreen LostScreen()
 {
-    return ConnectionLostScreen{"Connexion perdue", "Tentative " + std::to_string(attempt) + "/3", attempt, 3};
+    return ConnectionLostScreen{"Connexion perdue", "Reconnexion…"};
 }
 
-ConnectionLostScreen LostScreenDimming(int attempt, DimmedScreen dimmed, bool bannerOnly = false)
+ConnectionLostScreen LostScreenDimming(DimmedScreen dimmed)
 {
-    ConnectionLostScreen screen = LostScreen(attempt);
+    ConnectionLostScreen screen = LostScreen();
     screen.dimmed = dimmed;
-    screen.bannerOnly = bannerOnly;
     return screen;
 }
 } // namespace
@@ -43,14 +42,6 @@ TEST_F(RetainingScreenTest, ForwardsAScreenWithItsTopBarAsItIs)
     EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), ScreenModel{TextScreen{"Connecté"}})).Times(1);
 
     screen.Display(TopBar::ForPlayer("Camille"), TextScreen{"Connecté"});
-}
-
-TEST_F(RetainingScreenTest, ForwardsTheOutOfGameScreenAsItIs)
-{
-    const ScreenModel outOfGame = OutOfGameScreen{"Hors jeu", "cause", "sortie"};
-    EXPECT_CALL(inner, Display(CutTopBar, outOfGame)).Times(1);
-
-    screen.Display(CutTopBar, outOfGame);
 }
 
 TEST_F(RetainingScreenTest, ForwardsTheLoginRefusedScreenAsItIs)
@@ -80,9 +71,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastTextScreen)
 {
     screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // Choix de réalisation (décision #131) : la coupure atténue l'écran du titre comme avant la pastille, en texte plein écran « Question N : titre » ; US-FW-015 CA-2 ne dit rien de la pastille.
@@ -90,9 +81,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionTitleAsOneFull
 {
     screen.Display(TopBar::ForPlayer(""), QuestionTitleScreen{"Question 3", "Capitales"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{"Question 3 : Capitales", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedScreen{"Question 3 : Capitales", {}, std::nullopt})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // US-FW-015 CA-2 (amendé, décision #135) : à la coupure, D3 et D4 gardent l'anneau or, son symbole, le titre et le sous-titre, estompés ; le modèle retient l'écran d'attente tel quel, sans texte plein écran.
@@ -111,9 +102,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingTheClockTheTitleAn
     const WaitingScreen waiting{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
     screen.Display(TopBar::ForPlayer("Camille"), waiting);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedWaiting(waiting))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedWaiting(waiting))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingThePlayTriangleTheTitleAndTheSubtitleOfTheResumedGameWaitingScreen)
@@ -121,9 +112,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingThePlayTriangleThe
     const WaitingScreen waiting{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
     screen.Display(TopBar::ForPlayer("Camille"), waiting);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedWaiting(waiting))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedWaiting(waiting))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheWaitingScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -132,9 +123,9 @@ TEST_F(RetainingScreenTest, TheWaitingScreenReplacesWhatTheScreenBeforeWouldHave
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::ForPlayer("Camille"), waiting);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedWaiting(waiting))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedWaiting(waiting))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // US-FW-015 CA-2 (huitième contenu de `DimmedScreen`, US-FW-019 CA-5) : à la coupure, D5 garde le nom du quiz et « N questions », estompés, à leur place de l'écran vivant ; le modèle retient D5 tel quel.
@@ -153,9 +144,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuizNameAndTheQuestion
     const GameIntroScreen gameIntro{"Culture générale saison 1", "12 questions"};
     screen.Display(TopBar::ForPlayer("Camille"), gameIntro);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedGameIntro(gameIntro))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedGameIntro(gameIntro))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheGameIntroReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -164,9 +155,9 @@ TEST_F(RetainingScreenTest, TheGameIntroReplacesWhatTheScreenBeforeWouldHaveDimm
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::ForPlayer("Camille"), gameIntro);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedGameIntro(gameIntro))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedGameIntro(gameIntro))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // US-FW-015 CA-2 (neuvième contenu de `DimmedScreen`, US-FW-017 CA-10) : à la coupure, le classement garde ses lignes et celle du buzzer, estompées, à leur place de l'écran vivant ; le modèle retient le classement tel quel.
@@ -185,9 +176,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRowsOfTheIntermediateR
     const RankingScreen ranking{"Classement provisoire", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{5, "Emma", 10}};
     screen.Display(TopBar::ForPlayer("Emma"), ranking);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedRanking(ranking))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedRanking(ranking))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheIntermediateRankingReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -196,9 +187,9 @@ TEST_F(RetainingScreenTest, TheIntermediateRankingReplacesWhatTheScreenBeforeWou
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::ForPlayer("Camille"), ranking);
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedRanking(ranking))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedRanking(ranking))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheNextScreenReplacesTheIntermediateRankingToDim)
@@ -206,9 +197,9 @@ TEST_F(RetainingScreenTest, TheNextScreenReplacesTheIntermediateRankingToDim)
     screen.Display(TopBar::ForPlayer("Camille"), RankingScreen{"Classement provisoire", {{1, "Alice", 50}}});
     screen.Display(TopBar::ForPlayer("Camille"), GameIntroScreen{"Quiz", "10 questions"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedGameIntro(GameIntroScreen{"Quiz", "10 questions"}))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedGameIntro(GameIntroScreen{"Quiz", "10 questions"}))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, ForwardsTheIntermediateRankingWithItsTopBarAsItIs)
@@ -251,9 +242,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheLastScreenWhoeverProdu
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 3});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 3})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"", FourZones, 3})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // US-FW-015 CA-2, décision #118 (Q2) : sous la coupure, « Buzz envoyé » n'atténue rien (ni en-tête, ni disque, ni libellé : le bouton est inactif), pas même le titre de l'écran d'ouverture d'avant.
@@ -262,9 +253,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsNothingOfTheBuzzSentScree
     screen.Display(TopBar::ForPlayer(""), SpeedOpeningScreen{"Question 3", "Quel fleuve ?", "Appuie sur le bouton rouge"});
     screen.Display(TopBar::ForPlayer(""), BuzzSentScreen{"Buzz envoyé", "En attente de confirmation"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // Né vert (contrat) : l'écran « Buzz envoyé » et son bandeau du haut sont transmis tels quels.
@@ -289,9 +280,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheQuestionZones)
 {
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(2, DimmedScreen{"", FourZones, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"", FourZones, std::nullopt})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(2));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, AnUnchangedScreenDoesNotReplaceTheRetainedScreen)
@@ -299,16 +290,16 @@ TEST_F(RetainingScreenTest, AnUnchangedScreenDoesNotReplaceTheRetainedScreen)
     screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
     screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, ThereIsNothingToDimBeforeAnyScreen)
 {
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedScreen{})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // La coupure atténue le podium (US-FW-018 CA-7, US-FW-015 CA-11) : ses lignes, sans l'en-tête que le bandeau rouge remplace.
@@ -318,9 +309,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsThePodiumWithoutItsTitle)
     DimmedScreen dimmed;
     dimmed.podium = {{1, "Camille", 195}, {2, "Louis", 120}};
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, dimmed)})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(dimmed)})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // Le podium est retenu comme tout écran (US-FW-018 CA-7, US-FW-015 CA-2) : transmis tel quel avec son bandeau du haut, et c'est le dernier écran affiché.
@@ -341,9 +332,9 @@ TEST_F(RetainingScreenTest, ATextScreenAfterThePodiumReplacesItInTheConnectionLo
     screen.Display(TopBar::ForPlayer(""), PodiumScreen{"Classement final", {{1, "Camille", 195}}});
     screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"Connecté", {}, std::nullopt})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, AnAcknowledgmentIsDimmedAsTheZonesWithTheChosenZoneHighlighted)
@@ -352,9 +343,9 @@ TEST_F(RetainingScreenTest, AnAcknowledgmentIsDimmedAsTheZonesWithTheChosenZoneH
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"", {}, 2});
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Réponse enregistrée"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 2})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"", FourZones, 2})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, AMarkedZonesScreenIsForwardedWithTheLastZonesAndTheirHeader)
@@ -484,9 +475,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheFullScreenTextOfAnMcqR
 {
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Bonne réponse : B\nVotre réponse : C", {}, std::nullopt})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"Bonne réponse : B\nVotre réponse : C", {}, std::nullopt})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // US-FW-013 CA-6 : une fois effacées (`auth_success`, `question_open`), les propositions ne reviennent jamais sous un résultat : celui-ci n'a plus de zones et prend le repli plein écran.
@@ -519,62 +510,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsAnMcqResultAsTheZonesWith
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
     screen.Display(TopBar::ForPlayer(""), MarkedZonesScreen{"Bonne réponse : B · Votre réponse : C", {}, 1, 2, "Bonne réponse : B\nVotre réponse : C"});
 
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"", FourZones, 1})})).Times(1);
+    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(DimmedScreen{"", FourZones, 1})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
-}
-
-TEST_F(RetainingScreenTest, TheNextConnectionLostScreenOnlyRepaintsTheBannerAndKeepsTheDimmedScreenOfBeforeTheLoss)
-{
-    screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones});
-    screen.Display(CutTopBar, LostScreen(1));
-
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(2, DimmedScreen{"", FourZones, std::nullopt}, true)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen(2));
-}
-
-TEST_F(RetainingScreenTest, TheFirstConnectionLostScreenRepaintsEverything)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt}, false)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen(1));
-}
-
-TEST_F(RetainingScreenTest, ALossAfterTheRecoveryRepaintsEverythingAgain)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-    screen.Display(CutTopBar, LostScreen(1));
-    screen.Display(CutTopBar, LostScreen(2));
-    screen.Display(TopBar::ForPlayer("Camille"), TextScreen{"Connecté"});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(1, DimmedScreen{"Connecté", {}, std::nullopt}, false)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen(1));
-}
-
-TEST_F(RetainingScreenTest, AnUnchangedScreenBetweenTwoConnectionLostScreensStillRepaintsOnlyTheBanner)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-    screen.Display(CutTopBar, LostScreen(1));
-    screen.Display(TopBar::ForPlayer(""), ScreenUnchanged{});
-
-    EXPECT_CALL(inner, Display(_, ScreenModel{LostScreenDimming(2, DimmedScreen{"Connecté", {}, std::nullopt}, true)})).Times(1);
-
-    screen.Display(CutTopBar, LostScreen(2));
-}
-
-TEST_F(RetainingScreenTest, TheOutOfGameScreenAfterTheConnectionLostScreenIsDrawnInFull)
-{
-    screen.Display(TopBar::ForPlayer(""), TextScreen{"Connecté"});
-    screen.Display(CutTopBar, LostScreen(1));
-
-    const ScreenModel outOfGame = OutOfGameScreen{"Hors jeu", "cause", "sortie"};
-    EXPECT_CALL(inner, Display(CutTopBar, outOfGame)).Times(1);
-
-    screen.Display(CutTopBar, outOfGame);
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheLastScreenIsTheLastOneDisplayedWhoeverProducedIt)
@@ -651,36 +589,36 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheOpeningScreenAsItsTitl
 {
     screen.Display(TopBar::ForPlayer(""), SpeedOpeningScreen{"Question 3", FleuveTitle, "Appuie sur le bouton rouge"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedTitle(FleuveTitle))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheBannerOfYourTurnAsItsTitleAlone)
 {
     screen.Display(TopBar::ForPlayer(""), StatusBannerScreen{"", "À toi !", FleuveTitle, "Réponds à voix haute"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedTitle(FleuveTitle))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheBannerOfWhoBuzzedAsItsTitleAlone)
 {
     screen.Display(TopBar::ForPlayer(""), StatusBannerScreen{"Julien", " a buzzé", FleuveTitle, ""});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedTitle(FleuveTitle))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsNothingWhenTheBannerHasNoRetainedTitle)
 {
     screen.Display(TopBar::ForPlayer(""), StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedScreen{})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheOpeningScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -688,9 +626,9 @@ TEST_F(RetainingScreenTest, TheOpeningScreenReplacesWhatTheScreenBeforeWouldHave
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 2"});
     screen.Display(TopBar::ForPlayer(""), SpeedOpeningScreen{"Question 3", FleuveTitle, "Appuie sur le bouton rouge"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTitle(FleuveTitle))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedTitle(FleuveTitle))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheBannerReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -698,9 +636,9 @@ TEST_F(RetainingScreenTest, TheBannerReplacesWhatTheScreenBeforeWouldHaveDimmed)
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::ForPlayer(""), StatusBannerScreen{"", "À toi !", "", "Réponds à voix haute"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedScreen{})})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedScreen{})})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheBannerOfWhoBuzzedIsForwardedAsItIsAndIsTheLastScreen)
@@ -731,9 +669,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheExpectedAnswerOfASpeed
 {
     screen.Display(TopBar::ForPlayer(""), SpeedResultScreen{"Validé · +10 pts", "Bonne réponse", "Paris"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedAnswer("Paris"))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedAnswer("Paris"))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheSpeedResultReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -741,9 +679,9 @@ TEST_F(RetainingScreenTest, TheSpeedResultReplacesWhatTheScreenBeforeWouldHaveDi
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 2"});
     screen.Display(TopBar::ForPlayer(""), SpeedResultScreen{"Raté", "Bonne réponse", "Paris"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedAnswer("Paris"))})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedAnswer("Paris"))})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // « Trop tard » (US-FW-015 CA-2, décision #128 Q3, #118 Q2) : sous le bandeau rouge, seuls l'anneau vide et le libellé sont atténués, à leur place de l'écran vivant ; l'en-tête est remplacé par le bandeau.
@@ -762,9 +700,9 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRingAndTheLabelOfTheTi
 {
     screen.Display(TopBar::ForPlayer(""), TimeUpScreen{"Question 3"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTimeUp())})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedTimeUp())})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 TEST_F(RetainingScreenTest, TheTimeUpScreenReplacesWhatTheScreenBeforeWouldHaveDimmed)
@@ -772,9 +710,9 @@ TEST_F(RetainingScreenTest, TheTimeUpScreenReplacesWhatTheScreenBeforeWouldHaveD
     screen.Display(TopBar::ForPlayer(""), ZonesScreen{FourZones, "Question 3"});
     screen.Display(TopBar::ForPlayer(""), TimeUpScreen{"Question 3"});
 
-    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(1, DimmedTimeUp())})).Times(1);
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(DimmedTimeUp())})).Times(1);
 
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
 }
 
 // Contrat : les attentes de la coupure comparent des `DimmedScreen` par `==` ; l'anneau (`timeUp`) compte, le libellé de « Trop tard » aussi.
@@ -877,7 +815,7 @@ TEST_F(BlinkingZoneTest, TheNextScreenEndsTheBlink)
 TEST_F(BlinkingZoneTest, TheConnectionLostScreenStopsTheBlink)
 {
     ShowTheResultAt(Start);
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
     EXPECT_CALL(redrawer, RedrawHighlightedZone(_, _)).Times(0);
 
     for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
@@ -1334,15 +1272,15 @@ TEST_P(ScreenThatEndsTheCountdownTest, NothingIsCountedAnymore)
 }
 
 INSTANTIATE_TEST_SUITE_P(ScreensWithoutACountdown, ScreenThatEndsTheCountdownTest,
-                         ::testing::Values(ScreenModel{QuestionTitleScreen{"Question 4", "Capitales"}}, ScreenModel{TimeUpScreen{"Question 3"}}, ScreenModel{LostScreen(1)},
-                                           ScreenModel{OutOfGameScreen{"Hors jeu", "cause", "sortie"}}, ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}));
+                         ::testing::Values(ScreenModel{QuestionTitleScreen{"Question 4", "Capitales"}}, ScreenModel{TimeUpScreen{"Question 3"}}, ScreenModel{LostScreen()},
+                                           ScreenModel{WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play}}));
 
 // US-FW-011 CA-7, US-FW-015 CA-7 : un seul chrono à la fois ; la question suivante, ou la même rejouée à la reconnexion, remplace le chrono et prend pour départ l'heure de son tour.
 TEST_F(CountdownRetainingTest, AReplayedQuestionStartsItsOwnCountdown)
 {
     AskTheQuestionAtStart();
     screen.Animate(Start + 5000);
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
     const Countdown replayed = Countdown{10, 30};
     screen.Display(topBar, QuestionWith(replayed));
     screen.Animate(Start + 20300);
@@ -1513,7 +1451,7 @@ TEST_F(BlinkingBannerTest, TheNextScreenEndsTheBannerBlink)
 TEST_F(BlinkingBannerTest, TheConnectionLostScreenStopsTheBannerBlink)
 {
     ShowAt(yourTurn, Start);
-    screen.Display(CutTopBar, LostScreen(1));
+    screen.Display(CutTopBar, LostScreen());
     EXPECT_CALL(redrawer, RedrawBanner(An<const StatusBannerScreen &>(), _)).Times(0);
 
     for (unsigned long elapsed = 0; elapsed <= 5000; elapsed += 250)
@@ -1651,7 +1589,7 @@ TEST_F(VoteRedrawTest, TheAcknowledgmentAfterAConnectionLossRedrawsTheWholeScree
 {
     screen.Display(topBar, question);
     screen.Display(topBar, tapOnB);
-    screen.Display(topBar, LostScreen(1));
+    screen.Display(topBar, LostScreen());
 
     EXPECT_EQ(RedrawOf(topBar, acknowledgment), MarkedZonesRedraw::WholeScreen);
 }

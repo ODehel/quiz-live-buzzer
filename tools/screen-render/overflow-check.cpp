@@ -158,11 +158,11 @@ namespace
     const TopBar player = TopBar::ForPlayer("Léa");
     const TopBar coloredPlayer = TopBar::ForAccount("quiz_buzzer_02");
 
-    // La coupure (bandeau « Connexion perdue · Tentative 2/3 ») sur le dernier écran atténué : le champ `field` de `DimmedScreen` prend `value`.
+    // La coupure (bandeau « Connexion perdue · Reconnexion… ») sur le dernier écran atténué : le champ `field` de `DimmedScreen` prend `value`.
     template <typename Field, typename Value>
     ConnectionLostScreen LostOver(Field DimmedScreen::*field, const Value &value)
     {
-        ConnectionLostScreen lost{"Connexion perdue", "Tentative 2/3", 2, 3};
+        ConnectionLostScreen lost{"Connexion perdue", "Reconnexion…"};
         lost.dimmed.*field = value;
         return lost;
     }
@@ -335,7 +335,7 @@ namespace
         for (const Extreme &name : Names())
         {
             judge.Confined("bandeau du haut", name, TopBar::ForPlayer(shortText), waiting, TopBar::ForPlayer(name.text), waiting, {topBarName});
-            ConnectionLostScreen lost{"Connexion perdue", "Tentative 1/3", 1, 3};
+            ConnectionLostScreen lost{"Connexion perdue", "Reconnexion…"};
             lost.dimmed.waiting = waiting;
             judge.Confined("bandeau du haut atténué", name, TopBar::ForPlayer(shortText).WithLinkCut(), lost, TopBar::ForPlayer(name.text).WithLinkCut(), lost, {topBarName});
             // US-FW-009 CA-9 : avec la pastille de la couleur du joueur (compte `quiz_buzzer_02`), le nom commence après elle et son écart et s'arrête toujours avant le titre.

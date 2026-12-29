@@ -16,7 +16,7 @@ public:
     }
 
     // `halted` est posé avant la fermeture : la fermeture d'un client WebSocket émet un événement de déconnexion,
-    // dont le gestionnaire peut rappeler `Halt()`.
+    // que `ConnectionEventHandler` doit déjà lire comme voulue (`IsHalted`).
     void Halt()
     {
         if (halted)

@@ -27,7 +27,6 @@ private:
     SoundPlayer &soundPlayer;
     std::deque<QueuedSound> waiting;
     QueuedSound current{QueuedSound::Source::System, ""};
-    bool isEliminated = false;
 
     // US-FW-021 CA-3 : quatre sons en attente au plus, sans compter celui en cours.
     static constexpr size_t maxWaiting = 4;
@@ -82,8 +81,6 @@ private:
 
     void Push(const QueuedSound &sound)
     {
-        if (isEliminated)
-            return;
         if (waiting.size() == maxWaiting)
             waiting.pop_front();
         waiting.push_back(sound);
@@ -125,14 +122,6 @@ public:
             if (Start(current))
                 return;
         }
-    }
-
-    // Silence total une fois Éliminé : le son en cours est coupé, la file vidée, plus rien n'est joué (US-FW-021 CA-5).
-    void OnEliminated() override
-    {
-        isEliminated = true;
-        soundPlayer.Stop();
-        waiting.clear();
     }
 
     // La file est vidée (un son d'événement passé est périmé) ; le son préchargé en cours se termine, le son d'une question, lu en flux, est coupé (US-FW-021 CA-6).

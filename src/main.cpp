@@ -14,7 +14,6 @@
 #include <vector>
 #include "LcdRenderer.h"
 #include "ArduinoGpioPinReader.h"
-#include "ReconnectionPolicy.h"
 #include "WebSocketPayloadSocketWriter.h"
 #include "WebSocketMessageSender.h"
 #include "PhysicalButtonReader.h"
@@ -135,7 +134,6 @@ VisibleTopBar visibleTopBar;
 // L'état « ce buzzer a buzzé », partagé : `ScreenLocalFeedback` le pose à l'appui, `LcdRenderer` le lit à un `question_result` SPEED (US-FW-012 CA-7).
 BuzzedState buzzedState;
 ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
-ReconnectionPolicy reconnectionPolicy;
 WebSocketsClient client;
 WebSocketPayloadSocketWriter payloadSocketWriter{client};
 WebSocketMessageSender messageSender{MessageSerializer{}, client};
@@ -152,8 +150,8 @@ HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, buzzerConfiguration, hubAdd
 LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
 // L'écran d'init passe aussi par `tappableZonesScreen` : zones masquées (US-FW-010 CA-1, CA-2).
 InitScreenDisplay initScreenDisplay{tappableZonesScreen};
-// Arrêt terminal du réseau (US-FW-006 CA-10) : ferme le client et fait que `loop()` ne fait plus rien. Deux causes, un
-// seul mécanisme : l'élimination (`ConnectionEventHandler`) et un `401` au login d'une reconnexion (`LoginRefusalHalt`).
+// Arrêt terminal du réseau (US-FW-006 CA-10) : ferme le client et fait que `loop()` ne fait plus rien. Une seule cause :
+// un `401` ou un `400` au login d'une reconnexion (`LoginRefusalHalt`).
 WebSocketConnectionCloser connectionCloser{client};
 NetworkHalt networkHalt{connectionCloser};
 LoginRefusalHalt loginRefusalHalt{loginOutcomeDisplay, networkHalt};
@@ -207,7 +205,7 @@ NimbleBluetooth nimbleBluetooth{configurationMailbox};
 BluetoothWindow bluetoothWindow{nimbleBluetooth};
 EspRestarter espRestarter;
 BluetoothConfiguration bluetoothConfiguration{configurationMailbox, configurationStore, nimbleBluetooth, arduinoClock, espRestarter};
-ConnectionEventHandler connectionEventHandler{reconnectionPolicy, hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
+ConnectionEventHandler connectionEventHandler{hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
 BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
 // Un tour de réseau : le WebSocket, puis le login en vol (résultat, délai de 5 s).

@@ -467,7 +467,7 @@ TEST_F(JingleDownloaderTest, PlaysNothingBeforeAJingleIsStarted)
     EXPECT_TRUE(http.requests.empty());
 }
 
-// US-FW-021 CA-5 et CA-6 : un arrêt demandé sans son en cours (la file coupe aussi quand rien ne joue) ne touche à aucun flux.
+// US-FW-021 CA-6 : un arrêt demandé sans son en cours (la file coupe aussi quand rien ne joue) ne touche à aucun flux.
 TEST_F(JingleDownloaderTest, StopWithoutASoundInProgressLeavesTheStreamAlone)
 {
     downloader.Stop();

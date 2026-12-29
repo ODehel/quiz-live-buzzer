@@ -30,13 +30,6 @@ public:
     {
     }
 
-    void OnEliminated()
-    {
-        buzzerBehavior.OnEliminated();
-        if (soundRequests)
-            soundRequests->OnEliminated();
-    }
-
     void OnLinkLost()
     {
         buzzerBehavior.OnLinkLost();

@@ -67,7 +67,7 @@ TEST_F(AmplifiedSoundPlayerTest, ASecondSoundWhileTheAmplifierIsOnDoesNotSwitchI
     EXPECT_EQ(controller.commands, (Commands{switchOn}));
 }
 
-// US-FW-021 CA-5 : l'arrêt et l'état du son sont ceux du lecteur enveloppé.
+// US-FW-021 CA-6 : l'arrêt et l'état du son sont ceux du lecteur enveloppé.
 TEST_F(AmplifiedSoundPlayerTest, StopAndIsPlayingAreThoseOfTheWrappedPlayer)
 {
     player.Play("ambience");

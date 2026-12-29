@@ -7,7 +7,6 @@
 #include "../mocks/LoginFakes.h"
 #include "TokenSessionMessageSender.h"
 #include "MessageSerializer.h"
-#include "ReconnectionPolicy.h"
 #include "ConnectionEventHandler.h"
 #include "ConnectionEventListener.h"
 #include "SessionMessageSender.h"
@@ -42,7 +41,6 @@ class MockConnectionEventListener : public ConnectionEventListener
 public:
     MOCK_METHOD(void, OnConnectionEstablished, (), (override));
     MOCK_METHOD(void, OnConnectionLost, (), (override));
-    MOCK_METHOD(void, OnConnectionAttemptFailed, (), (override));
     MOCK_METHOD(void, OnMessageReceived, (const std::string &), (override));
 };
 
@@ -55,256 +53,74 @@ protected:
     ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
-
-    void EliminateTheBuzzer()
-    {
-        handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-        handler.OnConnectionLost();
-        handler.OnConnectionLost();
-        handler.OnConnectionLost();
-        handler.OnConnectionLost();
-    }
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 };
 
-TEST_F(ConnectionEventHandlerTest, BuzzerEliminatedAtTheFourthDisconnectionAfterAuthSuccess)
-{
-    policy.OnAuthSuccess();
-
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    EXPECT_FALSE(policy.IsEliminated());
-
-    handler.OnConnectionLost();
-    EXPECT_TRUE(policy.IsEliminated());
-}
-
-TEST_F(ConnectionEventHandlerTest, BuzzerEliminatedAtTheThirdFailedConnectionAttemptAfterTheLossOfTheEstablishedConnection)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    EXPECT_FALSE(policy.IsEliminated());
-
-    handler.OnConnectionAttemptFailed();
-    EXPECT_TRUE(policy.IsEliminated());
-}
-
-TEST_F(ConnectionEventHandlerTest, FailedConnectionAttemptsCountEvenWithoutALossOfTheConnectionBefore)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_TRUE(policy.IsEliminated());
-}
-
-TEST_F(ConnectionEventHandlerTest, ArmedBuzzerIsDisarmedWhenTheHubStaysUnreachable)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnMessageReceived("{\"type\":\"question_choices\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    EXPECT_TRUE(buzzerBehavior.IsArmed());
-
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
-}
-
-TEST_F(ConnectionEventHandlerTest, FailedConnectionAttemptsBeforeTheFirstAuthSuccessNeverEliminate)
-{
-    for (int attempt = 0; attempt < 10; attempt++)
-        handler.OnConnectionAttemptFailed();
-
-    EXPECT_FALSE(policy.IsEliminated());
-}
-
-TEST_F(ConnectionEventHandlerTest, AuthSuccessBetweenFailedConnectionAttemptsResetsTheCount)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_FALSE(policy.IsEliminated());
-}
-
-TEST_F(ConnectionEventHandlerTest, ConnectionAttemptFailedEventEliminatesTheBuzzerAfterThreeFailures)
+// US-FW-006 CA-7 (décision #264) : aucun nombre d'essais ratés ne met le buzzer hors jeu, le client n'est jamais fermé et la partie reprend au retour du hub.
+TEST_F(ConnectionEventHandlerTest, ABuzzerWhoseHubStayedAwayForLongPlaysAgainOnceItIsBack)
 {
     BuzzerEventTranslator translator{handler};
     translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
+    EXPECT_CALL(mockConnectionCloser, Close()).Times(0);
     translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
+    for (int attempt = 0; attempt < 1000; ++attempt)
+        translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
 
-    translator.TranslateBuzzerEvent({BuzzerEventType::ConnectionAttemptFailed, ""});
-    translator.TranslateBuzzerEvent({BuzzerEventType::ConnectionAttemptFailed, ""});
-    EXPECT_FALSE(policy.IsEliminated());
+    translator.TranslateBuzzerEvent({BuzzerEventType::Connected, ""});
+    translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
+    translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"question_open\"}"});
 
-    translator.TranslateBuzzerEvent({BuzzerEventType::ConnectionAttemptFailed, ""});
-    EXPECT_TRUE(policy.IsEliminated());
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
+    buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, OutOfGameScreenIsShownAtTheThirdFailedConnectionAttempt)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(1);
-
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, OutOfGameScreenIsNotShownBeforeTheThirdFailure)
-{
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(0);
-
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, OutOfGameScreenIsShownAtTheFourthDisconnectionAfterAuthSuccess)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(1);
-
-    handler.OnConnectionLost();
-}
-
-TEST_F(ConnectionEventHandlerTest, OutOfGameScreenIsShownOnlyOnceWhateverComesAfterTheElimination)
-{
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(1);
-
-    EliminateTheBuzzer();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionLost();
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-}
-
-TEST_F(ConnectionEventHandlerTest, FailuresBeforeTheFirstAuthSuccessNeverShowTheOutOfGameScreen)
-{
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(0);
-
-    for (int i = 0; i < 5; ++i)
-    {
-        handler.OnConnectionAttemptFailed();
-        handler.OnConnectionLost();
-    }
-}
-
-TEST_F(ConnectionEventHandlerTest, OutOfGameScreenDoesNotReplaceTheScreenOfAHaltedNetwork)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    networkHalt.Halt();
-
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(0);
-
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, LinkLostIsShownAtTheLossOfTheEstablishedConnectionAsTheFirstAttempt)
+TEST_F(ConnectionEventHandlerTest, LinkLostIsShownAtTheLossOfTheEstablishedConnection)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(1);
 
     handler.OnConnectionLost();
 }
 
-TEST_F(ConnectionEventHandlerTest, LinkLostIsRedrawnAtEachCountedFailureWithTheNextAttempt)
+// US-FW-015 CA-1 (décision #264) : l'écran de coupure ne compte rien, il est donc affiché une fois, puis laissé tel quel jusqu'au retour du hub.
+TEST_F(ConnectionEventHandlerTest, LinkLostIsShownOnceHoweverManyAttemptsFail)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    ::testing::InSequence inSequence;
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(2)).Times(1);
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(3)).Times(1);
+
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(1);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, TheThirdCountedFailureShowsTheOutOfGameScreenAndNeverAFourthAttempt)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(0);
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(1);
-
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, ADisconnectionCountedAsAFailureIsRedrawnWithTheNextAttempt)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnConnectionEstablished();
     handler.OnConnectionLost();
-
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(2)).Times(1);
-
     handler.OnConnectionLost();
 }
 
 TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenBeforeTheFirstAuthSuccess)
 {
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(0);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(0);
 
     for (int i = 0; i < 5; ++i)
     {
         handler.OnConnectionLost();
-        handler.OnConnectionAttemptFailed();
     }
 }
 
-TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenOnceTheNetworkIsHalted)
+TEST_F(ConnectionEventHandlerTest, ClosingTheConnectionToHaltTheNetworkIsNotALossOfTheLink)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
+    // La bibliothèque émet la déconnexion pendant la fermeture du client.
+    ON_CALL(mockConnectionCloser, Close()).WillByDefault([this]() { handler.OnConnectionLost(); });
+
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(0);
+
     networkHalt.Halt();
-
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(0);
-
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionLost();
-}
-
-TEST_F(ConnectionEventHandlerTest, NoLinkLostScreenOnceTheBuzzerIsEliminated)
-{
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(::testing::_)).Times(3);
-
-    EliminateTheBuzzer();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionLost();
 }
 
 TEST_F(ConnectionEventHandlerTest, SpeedArmedBuzzerIgnoresAPressWhileTheLinkIsCutAndKeepsItsMode)
@@ -328,7 +144,7 @@ TEST_F(ConnectionEventHandlerTest, McqArmedBuzzerIgnoresAPressWhileTheLinkIsCutA
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_choices\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
     buzzerBehavior.OnMcqPressed('A');
 
     EXPECT_TRUE(buzzerBehavior.IsArmed());
@@ -345,30 +161,29 @@ TEST_F(ConnectionEventHandlerTest, PressesStayIgnoredWhenTheConnectionOpensAgain
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, ThePressGoesOutAgainOnceTheAuthSuccessIsReceivedAndTheModeIsTheOneOfBeforeTheLoss)
+// US-FW-015 CA-7 (décision #264) : la coupure n'a plus de limite, la question d'avant peut être finie ; le hub renvoie celle qui est encore ouverte.
+TEST_F(ConnectionEventHandlerTest, TheQuestionOpenBeforeTheLossIsForgottenAtTheAuthSuccess)
 {
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
-    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(1);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
 
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_open\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
     handler.OnConnectionEstablished();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-
-    EXPECT_TRUE(buzzerBehavior.IsArmed());
     buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
 
-TEST_F(ConnectionEventHandlerTest, ACutLinkRestoredByTheAuthSuccessRestartsTheAttemptsAtOne)
+TEST_F(ConnectionEventHandlerTest, EachNewLossAfterAnAuthSuccessShowsLinkLostAgain)
 {
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
+    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost()).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -378,98 +193,23 @@ TEST_F(ConnectionEventHandlerTest, AConnectionLostBeforeTheFirstAuthSuccessLeave
     EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(1);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
     handler.OnMessageReceived("{\"type\":\"question_open\"}");
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, McqArmedBuzzerIgnoresAPressOnceEliminated)
-{
-    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
-    EXPECT_CALL(mockLocalFeedback, AcknowledgeAnswer(::testing::_)).Times(0);
-
-    handler.OnMessageReceived("{\"type\":\"question_choices\"}");
-    EliminateTheBuzzer();
-    buzzerBehavior.OnMcqPressed('A');
-
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
-}
-
-TEST_F(ConnectionEventHandlerTest, SpeedArmedBuzzerIgnoresAPressOnceEliminated)
-{
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
-    EXPECT_CALL(mockLocalFeedback, AcknowledgeBuzz()).Times(0);
-
-    handler.OnMessageReceived("{\"type\":\"question_open\"}");
-    EliminateTheBuzzer();
-    buzzerBehavior.OnBuzzPressed();
-
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
-}
-
-TEST_F(ConnectionEventHandlerTest, ArmedBuzzerStillAnswersAfterThreeDisconnectionsOnceTheAuthSuccessIsReceived)
+// Le hub renvoie la question encore ouverte après l'`auth_success` : le joueur y répond.
+TEST_F(ConnectionEventHandlerTest, TheQuestionReplayedByTheHubAfterTheReconnectionIsAnswered)
 {
     EXPECT_CALL(mockHubMessageSender, SendAnswer('B')).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnMessageReceived("{\"type\":\"question_choices\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
+    handler.OnMessageReceived("{\"type\":\"question_title\"}");
+    handler.OnMessageReceived("{\"type\":\"question_choices\"}");
     buzzerBehavior.OnMcqPressed('B');
-}
-
-TEST_F(ConnectionEventHandlerTest, QuestionChoicesReceivedOnceEliminatedArmsNothing)
-{
-    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
-
-    EliminateTheBuzzer();
-    handler.OnMessageReceived("{\"type\":\"question_choices\"}");
-    buzzerBehavior.OnMcqPressed('A');
-
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
-}
-
-TEST_F(ConnectionEventHandlerTest, QuestionOpenReceivedOnceEliminatedArmsNothing)
-{
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
-
-    EliminateTheBuzzer();
-    handler.OnMessageReceived("{\"type\":\"question_open\"}");
-    buzzerBehavior.OnBuzzPressed();
-
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
-}
-
-TEST_F(ConnectionEventHandlerTest, BuzzUnlockedReceivedOnceEliminatedArmsNothing)
-{
-    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
-
-    EliminateTheBuzzer();
-    handler.OnMessageReceived("{\"type\":\"buzz_unlocked\"}");
-    buzzerBehavior.OnBuzzPressed();
-
-    EXPECT_FALSE(buzzerBehavior.IsArmed());
-}
-
-TEST_F(ConnectionEventHandlerTest, MessageReceivedOnceEliminatedIsNotRendered)
-{
-    EliminateTheBuzzer();
-
-    EXPECT_CALL(mockMessageRenderer, Apply(::testing::_)).Times(0);
-
-    handler.OnMessageReceived("{\"type\":\"question_choices\"}");
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-}
-
-TEST_F(ConnectionEventHandlerTest, TokenExpiringSoonReceivedOnceEliminatedSendsNothing)
-{
-    EliminateTheBuzzer();
-
-    EXPECT_CALL(mockSessionMessageSender, SendAuthRefresh()).Times(0);
-
-    handler.OnMessageReceived("{\"type\":\"token_expiring_soon\"}");
 }
 
 TEST_F(ConnectionEventHandlerTest, SpeedBuzzArmedOnQuestionOpenMessageReceived)
@@ -480,36 +220,11 @@ TEST_F(ConnectionEventHandlerTest, SpeedBuzzArmedOnQuestionOpenMessageReceived)
     buzzerBehavior.OnBuzzPressed();
 }
 
-TEST_F(ConnectionEventHandlerTest, AuthSuccessMessageArmsThePolicy)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-
-    EXPECT_TRUE(policy.IsEliminated());
-}
-
 TEST_F(ConnectionEventHandlerTest, TokenExpiringSoonTriggersAuthRefresh)
 {
     EXPECT_CALL(mockSessionMessageSender, SendAuthRefresh()).Times(1);
 
     handler.OnMessageReceived("{\"type\":\"token_expiring_soon\"}");
-}
-
-TEST_F(ConnectionEventHandlerTest, DisconnectedEventTriggersConnectionLost)
-{
-    BuzzerEventTranslator translator{handler};
-    policy.OnAuthSuccess();
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
-
-    EXPECT_TRUE(policy.IsEliminated());
 }
 
 TEST_F(ConnectionEventHandlerTest, TextReceivedEventTriggersSpeedBuzzArmed)
@@ -530,59 +245,6 @@ TEST(BuzzerEventTranslatorTest, DisconnectionTriggersConnectionLost)
     EXPECT_CALL(mock, OnConnectionLost()).Times(1);
 
     translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
-}
-
-TEST(BuzzerEventTranslatorTest, ConnectionAttemptFailedTriggersConnectionAttemptFailed)
-{
-    MockConnectionEventListener mock;
-    BuzzerEventTranslator translator{mock};
-
-    EXPECT_CALL(mock, OnConnectionAttemptFailed()).Times(1);
-    EXPECT_CALL(mock, OnConnectionLost()).Times(0);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::ConnectionAttemptFailed, ""});
-}
-
-// La bibliothèque WebSockets 2.7.3 n'émet rien au connect raté lui-même : au tour suivant, elle nettoie le client jamais ouvert et émet alors
-// une déconnexion de raison « TCP connection cleanup ». Cette fermeture est l'échec de la tentative, pas une perte de connexion établie.
-TEST(BuzzerEventTranslatorTest, DisconnectionOfAnAttemptThatNeverOpenedTriggersConnectionAttemptFailedOnly)
-{
-    MockConnectionEventListener mock;
-    BuzzerEventTranslator translator{mock};
-
-    EXPECT_CALL(mock, OnConnectionAttemptFailed()).Times(1);
-    EXPECT_CALL(mock, OnConnectionLost()).Times(0);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
-}
-
-TEST(BuzzerEventTranslatorTest, DisconnectionWithAnotherReasonStaysAConnectionLost)
-{
-    MockConnectionEventListener mock;
-    BuzzerEventTranslator translator{mock};
-
-    EXPECT_CALL(mock, OnConnectionLost()).Times(1);
-    EXPECT_CALL(mock, OnConnectionAttemptFailed()).Times(0);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "Connection lost"});
-}
-
-// Une tentative ratée ne produit qu'un événement : 2/3 après le premier échec, 3/3 après le deuxième, « Hors jeu » au troisième.
-TEST_F(ConnectionEventHandlerTest, EachFailedAttemptReportedByTheLibraryCountsOnceThroughTheTranslator)
-{
-    BuzzerEventTranslator translator{handler};
-    translator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, "{\"type\":\"auth_success\"}"});
-
-    ::testing::InSequence inSequence;
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(1)).Times(1);
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(2)).Times(1);
-    EXPECT_CALL(mockLinkStateDisplay, ShowLinkLost(3)).Times(1);
-    EXPECT_CALL(mockOutOfGameDisplay, ShowOutOfGame()).Times(1);
-
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "Connection lost"});
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
-    translator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, "TCP connection cleanup"});
 }
 
 TEST(BuzzerEventTranslatorTest, TextReceivedTriggersMessageReceived)
@@ -619,54 +281,6 @@ TEST_F(ConnectionEventHandlerTest, ReceivedMessageIsRenderedByType)
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
 }
 
-TEST_F(ConnectionEventHandlerTest, BuzzerEliminatedByFailedConnectionAttemptsClosesTheConnectionToTheHub)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_CALL(mockConnectionCloser, Close()).Times(1);
-
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, BuzzerEliminatedByDisconnectionsClosesTheConnectionToTheHub)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-
-    EXPECT_CALL(mockConnectionCloser, Close()).Times(1);
-
-    handler.OnConnectionLost();
-}
-
-TEST_F(ConnectionEventHandlerTest, BuzzerNotYetEliminatedKeepsItsConnectionOpen)
-{
-    EXPECT_CALL(mockConnectionCloser, Close()).Times(0);
-
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-}
-
-TEST_F(ConnectionEventHandlerTest, DisconnectionEventOfTheClosedConnectionIsNotCountedOnceTheNetworkIsHalted)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    // La bibliothèque émet la déconnexion pendant la fermeture du client.
-    ON_CALL(mockConnectionCloser, Close()).WillByDefault([this]() { handler.OnConnectionLost(); });
-
-    networkHalt.Halt();
-
-    EXPECT_FALSE(policy.IsEliminated());
-}
-
 TEST(ConnectionEventHandlerRenderingTest, TimerEndIsRenderedWithTheModeOfBeforeTheMessage)
 {
     ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
@@ -680,46 +294,14 @@ TEST(ConnectionEventHandlerRenderingTest, TimerEndIsRenderedWithTheModeOfBeforeT
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
     buzzerBehavior.OnQuestionOpen();
 
     EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TimeUpScreen{"Question"}})).Times(1);
-
-    handler.OnMessageReceived("{\"type\":\"timer_end\"}");
-}
-
-TEST(ConnectionEventHandlerRenderingTest, TimerEndReceivedByAnArmedBuzzerOnceEliminatedIsNotRendered)
-{
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
-    ::testing::NiceMock<MockScreen> mockScreen;
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    VisibleTopBar visibleTopBar;
-    BuzzedState buzzedState;
-    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
-    HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
-    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
-    NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
-    ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnMessageReceived("{\"type\":\"question_open\"}");
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-
-    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
 
     handler.OnMessageReceived("{\"type\":\"timer_end\"}");
 }
@@ -737,12 +319,11 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedMcqBuz
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{ZonesScreen{std::vector<std::string>{"Paris", "Lyon", "Nice", "Lille"}, "Question"}})).Times(1);
 
@@ -763,12 +344,11 @@ TEST(ConnectionEventHandlerRenderingTest, QuestionChoicesReceivedByAnArmedSpeedB
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
     buzzerBehavior.OnQuestionOpen();
 
     EXPECT_CALL(mockScreen, Display(ScreenPresenter{}.TopBarForInit(), ScreenModel{TimeUpScreen{"Question"}})).Times(1);
@@ -794,12 +374,11 @@ protected:
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 };
 
 // « Trop tard » sous l'en-tête de la question jouée (US-FW-011 CA-9, US-FW-012 CA-12, décision #128 Q3), de bout en bout : le numéro vient de l'écran de la question, `timer_end` ne porte aucun champ.
@@ -957,12 +536,11 @@ protected:
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 };
 
 TEST_F(TimerTickRenderingTest, ReceivedByAnArmedMcqBuzzerKeepsTheZonesAndTheMode)
@@ -1014,12 +592,11 @@ protected:
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 };
 
 TEST_P(TimerTickWithoutUsableRemainingSecondsTest, LeavesTheScreenUnchangedForAnArmedBuzzer)
@@ -1055,12 +632,11 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessIsRenderedWithTheUsernameOf
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
@@ -1080,12 +656,11 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessThenGameResumedAreRenderedA
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     ::testing::InSequence inSequence;
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
@@ -1093,40 +668,6 @@ TEST(ConnectionEventHandlerRenderingTest, AuthSuccessThenGameResumedAreRenderedA
 
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_01\",\"expires_in\":3600}");
     handler.OnMessageReceived("{\"type\":\"game_resumed\"}");
-}
-
-TEST(ConnectionEventHandlerRenderingTest, ThirdFailedReconnectionShowsTheOutOfGameScreenWithTheLastKnownNameThenNothingChangesIt)
-{
-    ::testing::NiceMock<MockHubMessageSender> mockHubMessageSender;
-    ::testing::NiceMock<MockLocalFeedback> mockLocalFeedback;
-    ::testing::NiceMock<MockSessionMessageSender> mockSessionMessageSender;
-    ::testing::NiceMock<MockScreen> mockScreen;
-    BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
-    VisibleTopBar visibleTopBar;
-    BuzzedState buzzedState;
-    testing::NiceMock<MockRetainedZonesEraser> retainedZonesEraser;
-    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
-    LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
-    HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
-    ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
-    NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
-    ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
-    handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_01\",\"expires_in\":3600}");
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), ScreenPresenter{}.ScreenForOutOfGame())).Times(1);
-    handler.OnConnectionAttemptFailed();
-    ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
-
-    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
-    handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_02\",\"expires_in\":3600}");
-    handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"a\",\"b\",\"c\",\"d\"]}");
-    handler.OnConnectionLost();
 }
 
 namespace
@@ -1148,18 +689,16 @@ protected:
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
-    static ScreenModel Lost(int attempt, DimmedScreen dimmed, bool bannerOnly = false)
+    static ScreenModel Lost(DimmedScreen dimmed)
     {
-        ConnectionLostScreen screen = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost(attempt));
+        ConnectionLostScreen screen = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost());
         screen.dimmed = dimmed;
-        screen.bannerOnly = bannerOnly;
         return screen;
     }
 };
@@ -1171,27 +710,9 @@ TEST_F(ConnectionLostRenderingTest, TheLossOfTheEstablishedConnectionShowsTheCon
     handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
 
     const DimmedScreen question{"", {"un", "deux", "trois", "quatre"}, std::nullopt};
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, question))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(question))).Times(1);
 
     handler.OnConnectionLost();
-}
-
-TEST_F(ConnectionLostRenderingTest, EachCountedFailureRepaintsOnlyTheBannerWithTheNextAttemptAndTheThirdOneShowsTheOutOfGameScreen)
-{
-    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
-    handler.OnConnectionLost();
-
-    DimmedScreen connected;
-    connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
-    const TopBar cutTopBar = TopBar::ForAccount("quiz_buzzer_01").WithLinkCut();
-    ::testing::InSequence inSequence;
-    EXPECT_CALL(mockScreen, Display(cutTopBar, Lost(2, connected, true))).Times(1);
-    EXPECT_CALL(mockScreen, Display(cutTopBar, Lost(3, connected, true))).Times(1);
-    EXPECT_CALL(mockScreen, Display(cutTopBar, ScreenModel{ScreenPresenter{}.ScreenForOutOfGame()})).Times(1);
-
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
 }
 
 // Né vert (contrat, US-FW-015 CA-2, décision #115), câblage réel : la coupure après « X a buzzé » atténue le titre de la question seul, dans sa zone (ni le nom ni « a buzzé »).
@@ -1203,7 +724,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterWhoBuzzedDimsTheTitleOfTheQuesti
 
     DimmedScreen title;
     title.title = "Quel est le plus long fleuve de France ?";
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, title))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(title))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1216,7 +737,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterTheEliminationDimsItsTwoLinesOfT
     handler.OnMessageReceived("{\"type\":\"buzz_invalidated\"}");
 
     const DimmedScreen elimination{"Raté…\nÉliminé pour cette question", {}, std::nullopt};
-    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(1, elimination))).Times(1);
+    EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01").WithLinkCut(), Lost(elimination))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1230,7 +751,7 @@ TEST_F(ConnectionLostRenderingTest, TheLocalFeedbackOfAPressIsTheLastScreenTheCo
     localFeedback.AcknowledgeAnswer('C');
 
     const DimmedScreen chosen{"", {"un", "deux", "trois", "quatre"}, 2};
-    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, chosen))).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(chosen))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1312,7 +833,7 @@ TEST_F(ConnectionLostRenderingTest, AnAuthSuccessDuringTheLossReplacesTheConnect
 {
     handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 
     EXPECT_CALL(mockScreen, Display(TopBar::ForAccount("quiz_buzzer_01"), ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
 
@@ -1328,7 +849,7 @@ TEST_F(ConnectionLostRenderingTest, TheQuestionIsNotRestoredByTheAuthSuccessAndT
 
     DimmedScreen connected;
     connected.waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
-    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, connected))).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(connected))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1341,7 +862,7 @@ TEST_F(ConnectionLostRenderingTest, TheLossAfterTheResumedGameDimsTheRingThePlay
 
     DimmedScreen resumed;
     resumed.waiting = WaitingScreen{"Partie en cours", "En attente d’une question", WaitingSymbol::Kind::Play};
-    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(1, resumed))).Times(1);
+    EXPECT_CALL(mockScreen, Display(::testing::_, Lost(resumed))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -1351,7 +872,6 @@ TEST_F(ConnectionLostRenderingTest, NothingIsDisplayedWhenTheConnectionClosesBef
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
     handler.OnConnectionLost();
 }
 
@@ -1363,7 +883,7 @@ TEST_F(ConnectionLostRenderingTest, NoLinkLostScreenReplacesTheRefusalOfAHaltedN
 
     EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
 
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 }
 
 namespace
@@ -1394,12 +914,11 @@ protected:
     ::testing::NiceMock<MockTokenSentListener> mockTokenSentListener;
     TokenSessionMessageSender tokenSessionMessageSender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, loginRefusalHalt, mockTokenSentListener};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
-    // Une question QCM à l'écran, puis la perte de la connexion établie : l'écran de coupure est affiché, sa tentative est la 1ʳᵉ.
+    // Une question QCM à l'écran, puis la perte de la connexion établie : l'écran de coupure est affiché.
     void LoseTheConnectionWhileTheQuestionIsOnScreen()
     {
         handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
@@ -1430,7 +949,7 @@ TEST_F(LoginRefusalOverTheConnectionLostScreenTest, TheRefusalOfTheLoginOfARecon
     EXPECT_TRUE(tappableZonesScreen.Zones().empty());
 }
 
-TEST_F(LoginRefusalOverTheConnectionLostScreenTest, TheRefusalReplacingTheConnectionLostScreenIsTerminalAndNeitherCountedNorOutOfGame)
+TEST_F(LoginRefusalOverTheConnectionLostScreenTest, TheRefusalReplacingTheConnectionLostScreenIsTerminal)
 {
     LoseTheConnectionWhileTheQuestionIsOnScreen();
     // La bibliothèque émet la déconnexion pendant la fermeture du client.
@@ -1442,9 +961,6 @@ TEST_F(LoginRefusalOverTheConnectionLostScreenTest, TheRefusalReplacingTheConnec
 
     handler.OnConnectionLost();
     handler.OnConnectionLost();
-
-    EXPECT_FALSE(policy.IsEliminated());
-    EXPECT_EQ(policy.CurrentAttempt(), 1);
 }
 
 TEST(ConnectionEventHandlerSessionTest, ReconnectionSendsAFreshTokenAfterTheHubConfirmedTheAuthentication)
@@ -1460,14 +976,12 @@ TEST(ConnectionEventHandlerSessionTest, ReconnectionSendsAFreshTokenAfterTheHubC
     TokenSessionMessageSender tokenSessionMessageSender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, mockLoginRefusalListener, mockTokenSentListener};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
     tokenSessionMessageSender.UpdateToken("login-token");
 
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_01\",\"expires_in\":3600}");
@@ -1480,7 +994,7 @@ TEST(ConnectionEventHandlerSessionTest, ReconnectionSendsAFreshTokenAfterTheHubC
     handler.PollSession();
 }
 
-TEST(ConnectionEventHandlerSessionTest, LoginRefusedDuringAReconnectionClosesTheConnectionWithoutCountingItsDisconnection)
+TEST(ConnectionEventHandlerSessionTest, LoginRefusedDuringAReconnectionClosesTheConnection)
 {
     ::testing::NiceMock<MockMessageRenderer> mockMessageRenderer;
     MockHubMessageSender mockHubMessageSender;
@@ -1497,16 +1011,12 @@ TEST(ConnectionEventHandlerSessionTest, LoginRefusedDuringAReconnectionClosesThe
     TokenSessionMessageSender tokenSessionMessageSender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, loginRefusalHalt, mockTokenSentListener};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
-    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
     handler.OnMessageReceived("{\"type\":\"auth_success\"}");
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
     // La bibliothèque émet la déconnexion pendant la fermeture du client.
     ON_CALL(mockConnectionCloser, Close()).WillByDefault([&handler]() { handler.OnConnectionLost(); });
 
@@ -1515,8 +1025,6 @@ TEST(ConnectionEventHandlerSessionTest, LoginRefusedDuringAReconnectionClosesThe
 
     EXPECT_CALL(mockConnectionCloser, Close()).Times(1);
     handler.PollSession();
-
-    EXPECT_FALSE(policy.IsEliminated());
 }
 
 // Renouvellement de la session (US-FW-007) : un renouvellement par `token_expiring_soon` (CA-5), `token_expired` sans effet (CA-7),
@@ -1533,24 +1041,6 @@ TEST_F(ConnectionEventHandlerTest, TheLossOfTheConnectionTellsTheSessionItsConne
 {
     EXPECT_CALL(mockSessionMessageSender, OnConnectionClosed()).Times(1);
 
-    handler.OnConnectionLost();
-}
-
-TEST_F(ConnectionEventHandlerTest, TheEliminationAbandonsTheLoginInFlight)
-{
-    EXPECT_CALL(mockSessionMessageSender, Abandon()).Times(1);
-
-    EliminateTheBuzzer();
-}
-
-TEST_F(ConnectionEventHandlerTest, ABuzzerNotYetEliminatedAbandonsNothing)
-{
-    policy.OnAuthSuccess();
-
-    EXPECT_CALL(mockSessionMessageSender, Abandon()).Times(0);
-
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
     handler.OnConnectionLost();
 }
 
@@ -1588,23 +1078,6 @@ TEST_F(ConnectionEventHandlerTest, AuthSuccessIsRenderedWhenTheTrackerSaysItAnsw
     EXPECT_CALL(mockMessageRenderer, Apply(AnAuthSuccess())).Times(1);
 
     handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshResetsTheCountOfFailedReconnections)
-{
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionEstablished();
-    ON_CALL(mockAcceptedTokenListener, OnAuthSuccess()).WillByDefault(::testing::Return(true));
-
-    handler.OnMessageReceived(AuthSuccess);
-
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    EXPECT_FALSE(policy.IsEliminated());
 }
 
 // ---- Le jeton accepté suit ce que dit la connexion (US-FW-021 CA-12, constat 11) ----
@@ -1645,22 +1118,13 @@ TEST_F(ConnectionEventHandlerTest, SignalsNoAuthSuccessForAnotherMessage)
     handler.OnMessageReceived("{\"type\":\"token_expired\"}");
 }
 
-TEST_F(ConnectionEventHandlerTest, SignalsNoAuthSuccessOnceEliminated)
-{
-    EliminateTheBuzzer();
-
-    EXPECT_CALL(mockAcceptedTokenListener, OnAuthSuccess()).Times(0);
-
-    handler.OnMessageReceived(AuthSuccess);
-}
-
-TEST_F(ConnectionEventHandlerTest, SignalsNoOpeningWhenTheConnectionIsLostOrAnAttemptFails)
+TEST_F(ConnectionEventHandlerTest, SignalsNoOpeningWhenTheConnectionIsLost)
 {
     handler.OnConnectionEstablished();
     EXPECT_CALL(mockAcceptedTokenListener, OnConnectionEstablished()).Times(0);
 
     handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
+    handler.OnConnectionLost();
 }
 
 TEST_F(ConnectionEventHandlerTest, AuthSuccessAnsweringAnAuthRefreshLeavesTheArmedModeUntouched)
@@ -1688,12 +1152,11 @@ protected:
     testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
     LcdRenderer lcdRenderer{mockScreen, buzzerBehavior, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 };
 
 TEST_F(ConnectionEventHandlerRenewalRenderingTest, AuthSuccessAnsweringAnAuthRefreshChangesNeitherTheScreenNorTheTopBar)
@@ -1729,13 +1192,11 @@ protected:
     TokenSessionMessageSender tokenSessionMessageSender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, mockLoginRefusalListener, tracker};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, tracker, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, tracker, mockAuthSuccessListener};
 
     // La connexion est ouverte et authentifiée : le login d'ouverture est terminé, `auth` est parti.
     void AnAuthenticatedConnection()
@@ -1806,7 +1267,6 @@ TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonWithAFailedLog
     handler.PollSession();
 
     EXPECT_FALSE(networkHalt.IsHalted());
-    EXPECT_FALSE(policy.IsEliminated());
 }
 
 TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonWithARefusedLoginSendsNothingAndStopsNothing)
@@ -1820,7 +1280,6 @@ TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonWithARefusedLo
     handler.PollSession();
 
     EXPECT_FALSE(networkHalt.IsHalted());
-    EXPECT_FALSE(policy.IsEliminated());
 }
 
 TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonWhoseLoginExceedsFiveSecondsSendsNothingAndStopsNothing)
@@ -1833,7 +1292,6 @@ TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonWhoseLoginExce
 
     EXPECT_EQ(login.abandons, 1);
     EXPECT_FALSE(networkHalt.IsHalted());
-    EXPECT_FALSE(policy.IsEliminated());
 }
 
 TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiringSoonReceivedDuringTheOpeningLoginIsIgnored)
@@ -1916,22 +1374,6 @@ TEST_F(ConnectionEventHandlerRenewalSessionTest, TheRefusalOfTheLoginOfAClosedCo
     EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused()).Times(0);
 
     handler.PollSession();
-}
-
-TEST_F(ConnectionEventHandlerRenewalSessionTest, TheEliminationAbandonsTheLoginInFlightAndNothingIsSentAfterwards)
-{
-    handler.OnMessageReceived(AuthSuccess);
-    handler.OnConnectionEstablished();
-    handler.OnConnectionLost();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    handler.OnConnectionAttemptFailed();
-    ASSERT_TRUE(policy.IsEliminated());
-
-    login.Finish(LoginResult{LoginStatus::Success, "abandoned-token"});
-    handler.PollSession();
-
-    EXPECT_EQ(login.abandons, 1);
 }
 
 TEST_F(ConnectionEventHandlerRenewalSessionTest, TokenExpiredSendsNothingAndAsksForNoLogin)
@@ -2032,12 +1474,11 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
     LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
     const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
@@ -2134,13 +1575,13 @@ TEST_F(UnsentPressRenderingTest, ABuzzThatIsNotSentBringsTheOpenQuestionScreenBa
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
 
-TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsTheQuestionAsItWasAndCountsTheFirstAttempt)
+TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsTheQuestionAsItWas)
 {
     ArmAnMcqQuestion();
     ON_CALL(mockHubMessageSender, SendAnswer('C')).WillByDefault(::testing::Return(false));
     buzzerBehavior.OnMcqPressed('C');
 
-    ConnectionLostScreen lost = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost(1));
+    ConnectionLostScreen lost = std::get<ConnectionLostScreen>(ScreenPresenter{}.ScreenForConnectionLost());
     lost.dimmed = DimmedScreen{"", fourZones, std::nullopt};
     EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), ScreenModel{lost})).Times(1);
 
@@ -2227,7 +1668,7 @@ TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows
     DimmedScreen dimmed;
     dimmed.podium = {{1, "Camille", 195}, {2, "Louis", 120}};
 
-    EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), Lost(1, dimmed))).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar.WithLinkCut(), Lost(dimmed))).Times(1);
 
     handler.OnConnectionLost();
 }
@@ -2423,12 +1864,11 @@ protected:
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, localFeedback};
     LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     const std::string questionOpen{"{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}"};
     const std::string notCorrectSpeedResult{"{\"type\":\"question_result\",\"correct_answer\":\"La Loire\",\"correct\":false}"};
@@ -2714,14 +2154,12 @@ protected:
     SoundQueue queue{player};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior, queue};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     static std::string PlayMessage(const std::string &soundId)
     {
@@ -2758,27 +2196,6 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Values(
         std::string{""}, std::string{",\"sound_id\":null"}, std::string{",\"sound_id\":7"}, std::string{",\"sound_id\":\"\""},
         std::string{",\"sound_id\":\"UNKNOWN\""}, std::string{",\"sound_id\":\"buzz_pressed\""}, std::string{",\"sound_id\":\"BUZZ_PRESSED \""}));
-
-TEST_F(SoundWiringTest, TheEliminationCutsTheCurrentSoundAndNoMessageIsPlayedAfterwards)
-{
-    handler.OnMessageReceived("{\"type\":\"auth_success\"}");
-    handler.OnMessageReceived("{\"type\":\"question_open\"}");
-    handler.OnMessageReceived(PlayMessage("WAITING"));
-    handler.OnMessageReceived(PlayMessage("BUZZ_LOCKED"));
-
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnConnectionLost();
-    handler.OnMessageReceived(PlayMessage("GAME_END"));
-    player.Finish();
-    queue.Advance();
-
-    ASSERT_TRUE(policy.IsEliminated());
-    EXPECT_EQ(player.stops, 2);
-    EXPECT_FALSE(player.IsPlaying());
-    EXPECT_EQ(player.attempts, (std::vector<std::string>{"WAITING", "BUZZ_LOCKED"}));
-}
 
 TEST_F(SoundWiringTest, TheLossOfTheLinkEmptiesTheQueueButLetsTheCurrentSoundFinishAndTheNextOnesPlayAfterTheReconnection)
 {
@@ -2865,12 +2282,11 @@ protected:
     BuzzedState buzzedState;
     LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
     ::testing::NiceMock<MockAcceptedTokenListener> mockAcceptedTokenListener;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, mockSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
 
     const TopBar topBar = TopBar::ForAccount("quiz_buzzer_01");
     const std::vector<std::string> fourZones{"un", "deux", "trois", "quatre"};
@@ -3034,13 +2450,11 @@ protected:
     TokenSessionMessageSender sender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, 5000, mockLoginRefusalListener, tracker};
     BuzzerBehavior buzzerBehavior{mockHubMessageSender, mockLocalFeedback};
     HubMessageDispatcher dispatcher{buzzerBehavior};
-    ReconnectionPolicy policy;
     ::testing::NiceMock<MockConnectionCloser> mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
-    ::testing::NiceMock<MockOutOfGameDisplay> mockOutOfGameDisplay;
     ::testing::NiceMock<MockLinkStateDisplay> mockLinkStateDisplay;
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
-    ConnectionEventHandler handler{policy, dispatcher, sender, mockMessageRenderer, mockOutOfGameDisplay, mockLinkStateDisplay, networkHalt, tracker, mockAuthSuccessListener};
+    ConnectionEventHandler handler{dispatcher, sender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, tracker, mockAuthSuccessListener};
 
     // La connexion s'ouvre et l'`auth` part avec ce jeton frais, sans réponse du hub encore.
     void OpenAndSendAuth(const std::string &freshToken)

@@ -215,17 +215,6 @@ TEST_F(TappableZonesScreenTest, AnIntermediateRankingDeactivatesTheZonesAndForwa
     EXPECT_EQ(TouchedAt(700, 400), ButtonInput::Unknown);
 }
 
-TEST_F(TappableZonesScreenTest, AnOutOfGameScreenDeactivatesTheZonesAndForwardsItsTopBar)
-{
-    ShowTheFourZones();
-    const ScreenModel outOfGame = OutOfGameScreen{"Hors jeu", "cause", "sortie"};
-
-    EXPECT_CALL(inner, Display(TopBar::ForPlayer("Camille"), outOfGame));
-    screen.Display(TopBar::ForPlayer("Camille"), outOfGame);
-
-    EXPECT_EQ(TouchedAt(100, 150), ButtonInput::Unknown);
-}
-
 TEST_F(TappableZonesScreenTest, ALoginRefusedScreenDeactivatesTheZonesAndForwardsItsTopBar)
 {
     ShowTheFourZones();
@@ -343,7 +332,7 @@ TEST_F(TappableZonesScreenTest, AnUnchangedScreenTouchesNeitherTheScreenNorTheZo
 TEST_F(TappableZonesScreenTest, AConnectionLostScreenCarryingTheQuestionDeactivatesTheZonesAndForwardsItself)
 {
     ShowTheFourZones();
-    ConnectionLostScreen lost{"Connexion perdue", "Tentative 1/3", 1, 3};
+    ConnectionLostScreen lost{"Connexion perdue", "Reconnexion…"};
     lost.dimmed.zoneTexts = {"un", "deux", "trois", "quatre"};
     const ScreenModel connectionLost = lost;
     const TopBar cutTopBar = TopBar::ForPlayer("Camille").WithLinkCut();

@@ -1,5 +1,7 @@
 # Jalon — ambiance de partie, sur le buzzer
 
+> **Depuis la décision #264 (2026-12-28)**, le mode Éliminé n'existe plus : les mentions « sauf Éliminé » ci-dessous sont de l'histoire.
+
 > **Datation** : relevé du 2026-12-06, session `docs(specs): frame the game ambiance milestone on the buzzer` (décision #137), sur le cadrage d'Olivier du même jour (`grill-cadrage`, sept questions, puis six décisions D1 à D6 pour le firmware). Firmware à `main` (`6ff051f`) ; hub `quiz-live-server` à `main` (`7295620`), **lecture seule** : `src/websocket/ws-route.ts` (table des traitements : aucun `trigger_intermediate_ranking`), `src/games/default-game-pilot.ts`, US-010, US-014 ; le hub est cadré dans sa propre session. Rien n'est implémenté ni constaté par cette session : documentation seule. Le réel fait foi : re-confronter le code avant chaque tranche.
 > Document de cadrage, pas une US : il ne crée aucun CA. Il dit quels CA des US-FW sont visés, lesquels restent repoussés, ce que le firmware attend du hub et dans quel ordre livrer les tranches. Il fait suite à [JALON-ecrans-des-maquettes.md](JALON-ecrans-des-maquettes.md) (jalon 3, terminé). Décision : #137 (`docs/decisions/DECISIONS.md`).
 
