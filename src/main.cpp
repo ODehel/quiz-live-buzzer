@@ -90,6 +90,7 @@
 #include "BuzzerName.h"
 #include "ConfigurationMailbox.h"
 #include "FreeRtosTaskLock.h"
+#include "HeapProbe.h"
 #include "NimbleBluetooth.h"
 #include "PollingSleeper.h"
 #include "PairingScreenDisplay.h"
@@ -293,6 +294,7 @@ void setup()
         Serial.println("Sound files not mounted (run uploadfs): the system sounds stay mute.");
 #endif
     lcd.fillScreen(Palette::Background);
+    LogHeap("boot-screen");
     initScreenDisplay.Show(); // avant toute attente réseau : il reste jusqu'au premier message rendu (US-FW-010 CA-1, CA-2)
 
     // Après la dalle et son premier écran, avant le Wi-Fi (US-FW-024 CA-1).
@@ -300,6 +302,7 @@ void setup()
     esp_read_mac(mac.data(), ESP_MAC_BT);
     buzzerName = BuzzerName(mac);
     nimbleBluetooth.Start(buzzerName, BluetoothIdentity(configurationStore.LoadAsSaved()));
+    LogHeap("ble-on");
 
     // Bloquant (US-FW-005 CA-11), l'appairage servi pendant les attentes : le Wi-Fi, puis la recherche du hub, sans fin l'un et l'autre.
     const std::optional<JoinedNetwork> network = networkStartup.Run();
@@ -308,6 +311,7 @@ void setup()
         Serial.println("No valid configuration: waiting for the pairing.");
         return;
     }
+    LogHeap("wifi-and-hub");
     isConfigured = true;
     buzzerConfiguration = network->configuration;
     hubAddress = network->hub;
@@ -317,7 +321,9 @@ void setup()
         Serial.println("Sound task did not start: the buzzer stays mute.");
     lcdRenderer.UsePhotoRequests(photoLoader);
 #endif
-    if (startupSequence.Run() == StartupOutcome::Halted)
+    const StartupOutcome startupOutcome = startupSequence.Run();
+    LogHeap("login-done");
+    if (startupOutcome == StartupOutcome::Halted)
         Serial.println("Login refused by the hub (invalid credentials or malformed request). Startup halted.");
     else
         Serial.println("Login OK, opening the WebSocket.");
