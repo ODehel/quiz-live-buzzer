@@ -5409,3 +5409,20 @@ Alternatives écartées :
 **Écartés** — couper le Bluetooth avant d'ouvrir le WebSocket (l'appairage se fermerait trop tôt, US-FW-024) ; faire les deux.
 
 **Conséquences** — une seule connexion TLS à la fois jusqu'au premier `auth_success`, si la première connexion aboutit. Sinon la suivante refait un login Bluetooth allumé : dette « NimBLE : tas interne juste ». Si la première connexion s'ouvre longtemps après le login (hub arrêté entre-temps), le jeton peut être expiré : le hub refuse, la réouverture suivante prend un jeton frais (un cycle de 5 s). **Constaté sur l'Advance le 2026-12-29** (`d6f1a64`, trois démarrages) : un seul login, `auth_success` 0,7 à 0,9 s après lui, Bluetooth éteint vers 9,4 s au lieu de 15,5 s, creux du tas interne de 22 864 octets au lieu de 5 368.
+
+## #267 — fix(rendering): show the whole photo of a question
+
+**Date** : 2026-12-29. **Contexte** — essai de deux vraies photos sur l'Advance (`d0cf121`) : la photo remplissait la fenêtre de 760 × 396 px et le reste était coupé. Il restait 73 % d'une photo en largeur (4096 × 2917) et 42 % d'une photo en hauteur (3098 × 3872). Une question peut porter sur ce qui est coupé. **Révise la #63 et la #257** (« photo recadrée au centre »).
+
+**Choix d'Olivier** —
+- **La photo est visible à 100 %, quitte à la réduire.**
+- **Le cadre blanc serre la photo**, le fond de l'écran autour.
+
+**Décisions** (choix de Claude) —
+- **La plus grande taille qui tient** dans 760 × 396 px, au ratio de la photo ; une petite photo reste agrandie, comme avant.
+- **`PhotoPlacement` perd `originX` et `originY`** : la photo commence toujours au coin de sa fenêtre.
+- **Côté réduit arrondi au pixel le plus proche, au moins 1 px** ; la zone de découpe protège la bordure de l'arrondi.
+
+**Écartés** — le cadre fixe de 764 × 400 px avec des bandes autour de la photo ; aucun cadre ; un recadrage choisi dans Angular.
+
+**Conséquences** — une photo en hauteur n'occupe qu'environ 40 % de la largeur de l'écran (317 px pour un ratio 4:5). Le hub et Angular ne changent pas.

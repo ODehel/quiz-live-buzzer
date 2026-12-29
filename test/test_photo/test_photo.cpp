@@ -231,7 +231,7 @@ TEST(JpegHeaderTest, RefusesAMarkerCutBeforeItsLength)
     EXPECT_EQ(std::nullopt, JpegHeader::SizeOf(oneByte.data(), oneByte.size()));
 }
 
-// US-FW-020 CA-9 : la photo est recadrée au centre (cover) dans 764 × 400 px, sous le bandeau du haut, avec un cadre blanc.
+// US-FW-020 CA-9 (décision #267) : la photo est entière sous le bandeau du haut, réduite ou agrandie jusqu'à tenir, et un cadre blanc la serre.
 namespace
 {
 constexpr int ScreenWidth = 800;

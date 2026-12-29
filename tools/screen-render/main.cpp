@@ -198,7 +198,7 @@ namespace
     }
 
     // La photo d'une question (US-FW-020 CA-9) : l'attente « Question 3 », puis la photo qui la recouvre, comme le fait `PhotoLoader`. Le JPEG est décodé pour de bon par LovyanGFX : la mise en page,
-    // la zone de découpe et le recadrage au centre sont prouvés en pixels.
+    // la photo entière et le cadre qui la serre sont prouvés en pixels.
     struct PhotoCase
     {
         std::string name;
