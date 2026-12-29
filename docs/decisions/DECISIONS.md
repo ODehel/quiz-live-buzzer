@@ -5383,13 +5383,13 @@ Alternatives écartées :
 
 **Choix d'Olivier** —
 - **Le ping de la bibliothèque**, et rien côté hub.
-- **Environ 20 s** de détection : ping toutes les 15 s, pong attendu sous 3 s, coupure au 2ᵉ oubli, soit 21 s au plus après le début du silence.
+- **Environ 20 s** de détection : ping toutes les 15 s, pong attendu sous 3 s, coupure au 2ᵉ oubli, soit environ 21 s après le début du silence (seuils `>` stricts de la bibliothèque et latence de `loop()` : jamais « au plus »).
 
 **Décisions** (choix de Claude) —
-- **Port `ConnectionOpener::SetHeartbeat(HeartbeatSettings)`**, appelé par `StartupSequence::Run()` à côté de `SetReconnectInterval`, avant `Open()` ; les trois valeurs sont des constantes nommées de `main.cpp` (`HUB_HEARTBEAT`). Une structure plutôt que trois entiers de même type : pas d'inversion possible à l'appel.
+- **Port `ConnectionOpener::SetHeartbeat(HeartbeatSettings)`**, appelé par `StartupSequence::Run()` à côté de `SetReconnectInterval`, avant `Open()` ; les trois valeurs sont des constantes nommées avec leur unité dans `main.cpp` (`HUB_PING_INTERVAL_MS`, `HUB_PONG_TIMEOUT_MS`, `HUB_MISSED_PONGS_BEFORE_DISCONNECT`), assemblées en `HUB_HEARTBEAT`. Une structure plutôt que trois entiers de même type : pas d'inversion possible à l'appel.
 - **Aucun appel quand le login arrête le démarrage** (comme l'intervalle de reconnexion).
 
-**Écartés** — un chien de garde maison (horloge, dernier message reçu) : le hub n'émet rien de régulier ; le ping de la bibliothèque est déjà là.
+**Écartés** — un chien de garde maison (horloge, dernier message reçu) : le ping de la bibliothèque est déjà là. (Le hub a son propre ping, toutes les 30 s avec fermeture au 3ᵉ oubli, `src/websocket/heartbeat.ts` : il surveille le buzzer, pas l'inverse ; la bibliothèque y répond seule.)
 
-**Conséquences** — CA-12 de US-FW-006. Un `connect()` bloquant (jusqu'à 10 s) retarde la détection d'autant, sans la fausser. L'adaptateur n'a pas de test natif et la détection n'est pas constatée sur le matériel : dette « Perte silencieuse du hub : détection lue, non constatée ».
+**Conséquences** — CA-12 de US-FW-006. Dans la bibliothèque, `handleHBPing` et `handleHBTimeout` ne tournent que si `status == WSC_CONNECTED` ; `connect()` n'est que dans la branche non connectée : un `connect()` bloquant ne retarde donc pas la détection. Reste lu, non constaté : `pongTimeoutCount`, `pongReceived` et `lastPing` ne sont remis à zéro que dans `beginSocket` (appelé une fois) ; après une coupure par heartbeat le compteur reste à 2, et à la reconnexion un 1er pong de plus de 3 s coupe aussitôt (risque faible). L'adaptateur n'a pas de test natif, les valeurs de production ne sont couvertes par aucun test (le test utilise `{7001, 1302, 5}`) et la détection n'est pas constatée sur le matériel : dette « Perte silencieuse du hub : détection lue, non constatée ».
 
