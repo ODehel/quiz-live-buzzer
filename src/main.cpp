@@ -62,7 +62,6 @@
 #include "SystemSoundReader.h"
 #include "PsramPhotoBuffer.h"
 #include "WiFiHttpStream.h"
-#include "HeapProbe.h"
 #else
 #include "Lgfx.h"
 #endif
@@ -91,6 +90,7 @@
 #include "BuzzerName.h"
 #include "ConfigurationMailbox.h"
 #include "FreeRtosTaskLock.h"
+#include "HeapProbe.h"
 #include "NimbleBluetooth.h"
 #include "PollingSleeper.h"
 #include "PairingScreenDisplay.h"
