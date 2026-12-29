@@ -983,7 +983,9 @@ TEST(ConnectionEventHandlerSessionTest, ReconnectionSendsAFreshTokenAfterTheHubC
     ::testing::NiceMock<MockAuthSuccessListener> mockAuthSuccessListener;
     ConnectionEventHandler handler{dispatcher, tokenSessionMessageSender, mockMessageRenderer, mockLinkStateDisplay, networkHalt, mockAcceptedTokenListener, mockAuthSuccessListener};
     tokenSessionMessageSender.UpdateToken("login-token");
+    EXPECT_CALL(mockPayloadSocketWriter, Write("{\"type\":\"auth\",\"token\":\"login-token\"}")).Times(1);
 
+    handler.OnConnectionEstablished();
     handler.OnMessageReceived("{\"type\":\"auth_success\",\"role\":\"buzzer\",\"username\":\"quiz_buzzer_01\",\"expires_in\":3600}");
 
     handler.OnConnectionLost();
@@ -2497,6 +2499,8 @@ TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthIsCurrentOnceTheHubAnsweredAuthSu
 TEST_F(AcceptedTokenFlowTest, TheTokenOfTheAuthIsTheLastKnownOneWhenTheLoginFailed)
 {
     sender.UpdateToken("startup-token");
+    handler.OnConnectionEstablished();
+    handler.OnConnectionLost();
     handler.OnConnectionEstablished();
     login.Finish(LoginResult{LoginStatus::Failed, ""});
     handler.PollSession();

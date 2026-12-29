@@ -45,6 +45,17 @@ protected:
     StrictMock<MockLoginRefusalListener> mockLoginRefusalListener;
     ::testing::NiceMock<MockTokenSentListener> mockTokenSentListener;
     TokenSessionMessageSender sender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, LoginTimeoutMilliseconds, mockLoginRefusalListener, mockTokenSentListener};
+
+    // La première connexion est passée : elle a envoyé `auth` avec ce jeton, le dernier connu. Toute ouverture suivante demande un login.
+    void TheFirstConnectionUsedTheStartupToken(const std::string &startupToken)
+    {
+        sender.UpdateToken(startupToken);
+        EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith(startupToken))).Times(1);
+        sender.SendAuth();
+        sender.OnConnectionClosed();
+        ASSERT_TRUE(::testing::Mock::VerifyAndClearExpectations(&mockPayloadSocketWriter));
+        ASSERT_EQ(login.starts, 0);
+    }
 };
 
 // ---- Première ouverture : le jeton du login de `setup()`, sans second login (US-FW-005 CA-9) ----
@@ -81,7 +92,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsNothingWhileTheLoginIsInFlight)
 
 TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingAFreshlyFetchedToken)
 {
-    sender.UpdateToken("startup-token");
+    TheFirstConnectionUsedTheStartupToken("startup-token");
     sender.SendAuth();
     login.Finish(AFreshToken("fresh-token"));
 
@@ -119,7 +130,7 @@ TEST_F(TokenSessionMessageSenderTest, FetchesAFreshTokenOnEveryAuth)
 
 TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheFetchFails)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     login.Finish(ALoginThatFailed);
 
@@ -130,7 +141,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheF
 
 TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheFetchReturnsNoToken)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     login.Finish(ALoginWithoutToken);
 
@@ -142,7 +153,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheF
 // Un `400` ne se corrigera pas en réessayant : comme le `401`, il arrête le buzzer au lieu d'envoyer `auth` avec le dernier token.
 TEST_F(TokenSessionMessageSenderTest, SendsNoAuthAndReportsTheRefusalWhenTheLoginIsRejected)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     login.Finish(ARejectedLogin);
 
@@ -153,7 +164,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsNoAuthAndReportsTheRefusalWhenTheLogi
 
 TEST_F(TokenSessionMessageSenderTest, SendsNoAuthAndReportsTheRefusalWhenTheLoginIsRefused)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     login.Finish(ARefusedLogin);
 
@@ -164,7 +175,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsNoAuthAndReportsTheRefusalWhenTheLogi
 
 TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheLastKnownTokenWhenTheLoginExceedsFiveSeconds)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     clock.Advance(LoginTimeoutMilliseconds - 1);
     EXPECT_FALSE(sender.PollLogin());
@@ -217,7 +228,7 @@ TEST_F(TokenSessionMessageSenderTest, MeasuresTheFiveSecondsAcrossTheOverflowOfT
 
 TEST_F(TokenSessionMessageSenderTest, SendsNothingWhenTheLoginEndsAfterTheConnectionClosed)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     sender.OnConnectionClosed();
     login.Finish(AFreshToken("late-token"));
@@ -246,7 +257,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsNothingWhenTheLoginTimesOutAfterTheCo
 
 TEST_F(TokenSessionMessageSenderTest, KeepsTheFreshTokenOfALoginEndedAfterTheConnectionClosedAsTheLastKnownToken)
 {
-    sender.UpdateToken("startup-token");
+    TheFirstConnectionUsedTheStartupToken("startup-token");
     sender.SendAuth();
     sender.OnConnectionClosed();
     login.Finish(AFreshToken("late-token"));
@@ -284,7 +295,7 @@ TEST_F(TokenSessionMessageSenderTest, AbandonsTheLoginInFlightWhenANewConnection
 
 TEST_F(TokenSessionMessageSenderTest, KeepsNoTokenFromTheLoginAbandonedByANewConnection)
 {
-    sender.UpdateToken("startup-token");
+    TheFirstConnectionUsedTheStartupToken("startup-token");
     sender.SendAuth();
     login.Finish(AFreshToken("abandoned-token"));
     sender.OnConnectionClosed();
@@ -322,7 +333,7 @@ TEST_F(TokenSessionMessageSenderTest, StartsALoginWithoutSendingAnythingWhenTheH
 
 TEST_F(TokenSessionMessageSenderTest, SendsAuthRefreshCarryingAFreshlyFetchedTokenNeverTheOldOne)
 {
-    sender.UpdateToken("old-token");
+    TheFirstConnectionUsedTheStartupToken("old-token");
     sender.SendAuth();
     login.Finish(AFreshToken("old-token"));
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("old-token"))).Times(1);
@@ -425,7 +436,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsNoAuthRefreshAndAbandonsTheRenewalLog
 
 TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheRenewedTokenWhenTheFetchFailsAfterARenewal)
 {
-    sender.UpdateToken("startup-token");
+    TheFirstConnectionUsedTheStartupToken("startup-token");
     sender.SendAuth();
     login.Finish(AFreshToken("opening-token"));
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token"))).Times(1);
@@ -446,7 +457,7 @@ TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheRenewedTokenWhenTheFet
 
 TEST_F(TokenSessionMessageSenderTest, IgnoresTheAnnouncementOfTheExpiryWhileTheOpeningLoginIsInFlight)
 {
-    sender.UpdateToken("startup-token");
+    TheFirstConnectionUsedTheStartupToken("startup-token");
     sender.SendAuth();
 
     sender.SendAuthRefresh();
@@ -648,7 +659,7 @@ TEST(SessionPollingNetworkLoopTest, RunsTheNetworkThenPollsTheSessionOnEveryTurn
 
 TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuth)
 {
-    sender.UpdateToken("startup-token");
+    TheFirstConnectionUsedTheStartupToken("startup-token");
     sender.SendAuth();
     login.Finish(AFreshToken("fresh-token"));
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("fresh-token")));
@@ -660,7 +671,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuth)
 
 TEST_F(TokenSessionMessageSenderTest, SignalsTheLastKnownTokenCarriedByTheAuthWhenTheFetchFails)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     login.Finish(ALoginThatFailed);
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("any-token")));
@@ -686,7 +697,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuthRefres
 
 TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhileTheLoginIsInFlight)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     EXPECT_CALL(mockTokenSentListener, OnTokenSent(::testing::_, ::testing::_)).Times(0);
 
     sender.SendAuth();
@@ -695,7 +706,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhileTheLoginIsInFlight)
 
 TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginIsRefused)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     login.Finish(ARefusedLogin);
     EXPECT_CALL(mockLoginRefusalListener, OnLoginRefused());
@@ -706,7 +717,7 @@ TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginIsRefused
 
 TEST_F(TokenSessionMessageSenderTest, SignalsNoTokenWhenTheOpeningLoginEndsAfterTheConnectionClosed)
 {
-    sender.UpdateToken("any-token");
+    TheFirstConnectionUsedTheStartupToken("any-token");
     sender.SendAuth();
     sender.OnConnectionClosed();
     login.Finish(AFreshToken("late-token"));
@@ -722,7 +733,7 @@ class RenewalWithoutAuthRefreshTest : public TokenSessionMessageSenderTest, publ
 // Échec, `200` sans token, `401` : aucun `auth_refresh` part, donc aucun jeton n'est signalé (le dernier jeton connu n'est pas renvoyé).
 TEST_P(RenewalWithoutAuthRefreshTest, SignalsNoToken)
 {
-    sender.UpdateToken("old-token");
+    TheFirstConnectionUsedTheStartupToken("old-token");
     sender.SendAuth();
     login.Finish(AFreshToken("opening-token"));
     EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("opening-token")));

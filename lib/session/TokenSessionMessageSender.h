@@ -32,6 +32,8 @@ private:
     LoginRefusalListener &loginRefusalListener;
     TokenSentListener &tokenSentListener;
     std::string token;
+    // Le jeton du login de `setup()` dispense de login une seule fois, à la première ouverture (US-FW-005 CA-9, décision #266).
+    bool startupTokenUnused = false;
     std::optional<LoginPurpose> loginInFlight;
     unsigned long loginStartedAt = 0;
     // La connexion qui a demandé le login en vol est encore ouverte. Une nouvelle connexion abandonne le login en vol, donc il n'y a toujours
@@ -85,6 +87,12 @@ public:
         if (loginInFlight)
             asyncLogin.Abandon();
         connectionOpen = true;
+        if (startupTokenUnused)
+        {
+            startupTokenUnused = false;
+            payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
+            return;
+        }
         StartLogin(LoginPurpose::Opening);
     }
 
@@ -122,6 +130,7 @@ public:
     void UpdateToken(const std::string &token) override
     {
         this->token = token;
+        startupTokenUnused = true;
     }
 };
 
