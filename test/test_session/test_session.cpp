@@ -47,6 +47,19 @@ protected:
     TokenSessionMessageSender sender{mockPayloadSocketWriter, MessageSerializer{}, login, clock, LoginTimeoutMilliseconds, mockLoginRefusalListener, mockTokenSentListener};
 };
 
+// ---- Première ouverture : le jeton du login de `setup()`, sans second login (US-FW-005 CA-9) ----
+
+TEST_F(TokenSessionMessageSenderTest, SendsAuthCarryingTheStartupTokenWithoutAnyLoginWhenTheFirstConnectionOpens)
+{
+    sender.UpdateToken("startup-token");
+
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("startup-token"))).Times(1);
+
+    sender.SendAuth();
+
+    EXPECT_EQ(login.starts, 0);
+}
+
 // ---- Login d'ouverture (US-FW-005 CA-9, CA-12) ----
 
 TEST_F(TokenSessionMessageSenderTest, StartsALoginWithoutSendingAnythingWhenAConnectionOpens)
