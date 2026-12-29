@@ -5425,4 +5425,4 @@ Alternatives écartées :
 
 **Écartés** — le cadre fixe de 764 × 400 px avec des bandes autour de la photo ; aucun cadre ; un recadrage choisi dans Angular.
 
-**Conséquences** — une photo en hauteur n'occupe qu'environ 40 % de la largeur de l'écran (317 px pour un ratio 4:5). Le hub et Angular ne changent pas.
+**Conséquences** — une photo en hauteur n'occupe qu'environ 40 % de la largeur de l'écran (317 px pour un ratio 4:5), jugé suffisant par Olivier. Le hub et Angular ne changent pas. **Constaté sur l'Advance le 2026-12-29** (`70ae6c2`) avec deux vraies photos : 19 assertions sur 19, 11 observations sur 11.
