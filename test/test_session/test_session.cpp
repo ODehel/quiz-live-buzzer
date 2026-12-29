@@ -657,6 +657,16 @@ TEST(SessionPollingNetworkLoopTest, RunsTheNetworkThenPollsTheSessionOnEveryTurn
 
 // ---- Le jeton envoyé est signalé (US-FW-021 CA-12, constat 11) ----
 
+TEST_F(TokenSessionMessageSenderTest, SignalsTheStartupTokenCarriedByTheFirstAuth)
+{
+    sender.UpdateToken("startup-token");
+    EXPECT_CALL(mockPayloadSocketWriter, Write(AuthWith("startup-token")));
+
+    EXPECT_CALL(mockTokenSentListener, OnTokenSent("startup-token", TokenKind::Auth)).Times(1);
+
+    sender.SendAuth();
+}
+
 TEST_F(TokenSessionMessageSenderTest, SignalsTheFreshTokenCarriedByTheAuth)
 {
     TheFirstConnectionUsedTheStartupToken("startup-token");
