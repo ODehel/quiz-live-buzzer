@@ -5376,3 +5376,20 @@ Alternatives écartées :
 **Écartés** — un rythme ralenti après 2 minutes ; un arrêt après 10 minutes ; le numéro de la tentative à l'écran.
 
 **Conséquences** — une perte que personne n'annonce (PC en veille, débranché) n'est toujours pas détectée (dette « Perte silencieuse du hub »). Deux buzzers sur le même compte se chassent l'un l'autre sans fin (`4004`).
+
+## #265 — fix(reconnection): reconnect when the hub goes silent
+
+**Date** : 2026-12-29. **Contexte** — un PC mis en veille ou débranché ne ferme pas la connexion TCP : le buzzer restait figé sur le dernier écran sans se reconnecter (dette « Perte silencieuse du hub », décision #264). Lu dans `WebSockets` au commit `08292d6` : `enableHeartbeat` est conservé entre deux connexions (seul le constructeur le remet à zéro), le hub (`ws`) répond seul aux pings, et un pong manqué trop de fois appelle `clientDisconnect`, qui émet `WStype_DISCONNECTED` ; l'adaptateur le traduit déjà en `OnConnectionLost` (US-FW-006 CA-6 à CA-8).
+
+**Choix d'Olivier** —
+- **Le ping de la bibliothèque**, et rien côté hub.
+- **Environ 20 s** de détection : ping toutes les 15 s, pong attendu sous 3 s, coupure au 2ᵉ oubli, soit 21 s au plus après le début du silence.
+
+**Décisions** (choix de Claude) —
+- **Port `ConnectionOpener::SetHeartbeat(HeartbeatSettings)`**, appelé par `StartupSequence::Run()` à côté de `SetReconnectInterval`, avant `Open()` ; les trois valeurs sont des constantes nommées de `main.cpp` (`HUB_HEARTBEAT`). Une structure plutôt que trois entiers de même type : pas d'inversion possible à l'appel.
+- **Aucun appel quand le login arrête le démarrage** (comme l'intervalle de reconnexion).
+
+**Écartés** — un chien de garde maison (horloge, dernier message reçu) : le hub n'émet rien de régulier ; le ping de la bibliothèque est déjà là.
+
+**Conséquences** — CA-12 de US-FW-006. Un `connect()` bloquant (jusqu'à 10 s) retarde la détection d'autant, sans la fausser. L'adaptateur n'a pas de test natif et la détection n'est pas constatée sur le matériel : dette « Perte silencieuse du hub : détection lue, non constatée ».
+
