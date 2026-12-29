@@ -44,6 +44,7 @@ public:
         }
         tokenUpdater.UpdateToken(login.token);
         connectionOpener.SetReconnectInterval(reconnectIntervalMilliseconds);
+        connectionOpener.SetHeartbeat(heartbeat);
         connectionOpener.Open();
         return StartupOutcome::Started;
     }
