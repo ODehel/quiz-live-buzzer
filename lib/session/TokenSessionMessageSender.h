@@ -91,6 +91,7 @@ public:
         {
             startupTokenUnused = false;
             payloadSocketWriter.Write(messageSerializer.SerializeAuth(token));
+            tokenSentListener.OnTokenSent(token, TokenKind::Auth);
             return;
         }
         StartLogin(LoginPurpose::Opening);
