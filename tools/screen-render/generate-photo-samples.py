@@ -2,9 +2,9 @@
 """Écrit `PhotoSamples.h` : deux JPEG « baseline » de mire pour les images de référence de la photo d'une question (US-FW-020 CA-9).
 
 Pillow (`pip install pillow`) ; relancer le script ne change le fichier que si Pillow encode autrement. Les images sont petites (quelques Ko) : le rendu les agrandit,
-ce qui rend les bords rognés visibles à l'œil :
-- `Wide` (240 × 100, plus large que la fenêtre) : les côtés sont rognés, la bande magenta de gauche et la bande cyan de droite n'en gardent qu'une partie ;
-- `Portrait` (100 × 150, plus haute que la fenêtre) : le haut et le bas sont rognés, la bande rouge du haut et la bande bleue du bas n'en gardent qu'une partie.
+ce qui rend un bord coupé visible à l'œil :
+- `Wide` (240 × 100, plus large que l'espace) : la largeur commande, la bande magenta de gauche et la bande cyan de droite (30 px chacune) restent entières ;
+- `Portrait` (100 × 150, plus haute que l'espace) : la hauteur commande, la bande rouge du haut et la bande bleue du bas (60 px chacune) restent entières.
 """
 import io
 import sys
@@ -55,10 +55,10 @@ def main():
 
 namespace PhotoSamples
 {{
-// 240 × 100 : plus large que la fenêtre de la photo, les côtés sont rognés.
+// 240 × 100 : plus large que l'espace de la photo, la largeur commande.
 {array("Wide", wide_jpeg)}
 
-// 100 × 150 : plus haute que la fenêtre de la photo, le haut et le bas sont rognés.
+// 100 × 150 : plus haute que l'espace de la photo, la hauteur commande.
 {array("Portrait", portrait_jpeg)}
 }}
 
