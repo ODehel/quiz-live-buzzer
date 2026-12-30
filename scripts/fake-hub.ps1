@@ -10,7 +10,7 @@
     that the real hub never emits yet: question_title, question_open, buzz_locked...).
     Every message received from the buzzer (answer, buzz, auth_refresh...) is logged.
     Keys [p] [r] [s] send game_started (D5, US-FW-019 CA-8) with the hub contract {type, quiz_name, question_count,
-    player_count}: a 40-character name (one line), a name of 40 "W" (two lines), "Culture generale saison 1".
+    player_count}, without participant_name (hub decision #298): the top bar keeps the account. A 40-character name (one line), a name of 40 "W" (two lines), "Culture generale saison 1".
     Keys [t] [u] [v] [w] [x] [y] [z] send intermediate_ranking (rank-01, US-FW-017 CA-9) with the hub contract {type,
     ranking:[{rank, participant_name, participant_order, buzzer_username, cumulative_score, total_time_ms}]}.
     The buzzer is recognized by the username of the auth_success this script sends ("buzzer-test"): [t] 1 player

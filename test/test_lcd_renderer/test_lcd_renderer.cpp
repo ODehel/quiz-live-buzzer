@@ -799,7 +799,7 @@ TEST(LcdRendererTest, GameCompletedWithoutUsableRankingLeavesTheScreenUnchanged)
 }
 
 // `intermediate_ranking` (US-FW-017 CA-2, CA-4) : le classement remplace l'écran d'un buzzer Inerte, sous le bandeau du haut de l'`auth_success` ; le buzzer se reconnaît par l'`username` de cette `auth_success`,
-// retenu dans le bandeau du haut, comparé au `buzzer_username` des lignes.
+// le compte retenu avec le bandeau du haut, comparé au `buzzer_username` des lignes.
 TEST(LcdRendererIntermediateRankingTest, ShowsTheRankingWithTheRowOfTheBuzzerRecognizedByTheUsernameOfTheLastAuthSuccess)
 {
     testing::StrictMock<MockScreen> mockScreen;

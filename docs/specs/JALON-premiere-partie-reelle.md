@@ -55,7 +55,7 @@ Lecture retenue du périmètre de rendu : le rendu **plein écran actuel** suffi
 | 003 buzzer en SPEED | CA-1 à CA-11 ; CA-12 (nouveau), implémenté le 2026-11-30 ; CA-13 (nouveau, décision #112), implémenté et testé en natif le 2026-12-02 (décision #113), non constaté | |
 | 004 dialoguer avec le hub | CA-1 à CA-12 ; CA-5 réécrit (#101) | |
 | 005, 006, 007 démarrage, reconnexion, session | inchangés (chemin de renouvellement de token mort de bout en bout : A7) | |
-| 009 bandeau du haut | CA-1, CA-3 (nom du compte) | CA-2 (nom du participant, dette « Nom du participant absent du protocole ») |
+| 009 bandeau du haut | CA-1, CA-3 (nom du compte) | CA-2 (nom du participant, livré après le jalon : décision #268) |
 | 010 init et attente | CA-1 à CA-4 (D4 à chaque `auth_success`) | CA-5, CA-6 (`game_resumed` non émis) |
 | 011 QCM à l'écran | CA-1, CA-2, CA-4 à CA-6, CA-9 à CA-14 (CA-6 réduit au cas résiduel) ; CA-3 sans chrono et CA-4 (en-tête et zones dessous) : décision #107, 2026-12-01 | CA-3 (chrono), CA-7, CA-8, CA-15 |
 | 012 SPEED à l'écran | CA-1, CA-2, CA-5 à CA-8, CA-10 à CA-15, CA-17 (CA-1, CA-2, CA-5, CA-7 et CA-11 : décision #114, implémentés et testés en natif le 2026-12-02, dessin non constaté ; CA-17 : décision #112, implémenté et testé en natif le 2026-12-02, décision #113, non constaté ; sans chrono ; CA-8 à CA-11 exercés sur le vrai hub le 2026-12-02, rendu plein écran actuel ; CA-13 réécrit) | CA-3, CA-4, CA-16 |

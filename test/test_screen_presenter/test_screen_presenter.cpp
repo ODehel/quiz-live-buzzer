@@ -490,14 +490,14 @@ TEST(ScreenPresenterStartupTest, ThePairingScreenCarriesTheBuzzerNameAndWhereToP
     EXPECT_EQ((ScreenModel{PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}}), screen);
 }
 
-// US-FW-009 CA-1 : le bandeau entier ; un compte hors des dix du hub n'a pas de couleur (CA-9), le nom seul est celui de l'`username`.
+// US-FW-009 CA-1 : le bandeau entier ; un compte hors des dix du hub n'a pas de couleur (CA-9), le nom est celui de l'`username`, retenu aussi comme compte (US-FW-017 CA-4).
 TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 {
     ScreenPresenter presenter;
 
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("Camille"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("Camille"), topBar);
+    EXPECT_EQ((TopBar{"Camille", false, std::nullopt, "Camille"}), topBar);
 }
 
 // US-FW-009 CA-9 : le buzzer déduit seul sa couleur de son compte, l'`username` de l'`auth_success` ; aucun message du hub ne la porte.
@@ -507,7 +507,7 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessGivesTheTopBarThePlayerColorOfTheAcco
 
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), topBar);
+    EXPECT_EQ((TopBar{"quiz_buzzer_02", false, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
 }
 
 TEST(ScreenPresenterTopBarTest, TheInitTopBarIsVisibleWithAnEmptyNameAndACutLink)
@@ -527,16 +527,20 @@ TEST_P(MessageKeepingTheTopBarTest, KeepsTheVisibleTopBarWithItsNameItsLinkAndIt
 {
     ScreenPresenter presenter;
 
-    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut());
+    const TopBar visible = TopBar::ForAccount("quiz_buzzer_01").WithPlayerName("Camille").WithLinkCut();
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut(), topBar);
+    // Un message qui porte un autre nom (`buzz_locked` : celui qui a buzzé) ne le met pas dans le bandeau (US-FW-009 CA-2).
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}.WithParticipantName("Julien"), visible);
+
+    EXPECT_EQ(visible, topBar);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     MessagesKeepingTheTopBar,
     MessageKeepingTheTopBarTest,
-    ::testing::Values("game_resumed", "question_open", "question_title", "question_choices", "question_result",
-                      "timer_tick", "timer_end", "buzz_locked", "buzz_accepted", "answer_received", "unknown_type"));
+    ::testing::Values("question_open", "question_title", "question_choices", "question_result", "question_media",
+                      "timer_tick", "timer_end", "buzz_locked", "buzz_accepted", "buzz_unlocked", "buzz_invalidated", "answer_received",
+                      "intermediate_ranking", "game_completed", "unknown_type"));
 
 TEST(ScreenPresenterTopBarTest, AuthSuccessWithoutUsernameShowsAnEmptyName)
 {
@@ -554,6 +558,52 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessShowsALinkedTopBar)
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
     EXPECT_FALSE(topBar.linkCut);
+}
+
+// US-FW-009 CA-2 : le démarrage et la reprise d'une partie portent le nom donné au joueur ; la liaison et la couleur du compte (CA-9) ne changent pas.
+class MessageGivingThePlayerNameTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+INSTANTIATE_TEST_SUITE_P(GameStartedAndResumed, MessageGivingThePlayerNameTest, ::testing::Values("game_started", "game_resumed"));
+
+TEST_P(MessageGivingThePlayerNameTest, PutsTheNameOfThePlayerInPlaceOfTheAccountAndChangesNothingElse)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}.WithParticipantName("Camille"), TopBar::ForAccount("quiz_buzzer_02").WithLinkCut());
+
+    EXPECT_EQ((TopBar{"Camille", true, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
+}
+
+// US-FW-009 CA-2 : un buzzer sans joueur (`null`, donc un nom non lu) revient à son compte et ne garde pas le nom d'une partie précédente.
+TEST_P(MessageGivingThePlayerNameTest, WithoutANamePutsTheAccountBackInPlaceOfTheNameOfAnEarlierGame)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForAccount("quiz_buzzer_02").WithPlayerName("Camille").WithLinkCut());
+
+    EXPECT_EQ((TopBar{"quiz_buzzer_02", true, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
+}
+
+// US-FW-009 CA-2 : à la reconnexion du même compte, le nom du joueur reste, sans retour au compte avant `game_resumed` ; la liaison redevient « liée » (CA-4).
+TEST(ScreenPresenterTopBarTest, AuthSuccessOfTheSameAccountKeepsTheNameOfThePlayerAndLinksTheTopBarAgain)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"), TopBar::ForAccount("quiz_buzzer_02").WithPlayerName("Camille").WithLinkCut());
+
+    EXPECT_EQ((TopBar{"Camille", false, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
+}
+
+// Né vert (contrat, US-FW-009 CA-2) : un autre compte, ou un `auth_success` sans `username`, repart du compte reçu ; le nom d'un autre joueur ne reste pas.
+TEST(ScreenPresenterTopBarTest, AuthSuccessOfAnotherAccountOrWithoutUsernameForgetsTheNameOfThePlayer)
+{
+    ScreenPresenter presenter;
+    const TopBar visible = TopBar::ForAccount("quiz_buzzer_02").WithPlayerName("Camille").WithLinkCut();
+
+    EXPECT_EQ(TopBar::ForAccount("quiz_buzzer_03"), presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_03"), visible));
+    EXPECT_EQ(TopBar::ForPlayer(""), presenter.TopBarFor(HubMessage{"auth_success"}, visible));
 }
 
 // La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
@@ -793,6 +843,12 @@ TEST(TopBarTest, TwoTopBarsOfDifferentPlayerColorsAreDifferent)
     EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille"));
 }
 
+// Né vert (contrat) : deux joueurs du même nom sur deux comptes n'ont pas le même bandeau, même quand rien de dessiné ne les distingue.
+TEST(TopBarTest, TwoTopBarsOfDifferentAccountsAreDifferent)
+{
+    EXPECT_FALSE(TopBar::ForAccount("un compte").WithPlayerName("Camille") == TopBar::ForAccount("un autre compte").WithPlayerName("Camille"));
+}
+
 // L'écran de coupure garde le bandeau du dernier nom (US-FW-009 CA-4) : sa pastille aussi.
 TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
 {
@@ -802,7 +858,7 @@ TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
     EXPECT_TRUE(cut.linkCut);
 }
 
-// Un bandeau du haut est un nom, une liaison et la couleur du joueur s'il en a une, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3 et CA-9, décision #73).
+// Un bandeau du haut montre un nom, une liaison et la couleur du joueur s'il en a une, rien d'autre (le compte qu'il retient n'est pas dessiné) : il n'a pas d'état « caché » (US-FW-009 CA-3 et CA-9, décision #73).
 TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameALinkStateAndAnOptionalPlayerColor)
 {
     const TopBar linked{std::string("Camille")};
@@ -1091,15 +1147,6 @@ TEST(ScreenPresenterGameStartedTest, AMessageOfAnotherTypeCarryingTheSameFieldsD
     const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_tick"}.WithQuizName("Quiz").WithQuestionCount(10), false);
 
     EXPECT_FALSE(std::holds_alternative<GameIntroScreen>(screen));
-}
-
-// Le bandeau du haut reste celui de l'`auth_success` (US-FW-019 CA-7) : D5 ne le change pas. Né vert.
-TEST(ScreenPresenterGameStartedTest, KeepsTheVisibleTopBar)
-{
-    ScreenPresenter presenter;
-    const TopBar visible = TopBar::ForPlayer("quiz_buzzer_01");
-
-    EXPECT_EQ(visible, presenter.TopBarFor(HubMessage{"game_started"}.WithQuizName("Quiz").WithQuestionCount(10), visible));
 }
 
 int main(int argc, char **argv)

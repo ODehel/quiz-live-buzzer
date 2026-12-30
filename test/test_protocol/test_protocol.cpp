@@ -120,7 +120,8 @@ bool ReadValueMatches(const HubMessage &message, const std::string &key, JsonVar
     if (key == "buzzer_username")
         return message.HasBuzzerUsername() && message.BuzzerUsername() == value.as<std::string>();
     if (key == "participant_name")
-        return message.HasParticipantName() && message.ParticipantName() == value.as<std::string>();
+        // `null` : aucun joueur pour ce buzzer (US-FW-009 CA-2), le nom n'est pas lu.
+        return value.isNull() ? !message.HasParticipantName() : message.HasParticipantName() && message.ParticipantName() == value.as<std::string>();
     if (key == "username")
         return message.Username() == value.as<std::string>();
     if (key == "title")
@@ -221,6 +222,11 @@ TEST(ProtocolTest, EveryMessageToABuzzerThatTheFirmwareReadsIsParsedWithItsField
         {
             for (JsonVariantConst line : entry->example["ranking"].as<JsonArrayConst>())
                 EXPECT_TRUE(line["buzzer_username"].is<JsonVariantConst>()) << "buzzer_username absent d'une ligne : " << Describe(*entry);
+        }
+        // Le démarrage et la reprise d'une partie portent le nom du joueur (texte ou `null`) : sans lui, le bandeau du haut reste au compte (US-FW-009 CA-2).
+        if (entry->type == "game_started" || entry->type == "game_resumed")
+        {
+            EXPECT_TRUE(entry->example["participant_name"].is<JsonVariantConst>()) << "participant_name absent : " << Describe(*entry);
         }
         for (JsonPairConst field : entry->example.as<JsonObjectConst>())
         {
