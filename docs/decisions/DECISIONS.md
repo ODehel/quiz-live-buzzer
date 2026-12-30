@@ -5457,3 +5457,18 @@ Alternatives écartées :
 **Écartés** — une revue dans le job `native-tests` (elle ralentirait la CI et partagerait ses permissions) ; une grille identique à celle du hub (TypeScript, Stryker, `it.each`).
 
 **Conséquences** — Olivier doit créer le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN` ; sans lui le job est rouge. Une PR qui modifie `review.yml` n'est pas relue par l'action (la validation du workflow l'exige).
+
+## #270 — fix(rendering): keep a long player name away from the title
+
+**Date** : 2026-12-30. **Contexte** — constaté sur l'Advance après la #268 : un nom long coupé par « … » finissait à 6 px de « Buzz’O’Live » ; la colonne du nom (CA-5) allait jusqu'au bord du titre, sans écart.
+
+**Choix d'Olivier** — **10 px au moins entre le nom et le titre** (la valeur de la marge à gauche), preuve par tests et images de référence, sans smoke sur carte.
+
+**Décisions** (choix de Claude) —
+- **`TopBarName::TitleGap` = `TextArea::Margin`** retiré de la colonne : 320 px sans pastille, 290 px avec (330 et 300 avant). Un nom de 291 à 300 px avec pastille est désormais coupé.
+- **`screen-overflow-check` écrit l'écart en pixels** (10 px avant le titre) : il échoue sur l'ancien code (8 échecs) et passe sur le nouveau.
+- **Seule référence changée** : `game-intro-player-name-cut` (241 pixels) ; les 75 autres sont identiques au pixel.
+
+**Écartés** — un écart de 12 px (celui de la pastille, sans lien avec le titre) et de 20 px (coupe trop de noms moyens).
+
+**Conséquences** — dette « … s'arrête à 6 px de Buzz’O’Live » soldée. Non constaté sur la dalle (choix d'Olivier).
