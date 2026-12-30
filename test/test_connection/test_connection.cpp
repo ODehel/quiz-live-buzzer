@@ -2803,7 +2803,7 @@ TEST_F(GameAbandonedWiringTest, AnArmedSpeedBuzzerGoesBackToTheWaitAndIsDisarmed
     EXPECT_FALSE(buzzerBehavior.IsArmed());
 }
 
-// Décision #299 : le buzzer ne lit pas le `game_id`, un message sans lui agit pareil.
+// Décision hub #299, choix d'Olivier : le buzzer ne lit pas le `game_id`, un message sans lui agit pareil.
 TEST_F(GameAbandonedWiringTest, AGameAbandonedWithoutGameIdActsTheSame)
 {
     ArmAnMcqQuestionOfCamille();
