@@ -586,6 +586,16 @@ TEST_P(MessageGivingThePlayerNameTest, WithoutANamePutsTheAccountBackInPlaceOfTh
     EXPECT_EQ((TopBar{"quiz_buzzer_02", true, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
 }
 
+// US-FW-009 CA-2 : à la reconnexion du même compte, le nom du joueur reste, sans retour au compte avant `game_resumed` ; la liaison redevient « liée » (CA-4).
+TEST(ScreenPresenterTopBarTest, AuthSuccessOfTheSameAccountKeepsTheNameOfThePlayerAndLinksTheTopBarAgain)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"), TopBar::ForAccount("quiz_buzzer_02").WithPlayerName("Camille").WithLinkCut());
+
+    EXPECT_EQ((TopBar{"Camille", false, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
+}
+
 // La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
 // sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
 TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
