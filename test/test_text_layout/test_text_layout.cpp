@@ -780,7 +780,7 @@ TEST(TextLayoutRealFontTest, EmojiInATextShouldTakeTheRoomOfItsQuestionMarksWhen
 }
 
 // Le nom du bandeau du haut (US-FW-009 CA-5, décision #83) : largeurs réelles d'Oswald 30 px, la police du bandeau
-// (`GfxFonts::Oswald30`, comme `GfxScreen`), dalle de 800 px (`BoardPanel`). « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 = 330 px.
+// (`GfxFonts::Oswald30`, comme `GfxScreen`), dalle de 800 px (`BoardPanel`). « Buzz’O’Live » y mesure 119 px : la colonne de gauche fait (800 − 119) ÷ 2 − 10 − 10 = 320 px (marge à gauche, écart avant le titre).
 static const int TopBarFontSize = GfxFonts::Oswald30;
 static const int PanelWidth = BoardPanel.width;
 static const int PanelHeight = BoardPanel.height;
@@ -791,12 +791,12 @@ static std::string FitTheTopBarName(const std::string &name, int panelWidth = Pa
     return TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer(name), panelWidth);
 }
 
-TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMargin)
+TEST(TopBarNameTest, TheLeftColumnIsHalfTheRoomLeftByTheTitleMinusTheMarginAndTheGapBeforeTheTitle)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
 
     EXPECT_EQ(measurer.Width(TopBarName::Title, TopBarFontSize), 119);
-    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 320);
 }
 
 // US-FW-009 CA-9 : la pastille de la couleur du joueur (Ø 18 px, 2,2 u de la maquette) est contre la marge, à 12 px (1,5 u) du nom ;
@@ -807,21 +807,21 @@ TEST(TopBarNameTest, TheNameStartsAfterTheDotAndItsGapWhenThePlayerHasAColorAndA
     EXPECT_EQ(TopBarName::NameLeft(TopBar::ForPlayer("Léa")), 10);
 }
 
-// Avec la pastille, la colonne du nom perd sa largeur et son écart : 330 − 18 − 12 = 300 px (US-FW-009 CA-9).
+// Avec la pastille, la colonne du nom perd sa largeur et son écart : 320 − 18 − 12 = 290 px (US-FW-009 CA-9).
 TEST(TopBarNameTest, TheDotOfThePlayerColorAndItsGapAreTakenFromTheLeftColumn)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
 
-    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), PanelWidth), 300);
-    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 330);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), PanelWidth), 290);
+    EXPECT_EQ(TopBarName::ColumnWidth(measurer, TopBarFontSize, TopBar::ForPlayer("Léa"), PanelWidth), 320);
 }
 
-// « Jean-Baptiste Dupont-Martin » (310 px) tient dans les 330 px sans pastille, plus dans les 300 px avec : « Jean-Baptiste Dupont-Mar… » mesure 298 px (US-FW-009 CA-5 et CA-9).
+// « Jean-Baptiste Dupont-Martin » (310 px) tient dans les 320 px sans pastille, plus dans les 290 px avec : « Jean-Baptiste Dupont-Ma… » mesure 288 px (US-FW-009 CA-5 et CA-9).
 TEST(TopBarNameTest, ANameThatFitsWithoutTheDotIsTruncatedWithIt)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
 
-    EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin").WithPlayerColor(0x5B8DEFu), PanelWidth), "Jean-Baptiste Dupont-Mar…");
+    EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin").WithPlayerColor(0x5B8DEFu), PanelWidth), "Jean-Baptiste Dupont-Ma…");
     EXPECT_EQ(TopBarName::Fit(measurer, TopBarFontSize, TopBar::ForPlayer("Jean-Baptiste Dupont-Martin"), PanelWidth), "Jean-Baptiste Dupont-Martin");
 }
 
@@ -836,15 +836,15 @@ TEST(TopBarNameTest, AnEmptyNameStaysEmpty)
     EXPECT_EQ(FitTheTopBarName(""), "");
 }
 
-// « Camille » mesure 81 px : la colonne vaut 81 px sur une dalle de 301 px, 80 px sur une dalle de 299 px.
+// « Camille » mesure 81 px : la colonne vaut 81 px sur une dalle de 321 px, 80 px sur une dalle de 319 px.
 TEST(TopBarNameTest, ANameExactlyAsWideAsTheColumnIsShownWhole)
 {
-    EXPECT_EQ(FitTheTopBarName("Camille", 301), "Camille");
+    EXPECT_EQ(FitTheTopBarName("Camille", 321), "Camille");
 }
 
 TEST(TopBarNameTest, ANameOnePixelWiderThanTheColumnIsTruncated)
 {
-    EXPECT_EQ(FitTheTopBarName("Camille", 299), "Camil…");
+    EXPECT_EQ(FitTheTopBarName("Camille", 319), "Camil…");
 }
 
 TEST(TopBarNameTest, ATooWideNameIsTheLongestBeginningThatFitsWithTheEllipsis)
@@ -853,23 +853,24 @@ TEST(TopBarNameTest, ATooWideNameIsTheLongestBeginningThatFitsWithTheEllipsis)
     EXPECT_EQ(FitTheTopBarName("Marie-Charlotte Delacroix de Villeneuve"), "Marie-Charlotte Delacroix d…");
 }
 
-// Un début qui, avec « … », mesure exactement la colonne (330 px) tient : la limite est incluse.
+// Un début qui, avec « … », mesure exactement la colonne tient : la limite est incluse. « Jean-Baptiste Alexandre de L… » mesure 330 px : la colonne les fait sur une dalle de 820 px, 329 sur une dalle de 818 px (la dalle standard donne 320 px : les dalles sont choisies pour viser la limite).
 TEST(TopBarNameTest, ABeginningThatWithTheEllipsisIsExactlyAsWideAsTheColumnFits)
 {
-    EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre de La Fontaine"), "Jean-Baptiste Alexandre de L…");
+    EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre de La Fontaine", 820), "Jean-Baptiste Alexandre de L…");
+    EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre de La Fontaine", 818), "Jean-Baptiste Alexandre de …");
 }
 
 // Décision #83 : la coupure tombe juste après une espace, l'espace est gardée (« … Du … », pas « … Du… »).
-// « Jean-Baptiste Alexandre Du … » mesure 321 px ; le « W » suivant le porte à 343 px.
+// « Jean-Baptiste Alexandre de … » mesure 318 px ; le « L » suivant le porte à 330 px.
 TEST(TopBarNameTest, ACutRightAfterASpaceKeepsTheSpaceBeforeTheEllipsis)
 {
-    EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre Du Wolf"), "Jean-Baptiste Alexandre Du …");
+    EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre de La Fontaine"), "Jean-Baptiste Alexandre de …");
 }
 
-// Un caractère UTF-8 de deux octets n'est jamais coupé en deux (« Éléonore-Marie Delacroix de… » mesure 324 px).
+// Un caractère UTF-8 de deux octets n'est jamais coupé en deux (« Éléonore-Marie Delacroix d… » mesure 311 px, « de… » 324 px).
 TEST(TopBarNameTest, AnAccentedCharacterIsNeverCutInTwo)
 {
-    EXPECT_EQ(FitTheTopBarName("Éléonore-Marie Delacroix de Villeneuve"), "Éléonore-Marie Delacroix de…");
+    EXPECT_EQ(FitTheTopBarName("Éléonore-Marie Delacroix de Villeneuve"), "Éléonore-Marie Delacroix d…");
 }
 
 // Un caractère de trois octets que la coupure ne laisse pas passer disparaît en entier : le « — » (31 px) ne tient pas après « … Du »
