@@ -89,6 +89,7 @@ const std::map<std::string, std::set<std::string>> ReadTypes = {
     {"buzz_invalidated", {}},
     {"game_completed", {"ranking"}},
     {"game_resumed", {"question_index"}},
+    {"game_abandoned", {}},
     {"token_expiring_soon", {}},
 };
 
