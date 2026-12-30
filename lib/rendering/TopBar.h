@@ -20,6 +20,8 @@ struct TopBar
     bool linkCut = false;
     // La couleur du joueur, déduite du compte (`PlayerColor`, US-FW-009 CA-9) : une pastille devant le nom ; aucune pour un compte hors des dix du hub.
     std::optional<uint32_t> playerColor = std::nullopt;
+    // Le compte du buzzer (`username` du dernier `auth_success`), jamais dessiné : `intermediate_ranking` y reconnaît la ligne du joueur (US-FW-017 CA-4). Vide : aucun compte reçu.
+    std::string account = "";
 
     // Liaison « liée » : un bandeau naît d'un `auth_success`.
     static TopBar ForPlayer(std::string name)
@@ -31,7 +33,9 @@ struct TopBar
     static TopBar ForAccount(std::string account)
     {
         const std::optional<uint32_t> color = PlayerColor::ForAccount(account);
-        return ForPlayer(std::move(account)).WithPlayerColor(color);
+        TopBar topBar = ForPlayer(account).WithPlayerColor(color);
+        topBar.account = std::move(account);
+        return topBar;
     }
 
     TopBar WithLinkCut() const
@@ -50,7 +54,7 @@ struct TopBar
 
     bool operator==(const TopBar &other) const
     {
-        return playerName == other.playerName && linkCut == other.linkCut && playerColor == other.playerColor;
+        return playerName == other.playerName && linkCut == other.linkCut && playerColor == other.playerColor && account == other.account;
     }
 };
 

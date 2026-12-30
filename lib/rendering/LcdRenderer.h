@@ -57,7 +57,7 @@ public:
             countdownAdjuster.AdjustCountdown(message.RemainingSeconds());
         const TopBar topBar = presenter.TopBarFor(message, visibleTopBar.Current());
         visibleTopBar.Set(topBar);
-        const ScreenModel screenModel = presenter.ScreenFor(message, ScreenContext{armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader, topBar.playerName});
+        const ScreenModel screenModel = presenter.ScreenFor(message, ScreenContext{armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader, topBar.account});
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
         screen.Display(topBar, screenModel);

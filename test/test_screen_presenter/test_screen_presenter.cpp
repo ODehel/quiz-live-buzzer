@@ -490,14 +490,14 @@ TEST(ScreenPresenterStartupTest, ThePairingScreenCarriesTheBuzzerNameAndWhereToP
     EXPECT_EQ((ScreenModel{PairingScreen{"Appairage", "BuzzOLive-7A3F", "Dans Buzz’O’Live sur le PC : Buzzers > Ajouter"}}), screen);
 }
 
-// US-FW-009 CA-1 : le bandeau entier ; un compte hors des dix du hub n'a pas de couleur (CA-9), le nom seul est celui de l'`username`.
+// US-FW-009 CA-1 : le bandeau entier ; un compte hors des dix du hub n'a pas de couleur (CA-9), le nom est celui de l'`username`, retenu aussi comme compte (US-FW-017 CA-4).
 TEST(ScreenPresenterTopBarTest, AuthSuccessShowsTheUsernameInTheTopBar)
 {
     ScreenPresenter presenter;
 
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("Camille"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("Camille"), topBar);
+    EXPECT_EQ((TopBar{"Camille", false, std::nullopt, "Camille"}), topBar);
 }
 
 // US-FW-009 CA-9 : le buzzer déduit seul sa couleur de son compte, l'`username` de l'`auth_success` ; aucun message du hub ne la porte.
@@ -507,7 +507,7 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessGivesTheTopBarThePlayerColorOfTheAcco
 
     const TopBar topBar = presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_02"), TopBar::ForPlayer("ancien nom").WithLinkCut());
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_02").WithPlayerColor(0x5B8DEFu), topBar);
+    EXPECT_EQ((TopBar{"quiz_buzzer_02", false, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
 }
 
 TEST(ScreenPresenterTopBarTest, TheInitTopBarIsVisibleWithAnEmptyNameAndACutLink)
@@ -802,7 +802,7 @@ TEST(TopBarTest, ACutLinkKeepsThePlayerColor)
     EXPECT_TRUE(cut.linkCut);
 }
 
-// Un bandeau du haut est un nom, une liaison et la couleur du joueur s'il en a une, rien d'autre : il n'a pas d'état « caché » (US-FW-009 CA-3 et CA-9, décision #73).
+// Un bandeau du haut montre un nom, une liaison et la couleur du joueur s'il en a une, rien d'autre (le compte qu'il retient n'est pas dessiné) : il n'a pas d'état « caché » (US-FW-009 CA-3 et CA-9, décision #73).
 TEST(TopBarTest, ATopBarIsMadeOfAPlayerNameALinkStateAndAnOptionalPlayerColor)
 {
     const TopBar linked{std::string("Camille")};

@@ -21,7 +21,7 @@ struct ScreenContext
     std::optional<SpeedOpeningScreen> retainedOpening;
     // L'en-tête de la dernière question affichée (« Question N »), que `timer_end` (qui ne porte aucun champ) reprend ; vide : « Question » seul (US-FW-011 CA-9, US-FW-012 CA-12).
     std::string retainedQuestionHeader;
-    // L'`username` de la dernière `auth_success` (le nom du bandeau du haut), avec lequel `intermediate_ranking` reconnaît la ligne de ce buzzer (US-FW-017 CA-4) ; vide : aucun retenu.
+    // L'`username` de la dernière `auth_success` (le compte retenu par le bandeau du haut, `TopBar::account`), avec lequel `intermediate_ranking` reconnaît la ligne de ce buzzer (US-FW-017 CA-4) ; vide : aucun retenu.
     std::string buzzerUsername;
 };
 
