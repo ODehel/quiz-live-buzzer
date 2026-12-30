@@ -1929,6 +1929,18 @@ TEST_F(PlayerNameWiringTest, AReconnectionKeepsTheNameUntilTheResumedGameGivesIt
     handler.OnMessageReceived("{\"type\":\"game_resumed\",\"question_index\":2,\"cumulative_score\":10,\"status\":\"QUESTION_OPEN\",\"participant_name\":\"Emma B.\"}");
 }
 
+// Un `game_started` inexploitable pour D5 (US-FW-019 CA-2) laisse l'écran inchangé, mais son nom est retenu : l'écran suivant le porte.
+TEST_F(PlayerNameWiringTest, TheNameOfAGameStartedThatLeavesTheScreenUnchangedIsOnTheNextScreen)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+    ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
+    EXPECT_CALL(mockScreen, Display(::testing::_, ::testing::_)).Times(0);
+    handler.OnMessageReceived("{\"type\":\"game_started\",\"quiz_name\":\"\",\"question_count\":0,\"participant_name\":\"Emma\"}");
+
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived("{\"type\":\"question_title\",\"question_index\":0,\"title\":\"Quel fleuve ?\"}");
+}
+
 // `null` : aucun joueur pour ce buzzer. Champ absent ou non textuel : même traitement (constat reporté d'office, aucun hub actuel ne l'envoie).
 class NoPlayerNameWiringTest : public PlayerNameWiringTest, public ::testing::WithParamInterface<std::string>
 {
