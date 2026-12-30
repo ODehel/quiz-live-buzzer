@@ -58,6 +58,22 @@ TEST(LcdRendererTest, AuthSuccessErasesTheRetainedZones)
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
 }
 
+// US-FW-019 CA-9 : une partie abandonnée efface les propositions retenues, comme une reconnexion : la partie suivante ne les reprend pas.
+TEST(LcdRendererTest, GameAbandonedErasesTheRetainedZones)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    testing::StrictMock<MockRetainedZonesEraser> retainedZonesEraser;
+    testing::NiceMock<MockCountdownAdjuster> countdownAdjuster;
+    LcdRenderer lcdRenderer{mockScreen, armedModeReader, visibleTopBar, buzzedState, retainedZonesEraser, countdownAdjuster};
+
+    EXPECT_CALL(retainedZonesEraser, EraseRetainedZones()).Times(1);
+
+    lcdRenderer.Apply(HubMessage{"game_abandoned"});
+}
+
 // US-FW-013 CA-6 : chaque `question_open` rendu efface les propositions retenues, celles de la question d'avant.
 TEST(LcdRendererTest, QuestionOpenErasesTheRetainedZones)
 {
@@ -283,6 +299,14 @@ TEST_F(LcdRendererTimeUpHeaderTest, AnAuthSuccessForgetsTheRetainedHeader)
 {
     lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(4).WithTitle("Quelle est la capitale du Portugal ?"));
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+
+    ExpectTimeUpUnder("Question");
+}
+
+TEST_F(LcdRendererTimeUpHeaderTest, AGameAbandonedForgetsTheRetainedHeader)
+{
+    lcdRenderer.Apply(HubMessage{"question_open"}.WithQuestionIndex(4).WithTitle("Quelle est la capitale du Portugal ?"));
+    lcdRenderer.Apply(HubMessage{"game_abandoned"});
 
     ExpectTimeUpUnder("Question");
 }
@@ -720,6 +744,15 @@ TEST_F(RetainedQuestionTest, AnAuthSuccessForgetsTheQuestion)
     lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
 }
 
+TEST_F(RetainedQuestionTest, AGameAbandonedForgetsTheQuestion)
+{
+    ApplyTheQuestionOpen();
+    lcdRenderer.Apply(HubMessage{"game_abandoned"});
+    ExpectNext(emptyOpening);
+
+    lcdRenderer.Apply(HubMessage{"buzz_unlocked"});
+}
+
 TEST_F(RetainedQuestionTest, AQuestionOpenWithoutTitleReplacesTheQuestionBeforeWithAnEmptyOne)
 {
     ApplyTheQuestionOpen();
@@ -966,6 +999,16 @@ TEST_F(SpeedResultVerdictTest, AnAuthSuccessForgetsThatTheBuzzerBuzzed)
 {
     buzzedState.MarkBuzzed();
     lcdRenderer.Apply(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_01"));
+
+    EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over}})).Times(1);
+
+    lcdRenderer.Apply(notCorrectSpeedResult);
+}
+
+TEST_F(SpeedResultVerdictTest, AGameAbandonedForgetsThatTheBuzzerBuzzed)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"game_abandoned"});
 
     EXPECT_CALL(mockScreen, Display(testing::_, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Paris", SpeedVerdict::Over}})).Times(1);
 
@@ -1446,6 +1489,16 @@ TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheNextScreen)
 
     EXPECT_CALL(photoRequests, Cancel());
     lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitale de la France ?"));
+}
+
+// US-FW-019 CA-9 : une partie abandonnée pendant l'attente d'une photo annule son chargement (D4 remplace l'écran, même sous un buzzer armé).
+TEST_F(LcdRendererQuestionImageTest, IsCancelledByAGameAbandoned)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel());
+    lcdRenderer.Apply(HubMessage{"game_abandoned"});
 }
 
 TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheSoundOfTheSameQuestion)

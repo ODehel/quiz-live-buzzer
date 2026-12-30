@@ -2761,6 +2761,59 @@ TEST_F(AcceptedTokenFlowTest, TheTokenOfARefusedAuthRefreshNeverBecomesCurrent)
     EXPECT_EQ(tracker.CurrentToken(), "new-auth-token");
 }
 
+// `game_abandoned` de bout en bout, câblage de `main.cpp` (US-FW-019 CA-9) : le JSON du hub, lu, rendu en D4 sous le bandeau du joueur, et le buzzer désarmé.
+class GameAbandonedWiringTest : public GameCompletedWiringTest
+{
+protected:
+    const char *const gameStartedForCamille = "{\"type\":\"game_started\",\"quiz_name\":\"Culture générale\",\"question_count\":12,\"participant_name\":\"Camille\"}";
+    const char *const gameAbandoned = "{\"type\":\"game_abandoned\",\"game_id\":\"019d9a00-0000-7000-8000-000000000006\"}";
+    const TopBar camilleTopBar = TopBar::ForAccount("quiz_buzzer_01").WithPlayerName("Camille");
+    const ScreenModel waiting = WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock};
+
+    void ArmAnMcqQuestionOfCamille()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+        handler.OnMessageReceived(gameStartedForCamille);
+        handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    }
+};
+
+TEST_F(GameAbandonedWiringTest, AnArmedMcqBuzzerGoesBackToTheWaitUnderTheNameOfThePlayerAndIsDisarmedWithoutSendingAnything)
+{
+    ArmAnMcqQuestionOfCamille();
+    ASSERT_TRUE(buzzerBehavior.IsArmed());
+    EXPECT_CALL(mockHubMessageSender, SendAnswer(::testing::_)).Times(0);
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(camilleTopBar, waiting)).Times(1);
+
+    handler.OnMessageReceived(gameAbandoned);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+TEST_F(GameAbandonedWiringTest, AnArmedSpeedBuzzerGoesBackToTheWaitAndIsDisarmedWithoutSendingAnything)
+{
+    ArmASpeedQuestion();
+    ASSERT_TRUE(buzzerBehavior.IsArmed());
+    EXPECT_CALL(mockHubMessageSender, SendBuzz()).Times(0);
+    EXPECT_CALL(mockScreen, Display(topBar, waiting)).Times(1);
+
+    handler.OnMessageReceived(gameAbandoned);
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
+// Décision hub #299, choix d'Olivier : le buzzer ne lit pas le `game_id`, un message sans lui agit pareil.
+TEST_F(GameAbandonedWiringTest, AGameAbandonedWithoutGameIdActsTheSame)
+{
+    ArmAnMcqQuestionOfCamille();
+    EXPECT_CALL(mockScreen, Display(camilleTopBar, waiting)).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"game_abandoned\"}");
+
+    EXPECT_FALSE(buzzerBehavior.IsArmed());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

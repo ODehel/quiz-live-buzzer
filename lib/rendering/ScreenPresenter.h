@@ -65,7 +65,8 @@ public:
             return ScreenUnchanged{};
         }
         // D4 et D3 : un titre et un sous-titre autour d'un symbole, quel que soit l'état armé (US-FW-010 CA-5, US-FW-019 CA-1).
-        if (message.Type() == "auth_success")
+        // `game_abandoned` ramène la même attente D4, buzzer Inerte ou armé : la partie n'existe plus (US-FW-019 CA-9).
+        if (message.Type() == "auth_success" || message.Type() == "game_abandoned")
             return WaitingScreen{displayState.WaitingForGameMasterTitle(), displayState.WaitingForGameMasterSubtitle(), WaitingSymbol::Kind::Clock};
         if (message.Type() == "game_resumed")
             return WaitingScreen{displayState.GameResumedTitle(), displayState.GameResumedSubtitle(), WaitingSymbol::Kind::Play};

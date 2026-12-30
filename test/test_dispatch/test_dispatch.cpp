@@ -402,6 +402,7 @@ INSTANTIATE_TEST_SUITE_P(
         HubTypeCase{"QuestionResult", "question_result"},
         HubTypeCase{"GameCompleted", "game_completed"},
         HubTypeCase{"GameStarted", "game_started"},
+        HubTypeCase{"GameAbandoned", "game_abandoned"},
         HubTypeCase{"TimerEnd", "timer_end"}),
     HubTypeCaseName);
 

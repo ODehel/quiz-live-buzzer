@@ -55,7 +55,7 @@ public:
 
     static bool IsDisarming(const std::string &type)
     {
-        return type == "question_title" || type == "question_result" || type == "game_completed" || type == "game_started" || type == "timer_end";
+        return type == "question_title" || type == "question_result" || type == "game_completed" || type == "game_started" || type == "game_abandoned" || type == "timer_end";
     }
 
     void Dispatch(const std::string &type)
