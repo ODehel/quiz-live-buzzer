@@ -556,6 +556,22 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessShowsALinkedTopBar)
     EXPECT_FALSE(topBar.linkCut);
 }
 
+// US-FW-009 CA-2 : le démarrage et la reprise d'une partie portent le nom donné au joueur ; la liaison et la couleur du compte (CA-9) ne changent pas.
+class MessageGivingThePlayerNameTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+INSTANTIATE_TEST_SUITE_P(GameStartedAndResumed, MessageGivingThePlayerNameTest, ::testing::Values("game_started", "game_resumed"));
+
+TEST_P(MessageGivingThePlayerNameTest, PutsTheNameOfThePlayerInPlaceOfTheAccountAndChangesNothingElse)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}.WithParticipantName("Camille"), TopBar::ForAccount("quiz_buzzer_02").WithLinkCut());
+
+    EXPECT_EQ((TopBar{"Camille", true, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
+}
+
 // La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
 // sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
 TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
