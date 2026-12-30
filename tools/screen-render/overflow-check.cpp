@@ -319,8 +319,10 @@ namespace
     void CheckNames(Judge &judge, const MemoryDevice &lcd)
     {
         const ProportionalTextMeasurer measurer = MakeMeasurer();
-        // Le nom reste à gauche de « Buzz’O’Live », centré : la zone s'arrête au bord gauche du titre (US-FW-009 CA-5 : la colonne du nom va jusqu'à lui, l'encre du nom s'arrête à moins de 10 px de ce bord ; et non à `TopBarName::ColumnWidth`, que le dessin lit aussi).
-        const Region topBarName{0, 0, (lcd.width() - measurer.Width(TopBarName::Title, GfxFonts::Oswald30)) / 2, TopBar::Height};
+        // Le nom reste à gauche de « Buzz’O’Live », centré : la zone s'arrête 10 px avant le bord gauche du titre (US-FW-009 CA-5) ; et non à `TopBarName::ColumnWidth`, que le dessin lit aussi.
+        // US-FW-009 CA-5 : l'encre du nom reste à 10 px au moins de ce bord (écrit en pixels, pas lu dans `TopBarName::TitleGap`).
+        constexpr int gapBeforeTheTitle = 10;
+        const Region topBarName{0, 0, (lcd.width() - measurer.Width(TopBarName::Title, GfxFonts::Oswald30)) / 2 - gapBeforeTheTitle, TopBar::Height};
         // Avec la pastille (US-FW-009 CA-9) : la marge (10 px), la pastille (18 px) et son écart (12 px) avant le nom ; écrits en pixels, pas lus dans `TopBarName::NameLeft`.
         constexpr int nameLeftAfterDot = 10 + 18 + 12;
         const Region topBarNameAfterDot{nameLeftAfterDot, 0, topBarName.width - nameLeftAfterDot, TopBar::Height};
