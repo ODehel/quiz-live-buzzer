@@ -20,6 +20,23 @@ TEST(ScreenPresenterTest, AuthSuccessPresentsTheWaitForTheGameMasterWithAClock)
     EXPECT_EQ((ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}), screen);
 }
 
+// US-FW-019 CA-9 : une partie abandonnée ramène l'attente D4, buzzer Inerte ou armé ; le `game_id` du message n'est pas lu.
+TEST(ScreenPresenterTest, GameAbandonedPresentsTheWaitForTheGameMasterWithAClockWhetherOrNotAQuestionIsArmed)
+{
+    ScreenPresenter presenter;
+
+    EXPECT_EQ((ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}), ScreenOf(presenter, HubMessage{"game_abandoned"}, false));
+    EXPECT_EQ((ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}}), ScreenOf(presenter, HubMessage{"game_abandoned"}, true));
+}
+
+TEST(ScreenPresenterTopBarTest, GameAbandonedKeepsTheVisibleTopBarWithTheNameOfThePlayer)
+{
+    ScreenPresenter presenter;
+    const TopBar visible = TopBar::ForAccount("quiz_buzzer_01").WithPlayerName("Camille");
+
+    EXPECT_EQ(visible, presenter.TopBarFor(HubMessage{"game_abandoned"}, visible));
+}
+
 TEST(ScreenPresenterTest, GameResumedPresentsTheWaitForAQuestionWithAPlayTriangle)
 {
     ScreenPresenter presenter;
