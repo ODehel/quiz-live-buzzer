@@ -1,7 +1,7 @@
 name: Review
 
-# Revue automatique de chaque PR par Claude, contre la grille de .claude/REVIEW.md (décision #268).
-# Informative : elle ne bloque ni n'approuve la PR. Le job n'est vert que si la synthèse est publiée (décision #268).
+# Revue automatique de chaque PR par Claude, contre la grille de .claude/REVIEW.md (décision #269).
+# Informative : elle ne bloque ni n'approuve la PR. Le job n'est vert que si la synthèse est publiée (décision #269).
 
 on:
   pull_request:

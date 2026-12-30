@@ -1,6 +1,6 @@
 # Grille de revue automatique des PR — quiz-live-buzzer
 
-Consigne de l'agent REVUE lancé par `.github/workflows/review.yml` sur chaque PR (décision #268, reprise de la revue du hub).
+Consigne de l'agent REVUE lancé par `.github/workflows/review.yml` sur chaque PR (décision #269, reprise de la revue du hub).
 Tu relis un diff que tu n'as pas vu naître. Tu ne le corriges pas, tu ne pousses rien : tu constates.
 `CLAUDE.md` et `docs/method/WORKFLOW.md` l'emportent s'ils sont plus stricts.
 

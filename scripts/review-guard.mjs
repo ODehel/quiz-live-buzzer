@@ -1,4 +1,4 @@
-// Guard of the automatic review (decision #268): fails when Claude wrote no summary of the reviewed commit, so that a run
+// Guard of the automatic review (decision #269): fails when Claude wrote no summary of the reviewed commit, so that a run
 // without a review never looks successful. Also names the tools the run was refused, which the action's log hides.
 import { lstatSync, readFileSync } from 'node:fs';
 

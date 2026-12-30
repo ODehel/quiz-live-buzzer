@@ -5427,7 +5427,23 @@ Alternatives écartées :
 
 **Conséquences** — une photo en hauteur n'occupe qu'environ 40 % de la largeur de l'écran (317 px pour un ratio 4:5), jugé suffisant par Olivier. Le hub et Angular ne changent pas. **Constaté sur l'Advance le 2026-12-29** (`70ae6c2`) avec deux vraies photos : 19 assertions sur 19, 11 observations sur 11.
 
-## #268 — chore(ci): review every firmware pull request automatically
+## #268 — feat(rendering): show the name of the player in the top bar
+
+**Date** : 2026-12-30. **Contexte** — premier essai de partie d'Olivier : le bandeau montre `quiz_buzzer_NN` au lieu du nom donné au joueur. C'était le repli de la #52, faute de message ; le hub envoie désormais `participant_name` (texte, ou `null` sans joueur) dans `game_started` et `game_resumed` (décision hub #298). **Achève la #52** (US-FW-009 CA-2) ; le nom affiché n'étant plus le compte, il ne peut plus servir à reconnaître la ligne du joueur (#137 D2, #147).
+
+**Choix d'Olivier** — **le nom donné au joueur à gauche du bandeau**, envoyé par le hub sans que le buzzer le demande.
+
+**Décisions** (choix de Claude) —
+- **Le compte vit dans `TopBar::account`**, à côté du nom : il suit déjà le bandeau partout, `TopBarFor` reste une fonction pure et aucun nouvel état n'est à partager. `intermediate_ranking` lit le compte, la pastille garde sa couleur.
+- **Le nom reste jusqu'à la partie suivante ou au redémarrage**, classement final compris ; `null` ramène au compte.
+- **Une reconnexion du même compte garde le nom** : sinon `quiz_buzzer_NN` reviendrait un instant avant `game_resumed`. Un autre compte, ou aucun, repart de zéro.
+- **Champ absent ou non textuel : comme `null`** (constat reporté d'office).
+
+**Écartés** — un champ de plus dans `VisibleTopBar` ou `LcdRenderer` (le présentateur devrait alors recevoir le compte à part, et deux objets seraient à garder d'accord) ; chercher son nom dans `intermediate_ranking` par `buzzer_username` (trop tard, et `game_completed` ne le porte pas).
+
+**Conséquences** — un nom saisi arrive pour la première fois dans le bandeau : la coupure par « … » (CA-5) devient visible en partie, et un caractère sans glyphe y laisse un blanc (dette « Remplacement des codes sans glyphe »). Si une partie disparaît du hub sans suivante, le nom reste affiché. `game_completed` ne porte toujours pas le compte : dette « Classement final : place du joueur sans compte ». **Constaté sur quatre Advance le 2026-12-30** (`3b14758`) : 32 assertions sur 32, 9 observations sur 9.
+
+## #269 — chore(ci): review every firmware pull request automatically
 
 **Date** : 2026-12-30. **Contexte** — le hub relit chaque PR par un agent Claude (`review.yml`, décisions #261 et #274 du hub) ; Olivier demande la même revue dans le firmware.
 

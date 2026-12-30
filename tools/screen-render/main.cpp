@@ -101,6 +101,8 @@ namespace
             {"question-image-wait", player, TextScreen{"Question 3"}}, // US-FW-020 CA-3 : l'attente d'une ligne avant la photo
             {"question-sound-listen", player, listen}, // US-FW-020 CA-2 : le haut-parleur or, « Écoute bien ! », « Question 3 »
             {"game-intro", player, gameIntroScreen},
+            {"game-intro-player-name", secondAccount.WithPlayerName("Léa"), gameIntroScreen}, // US-FW-009 CA-2 : le nom du joueur derrière la pastille du compte, dès le démarrage de la partie
+            {"game-intro-player-name-cut", secondAccount.WithPlayerName("Maximilienne-Alexandra de la Tour d’Auvergne"), gameIntroScreen}, // un nom long coupé avant « Buzz’O’Live » (CA-5)
             {"game-intro-one-word", player, GameIntroScreen{"CULTURE_GENERALE_SAISON_1_SAMEDI_SOIR", "12 questions"}}, // un seul mot trop large pour 48 px : entier en 38 px (US-FW-008 CA-2)
             {"question-title", player, QuestionTitleScreen{"Question 3", "Quel peintre a réalisé la série des « Nymphéas » ?"}},
             {"question-title-cut", player, QuestionTitleScreen{"Question 3", wideTitle}},
