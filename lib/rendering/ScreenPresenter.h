@@ -103,6 +103,8 @@ public:
     {
         if (message.Type() == "auth_success")
             return TopBar::ForAccount(message.Username());
+        if ((message.Type() == "game_started" || message.Type() == "game_resumed") && message.HasParticipantName())
+            return visibleTopBar.WithPlayerName(message.ParticipantName());
         return visibleTopBar;
     }
 

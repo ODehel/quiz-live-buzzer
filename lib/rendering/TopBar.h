@@ -52,6 +52,13 @@ struct TopBar
         return colored;
     }
 
+    TopBar WithPlayerName(std::string name) const
+    {
+        TopBar named = *this;
+        named.playerName = std::move(name);
+        return named;
+    }
+
     bool operator==(const TopBar &other) const
     {
         return playerName == other.playerName && linkCut == other.linkCut && playerColor == other.playerColor && account == other.account;
