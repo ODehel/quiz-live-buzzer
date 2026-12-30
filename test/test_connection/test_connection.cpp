@@ -1865,6 +1865,85 @@ TEST_F(IntermediateRankingWiringTest, TheUsernameOfTheLatestAuthSuccessIsTheOneR
     handler.OnMessageReceived(intermediateRanking);
 }
 
+// Le nom du joueur de bout en bout, câblage de `main.cpp` (US-FW-009 CA-2) : le message JSON du hub, lu puis rendu. Nés verts (contrats), mutés dans la PR.
+class PlayerNameWiringTest : public IntermediateRankingWiringTest
+{
+protected:
+    BuzzedState buzzedState;
+    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
+    const TopBar emma = topBar.WithPlayerName("Emma");
+    const char *const gameStartedForEmma =
+        "{\"type\":\"game_started\",\"quiz_name\":\"Culture générale\",\"question_count\":12,\"player_count\":5,\"participant_name\":\"Emma\"}";
+
+    void ExpectNextTopBar(const TopBar &expected)
+    {
+        ::testing::Mock::VerifyAndClearExpectations(&mockScreen);
+        EXPECT_CALL(mockScreen, Display(expected, ::testing::_)).Times(1);
+    }
+
+    void StartTheGameOfEmma()
+    {
+        handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+        handler.OnMessageReceived(gameStartedForEmma);
+    }
+};
+
+// Le nom arrive avec l'écran de présentation, puis reste sur chaque écran : la question, l'appui (feedback local), l'accusé, le résultat, la coupure et le classement final.
+TEST_F(PlayerNameWiringTest, TheNameOfThePlayerIsOnEveryScreenFromTheStartOfTheGame)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived(gameStartedForEmma);
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived("{\"type\":\"question_choices\",\"choices\":[\"un\",\"deux\",\"trois\",\"quatre\"]}");
+    ExpectNextTopBar(emma);
+    localFeedback.AcknowledgeAnswer('C');
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived("{\"type\":\"answer_received\"}");
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"B\",\"player_answer\":\"C\",\"correct\":false,\"points_earned\":0}");
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived("{\"type\":\"game_completed\",\"ranking\":[{\"rank\":1,\"participant_name\":\"Alice\",\"cumulative_score\":50,\"total_time_ms\":1234}]}");
+    ExpectNextTopBar(emma.WithLinkCut());
+    handler.OnConnectionLost();
+}
+
+// Le piège de US-FW-017 CA-4 : le bandeau montre « Emma », la ligne du joueur se reconnaît toujours au compte `quiz_buzzer_05`.
+TEST_F(PlayerNameWiringTest, TheRowOfThePlayerIsStillRecognizedByTheAccountUnderTheNameOfThePlayer)
+{
+    StartTheGameOfEmma();
+    EXPECT_CALL(mockScreen, Display(emma, ranking)).Times(1);
+
+    handler.OnMessageReceived(intermediateRanking);
+}
+
+TEST_F(PlayerNameWiringTest, AReconnectionKeepsTheNameUntilTheResumedGameGivesItAgain)
+{
+    StartTheGameOfEmma();
+    handler.OnConnectionLost();
+
+    ExpectNextTopBar(emma);
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer05);
+    ExpectNextTopBar(topBar.WithPlayerName("Emma B."));
+    handler.OnMessageReceived("{\"type\":\"game_resumed\",\"question_index\":2,\"cumulative_score\":10,\"status\":\"QUESTION_OPEN\",\"participant_name\":\"Emma B.\"}");
+}
+
+// `null` : aucun joueur pour ce buzzer. Champ absent ou non textuel : même traitement (constat reporté d'office, aucun hub actuel ne l'envoie).
+class NoPlayerNameWiringTest : public PlayerNameWiringTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+TEST_P(NoPlayerNameWiringTest, TheNextGameWithoutAPlayerGoesBackToTheAccount)
+{
+    StartTheGameOfEmma();
+
+    ExpectNextTopBar(topBar);
+    handler.OnMessageReceived("{\"type\":\"game_started\",\"quiz_name\":\"Autre quiz\",\"question_count\":10" + GetParam() + "}");
+}
+
+INSTANTIATE_TEST_SUITE_P(NullAbsentOrNotAText, NoPlayerNameWiringTest, ::testing::Values(",\"participant_name\":null", "", ",\"participant_name\":42"));
+
 namespace
 {
 // Le câblage de `main.cpp` pour l'état « ce buzzer a buzzé » (US-FW-012 CA-7) : le feedback local réel le pose à l'appui, le rendu réel le lit

@@ -596,6 +596,16 @@ TEST(ScreenPresenterTopBarTest, AuthSuccessOfTheSameAccountKeepsTheNameOfThePlay
     EXPECT_EQ((TopBar{"Camille", false, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
 }
 
+// Né vert (contrat, US-FW-009 CA-2) : un autre compte, ou un `auth_success` sans `username`, repart du compte reçu ; le nom d'un autre joueur ne reste pas.
+TEST(ScreenPresenterTopBarTest, AuthSuccessOfAnotherAccountOrWithoutUsernameForgetsTheNameOfThePlayer)
+{
+    ScreenPresenter presenter;
+    const TopBar visible = TopBar::ForAccount("quiz_buzzer_02").WithPlayerName("Camille").WithLinkCut();
+
+    EXPECT_EQ(TopBar::ForAccount("quiz_buzzer_03"), presenter.TopBarFor(HubMessage{"auth_success"}.WithUsername("quiz_buzzer_03"), visible));
+    EXPECT_EQ(TopBar::ForPlayer(""), presenter.TopBarFor(HubMessage{"auth_success"}, visible));
+}
+
 // La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
 // sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
 TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
@@ -831,6 +841,12 @@ TEST(TopBarTest, TwoTopBarsOfDifferentPlayerColorsAreDifferent)
 {
     EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille").WithPlayerColor(0x7C5CF5u));
     EXPECT_FALSE(TopBar::ForPlayer("Camille").WithPlayerColor(0x5B8DEFu) == TopBar::ForPlayer("Camille"));
+}
+
+// Né vert (contrat) : deux joueurs du même nom sur deux comptes n'ont pas le même bandeau, même quand rien de dessiné ne les distingue.
+TEST(TopBarTest, TwoTopBarsOfDifferentAccountsAreDifferent)
+{
+    EXPECT_FALSE(TopBar::ForAccount("un compte").WithPlayerName("Camille") == TopBar::ForAccount("un autre compte").WithPlayerName("Camille"));
 }
 
 // L'écran de coupure garde le bandeau du dernier nom (US-FW-009 CA-4) : sa pastille aussi.
