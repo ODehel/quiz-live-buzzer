@@ -572,6 +572,16 @@ TEST_P(MessageGivingThePlayerNameTest, PutsTheNameOfThePlayerInPlaceOfTheAccount
     EXPECT_EQ((TopBar{"Camille", true, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
 }
 
+// US-FW-009 CA-2 : un buzzer sans joueur (`null`, donc un nom non lu) revient à son compte et ne garde pas le nom d'une partie précédente.
+TEST_P(MessageGivingThePlayerNameTest, WithoutANamePutsTheAccountBackInPlaceOfTheNameOfAnEarlierGame)
+{
+    ScreenPresenter presenter;
+
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForAccount("quiz_buzzer_02").WithPlayerName("Camille").WithLinkCut());
+
+    EXPECT_EQ((TopBar{"quiz_buzzer_02", true, 0x5B8DEFu, "quiz_buzzer_02"}), topBar);
+}
+
 // La géométrie de la dalle de 800 x 480 px (US-FW-012 CA-5) : sous le bandeau du haut, l'en-tête, la zone du titre et le pied se partagent toute la hauteur,
 // sans reste ni recouvrement ; la zone du titre est la même sur les écrans de rapidité qui en portent une.
 TEST(SpeedOpeningScreenGeometryTest, TheHeaderTheTitleZoneAndTheFooterFillThePanelUnderTheTopBar)
