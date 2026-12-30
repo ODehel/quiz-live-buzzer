@@ -5442,3 +5442,18 @@ Alternatives écartées :
 **Écartés** — un champ de plus dans `VisibleTopBar` ou `LcdRenderer` (le présentateur devrait alors recevoir le compte à part, et deux objets seraient à garder d'accord) ; chercher son nom dans `intermediate_ranking` par `buzzer_username` (trop tard, et `game_completed` ne le porte pas).
 
 **Conséquences** — un nom saisi arrive pour la première fois dans le bandeau : la coupure par « … » (CA-5) devient visible en partie, et un caractère sans glyphe y laisse un blanc (dette « Remplacement des codes sans glyphe »). Si une partie disparaît du hub sans suivante, le nom reste affiché. `game_completed` ne porte toujours pas le compte : dette « Classement final : place du joueur sans compte ». **Constaté sur quatre Advance le 2026-12-30** (`3b14758`) : 32 assertions sur 32, 9 observations sur 9.
+
+## #269 — chore(ci): review every firmware pull request automatically
+
+**Date** : 2026-12-30. **Contexte** — le hub relit chaque PR par un agent Claude (`review.yml`, décisions #261 et #274 du hub) ; Olivier demande la même revue dans le firmware.
+
+**Choix d'Olivier** — **la revue fait partie de la CI du firmware**, comme dans le hub.
+
+**Décisions** (choix de Claude) —
+- **Mécanique reprise telle quelle** : `anthropics/claude-code-action@v1`, `.claude/REVIEW.md` pour la grille, synthèse écrite dans `revue-synthese.md` puis publiée par le workflow, `scripts/review-guard.mjs` rend le job rouge si la synthèse manque, ne commence pas par le titre attendu ou ne nomme pas le commit relu.
+- **Grille propre au C++ embarqué** : frontière `lib/` (portable, testée en natif) et `src/` (adaptateurs Arduino), contraintes de pile, de tas et de flash, protocole (`messages.json`), images de référence, gardes de CI (Sonar, `-Werror=switch`, tests ignorés).
+- **Informative** : elle ne bloque ni n'approuve la PR ; seule l'absence de synthèse fait rougir le job. Brouillons et Dependabot ne sont pas relus.
+
+**Écartés** — une revue dans le job `native-tests` (elle ralentirait la CI et partagerait ses permissions) ; une grille identique à celle du hub (TypeScript, Stryker, `it.each`).
+
+**Conséquences** — Olivier doit créer le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN` ; sans lui le job est rouge. Une PR qui modifie `review.yml` n'est pas relue par l'action (la validation du workflow l'exige).
