@@ -97,14 +97,14 @@ public:
         return TextScreen{text};
     }
 
-    // Le bandeau du haut de l'écran que ce message produit (US-FW-009 CA-1, CA-3 et CA-9) : un `auth_success` crée celui du compte de son `username` (`TopBar::ForAccount`) ;
-    // tout autre message garde le bandeau visible, même nom, même liaison, même couleur.
+    // Le bandeau du haut de l'écran que ce message produit (US-FW-009 CA-1 à CA-3 et CA-9) : un `auth_success` crée celui du compte de son `username` (`TopBar::ForAccount`) ;
+    // `game_started` et `game_resumed` y mettent le nom du joueur, ou y remettent le compte quand le buzzer n'a pas de joueur ; tout autre message garde le bandeau visible, même nom, même liaison, même couleur.
     TopBar TopBarFor(const HubMessage &message, const TopBar &visibleTopBar) const
     {
         if (message.Type() == "auth_success")
             return TopBar::ForAccount(message.Username());
-        if ((message.Type() == "game_started" || message.Type() == "game_resumed") && message.HasParticipantName())
-            return visibleTopBar.WithPlayerName(message.ParticipantName());
+        if (message.Type() == "game_started" || message.Type() == "game_resumed")
+            return visibleTopBar.WithPlayerName(message.HasParticipantName() ? message.ParticipantName() : visibleTopBar.account);
         return visibleTopBar;
     }
 

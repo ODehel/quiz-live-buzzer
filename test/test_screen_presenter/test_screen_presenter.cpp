@@ -527,16 +527,20 @@ TEST_P(MessageKeepingTheTopBarTest, KeepsTheVisibleTopBarWithItsNameItsLinkAndIt
 {
     ScreenPresenter presenter;
 
-    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}, TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut());
+    const TopBar visible = TopBar::ForAccount("quiz_buzzer_01").WithPlayerName("Camille").WithLinkCut();
 
-    EXPECT_EQ(TopBar::ForPlayer("quiz_buzzer_01").WithPlayerColor(0x4DD4E8u).WithLinkCut(), topBar);
+    // Un message qui porte un autre nom (`buzz_locked` : celui qui a buzzé) ne le met pas dans le bandeau (US-FW-009 CA-2).
+    const TopBar topBar = presenter.TopBarFor(HubMessage{GetParam()}.WithParticipantName("Julien"), visible);
+
+    EXPECT_EQ(visible, topBar);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     MessagesKeepingTheTopBar,
     MessageKeepingTheTopBarTest,
-    ::testing::Values("game_resumed", "question_open", "question_title", "question_choices", "question_result",
-                      "timer_tick", "timer_end", "buzz_locked", "buzz_accepted", "answer_received", "unknown_type"));
+    ::testing::Values("question_open", "question_title", "question_choices", "question_result", "question_media",
+                      "timer_tick", "timer_end", "buzz_locked", "buzz_accepted", "buzz_unlocked", "buzz_invalidated", "answer_received",
+                      "intermediate_ranking", "game_completed", "unknown_type"));
 
 TEST(ScreenPresenterTopBarTest, AuthSuccessWithoutUsernameShowsAnEmptyName)
 {
@@ -1117,15 +1121,6 @@ TEST(ScreenPresenterGameStartedTest, AMessageOfAnotherTypeCarryingTheSameFieldsD
     const ScreenModel screen = ScreenOf(presenter, HubMessage{"timer_tick"}.WithQuizName("Quiz").WithQuestionCount(10), false);
 
     EXPECT_FALSE(std::holds_alternative<GameIntroScreen>(screen));
-}
-
-// Le bandeau du haut reste celui de l'`auth_success` (US-FW-019 CA-7) : D5 ne le change pas. Né vert.
-TEST(ScreenPresenterGameStartedTest, KeepsTheVisibleTopBar)
-{
-    ScreenPresenter presenter;
-    const TopBar visible = TopBar::ForPlayer("quiz_buzzer_01");
-
-    EXPECT_EQ(visible, presenter.TopBarFor(HubMessage{"game_started"}.WithQuizName("Quiz").WithQuestionCount(10), visible));
 }
 
 int main(int argc, char **argv)
