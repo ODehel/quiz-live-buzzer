@@ -5477,7 +5477,7 @@ Alternatives écartées :
 
 **Date** : 2026-12-30. **Contexte** — le hub envoie `{"type":"game_abandoned","game_id":"<uuid>"}` aux buzzers et à l'admin quand une partie `OPEN` ou en question est supprimée (hub PR #458, décision hub #299). Le buzzer ignorait le message : il restait sur l'écran de la question, armé.
 
-**Choix d'Olivier** (trois cartes) — **D4 réutilisé** (« En attente du maître du jeu », horloge) ; **le bandeau du haut garde le nom du joueur** ; **le `game_id` n'est pas lu** : le message agit même sans lui. Preuve par tests et images de référence, sans smoke sur carte.
+**Choix d'Olivier** (trois cartes) — **D4 réutilisé** (« En attente du maître du jeu », horloge) ; **le bandeau du haut garde le nom du joueur** ; **le `game_id` n'est pas lu** : le message agit même sans lui. Preuve par tests natifs, sans image neuve et sans smoke sur carte.
 
 **Décisions** (choix de Claude) —
 - **Désarmement par `HubMessageDispatcher::IsDisarming`**, comme `game_started` et `game_completed` ; aucun envoi.
