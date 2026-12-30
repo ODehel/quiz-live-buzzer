@@ -853,7 +853,7 @@ TEST(TopBarNameTest, ATooWideNameIsTheLongestBeginningThatFitsWithTheEllipsis)
     EXPECT_EQ(FitTheTopBarName("Marie-Charlotte Delacroix de Villeneuve"), "Marie-Charlotte Delacroix d…");
 }
 
-// Un début qui, avec « … », mesure exactement la colonne tient : la limite est incluse. « … de L… » mesure 330 px : la colonne les fait sur une dalle de 820 px, 329 sur une dalle de 818 px.
+// Un début qui, avec « … », mesure exactement la colonne tient : la limite est incluse. « Jean-Baptiste Alexandre de L… » mesure 330 px : la colonne les fait sur une dalle de 820 px, 329 sur une dalle de 818 px (la dalle standard donne 320 px : les dalles sont choisies pour viser la limite).
 TEST(TopBarNameTest, ABeginningThatWithTheEllipsisIsExactlyAsWideAsTheColumnFits)
 {
     EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre de La Fontaine", 820), "Jean-Baptiste Alexandre de L…");
