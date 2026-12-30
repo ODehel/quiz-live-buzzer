@@ -5472,3 +5472,19 @@ Alternatives écartées :
 **Écartés** — un écart de 12 px (celui de la pastille, sans lien avec le titre) et de 20 px (coupe trop de noms moyens).
 
 **Conséquences** — dette « … s'arrête à 6 px de Buzz’O’Live » soldée. Non constaté sur la dalle (choix d'Olivier).
+
+## #271 — feat(game): go back to the wait for the game master when the game is abandoned
+
+**Date** : 2026-12-30. **Contexte** — le hub envoie `{"type":"game_abandoned","game_id":"<uuid>"}` aux buzzers et à l'admin quand une partie `OPEN` ou en question est supprimée (hub PR #458, décision hub #299). Le buzzer ignorait le message : il restait sur l'écran de la question, armé.
+
+**Choix d'Olivier** (trois cartes) — **D4 réutilisé** (« En attente du maître du jeu », horloge) ; **le bandeau du haut garde le nom du joueur** ; **le `game_id` n'est pas lu** : le message agit même sans lui. Preuve par tests et images de référence, sans smoke sur carte.
+
+**Décisions** (choix de Claude) —
+- **Désarmement par `HubMessageDispatcher::IsDisarming`**, comme `game_started` et `game_completed` ; aucun envoi.
+- **`game_abandoned` rejoint `clearingMessages` de `LcdRenderer`** : question, en-tête, état « a buzzé » et propositions retenus sont oubliés, comme à un `auth_success`, pour que la partie suivante ne les reprenne pas.
+- **Copie de `docs/protocol/messages.json` mise à jour** (la garde `protocol-drift` ne bloque plus) ; le type est classé « lu » dans `test_protocol`, sans champ requis (`game_id` reste ignoré).
+- **Aucune image de référence neuve** : l'écran est D4, déjà couvert par `waiting-game-master`.
+
+**Écartés** — un écran « Partie abandonnée » (dessin neuf jamais vu sur la dalle) ; remettre le bandeau au compte du buzzer ; ignorer un message sans `game_id` exploitable.
+
+**Conséquences** — un buzzer dont la partie est supprimée revient à l'attente. D4 dit « La partie va bientôt commencer », ce qui est optimiste (constat 5). Dette : le faux hub n'a pas de touche pour ce message, et le dessin n'a jamais été vu après un vrai abandon.
