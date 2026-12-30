@@ -1491,6 +1491,16 @@ TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheNextScreen)
     lcdRenderer.Apply(HubMessage{"question_title"}.WithQuestionIndex(2).WithTitle("Capitale de la France ?"));
 }
 
+// US-FW-019 CA-9 : une partie abandonnée pendant l'attente d'une photo annule son chargement (D4 remplace l'écran, même sous un buzzer armé).
+TEST_F(LcdRendererQuestionImageTest, IsCancelledByAGameAbandoned)
+{
+    EXPECT_CALL(photoRequests, Request(testing::_));
+    lcdRenderer.Apply(QuestionImage());
+
+    EXPECT_CALL(photoRequests, Cancel());
+    lcdRenderer.Apply(HubMessage{"game_abandoned"});
+}
+
 TEST_F(LcdRendererQuestionImageTest, IsCancelledByTheSoundOfTheSameQuestion)
 {
     EXPECT_CALL(photoRequests, Request(testing::_));
