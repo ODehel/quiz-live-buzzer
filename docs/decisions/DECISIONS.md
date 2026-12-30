@@ -5473,7 +5473,7 @@ Alternatives écartées :
 
 **Conséquences** — dette « … s'arrête à 6 px de Buzz’O’Live » soldée. Non constaté sur la dalle (choix d'Olivier).
 
-## #271 — feat(game): go back to the wait for the game master when the game is abandoned
+## #271 — feat(game): return to waiting when the game is abandoned
 
 **Date** : 2026-12-30. **Contexte** — le hub envoie `{"type":"game_abandoned","game_id":"<uuid>"}` aux buzzers et à l'admin quand une partie `OPEN` ou en question est supprimée (hub PR #458, décision hub #299). Le buzzer ignorait le message : il restait sur l'écran de la question, armé.
 
