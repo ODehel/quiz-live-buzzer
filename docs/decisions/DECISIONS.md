@@ -5427,7 +5427,7 @@ Alternatives écartées :
 
 **Conséquences** — une photo en hauteur n'occupe qu'environ 40 % de la largeur de l'écran (317 px pour un ratio 4:5), jugé suffisant par Olivier. Le hub et Angular ne changent pas. **Constaté sur l'Advance le 2026-12-29** (`70ae6c2`) avec deux vraies photos : 19 assertions sur 19, 11 observations sur 11.
 
-## #268 — ci: review every firmware PR automatically
+## #268 — chore(ci): review every firmware pull request automatically
 
 **Date** : 2026-12-30. **Contexte** — le hub relit chaque PR par un agent Claude (`review.yml`, décisions #261 et #274 du hub) ; Olivier demande la même revue dans le firmware.
 
