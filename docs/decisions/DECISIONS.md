@@ -5426,3 +5426,18 @@ Alternatives écartées :
 **Écartés** — le cadre fixe de 764 × 400 px avec des bandes autour de la photo ; aucun cadre ; un recadrage choisi dans Angular.
 
 **Conséquences** — une photo en hauteur n'occupe qu'environ 40 % de la largeur de l'écran (317 px pour un ratio 4:5), jugé suffisant par Olivier. Le hub et Angular ne changent pas. **Constaté sur l'Advance le 2026-12-29** (`70ae6c2`) avec deux vraies photos : 19 assertions sur 19, 11 observations sur 11.
+
+## #268 — ci: review every firmware PR automatically
+
+**Date** : 2026-12-30. **Contexte** — le hub relit chaque PR par un agent Claude (`review.yml`, décisions #261 et #274 du hub) ; Olivier demande la même revue dans le firmware.
+
+**Choix d'Olivier** — **la revue fait partie de la CI du firmware**, comme dans le hub.
+
+**Décisions** (choix de Claude) —
+- **Mécanique reprise telle quelle** : `anthropics/claude-code-action@v1`, `.claude/REVIEW.md` pour la grille, synthèse écrite dans `revue-synthese.md` puis publiée par le workflow, `scripts/review-guard.mjs` rend le job rouge si la synthèse manque, ne commence pas par le titre attendu ou ne nomme pas le commit relu.
+- **Grille propre au C++ embarqué** : frontière `lib/` (portable, testée en natif) et `src/` (adaptateurs Arduino), contraintes de pile, de tas et de flash, protocole (`messages.json`), images de référence, gardes de CI (Sonar, `-Werror=switch`, tests ignorés).
+- **Informative** : elle ne bloque ni n'approuve la PR ; seule l'absence de synthèse fait rougir le job. Brouillons et Dependabot ne sont pas relus.
+
+**Écartés** — une revue dans le job `native-tests` (elle ralentirait la CI et partagerait ses permissions) ; une grille identique à celle du hub (TypeScript, Stryker, `it.each`).
+
+**Conséquences** — Olivier doit créer le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN` ; sans lui le job est rouge. Une PR qui modifie `review.yml` n'est pas relue par l'action (la validation du workflow l'exige).

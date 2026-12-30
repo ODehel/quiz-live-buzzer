@@ -1,0 +1,60 @@
+name: Review
+
+# Revue automatique de chaque PR par Claude, contre la grille de .claude/REVIEW.md (décision #268).
+# Informative : elle ne bloque ni n'approuve la PR. Le job n'est vert que si la synthèse est publiée (décision #268).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Brouillons relus au passage en « prête » ; Dependabot n'a pas le secret et serait refusé comme robot.
+    if: github.event.pull_request.draft == false && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Une synthèse portée par la branche ne doit pas passer pour celle de la revue.
+      - name: Clear any summary from the branch
+        run: rm -rf revue-synthese.md
+      - name: Review against the Buzz'O'Live grid
+        id: review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            HEAD SHA: ${{ github.event.pull_request.head.sha }}
+
+            Tu es l'agent REVUE de Buzz'O'Live. Lis .claude/REVIEW.md et applique sa grille à cette PR,
+            puis écris la synthèse et publie les commentaires en ligne comme il le décrit.
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --permission-mode default
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Edit(/revue-synthese.md),Bash(git log:*),Bash(git show:*),Bash(git diff:*),mcp__github_inline_comment__create_inline_comment"
+      # Publiée par le workflow : un corps multi-ligne passé à gh par Claude pouvait être refusé sans faire rougir le job.
+      - name: Publish the summary, or fail
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/review-guard.mjs
+          gh pr comment "$PR_NUMBER" --body-file revue-synthese.md
