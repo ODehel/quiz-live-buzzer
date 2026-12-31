@@ -5501,4 +5501,4 @@ Alternatives écartées :
 
 **Écartés** — un smoke sur carte (demandé sans) ; une extension de `fake-hub.ps1`.
 
-**Conséquences** — dette « reconnexion après la fin » (US-FW-018 constat 4) levée en natif ; reste jamais constaté sur la dalle ni avec le vrai hub.
+**Conséquences** — le constat 4 de US-FW-018 est à jour ; `DEBTS.md` n'est pas touché (l'entrée « Classements maquettés… » cite encore la reconnexion après la fin, à scinder dans une session à part) ; reste jamais constaté sur la dalle ni avec le vrai hub.
