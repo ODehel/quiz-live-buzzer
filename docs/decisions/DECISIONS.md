@@ -5488,3 +5488,17 @@ Alternatives écartées :
 **Écartés** — un écran « Partie abandonnée » (dessin neuf jamais vu sur la dalle) ; remettre le bandeau au compte du buzzer ; ignorer un message sans `game_id` exploitable.
 
 **Conséquences** — un buzzer dont la partie est supprimée revient à l'attente. D4 dit « La partie va bientôt commencer », ce qui est optimiste (constat 5). Dette : le faux hub n'a pas de touche pour ce message, et le dessin n'a jamais été vu après un vrai abandon.
+
+## #272 — test(websocket): show the final ranking replayed to a reconnecting buzzer
+
+**Date** : 2026-12-31. **Contexte** — depuis la PR 459 du hub (US-019 CA-54, décision hub #300), un buzzer qui se reconnecte alors que la dernière partie est `COMPLETED` reçoit de nouveau `game_completed`, seul, juste après l'`auth_success`, parfois longtemps après la fin. Dette nommée par le hub : le firmware n'avait pas été lu sur ce cas.
+
+**Constat** — le firmware l'accepte déjà : ni état de partie, ni horloge, ni « authentifié » ne refuse le message ; D4 s'affiche à l'`auth_success` puis le podium le remplace (CA-2). Aucun code de production changé, donc `test` et non `fix`.
+
+**Preuve** — `ReplayedGameCompletedWiringTest` (`test_connection`, vrai `ConnectionEventHandler`, vrai `LcdRenderer`, `RetainingScreen`) : (1) buzzer qui se connecte après la fin : D4 puis podium ; (2) coupure au milieu d'une question, reconnexion, rejeu : le podium remplace l'écran de coupure, bandeau du compte sans liaison coupée ; (3) podium déjà affiché, coupure, reconnexion : le rejeu remontre le podium. Mutant joué : `ScreenPresenter` qui ignore `game_completed` fait échouer 3 des 3 tests.
+
+**Décisions** (choix de Claude) — pas de test du désarmement après rejeu : l'`auth_success` efface déjà l'armement, le test serait vide (le désarmement en direct reste prouvé par `GameCompletedWiringTest`). Pas de test « longtemps après » : le firmware n'a aucune horloge sur ce chemin, la durée n'a pas de prise.
+
+**Écartés** — un smoke sur carte (demandé sans) ; une extension de `fake-hub.ps1`.
+
+**Conséquences** — dette « reconnexion après la fin » (US-FW-018 constat 4) levée en natif ; reste jamais constaté sur la dalle ni avec le vrai hub.

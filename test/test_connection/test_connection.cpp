@@ -1692,6 +1692,45 @@ TEST_F(GameCompletedWiringTest, TheConnectionLostScreenAfterThePodiumDimsItsRows
     handler.OnConnectionLost();
 }
 
+// `game_completed` rejoué par le hub à un buzzer qui se reconnecte après la fin de la partie (hub US-019 CA-54, PR 459) : il arrive juste après l'`auth_success`,
+// parfois longtemps après la fin, avec ou sans siège. Le firmware n'a ni horloge ni état de partie qui le refuse : le podium doit s'afficher comme en direct (US-FW-018 CA-2, CA-6).
+class ReplayedGameCompletedWiringTest : public GameCompletedWiringTest
+{
+};
+
+TEST_F(ReplayedGameCompletedWiringTest, ABuzzerThatConnectsAfterTheEndOfTheGameShowsThePodiumAfterTheWaitingScreen)
+{
+    ::testing::InSequence inSequence;
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{WaitingScreen{"En attente du maître du jeu", "La partie va bientôt commencer", WaitingSymbol::Kind::Clock}})).Times(1);
+    EXPECT_CALL(mockScreen, Display(topBar, podium)).Times(1);
+
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(gameCompleted);
+}
+
+TEST_F(ReplayedGameCompletedWiringTest, TheReplayAfterALossInTheMiddleOfAQuestionReplacesTheCutOffScreenAndRestoresTheLink)
+{
+    ArmAnMcqQuestion();
+    handler.OnConnectionLost();
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    EXPECT_CALL(mockScreen, Display(topBar, podium)).Times(1);
+
+    handler.OnMessageReceived(gameCompleted);
+}
+
+TEST_F(ReplayedGameCompletedWiringTest, EachReconnectionAfterThePodiumShowsItAgainInsteadOfTheWaitingScreenAlone)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived(gameCompleted);
+    handler.OnConnectionLost();
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+
+    EXPECT_CALL(mockScreen, Display(topBar, podium)).Times(1);
+
+    handler.OnMessageReceived(gameCompleted);
+}
+
 // `game_started` de bout en bout, câblage de `main.cpp` (US-FW-019 CA-2 à CA-5) : le message JSON du hub, lu puis rendu et aiguillé. Nés verts (contrats), mutés dans la PR.
 class GameStartedWiringTest : public ConnectionLostRenderingTest
 {
