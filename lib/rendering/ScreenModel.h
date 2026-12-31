@@ -304,15 +304,17 @@ struct RankingRow
     }
 };
 
-// Le podium de `game_completed` (US-FW-018 CA-2) : l'en-tête et les lignes du classement dans l'ordre du hub.
+// Le podium de `game_completed` (US-FW-018 CA-2) : l'en-tête et les trois premières lignes du classement dans l'ordre du hub puis, si le buzzer est reconnu hors de ces trois lignes
+// (un ex æquo de la 3e place, ou tout joueur au-delà), sa propre ligne `buzzerRow` dans la bande du bas.
 struct PodiumScreen
 {
     std::string title;
     std::vector<RankingRow> rows;
+    std::optional<RankingRow> buzzerRow = std::nullopt;
 
     bool operator==(const PodiumScreen &other) const
     {
-        return title == other.title && rows == other.rows;
+        return title == other.title && rows == other.rows && buzzerRow == other.buzzerRow;
     }
 };
 
@@ -342,6 +344,7 @@ struct DimmedScreen
     std::vector<std::string> zoneTexts = {};
     std::optional<size_t> highlightedZone = std::nullopt;
     std::vector<RankingRow> podium = {};
+    std::optional<RankingRow> podiumBuzzerRow = std::nullopt; // la ligne du buzzer hors du podium, à sa place de l'écran vivant (US-FW-015 CA-2, US-FW-018 CA-2)
     std::string title = ""; // l'écran d'ouverture, « À toi ! » ou « X a buzzé » : le titre retenu seul, sans bandeau ni pied
     bool timeUp = false; // « Trop tard » : l'anneau vide au-dessus de `text`, le libellé (US-FW-015 CA-2, décision #128 Q3), à leur place de l'écran vivant
     std::string answer = ""; // le résultat d'une question de rapidité : la réponse attendue seule, sans bandeau d'état ni « Bonne réponse » (US-FW-015 CA-2, décision #118 Q2)
@@ -351,7 +354,7 @@ struct DimmedScreen
 
     bool operator==(const DimmedScreen &other) const
     {
-        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting && gameIntro == other.gameIntro && ranking == other.ranking;
+        return text == other.text && zoneTexts == other.zoneTexts && highlightedZone == other.highlightedZone && podium == other.podium && podiumBuzzerRow == other.podiumBuzzerRow && title == other.title && timeUp == other.timeUp && answer == other.answer && waiting == other.waiting && gameIntro == other.gameIntro && ranking == other.ranking;
     }
 };
 

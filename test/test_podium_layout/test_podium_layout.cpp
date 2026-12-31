@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 #include "FontMetrics.h"
@@ -216,6 +217,27 @@ TEST(PodiumBandGeometryTest, TheBandStartsAtY124FourPixelsBelowTheHeaderThatEnds
     EXPECT_EQ(120, HeaderBand::Bottom);
     EXPECT_EQ(124, PodiumLayout::BandTop);
     EXPECT_EQ(4, PodiumLayout::HeaderGap);
+}
+
+// La ligne du buzzer reconnu hors des trois marches (US-FW-018 CA-2) : dans la bande du bas, de y 380 à y 480, centrée (12 px de chaque côté), la même ligne que le classement intermédiaire (cercle neutre, rang en blanc).
+TEST_F(PodiumLayoutTest, TheRowOfTheBuzzerBelowThePodiumIsCentredInTheBottomBand)
+{
+    const std::optional<RankingRowBox> box = layout.BuzzerRow(RankingRow{3, "Louis", 0});
+
+    ASSERT_TRUE(box.has_value());
+    EXPECT_EQ(392, box->top);
+    EXPECT_EQ(PodiumLayout::BandBottom + 12, box->top);
+    EXPECT_EQ(480, box->top + box->height + 12);
+    EXPECT_EQ("3", box->rank);
+    EXPECT_EQ("Louis", box->name);
+    EXPECT_EQ("0 pts", box->score);
+    EXPECT_EQ(Palette::NeutralCircle, box->circleColor);
+    EXPECT_EQ(Palette::White, box->rankColor);
+}
+
+TEST_F(PodiumLayoutTest, NoRowForTheBuzzerLeavesTheBottomBandEmpty)
+{
+    EXPECT_FALSE(layout.BuzzerRow(std::nullopt).has_value());
 }
 
 int main(int argc, char **argv)

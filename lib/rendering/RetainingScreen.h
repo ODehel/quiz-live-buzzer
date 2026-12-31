@@ -114,7 +114,7 @@ public:
                        [this, &topBar](const PairingScreen &pairingScreen) { Forward(topBar, pairingScreen); },
                        [this, &topBar](const PodiumScreen &podiumScreen)
                        {
-                           dimmed = DimmedScreen{"", {}, std::nullopt, podiumScreen.rows};
+                           dimmed = DimmedScreen{"", {}, std::nullopt, podiumScreen.rows, podiumScreen.buzzerRow};
                            Forward(topBar, podiumScreen);
                        },
                        [this, &topBar](const SpeedOpeningScreen &openingScreen)

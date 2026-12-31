@@ -73,7 +73,7 @@ public:
         if (message.Type() == "game_started" && message.HasQuizName() && message.HasQuestionCount())
             return GameIntroScreen{message.QuizName(), displayState.QuestionCountLabel(message.QuestionCount())};
         if (message.Type() == "game_completed" && message.HasRanking())
-            return PodiumFor(message);
+            return PodiumFor(message, context.buzzerUsername);
         // Un buzzer armé ignore `intermediate_ranking` en entier (US-FW-017 CA-5) ; un buzzer Inerte, y compris après sa réponse, son buzz ou invalidé, en remplace son écran (CA-2).
         if (message.Type() == "intermediate_ranking" && message.HasRanking())
             return context.questionArmed ? ScreenModel{ScreenUnchanged{}} : RankingFor(message, context.buzzerUsername);
@@ -210,24 +210,23 @@ private:
         return rows;
     }
 
-    ScreenModel RankingFor(const HubMessage &message, const std::string &buzzerUsername) const
+    // Le buzzer est reconnu par l'égalité exacte de son `username` avec le `buzzer_username` d'une ligne : seules les lignes sous les trois premières comptent, une ligne du podium n'en ajoute pas (US-FW-017 CA-4, US-FW-018 CA-2).
+    static std::optional<RankingRow> RowBelowThePodiumOf(const std::vector<RankingLine> &ranking, const std::string &buzzerUsername)
     {
-        RankingScreen ranking{displayState.RankingTitle(), FirstRows(message.Ranking())};
-        // Le buzzer est reconnu par l'égalité exacte de son `username` avec le `buzzer_username` d'une ligne : seules les lignes sous les trois premières comptent, une ligne du podium n'en ajoute pas (US-FW-017 CA-4).
-        for (size_t i = Palette::PlaceCount; i < message.Ranking().size(); ++i)
-        {
-            if (message.Ranking()[i].buzzerUsername == buzzerUsername)
-            {
-                ranking.buzzerRow = RowOf(message.Ranking()[i]);
-                break;
-            }
-        }
-        return ranking;
+        for (size_t i = Palette::PlaceCount; i < ranking.size(); ++i)
+            if (ranking[i].buzzerUsername == buzzerUsername)
+                return RowOf(ranking[i]);
+        return std::nullopt;
     }
 
-    ScreenModel PodiumFor(const HubMessage &message) const
+    ScreenModel RankingFor(const HubMessage &message, const std::string &buzzerUsername) const
     {
-        return PodiumScreen{displayState.PodiumTitle(), FirstRows(message.Ranking())};
+        return RankingScreen{displayState.RankingTitle(), FirstRows(message.Ranking()), RowBelowThePodiumOf(message.Ranking(), buzzerUsername)};
+    }
+
+    ScreenModel PodiumFor(const HubMessage &message, const std::string &buzzerUsername) const
+    {
+        return PodiumScreen{displayState.PodiumTitle(), FirstRows(message.Ranking()), RowBelowThePodiumOf(message.Ranking(), buzzerUsername)};
     }
 };
 
