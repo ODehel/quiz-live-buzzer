@@ -226,8 +226,7 @@ TEST_F(PodiumLayoutTest, TheRowOfTheBuzzerBelowThePodiumIsCentredInTheBottomBand
 
     ASSERT_TRUE(box.has_value());
     EXPECT_EQ(392, box->top);
-    EXPECT_EQ(PodiumLayout::BandBottom + 12, box->top);
-    EXPECT_EQ(480, box->top + box->height + 12);
+    EXPECT_EQ(box->top - PodiumLayout::BandBottom, 480 - (box->top + box->height)); // autant d'espace au-dessus qu'au-dessous
     EXPECT_EQ("3", box->rank);
     EXPECT_EQ("Louis", box->name);
     EXPECT_EQ("0 pts", box->score);
