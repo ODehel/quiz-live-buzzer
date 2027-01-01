@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <string>
+#include "Clock.h"
 #include "ConnectionEventListener.h"
 #include "ConnectionOpener.h"
 #include "HubAddress.h"
@@ -21,20 +22,30 @@ private:
     HubSearch &hubSearch;
     HubLocation &hubLocation;
     ConnectionOpener &connectionOpener;
+    Clock &clock;
     bool isConnectionLost = false;
+    std::optional<unsigned long> movedAt;
+
+    // Le temps laissé à une adresse adoptée : un essai entier au pire (5 s de connexion, 5 s de TLS, 5 s d'en-tête). Avec deux machines qui répondent,
+    // la réponse de l'une couperait sinon la connexion en train de s'ouvrir vers l'autre, sans fin.
+    static constexpr unsigned long MoveMilliseconds = 15000;
 
     void FollowTheHub()
     {
         const std::optional<HubAddress> hub = hubSearch.Poll();
         if (!hub || *hub == hubLocation.Get())
             return;
+        const unsigned long now = clock.NowMilliseconds();
+        if (movedAt && now - *movedAt < MoveMilliseconds)
+            return;
+        movedAt = now;
         hubLocation.Set(*hub);
         connectionOpener.Open();
     }
 
 public:
-    HubRelocation(ConnectionEventListener &connectionEventListener, SessionPoller &sessionPoller, HubSearch &hubSearch, HubLocation &hubLocation, ConnectionOpener &connectionOpener)
-        : connectionEventListener(connectionEventListener), sessionPoller(sessionPoller), hubSearch(hubSearch), hubLocation(hubLocation), connectionOpener(connectionOpener)
+    HubRelocation(ConnectionEventListener &connectionEventListener, SessionPoller &sessionPoller, HubSearch &hubSearch, HubLocation &hubLocation, ConnectionOpener &connectionOpener, Clock &clock)
+        : connectionEventListener(connectionEventListener), sessionPoller(sessionPoller), hubSearch(hubSearch), hubLocation(hubLocation), connectionOpener(connectionOpener), clock(clock)
     {
     }
 

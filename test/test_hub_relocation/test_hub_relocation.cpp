@@ -121,7 +121,7 @@ protected:
     HubLocation hubLocation{lock};
     RecordingConnectionOpener connectionOpener{hubLocation};
     RecordingConnection connection;
-    HubRelocation hubRelocation{connection, connection, hubSearch, hubLocation, connectionOpener};
+    HubRelocation hubRelocation{connection, connection, hubSearch, hubLocation, connectionOpener, clock};
 
     void SetUp() override
     {
@@ -262,7 +262,7 @@ public:
 TEST_F(HubRelocationTest, AsksBeforeTheTurnOfTheSession)
 {
     RequestCountingSession session{socket};
-    HubRelocation relocationOfTheSession{connection, session, hubSearch, hubLocation, connectionOpener};
+    HubRelocation relocationOfTheSession{connection, session, hubSearch, hubLocation, connectionOpener, clock};
 
     relocationOfTheSession.OnConnectionLost();
     relocationOfTheSession.PollSession();

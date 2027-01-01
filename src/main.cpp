@@ -214,7 +214,7 @@ WebSocketConnectionOpener webSocketConnectionOpener{client, hubLocation, buzzerC
 // Le hub est cherché par les mêmes demandes au démarrage (`hubDiscovery`, bloquant) et pendant une coupure (`hubRelocation`, un tour à la fois), jamais en même temps.
 WiFiUdpDiscoverySocket discoverySocket;
 HubSearch hubSearch{discoverySocket, arduinoClock};
-HubRelocation hubRelocation{connectionEventHandler, connectionEventHandler, hubSearch, hubLocation, webSocketConnectionOpener};
+HubRelocation hubRelocation{connectionEventHandler, connectionEventHandler, hubSearch, hubLocation, webSocketConnectionOpener, arduinoClock};
 BuzzerEventTranslator buzzerEventTranslator{hubRelocation};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
 // Un tour de réseau : le WebSocket, la recherche du hub pendant une coupure, puis le login en vol (résultat, délai de 5 s).
