@@ -16,6 +16,7 @@ private:
     HubSearch &hubSearch;
     HubLocation &hubLocation;
     ConnectionOpener &connectionOpener;
+    bool isConnectionLost = false;
 
 public:
     HubRelocation(ConnectionEventListener &, SessionPoller &, HubSearch &hubSearch, HubLocation &hubLocation, ConnectionOpener &connectionOpener)
@@ -29,6 +30,7 @@ public:
 
     void OnConnectionLost() override
     {
+        isConnectionLost = true;
     }
 
     void OnMessageReceived(const std::string &) override
@@ -37,6 +39,8 @@ public:
 
     void PollSession() override
     {
+        if (!isConnectionLost)
+            return;
         const std::optional<HubAddress> hub = hubSearch.Poll();
         if (!hub || *hub == hubLocation.Get())
             return;
