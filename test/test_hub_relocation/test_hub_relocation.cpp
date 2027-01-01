@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
 #include <vector>
 #include "../mocks/ConfigurationFakes.h"
@@ -175,6 +176,64 @@ TEST_F(HubRelocationTest, PassesEveryEventOnToTheConnection)
     hubRelocation.PollSession();
 
     EXPECT_EQ(connection.received, (std::vector<std::string>{"lost", "poll", "established", "message", "poll"}));
+}
+
+// Chaque coupure est une nouvelle recherche : la demande part aussitôt, même moins d'une seconde après la dernière, et le hub est suivi aussi souvent qu'il bouge.
+TEST_F(HubRelocationTest, FollowsTheHubAgainAtTheNextLoss)
+{
+    socket.Schedule(100, HubAnswerText, NewHub.host);
+    hubRelocation.OnConnectionLost();
+    RunUntil(200);
+    hubRelocation.OnConnectionEstablished();
+    socket.Schedule(300, HubAnswerText, OldHub.host);
+
+    hubRelocation.OnConnectionLost();
+    RunUntil(300);
+
+    EXPECT_EQ(socket.sent, (std::vector<SentRequest>{RequestAt(0), RequestAt(200)}));
+    EXPECT_EQ(connectionOpener.openedTowards, (std::vector<HubAddress>{NewHub, OldHub}));
+}
+
+// Le même PC, un autre port : c'est aussi un hub qui a bougé.
+TEST_F(HubRelocationTest, FollowsTheHubToAnotherPort)
+{
+    socket.Schedule(100, R"({"service":"buzzolive-hub","port":3100})", OldHub.host);
+
+    hubRelocation.OnConnectionLost();
+    RunUntil(100);
+
+    EXPECT_EQ(connectionOpener.openedTowards, (std::vector<HubAddress>{HubAddress{OldHub.host, 3100}}));
+}
+
+// Une session qui note combien de demandes étaient parties quand son tour est venu.
+class RequestCountingSession : public SessionPoller
+{
+private:
+    const FakeDiscoverySocket &socket;
+
+public:
+    size_t requestsBeforeItsTurn = 0;
+
+    explicit RequestCountingSession(const FakeDiscoverySocket &socket) : socket(socket)
+    {
+    }
+
+    void PollSession() override
+    {
+        requestsBeforeItsTurn = socket.sent.size();
+    }
+};
+
+// US-FW-006 CA-10 : la session peut arrêter le réseau (login refusé) ; la demande part avant elle, jamais après.
+TEST_F(HubRelocationTest, AsksBeforeTheTurnOfTheSession)
+{
+    RequestCountingSession session{socket};
+    HubRelocation relocationOfTheSession{connection, session, hubSearch, hubLocation, connectionOpener};
+
+    relocationOfTheSession.OnConnectionLost();
+    relocationOfTheSession.PollSession();
+
+    EXPECT_EQ(session.requestsBeforeItsTurn, 1u);
 }
 
 int main(int argc, char **argv)
