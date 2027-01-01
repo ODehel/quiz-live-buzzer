@@ -24,6 +24,12 @@ public:
         hub = newHub;
     }
 
+    // Vrai si `hub` n'est ni l'adresse ni le port connus : la règle « une réponse venue d'ailleurs », écrite une fois pour la coupure (CA-8) et le login (CA-9).
+    bool IsElsewhere(const HubAddress &other) const
+    {
+        return !(other == Get());
+    }
+
     HubAddress Get() const
     {
         const std::lock_guard<TaskLock> guard(taskLock);

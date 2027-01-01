@@ -5532,3 +5532,20 @@ Alternatives écartées :
 **Écartés** — mDNS (déjà écarté par la #239) ; enregistrer la dernière adresse en flash ; une adresse fixe réservée dans la box (chaque emprunteur devrait la régler).
 
 **Conséquences** — US-FW-006 CA-13 et US-FW-023 CA-8. Un `connect()` vers l'ancienne adresse, désormais muette, peut encore bloquer `loop()` 5 s s'il part avant la réponse. Dettes : « Hub à une autre adresse : non constaté sur l'Advance », « Hub qui bouge pendant le login du démarrage », « Sons et photos après un changement d'adresse du PC ».
+
+## #275 — fix(reconnection): find a moved hub during startup
+
+**Date** : 2027-01-01. **Contexte** — les réessais du login de `setup()` gardaient l'adresse trouvée au démarrage, sans fin : un hub relancé ailleurs (ou sur un autre port) pendant ce temps obligeait à rallumer le buzzer (dette nommée par la #274). **Complète** la #274.
+
+**Choix d'Olivier** — la cible (chat du projet, 2027-01-01). Les choix ci-dessous sont de Claude, sans question posée.
+
+**Décisions** —
+- **La recherche se fait pendant l'attente entre deux essais**, jamais avant le premier : un démarrage normal n'envoie aucune demande de plus. Le login n'est pas touché.
+- **`HubFollowingSleeper`** enveloppe l'attente (`Sleeper`) de `TokenAcquisition` : `TokenAcquisition` et ses tests ne changent pas ; une seule écriture du contrat UDP reste `HubSearch`.
+- **Une réponse venue d'ailleurs arrête l'attente** : l'essai suivant part aussitôt vers la nouvelle adresse, sans attendre la fin des 5 s.
+- **Pas de délai de 15 s** (contraire de CA-8) : un essai de login bloque `setup()` au moins le temps de son échec, deux hubs qui répondent ne peuvent donc pas se disputer le buzzer plus vite qu'un essai par tour.
+- **Socket fermée à la fin de chaque attente** : rien ne reste ouvert pendant un `POST`, et la demande suivante part aussitôt à l'attente d'après.
+
+**Écartés** — chercher avant chaque essai (une demande de plus à chaque démarrage, pour rien) ; changer le constructeur de `TokenAcquisition` (14 tests à réécrire sans gain).
+
+**Conséquences** — US-FW-023 CA-9. Un `POST` en cours vers l'ancienne adresse va au bout de ses délais (jusqu'à 15 s) avant que la nouvelle soit lue. Câblage dans `main.cpp` sans test natif : dette « Hub à une autre adresse : non constaté sur l'Advance ».
