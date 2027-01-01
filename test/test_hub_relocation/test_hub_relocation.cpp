@@ -154,6 +154,17 @@ TEST_F(HubRelocationTest, AsksNothingBeforeALoss)
     EXPECT_EQ(socket.openCount, 0);
 }
 
+TEST_F(HubRelocationTest, StopsAskingOnceAConnectionIsEstablished)
+{
+    hubRelocation.OnConnectionLost();
+    RunUntil(1500);
+    hubRelocation.OnConnectionEstablished();
+    RunUntil(5000);
+
+    EXPECT_EQ(socket.sent, (std::vector<SentRequest>{RequestAt(0), RequestAt(1000)}));
+    EXPECT_FALSE(socket.isOpen);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
