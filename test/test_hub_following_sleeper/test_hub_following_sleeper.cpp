@@ -93,14 +93,14 @@ TEST_F(HubFollowingSleeperTest, ClosesTheSearchOnceAHubIsAdopted)
     EXPECT_FALSE(socket.isOpen);
 }
 
-TEST_F(HubFollowingSleeperTest, AsksAtOnceAtTheNextWait)
+TEST_F(HubFollowingSleeperTest, AsksAtOnceAtTheNextWaitEvenWithinASecondOfTheLastRequest)
 {
-    sleeper.Sleep(5000);
+    sleeper.Sleep(300);
     socket.sent.clear();
 
-    sleeper.Sleep(5000);
+    sleeper.Sleep(300);
 
-    EXPECT_EQ(socket.sent.front(), RequestAt(5100));
+    EXPECT_EQ(socket.sent, std::vector<SentRequest>{RequestAt(400)});
 }
 
 TEST_F(HubFollowingSleeperTest, WaitsTheWholeDelayWhenItIsNotAMultipleOfASlice)
