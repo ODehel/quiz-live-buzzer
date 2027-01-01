@@ -165,6 +165,18 @@ TEST_F(HubRelocationTest, StopsAskingOnceAConnectionIsEstablished)
     EXPECT_FALSE(socket.isOpen);
 }
 
+// La recherche s'ajoute au gestionnaire de connexion : il reçoit tout, la perte et les tours compris.
+TEST_F(HubRelocationTest, PassesEveryEventOnToTheConnection)
+{
+    hubRelocation.OnConnectionLost();
+    hubRelocation.PollSession();
+    hubRelocation.OnConnectionEstablished();
+    hubRelocation.OnMessageReceived("message");
+    hubRelocation.PollSession();
+
+    EXPECT_EQ(connection.received, (std::vector<std::string>{"lost", "poll", "established", "message", "poll"}));
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
