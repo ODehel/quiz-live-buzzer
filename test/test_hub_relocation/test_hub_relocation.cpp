@@ -43,6 +43,19 @@ TEST(HubLocationTest, KeepsTheAddressReadWhenAnotherTaskWritesRightAfter)
     EXPECT_EQ(hubLocation.Get(), NewHub);
 }
 
+TEST(HubLocationTest, GivesTheNewAddressToTheTaskThatWaitedForTheWrite)
+{
+    FakeTaskLock lock;
+    HubLocation hubLocation{lock};
+    hubLocation.Set(OldHub);
+    HubAddress readByTheOtherTask;
+    lock.afterUnlock = [&] { readByTheOtherTask = hubLocation.Get(); };
+
+    hubLocation.Set(NewHub);
+
+    EXPECT_EQ(readByTheOtherTask, NewHub);
+}
+
 // Le WebSocket, réduit aux adresses vers lesquelles il a été ouvert.
 class RecordingConnectionOpener : public ConnectionOpener
 {
@@ -185,12 +198,33 @@ TEST_F(HubRelocationTest, FollowsTheHubAgainAtTheNextLoss)
     hubRelocation.OnConnectionLost();
     RunUntil(200);
     hubRelocation.OnConnectionEstablished();
-    socket.Schedule(300, HubAnswerText, OldHub.host);
+    clock.SetNow(60000);
+    hubRelocation.OnConnectionLost();
+    RunUntil(60000);
+    hubRelocation.OnConnectionEstablished();
+    socket.Schedule(60300, HubAnswerText, OldHub.host);
 
     hubRelocation.OnConnectionLost();
-    RunUntil(300);
+    clock.SetNow(60200);
+    RunUntil(60300);
 
-    EXPECT_EQ(socket.sent, (std::vector<SentRequest>{RequestAt(0), RequestAt(200)}));
+    EXPECT_EQ(socket.sent, (std::vector<SentRequest>{RequestAt(0), RequestAt(60000), RequestAt(60200)}));
+    EXPECT_EQ(connectionOpener.openedTowards, (std::vector<HubAddress>{NewHub, OldHub}));
+}
+
+// Deux machines répondent (un second hub sur le réseau) : chaque adresse adoptée a 15 s pour aboutir, sinon la réponse de l'autre couperait sans fin la connexion en train de s'ouvrir.
+TEST_F(HubRelocationTest, LeavesFifteenSecondsToAnAdoptedAddressBeforeMovingAgain)
+{
+    socket.Schedule(100, HubAnswerText, NewHub.host);
+    socket.Schedule(1100, HubAnswerText, OldHub.host);
+    socket.Schedule(15000, HubAnswerText, OldHub.host);
+    socket.Schedule(15100, HubAnswerText, OldHub.host);
+
+    hubRelocation.OnConnectionLost();
+    RunUntil(15000);
+    EXPECT_EQ(connectionOpener.openedTowards, std::vector<HubAddress>{NewHub});
+    RunUntil(15100);
+
     EXPECT_EQ(connectionOpener.openedTowards, (std::vector<HubAddress>{NewHub, OldHub}));
 }
 
