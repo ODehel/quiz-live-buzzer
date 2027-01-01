@@ -33,7 +33,7 @@ private:
     void FollowTheHub()
     {
         const std::optional<HubAddress> hub = hubSearch.Poll();
-        if (!hub || *hub == hubLocation.Get())
+        if (!hub || !hubLocation.IsElsewhere(*hub))
             return;
         const unsigned long now = clock.NowMilliseconds();
         if (movedAt && now - *movedAt < MoveMilliseconds)

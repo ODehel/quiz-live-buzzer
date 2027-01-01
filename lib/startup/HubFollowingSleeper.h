@@ -23,7 +23,7 @@ private:
     bool AdoptsAnotherHub()
     {
         const std::optional<HubAddress> hub = hubSearch.Poll();
-        if (!hub || *hub == hubLocation.Get())
+        if (!hub || !hubLocation.IsElsewhere(*hub))
             return false;
         hubLocation.Set(*hub);
         return true;
