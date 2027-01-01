@@ -96,6 +96,7 @@
 #include "PairingScreenDisplay.h"
 #include "HubLocation.h"
 #include "HubDiscovery.h"
+#include "HubFollowingSleeper.h"
 #include "HubRelocation.h"
 #include "HubSearch.h"
 #include "NetworkStartup.h"
@@ -245,8 +246,9 @@ std::string buzzerName;
 ArduinoWifiStation wifiStation;
 PairingScreenDisplay pairingScreenDisplay{tappableZonesScreen, buzzerName};
 StationConnection stationConnection{wifiStation, initScreenDisplay, pairingScreenDisplay, arduinoClock, pollingSleeper};
-// Le login de `setup()` attend le Wi-Fi avant chaque essai, par `stationConnection`.
-TokenAcquisition tokenAcquisition{httpTokenFetcher, stationConnection, pollingSleeper, LOGIN_RETRY_DELAY_MS};
+// Le login de `setup()` attend le Wi-Fi avant chaque essai, par `stationConnection`, et cherche le hub pendant l'attente entre deux essais (US-FW-023 CA-9).
+HubFollowingSleeper loginRetrySleeper{pollingSleeper, hubSearch, hubLocation};
+TokenAcquisition tokenAcquisition{httpTokenFetcher, stationConnection, loginRetrySleeper, LOGIN_RETRY_DELAY_MS};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS, HUB_HEARTBEAT};
 // L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
