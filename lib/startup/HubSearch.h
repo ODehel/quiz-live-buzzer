@@ -61,6 +61,8 @@ public:
 
     void Stop()
     {
+        if (!isOpen)
+            return;
         socket.Close();
         isOpen = false;
         askedAt.reset();
