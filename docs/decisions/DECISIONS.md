@@ -5523,6 +5523,7 @@ Alternatives écartées :
 - **La recherche commence dès la perte**, pas après plusieurs échecs : la bibliothèque attend 5 s avant de réessayer, la réponse du hub arrive en général avant.
 - **L'écran ne dit rien de la recherche** : « Reconnexion… » reste vrai, et l'écran de coupure est dessiné une seule fois (US-FW-015 CA-1).
 - **Seule une réponse différente agit** ; la même adresse laisse la bibliothèque à son rythme, sous la limite du hub (15 connexions par minute).
+- **15 s entre deux changements d'adresse** (relevé par la revue) : avec deux hubs sur le réseau, la réponse de l'un coupait la connexion en train de s'ouvrir vers l'autre, sans fin. 15 s couvrent un essai entier au pire.
 - **`HubSearch`**, un tour de recherche sans attente, extrait de `HubDiscovery` : une seule écriture du contrat UDP pour le démarrage et la coupure.
 - **`HubRelocation` enveloppe `ConnectionEventHandler`** au lieu de le modifier.
 - **`HubLocation` sous verrou** : depuis que l'adresse peut changer en jeu, la tâche du login pourrait la lire pendant l'écriture.
