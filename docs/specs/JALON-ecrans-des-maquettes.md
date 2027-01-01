@@ -142,7 +142,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre ; **palette d'abord**. Cha
 
 ## 9. Dettes nommées par le jalon
 
-Voir `DEBTS.md` : « Logo de l'init : format et poids non décidés » (condition : décision sur le format et le poids du logo) ; « Écrans maquettés pilotés par des messages non émis » (`start-05` et `rank-01*` visés depuis par le jalon « ambiance de partie » ; restent `rank-03` et `pre-*` ; condition : le hub émet `game_end`, `question_media`) ; « Réactions, animations et chrono inchangés par le jalon des maquettes » (US-FW-014, US-FW-016, #99) ; « Un seul vrai buzzer pour les smoke » (condition : un deuxième CrowPanel) ; « Écrans des maquettes : points de rendu à trancher (S1 à S9) » (§5) ; et les entrées « … : habillage de la maquette reporté », réduites à ce qui reste.
+Voir `DEBTS.md` : « Logo de l'init : format et poids non décidés » (condition : décision sur le format et le poids du logo) ; « Fin de partie : `game_end` et « Merci d’avoir joué ! » repoussés » (reste `rank-03`) ; « Réactions, animations et chrono inchangés par le jalon des maquettes » (US-FW-014, US-FW-016, #99) ; « Écrans des maquettes : points de rendu à trancher (S1 à S9) » (§5) ; et les entrées « … : habillage de la maquette reporté », réduites à ce qui reste.
 
 ## 10. Lot
 

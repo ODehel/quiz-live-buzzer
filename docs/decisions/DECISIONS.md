@@ -5562,3 +5562,19 @@ Alternatives écartées :
 - **Aucun CA n'est retiré ni réécrit** : Olivier n'a pas encore dit s'il veut garder cette fonction.
 
 **Conséquences** — statuts périmés corrigés dans US-FW-014 (horloge existante, messages émis par le hub, photo dessinée par `GfxScreen`) et dans US-FW-015 CA-5. Un constat ajouté à US-FW-014 : CA-9 suppose une configuration compilée, retirée par la #262.
+
+## #277 — docs(debts): remove the settled firmware debts
+
+**Date** : 2027-01-01. **Contexte** — l'inventaire des dettes du 2027-01-01 a relevé des entrées périmées ou soldées en partie. Chacune est relue sur `main` (`614e325`) avant d'être touchée. Plusieurs entrées dites « vraies » étaient soldées par des smokes consignés seulement hors du dépôt.
+
+**Choix d'Olivier** — la cible (chat du projet, 2027-01-01). Les choix ci-dessous sont de Claude, sans question posée.
+
+**Décisions** —
+- **Onze dettes supprimées**, leur sujet étant réglé ou porté par une autre entrée : réaction interrompue, maquettes non vérifiées sur la dalle, première exécution de Dependabot, moniteur série, `game_abandoned`, un seul vrai buzzer, écrans pilotés par des messages non émis, budget des images et des sons, « Buzz envoyé » non constaté, adresse du PC (le hub la recalcule à chaque envoi depuis sa PR #466, code relu à `68cbe39` : `mediaBaseUrl()` dans `ws-route.ts` et `connection-session.ts` ; non rejoué sur une carte), centrage de `DrawGameIntroStack`.
+- **Un constat fait sur les vraies cartes solde une dette même sans trace dans le dépôt** ; la preuve est alors consignée ici. Deux suppressions n'ont que cette preuve : `game_abandoned` et « un seul vrai buzzer ». Partie à quatre Advance du 2026-12-29 (36 assertions sur 37, 8 observations « oui » sur 9, les deux écarts n'étant pas des défauts du firmware) ; partie du 2026-12-31 (D5 affichée, abandon suivi de « En attente du maître du jeu », classement final rejoué à une carte rallumée).
+- **Une dette dont le titre est cité par une US garde son titre**, même si son contenu a changé : c'est le cas de « `auth_refresh` sur `token_expiring_soon` : chemin mort » et de « Photo et son avant la question maquettés sans message ni report ».
+- **Nouvelle dette** « US-FW-014 CA-9 : personnage réglé à la compilation » : le CA demande une constante de compilation que la #262 a rendue impossible. Le CA n'est pas modifié.
+
+**Écartés** — retirer les notes de méthode sur les commits `red:` (elles ne sont pas soldées, elles ne demandent simplement aucun code) ; corriger dans cette PR les commentaires de code périmés (documentation seule).
+
+**Conséquences** — trois dettes ont atteint leur condition de réouverture et le disent : `DimmedScreen` (un écran remplit deux champs), égalité des modèles d'écran (deux champs sans test), préambule de la CI (quatre jobs). Les US et jalons qui citaient une dette supprimée sont corrigés ; les décisions et les sessions passées ne le sont pas.
