@@ -1,11 +1,13 @@
 #ifndef PODIUM_LAYOUT_H
 #define PODIUM_LAYOUT_H
 
+#include <optional>
 #include <string>
 #include <vector>
 #include <cstdint>
 #include "EllipsizedText.h"
 #include "Palette.h"
+#include "RankingLayout.h"
 #include "ScreenModel.h"
 #include "TextArea.h"
 #include "TextMeasurer.h"
@@ -44,6 +46,9 @@ public:
     static constexpr int ScoreBoxHeight = 44;
     static constexpr int NameBoxHeight = 44;
     static constexpr int CrownHeight = 28;
+    // La bande du bas, de y 380 à y 480 (100 px) : elle porte la ligne du buzzer hors podium (US-FW-018 CA-2), la même ligne de 76 px que le classement intermédiaire, centrée dans la bande (12 px de chaque côté).
+    static constexpr int BottomBandHeight = 100;
+    static constexpr int BuzzerRowTop = BandBottom + (BottomBandHeight - RankingLayout::RowHeight) / 2;
 
 private:
     // Rang d'arrivée dans le classement reçu : la colonne où il se pose (0 à gauche, 1 au centre, 2 à droite) et la hauteur de sa marche.
@@ -56,10 +61,19 @@ private:
 
     const TextMeasurer &measurer;
     int fontSize;
+    RankingLayout rankingLayout;
 
 public:
-    PodiumLayout(const TextMeasurer &measurer, int fontSize) : measurer(measurer), fontSize(fontSize)
+    PodiumLayout(const TextMeasurer &measurer, int fontSize) : measurer(measurer), fontSize(fontSize), rankingLayout(measurer, fontSize)
     {
+    }
+
+    // La ligne du buzzer reconnu hors des trois marches, dans la bande du bas ; absente quand le buzzer est sur le podium ou inconnu.
+    std::optional<RankingRowBox> BuzzerRow(const std::optional<RankingRow> &row) const
+    {
+        if (!row)
+            return std::nullopt;
+        return rankingLayout.BuzzerBoxAt(*row, BuzzerRowTop);
     }
 
     // Les colonnes remplies, de gauche à droite : une par ligne reçue (trois au plus), les autres colonnes restent vides (CA-4).

@@ -1108,6 +1108,52 @@ TEST_P(NotExactlyTheSameUsernameTest, DoesNotRecognizeTheBuzzer)
 
 INSTANTIATE_TEST_SUITE_P(EachWayOfBeingAlmostTheSame, NotExactlyTheSameUsernameTest, ::testing::Values(std::string{"QUIZ_BUZZER_4"}, std::string{"quiz_buzzer_4 "}, std::string{" quiz_buzzer_4"}, std::string{"quiz_buzzer_"}));
 
+// Le buzzer reconnu hors des trois marches (US-FW-018 CA-2) : un ex æquo de la 3e place au-delà de la 3e ligne, ou tout joueur sous le podium, garde sa ligne (rang du hub, nom, score) dans la bande du bas.
+static ScreenModel PodiumScreenFor(const std::vector<RankingLine> &ranking, const std::string &buzzerUsername)
+{
+    return ScreenOf(ScreenPresenter{}, HubMessage{"game_completed"}.WithRanking(ranking), false, false, std::nullopt, "", buzzerUsername);
+}
+
+TEST(ScreenPresenterGameCompletedTest, ATiedPlayerBeyondThirdPlaceKeepsTheirRowUnderTheFirstThree)
+{
+    const std::vector<RankingLine> ranking = {{1, "Alice", 50, 1, "a"}, {2, "Bob", 40, 1, "b"}, {3, "Chloé", 30, 1, "c"}, {3, "David", 30, 1, "d"}, {3, "Éva", 30, 1, "e"}};
+
+    const ScreenModel screen = PodiumScreenFor(ranking, "e");
+
+    const ScreenModel expected = PodiumScreen{"Classement final", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{3, "Éva", 30}};
+    EXPECT_EQ(expected, screen);
+}
+
+class PodiumBuzzerBelowTheStepsTest : public ::testing::TestWithParam<int>
+{
+};
+
+TEST_P(PodiumBuzzerBelowTheStepsTest, AnyPlayerBelowTheThirdLineKeepsTheirRow)
+{
+    const int place = GetParam();
+
+    const ScreenModel screen = PodiumScreenFor(SeatedRanking(10), "quiz_buzzer_" + std::to_string(place));
+
+    const ScreenModel expected = PodiumScreen{"Classement final", {{1, "Joueur 1", 99}, {2, "Joueur 2", 98}, {3, "Joueur 3", 97}}, RankingRow{place, "Joueur " + std::to_string(place), 100 - place}};
+    EXPECT_EQ(expected, screen);
+}
+
+INSTANTIATE_TEST_SUITE_P(FourthEighthAndTenth, PodiumBuzzerBelowTheStepsTest, ::testing::Values(4, 8, 10));
+
+// Le buzzer sur l'une des trois marches, inconnu ou sans siège : aucune ligne de plus, la bande du bas reste vide.
+class PodiumWithoutBuzzerRowTest : public ::testing::TestWithParam<std::string>
+{
+};
+
+TEST_P(PodiumWithoutBuzzerRowTest, AddsNoRow)
+{
+    const ScreenModel screen = PodiumScreenFor(SeatedRanking(6), GetParam());
+
+    EXPECT_FALSE(std::get<PodiumScreen>(screen).buzzerRow.has_value());
+}
+
+INSTANTIATE_TEST_SUITE_P(OnTheStepsOrNotInTheRanking, PodiumWithoutBuzzerRowTest, ::testing::Values(std::string{"quiz_buzzer_1"}, std::string{"quiz_buzzer_3"}, std::string{"quiz_buzzer_11"}, std::string{""}));
+
 // Un `intermediate_ranking` inexploitable (US-FW-017 CA-1) laisse l'écran inchangé. Né vert (contrat).
 TEST(ScreenPresenterIntermediateRankingTest, LeavesTheScreenUnchangedWithoutUsableRanking)
 {

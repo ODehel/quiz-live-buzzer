@@ -5502,3 +5502,13 @@ Alternatives écartées :
 **Écartés** — un smoke sur carte (demandé sans) ; une extension de `fake-hub.ps1`.
 
 **Conséquences** — le constat 4 de US-FW-018 est à jour ; `DEBTS.md` n'est pas touché (l'entrée « Classements maquettés… » cite encore la reconnexion après la fin, à scinder dans une session à part) ; reste jamais constaté sur la dalle ni avec le vrai hub.
+
+## #273 — chore(rendering): show the buzzer's own row under the final podium
+
+**Date** : 2026-12-31. **Contexte** — le smoke du 2026-12-31 a relevé que le podium ne montre que trois lignes : un joueur à égalité au-delà de la 3e place (rangs 1, 2, 3, 3, 3) est invisible, même sur sa propre carte (US-FW-018 CA-2). Le hub n'envoie pas `buzzer_username` dans `game_completed` (`docs/protocol/messages.json`), alors qu'il l'envoie dans `intermediate_ranking`.
+
+**Décision** (choix d'Olivier, deux cartes) — le buzzer reconnu hors des trois marches affiche sa ligne dans la bande de 100 px du bas, la même ligne que le classement intermédiaire (US-FW-017 CA-4), vive et atténuée à la coupure. Tout joueur sous le podium la reçoit, pas seulement les ex æquo du rang 3. Livrée en `chore` : dormante tant que le hub n'ajoute pas le champ.
+
+**Écartés** — « + N autres » (fonctionne sans le hub mais ne nomme pas le joueur), tous les ex æquo du rang 3 sur le podium (refonte du dessin, débordement à 8 ex æquo).
+
+**Conséquences** — cible hub : ajouter `buzzer_username` à `game_completed`, puis le firmware n'a plus qu'à lire le champ (déjà lu) ; `DEBTS.md` : « Classement final : place du joueur sans compte » mise à jour, `GfxScreen::DrawRankingBoxes` et `DrawPodiumColumns` sans test natif (adaptateur, tenus par les références `screen-render`). Aucun smoke sur la dalle : rien ne s'affiche en partie réelle avant le hub.

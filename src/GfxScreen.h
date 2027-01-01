@@ -597,18 +597,18 @@ private:
         BrushSegment(originX + scale * 3, originY + scale * 1.5f, originX + scale * 21, originY + scale * 17, 2, strongColor);
     }
 
-    // Le podium : fond violet, bandeau du haut, l'en-tête centré à 30 px sur `#4a27d6` (800 × 60 px, sans trait), puis les colonnes (US-FW-018 CA-9). La bande de 100 px du bas reste vide.
+    // Le podium : fond violet, bandeau du haut, l'en-tête centré à 30 px sur `#4a27d6` (800 × 60 px, sans trait), puis les colonnes (US-FW-018 CA-9). La bande de 100 px du bas reste vide, sauf la ligne du buzzer reconnu hors des trois marches (CA-2).
     void ShowPodium(const TopBar &topBar, const PodiumScreen &screen)
     {
         ClearAndDrawTopBar(topBar);
         DrawHeaderBand(topBarHeight);
         DrawTextIn(screen.title, 0, topBarHeight, lcd.width(), podiumHeaderHeight);
-        DrawPodiumColumns(screen.rows, false);
+        DrawPodiumColumns(screen.rows, screen.buzzerRow, false);
     }
 
     // Les colonnes posées par `PodiumLayout`, estompées à la coupure (`dimmed`) : la marche aux coins hauts arrondis de la couleur de sa place (or, argent, orange), le rang en encre
     // au centre de la marche, le score en or puis le nom en blanc au-dessus, centrés, et la couronne en or au-dessus du nom de la première.
-    void DrawPodiumColumns(const std::vector<RankingRow> &rows, bool dimmed)
+    void DrawPodiumColumns(const std::vector<RankingRow> &rows, const std::optional<RankingRow> &buzzerRow, bool dimmed)
     {
         for (const PodiumColumn &column : podiumLayout.Compute(rows))
         {
@@ -618,6 +618,8 @@ private:
             if (column.crowned)
                 DrawCrown(column.x + column.width / 2, column.crownTop, Palette::DimmedIf(Palette::Gold, dimmed));
         }
+        if (const std::optional<RankingRowBox> buzzerBox = podiumLayout.BuzzerRow(buzzerRow))
+            DrawRankingBoxes({*buzzerBox}, dimmed);
     }
 
     // `fillRoundRect` arrondit les quatre coins : la marche est dessinée plus haute du rayon, puis le pied est recouvert de la couleur du fond sous la ligne des marches.
@@ -658,9 +660,15 @@ private:
     // le nom en blanc à gauche et le score en or à droite, tout en 30 px. Les formes sont lissées (`fillSmooth...`, décision #139).
     void DrawRankingRows(const RankingScreen &screen, bool dimmed)
     {
+        DrawRankingBoxes(rankingLayout.Compute(screen), dimmed);
+    }
+
+    // Les lignes déjà posées, celles du classement ou la ligne du buzzer sous un podium (US-FW-018 CA-2).
+    void DrawRankingBoxes(const std::vector<RankingRowBox> &boxes, bool dimmed)
+    {
         UseFont(rankingFontSize);
         lcd.setTextSize(1);
-        for (const RankingRowBox &row : rankingLayout.Compute(screen))
+        for (const RankingRowBox &row : boxes)
         {
             lcd.fillSmoothRoundRect(row.x, row.top, row.width, row.height, rankingRowRadius, Palette::DimmedIf(Palette::RankingRow, dimmed));
             // Un `fillSmoothCircle` de rayon r couvre 2r + 1 px : le cercle de 34 px est un `fillSmoothRoundRect` carré aux coins de 17 px.
@@ -697,7 +705,7 @@ private:
         const int height = lcd.height() - top;
         const uint32_t dimmedWhite = Palette::DimmedWhite;
         if (!dimmed.podium.empty())
-            DrawPodiumColumns(dimmed.podium, true);
+            DrawPodiumColumns(dimmed.podium, dimmed.podiumBuzzerRow, true);
         else if (dimmed.ranking)
             DrawRankingRows(*dimmed.ranking, true); // les lignes à leur place de l'écran vivant (sous y 128), sous le bandeau rouge qui s'arrête à y 120 : pas de saut
         else if (!dimmed.zoneTexts.empty())

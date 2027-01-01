@@ -66,10 +66,20 @@ public:
         return boxes;
     }
 
+    // La ligne du buzzer à l'ordonnée `top` (cercle neutre, rang en blanc) : le classement la pose sous les trois premières, le podium dans sa bande du bas (US-FW-018 CA-2).
+    RankingRowBox BuzzerBoxAt(const RankingRow &row, int top) const
+    {
+        return BoxAt(row, top, Palette::NeutralCircle, Palette::White);
+    }
+
 private:
     RankingRowBox BoxFor(const RankingRow &row, size_t position, uint32_t circleColor, uint32_t rankColor) const
     {
-        const int top = BandTop + static_cast<int>(position) * (RowHeight + RowGap);
+        return BoxAt(row, BandTop + static_cast<int>(position) * (RowHeight + RowGap), circleColor, rankColor);
+    }
+
+    RankingRowBox BoxAt(const RankingRow &row, int top, uint32_t circleColor, uint32_t rankColor) const
+    {
         return {RowX, top, RowWidth, RowHeight, RowX + RowPadding + CircleDiameter / 2, top + RowHeight / 2, RowX + RowPadding + CircleDiameter + ElementGap, RowX + RowWidth - RowPadding,
                 std::to_string(row.rank), EllipsizedText::Fit(measurer, fontSize, row.name, NameColumnWidth), std::to_string(row.score) + " pts", circleColor, rankColor};
     }

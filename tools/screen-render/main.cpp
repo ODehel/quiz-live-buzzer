@@ -67,8 +67,11 @@ namespace
         dimmedTimeUp.timeUp = true;
         DimmedScreen dimmedAnswer;
         dimmedAnswer.answer = "La Loire";
+        const RankingRow tiedBuzzerRow{3, "Léa", 110}; // à égalité avec la 3e ligne, mais au-delà : sans sa ligne le joueur serait invisible (US-FW-018 CA-2)
         DimmedScreen dimmedPodium;
         dimmedPodium.podium = podiumRows;
+        DimmedScreen dimmedPodiumBuzzerRow = dimmedPodium;
+        dimmedPodiumBuzzerRow.podiumBuzzerRow = tiedBuzzerRow;
         DimmedScreen dimmedGameIntro;
         dimmedGameIntro.gameIntro = gameIntroScreen;
         DimmedScreen dimmedRanking;
@@ -157,6 +160,7 @@ namespace
             {"ranking", player, rankingScreen},
             {"ranking-without-buzzer-row", player, RankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}}}}, // le buzzer est sur le podium ou inconnu : aucune ligne à lui (US-FW-017 CA-4)
             {"podium", player, PodiumScreen{"Classement final", podiumRows}},
+            {"podium-buzzer-row", player, PodiumScreen{"Classement final", podiumRows, tiedBuzzerRow}},
             {"podium-two-players", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}, {2, "Jérôme", 130}}}},
             {"podium-one-player", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}}}},
             {"connection-lost-choices", playerLinkCut, connectionLostOverChoices},
@@ -168,6 +172,7 @@ namespace
             {"connection-lost-time-up", playerLinkCut, connectionLostOver(dimmedTimeUp)},
             {"connection-lost-speed-answer", playerLinkCut, connectionLostOver(dimmedAnswer)},
             {"connection-lost-podium", playerLinkCut, connectionLostOver(dimmedPodium)},
+            {"connection-lost-podium-buzzer-row", playerLinkCut, connectionLostOver(dimmedPodiumBuzzerRow)},
             {"connection-lost-game-intro", playerLinkCut, connectionLostOver(dimmedGameIntro)},
             {"connection-lost-ranking", playerLinkCut, connectionLostOver(dimmedRanking)},
             {"login-refused", init, LoginRefusedScreen{"Connexion refusée", "Le hub n’a pas accepté ce buzzer", "Préviens le maître du jeu"}},

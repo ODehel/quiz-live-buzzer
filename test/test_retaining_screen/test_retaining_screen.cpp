@@ -314,6 +314,18 @@ TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsThePodiumWithoutItsTitle)
     screen.Display(CutTopBar, LostScreen());
 }
 
+// La ligne du buzzer sous le podium est atténuée avec lui (US-FW-018 CA-2, US-FW-015 CA-11) : elle est à sa place de l'écran vivant.
+TEST_F(RetainingScreenTest, TheConnectionLostScreenDimsTheRowOfTheBuzzerUnderThePodium)
+{
+    screen.Display(TopBar::ForPlayer("Camille"), PodiumScreen{"Classement final", {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}}, RankingRow{3, "Camille", 30}});
+    DimmedScreen dimmed;
+    dimmed.podium = {{1, "Alice", 50}, {2, "Bob", 40}, {3, "Chloé", 30}};
+    dimmed.podiumBuzzerRow = RankingRow{3, "Camille", 30};
+    EXPECT_CALL(inner, Display(CutTopBar, ScreenModel{LostScreenDimming(dimmed)})).Times(1);
+
+    screen.Display(CutTopBar, LostScreen());
+}
+
 // Le podium est retenu comme tout écran (US-FW-018 CA-7, US-FW-015 CA-2) : transmis tel quel avec son bandeau du haut, et c'est le dernier écran affiché.
 TEST_F(RetainingScreenTest, ForwardsThePodiumAsItIsAndRetainsItAsTheLastScreen)
 {
