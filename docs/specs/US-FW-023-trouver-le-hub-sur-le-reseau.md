@@ -3,6 +3,7 @@
 - **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, `WiFiUDP`)
 - **Statut** : **CA-1 à CA-7 tenus en logique depuis le 2026-12-26** (tranches 2 et 3 en une PR, choix d'Olivier : `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; adaptateur `WiFiUdpDiscoverySocket` **constaté sur l'Advance** contre un vrai hub (smoke test du 2026-12-27 : CA-1 à CA-6, et la recherche sans fin de CA-7 ; le Wi-Fi perdu pendant la recherche ne l'est pas). Rédigée le 2026-12-19 (décision #239).
 - **CA-8 ajouté le 2027-01-01** (décision #274) : le hub est cherché de nouveau pendant une coupure. Tenu en logique ; à constater sur l'Advance
+- **CA-9 ajouté le 2027-01-01** (décision #275) : le hub est cherché aussi entre deux essais du login de `setup()`. Tenu en logique ; à constater sur l'Advance
 - **Dépend du hub** : **oui**, sa réponse UDP (US-023 du hub, codée : `{"service":"buzzolive-hub","port":<port>}`). Ce port est celui du TLS, le seul du hub (US-FW-025).
 
 ## User story
@@ -21,7 +22,8 @@ Le 2026-12-18, Olivier a essayé la configuration par point d'accès (US-FW-022,
 2. la **lecture de la réponse** du hub et l'adresse retenue (CA-3 à CA-5) ;
 3. l'**usage** de cette adresse par le login et le WebSocket (CA-6) ;
 4. l'**attente** sans fin tant qu'aucun hub ne répond (CA-7) ;
-5. la **recherche pendant une coupure**, pour un hub revenu à une autre adresse (CA-8).
+5. la **recherche pendant une coupure**, pour un hub revenu à une autre adresse (CA-8) ;
+6. la **recherche pendant les réessais du login du démarrage**, pour un hub qui a bougé depuis sa première découverte (CA-9).
 
 **Hors périmètre** : la réponse du hub (dépôt `quiz-live-server`) ; le pare-feu de Windows sur le PC de l'emprunteur (constat 5) ; l'écran pendant la recherche (constat 4).
 
@@ -46,6 +48,7 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 | CA-6 | logique | Une adresse est retenue | Le login (`POST https://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`wss://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'à ce que CA-8 en adopte une autre ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
 | CA-7 | logique | Aucun hub ne répond | Le buzzer **réessaie sans fin** (CA-2), `setup()` restant bloquant (dette « `setup()` bloquant pendant l'init »). Si le **Wi-Fi tombe** pendant la recherche, il revient à l'attente du Wi-Fi (US-FW-022 CA-11), puis reprend la recherche, comme le login (CDC §9 : il tente indéfiniment, sans jamais s'éliminer) ; l'écran d'init reste ; seul un Wi-Fi perdu plus de 30 s ramène l'écran d'appairage (US-FW-024 CA-8) |
 | CA-8 | logique | Une connexion au hub est **perdue**, ou un essai de connexion échoue, après le démarrage | À chaque tour de `loop()`, **sans le bloquer**, le buzzer cherche le hub comme au démarrage (mêmes demande, port, période d'**une seconde au moins** et règles de réponse : CA-1 à CA-4), la première demande partant aussitôt. Une réponse venue de **l'adresse et du port connus** ne change rien : les essais continuent (US-FW-006 CA-8). Une réponse venue d'une **autre adresse ou d'un autre port** est **adoptée** : le WebSocket est rouvert vers elle aussitôt, le login suivant y va aussi ; aucune autre adresse n'est adoptée pendant les **15 s** qui suivent. La recherche **cesse** dès qu'un WebSocket est ouvert, et reprend à la perte suivante. Un `connect()` vers un hôte muet bloque `loop()` (US-FW-006 CA-8) : aucune demande ne part pendant ce temps |
+| CA-9 | logique | Le login de `setup()` a échoué (ni `401` ni `400`) et le buzzer attend l'essai suivant (US-FW-005, 5 s) | Pendant cette attente, le buzzer cherche le hub comme au démarrage (mêmes demande, port, période d'**une seconde au moins** et règles de réponse : CA-1 à CA-4), la première demande partant après 100 ms ; la socket est fermée à la fin de l'attente. Une réponse de **l'adresse et du port connus** ne change rien. Une réponse venue d'une **autre adresse ou d'un autre port** est **adoptée** et l'attente s'**arrête** : l'essai suivant y va aussitôt (CA-6). Aucun délai de 15 s ici : un essai de login bloque `setup()` au moins le temps de son échec, et la recherche ne reprend qu'après lui |
 
 **Preuves** (décision #262), suites `test_hub_discovery` (sauf mention), port UDP et horloge simulés :
 
@@ -57,6 +60,7 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 | CA-6 | `HttpTokenFetcher`, `WebSocketConnectionOpener` (`src/`, sans test natif) | `HttpTokenFetcherTest.PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadAtTheLogin` |
 | CA-7 | `StationConnection::WaitUntilConnected`, appelé à chaque tour de la recherche | `WaitsForALostWifiThenAsksAgain`, `ShowsThePairingScreenWhenTheWifiIsLostForThirtySeconds` |
 | CA-8 | `HubRelocation` (`lib/connection/`), `HubSearch`, `HubLocation` ; `WebSocketConnectionOpener::Open` (`src/`, sans test natif) | `test_hub_relocation` : `ReconnectsAtOnceToTheHubThatAnswersFromAnotherAddress`, `FollowsTheHubToAnotherPort`, `LeavesTheConnectionAloneWhenTheHubAnswersFromTheSameAddress`, `AsksNothingBeforeALoss`, `StopsAskingOnceAConnectionIsEstablished`, `FollowsTheHubAgainAtTheNextLoss`, `LeavesFifteenSecondsToAnAdoptedAddressBeforeMovingAgain`, `AsksBeforeTheTurnOfTheSession` |
+| CA-9 | `HubFollowingSleeper` (`lib/startup/`), `HubSearch`, `HubLocation` ; câblage dans `src/main.cpp` (sans test natif) | `test_hub_following_sleeper` : `AsksTheNetworkForTheHubEverySecondWhileWaiting`, `WaitsTheWholeDelayWhenNoHubAnswers`, `AdoptsTheHubThatAnswersFromAnotherAddressAndStopsWaiting`, `AdoptsTheHubThatAnswersWithAnotherPort`, `KeepsWaitingWhenTheKnownHubAnswers`, `ClosesTheSearchWhenTheWaitEnds`, `ClosesTheSearchOnceAHubIsAdopted`, `AsksAtOnceAtTheNextWait`, `WaitsTheWholeDelayWhenItIsNotAMultipleOfASlice` |
 
 Au démarrage, la socket est lue toutes les 100 ms (choix de Claude). Le port série écrit `Hub found at <adresse>:<port>.`. Reste à constater : un buzzer qui trouve le hub, et le hub lancé **après** le buzzer.
 
@@ -69,7 +73,7 @@ Au démarrage, la socket est lue toutes les 100 ms (choix de Claude). Le port s�
 
 1. **Choix de Claude, à confirmer côté hub** : port 47 000, texte de la demande, forme de la réponse, 1 s entre deux demandes, 128 octets au plus. Rien de cela n'est observable en partie.
 2. **Plusieurs hubs sur le même réseau** : le premier qui répond gagne (CA-5). Un seul hub par box : non traité. Pendant une coupure, le buzzer peut essayer l'autre, puis revenir au sien 15 s après au plus tôt (CA-8). *À rouvrir* si deux hubs doivent cohabiter (alors : nom du hub dans la réponse).
-3. **Adresse du hub changée** (décision #274, remplace « jusqu'au redémarrage ») : suivie pendant une coupure (CA-8). Reste figée si le hub bouge **entre** la recherche du démarrage et le premier login réussi : `setup()` réessaie la même adresse sans fin, il faut alors rallumer le buzzer (`DEBTS.md`). Les `url` de sons et de photos portent l'adresse que le hub écrit, pas celle-ci.
+3. **Adresse du hub changée** (décision #274, remplace « jusqu'au redémarrage ») : suivie pendant une coupure (CA-8). Suivie aussi entre la recherche du démarrage et le premier login réussi (CA-9, décision #275) ; elle reste figée pendant un `POST` du login en cours (jusqu'à 15 s au pire), l'adresse nouvelle n'étant lue qu'à l'essai suivant. Les `url` de sons et de photos portent l'adresse que le hub écrit, pas celle-ci.
 4. **Écran pendant la recherche** : l'écran d'init (« Connexion… ») reste, sans libellé propre ; un buzzer qui ne trouve pas le hub ne le dit pas. *À rouvrir* au premier emprunt si l'attente intrigue (piste : « Recherche du hub… » sous « Connexion… »).
 5. **Pare-feu de Windows** : le hub sur le PC de l'emprunteur doit recevoir l'UDP 47 000 et le TCP de son port HTTPS ; si le Wi-Fi de la maison est classé « public » dans Windows, Windows bloque par défaut. Hors firmware : à traiter dans la notice d'installation du hub (`quiz-live-server`).
 6. **Diffusion et isolement des clients** : certaines box isolent les clients Wi-Fi entre eux (« isolement », réseau **invité** surtout) ; la diffusion et la réponse ne passent alors pas. *À constater* au premier essai chez un emprunteur ; parade : ne pas utiliser le réseau invité.

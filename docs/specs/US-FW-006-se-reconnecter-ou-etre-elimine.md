@@ -50,7 +50,7 @@ Tous les CA sont de la couche **logique**. « Preuve » dit ce qui établit le C
 
 Rien de ce qui suit n'est un CA : ces constats sont consignés dans `DEBTS.md`.
 
-- **Hub revenu à une autre adresse** : soldé par CA-13 (décision #274, remplace le choix de la #264). Reste le hub qui bouge pendant les réessais du login du démarrage : US-FW-023 constat 3.
+- **Hub revenu à une autre adresse** : soldé par CA-13 (décision #274, remplace le choix de la #264). Le hub qui bouge pendant les réessais du login du démarrage est soldé par US-FW-023 CA-9 (décision #275).
 - **Deux buzzers sur le même compte** : le hub ferme l'ancien en `4004` ; chacun se reconnecte et chasse l'autre, sans fin depuis la décision #264.
 - **Hub redémarré pendant une question** : il ne rejoue pas la question qu'il n'a pas ouverte lui-même (lu dans `default-game-pilot.ts`, `replayedOpenQuestion`) ; le buzzer attend que le maître du jeu la relance.
 - **Message de jeu avant `auth_success` après une reconnexion** : le firmware n'a pas d'état « authentifié » par connexion ; le hub n'envoie rien à un client non authentifié (US-009 CA-22). Décision #47 inchangée.
