@@ -96,6 +96,7 @@
 #include "PairingScreenDisplay.h"
 #include "HubAddress.h"
 #include "HubDiscovery.h"
+#include "HubSearch.h"
 #include "NetworkStartup.h"
 #include "WiFiUdpDiscoverySocket.h"
 #include "GfxScreen.h"
@@ -246,7 +247,8 @@ StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSess
 BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
 
 WiFiUdpDiscoverySocket discoverySocket;
-HubDiscovery hubDiscovery{discoverySocket, stationConnection, arduinoClock, pollingSleeper};
+HubSearch hubSearch{discoverySocket, arduinoClock};
+HubDiscovery hubDiscovery{hubSearch, stationConnection, pollingSleeper};
 NetworkStartup networkStartup{configurationStore, stationConnection, hubDiscovery, pairingScreenDisplay};
 // Faux tant qu'aucune configuration valide n'est enregistrée : `loop()` ne sert alors que l'appairage, ni appui ni WebSocket.
 bool isConfigured = false;

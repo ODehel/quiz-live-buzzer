@@ -9,6 +9,7 @@
 #include "../mocks/StationFakes.h"
 #include "ConfigurationStore.h"
 #include "HubDiscovery.h"
+#include "HubSearch.h"
 #include "InitScreenDisplay.h"
 #include "NetworkStartup.h"
 #include "PairingScreenDisplay.h"
@@ -29,7 +30,8 @@ protected:
     PairingScreenDisplay pairingScreenDisplay{screen, buzzerName};
     StationConnection stationConnection{wifi, initScreenDisplay, pairingScreenDisplay, clock, sleeper};
     FakeDiscoverySocket socket{clock};
-    HubDiscovery hubDiscovery{socket, stationConnection, clock, sleeper};
+    HubSearch hubSearch{socket, clock};
+    HubDiscovery hubDiscovery{hubSearch, stationConnection, sleeper};
     NetworkStartup networkStartup{store, stationConnection, hubDiscovery, pairingScreenDisplay};
 };
 

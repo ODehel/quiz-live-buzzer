@@ -11,6 +11,7 @@
 #include "HubAddress.h"
 #include "HubAnswer.h"
 #include "HubDiscovery.h"
+#include "HubSearch.h"
 #include "InitScreenDisplay.h"
 #include "PairingScreenDisplay.h"
 #include "ScreenPresenter.h"
@@ -107,7 +108,8 @@ protected:
     PairingScreenDisplay pairingScreenDisplay{screen, buzzerName};
     StationConnection stationConnection{wifi, initScreenDisplay, pairingScreenDisplay, clock, sleeper};
     FakeDiscoverySocket socket{clock};
-    HubDiscovery hubDiscovery{socket, stationConnection, clock, sleeper};
+    HubSearch hubSearch{socket, clock};
+    HubDiscovery hubDiscovery{hubSearch, stationConnection, sleeper};
 };
 
 // US-FW-023 CA-1 : une socket ouverte, puis la demande diffusée aussitôt.
