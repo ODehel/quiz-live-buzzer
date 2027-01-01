@@ -41,6 +41,7 @@ private:
 public:
     bool isOpen = false;
     int openCount = 0;
+    int closeCount = 0;
     std::vector<SentRequest> sent;
 
     explicit FakeDiscoverySocket(FakeClock &clock) : clock(clock)
@@ -75,6 +76,7 @@ public:
 
     void Close() override
     {
+        ++closeCount;
         isOpen = false;
     }
 };

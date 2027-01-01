@@ -179,6 +179,14 @@ TEST_F(HubRelocationTest, StopsAskingOnceAConnectionIsEstablished)
     EXPECT_FALSE(socket.isOpen);
 }
 
+// La première connexion du démarrage : aucune recherche n'a eu lieu ici, il n'y a rien à fermer.
+TEST_F(HubRelocationTest, ClosesNothingWhenNoSearchWasStarted)
+{
+    hubRelocation.OnConnectionEstablished();
+
+    EXPECT_EQ(socket.closeCount, 0);
+}
+
 // La recherche s'ajoute au gestionnaire de connexion : il reçoit tout, la perte et les tours compris.
 TEST_F(HubRelocationTest, PassesEveryEventOnToTheConnection)
 {
