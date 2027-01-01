@@ -26,6 +26,8 @@ public:
 
     void OnConnectionEstablished() override
     {
+        isConnectionLost = false;
+        hubSearch.Stop();
     }
 
     void OnConnectionLost() override
