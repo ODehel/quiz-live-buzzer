@@ -5549,3 +5549,16 @@ Alternatives écartées :
 **Écartés** — chercher avant chaque essai (une demande de plus à chaque démarrage, pour rien) ; changer le constructeur de `TokenAcquisition` (14 tests à réécrire sans gain).
 
 **Conséquences** — US-FW-023 CA-9. Un `POST` en cours vers l'ancienne adresse va au bout de ses délais (jusqu'à 15 s) avant que la nouvelle soit lue. Câblage dans `main.cpp` sans test natif : dette « Hub à une autre adresse : non constaté sur l'Advance ».
+
+## #276 — docs(specs): mark US-FW-014 as not delivered
+
+**Date** : 2027-01-01. **Contexte** — l'inventaire des CA du 2027-01-01 n'a trouvé aucune réaction du personnage dans le code, alors que l'index des US disait « Partielle » et que la table de migration du CDC portait des ✅ sans réserve. On pouvait croire la fonction livrée.
+
+**Choix d'Olivier** — la cible (chat du projet, 2027-01-01). Les choix ci-dessous sont de Claude, sans question posée.
+
+**Décisions** —
+- **Nouveau statut « Non implémentée »** dans l'index : CA rédigés, aucun tenu. « Partielle » veut dire qu'une partie de l'US est dans le code.
+- **Les ✅ de la table de migration restent** : ils disent « rédigé dans une US », pas « livré ». La légende le précise, et les trois lignes qui citent US-FW-014 disent « non implémenté ».
+- **Aucun CA n'est retiré ni réécrit** : Olivier n'a pas encore dit s'il veut garder cette fonction.
+
+**Conséquences** — statuts périmés corrigés dans US-FW-014 (horloge existante, messages émis par le hub, photo dessinée par `GfxScreen`) et dans US-FW-015 CA-5. Un constat ajouté à US-FW-014 : CA-9 suppose une configuration compilée, retirée par la #262.
