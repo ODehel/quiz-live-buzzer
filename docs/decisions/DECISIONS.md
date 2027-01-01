@@ -5531,4 +5531,4 @@ Alternatives écartées :
 
 **Écartés** — mDNS (déjà écarté par la #239) ; enregistrer la dernière adresse en flash ; une adresse fixe réservée dans la box (chaque emprunteur devrait la régler).
 
-**Conséquences** — US-FW-006 CA-13 et US-FW-023 CA-8. Un `connect()` vers l'ancienne adresse, désormais muette, peut encore bloquer `loop()` 5 s s'il part avant la réponse. Dettes : « Hub à une autre adresse : constat et cas restants », « Sons et photos après un changement d'adresse du PC ».
+**Conséquences** — US-FW-006 CA-13 et US-FW-023 CA-8. Un `connect()` vers l'ancienne adresse, désormais muette, peut encore bloquer `loop()` 5 s s'il part avant la réponse. Dettes : « Hub à une autre adresse : non constaté sur l'Advance », « Hub qui bouge pendant le login du démarrage », « Sons et photos après un changement d'adresse du PC ».
