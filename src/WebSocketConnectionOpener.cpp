@@ -15,6 +15,8 @@ void WebSocketConnectionOpener::SetHeartbeat(const HeartbeatSettings &settings)
 
 void WebSocketConnectionOpener::Open()
 {
+    // Vers une nouvelle adresse pendant une coupure, un client peut rester d'un essai précédent : `beginSSL` l'oublierait sans le libérer. Au démarrage, sans effet.
+    client.disconnect();
     PinnedWebSocketsNetwork::UseHubFingerprint(hubFingerprint);
     // Sans empreinte pour la bibliothèque : c'est sa couche réseau, la nôtre, qui la vérifie, à chaque reconnexion comprise.
     const HubAddress hub = hubLocation.Get();

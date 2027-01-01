@@ -96,6 +96,7 @@
 #include "PairingScreenDisplay.h"
 #include "HubLocation.h"
 #include "HubDiscovery.h"
+#include "HubRelocation.h"
 #include "HubSearch.h"
 #include "NetworkStartup.h"
 #include "WiFiUdpDiscoverySocket.h"
@@ -209,10 +210,15 @@ BluetoothWindow bluetoothWindow{nimbleBluetooth};
 EspRestarter espRestarter;
 BluetoothConfiguration bluetoothConfiguration{configurationMailbox, configurationStore, nimbleBluetooth, arduinoClock, espRestarter};
 ConnectionEventHandler connectionEventHandler{hubMessageDispatcher, tokenSessionMessageSender, lcdRenderer, lcdRenderer, networkHalt, acceptedTokenTracker, bluetoothWindow};
-BuzzerEventTranslator buzzerEventTranslator{connectionEventHandler};
+WebSocketConnectionOpener webSocketConnectionOpener{client, hubLocation, buzzerConfiguration.hubFingerprint, "/ws"};
+// Le hub est cherché par les mêmes demandes au démarrage (`hubDiscovery`, bloquant) et pendant une coupure (`hubRelocation`, un tour à la fois), jamais en même temps.
+WiFiUdpDiscoverySocket discoverySocket;
+HubSearch hubSearch{discoverySocket, arduinoClock};
+HubRelocation hubRelocation{connectionEventHandler, connectionEventHandler, hubSearch, hubLocation, webSocketConnectionOpener};
+BuzzerEventTranslator buzzerEventTranslator{hubRelocation};
 WebSocketEventListener webSocketEventListener{client, buzzerEventTranslator};
-// Un tour de réseau : le WebSocket, puis le login en vol (résultat, délai de 5 s).
-SessionPollingNetworkLoop sessionPollingNetworkLoop{webSocketEventListener, connectionEventHandler};
+// Un tour de réseau : le WebSocket, la recherche du hub pendant une coupure, puis le login en vol (résultat, délai de 5 s).
+SessionPollingNetworkLoop sessionPollingNetworkLoop{webSocketEventListener, hubRelocation};
 
 constexpr unsigned long LOGIN_RETRY_DELAY_MS = 5000;
 // US-FW-006 CA-8 : 5 s fixes entre deux tentatives de reconnexion (la bibliothèque rouvre toutes les 500 ms par défaut).
@@ -241,14 +247,11 @@ PairingScreenDisplay pairingScreenDisplay{tappableZonesScreen, buzzerName};
 StationConnection stationConnection{wifiStation, initScreenDisplay, pairingScreenDisplay, arduinoClock, pollingSleeper};
 // Le login de `setup()` attend le Wi-Fi avant chaque essai, par `stationConnection`.
 TokenAcquisition tokenAcquisition{httpTokenFetcher, stationConnection, pollingSleeper, LOGIN_RETRY_DELAY_MS};
-WebSocketConnectionOpener webSocketConnectionOpener{client, hubLocation, buzzerConfiguration.hubFingerprint, "/ws"};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS, HUB_HEARTBEAT};
 // L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
 BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
 
-WiFiUdpDiscoverySocket discoverySocket;
-HubSearch hubSearch{discoverySocket, arduinoClock};
 HubDiscovery hubDiscovery{hubSearch, stationConnection, pollingSleeper};
 NetworkStartup networkStartup{configurationStore, stationConnection, hubDiscovery, pairingScreenDisplay};
 // Faux tant qu'aucune configuration valide n'est enregistrée : `loop()` ne sert alors que l'appairage, ni appui ni WebSocket.
