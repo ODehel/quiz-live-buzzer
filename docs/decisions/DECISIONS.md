@@ -5512,3 +5512,23 @@ Alternatives écartées :
 **Écartés** — « + N autres » (fonctionne sans le hub mais ne nomme pas le joueur), tous les ex æquo du rang 3 sur le podium (refonte du dessin, débordement à 8 ex æquo).
 
 **Conséquences** — cible hub : ajouter `buzzer_username` à `game_completed`, puis le firmware n'a plus qu'à lire le champ (déjà lu) ; `DEBTS.md` : « Classement final : place du joueur sans compte » mise à jour, `GfxScreen::DrawRankingBoxes` et `DrawPodiumColumns` sans test natif (adaptateur, tenus par les références `screen-render`). Aucun smoke sur la dalle : rien ne s'affiche en partie réelle avant le hub.
+
+## #274 — feat(reconnection): find the hub again at a new address
+
+**Date** : 2027-01-01. **Contexte** — l'adresse du hub n'était cherchée qu'au démarrage : une box qui changeait l'adresse du PC en cours de soirée obligeait à rallumer chaque buzzer (dette nommée par la #264). **Remplace**, dans la #264, « Hub revenu à une autre adresse : en dette ».
+
+**Choix d'Olivier** — la cible (chat du projet, 2027-01-01). Les choix ci-dessous sont de Claude, sans question posée.
+
+**Décisions** —
+- **La recherche commence dès la perte**, pas après plusieurs échecs : la bibliothèque attend 5 s avant de réessayer, la réponse du hub arrive en général avant.
+- **L'écran ne dit rien de la recherche** : « Reconnexion… » reste vrai, et l'écran de coupure est dessiné une seule fois (US-FW-015 CA-1).
+- **Seule une réponse différente agit** ; la même adresse laisse la bibliothèque à son rythme, sous la limite du hub (15 connexions par minute).
+- **15 s entre deux changements d'adresse** (relevé par la revue) : avec deux hubs sur le réseau, la réponse de l'un coupait la connexion en train de s'ouvrir vers l'autre, sans fin. 15 s couvrent un essai entier au pire.
+- **`HubSearch`**, un tour de recherche sans attente, extrait de `HubDiscovery` : une seule écriture du contrat UDP pour le démarrage et la coupure.
+- **`HubRelocation` enveloppe `ConnectionEventHandler`** au lieu de le modifier.
+- **`HubLocation` sous verrou** : depuis que l'adresse peut changer en jeu, la tâche du login pourrait la lire pendant l'écriture.
+- **`Open()` appelle `disconnect()` avant `beginSSL`** : lu dans `WebSockets` (`08292d6`), `begin` met le client réseau à `NULL` sans le libérer.
+
+**Écartés** — mDNS (déjà écarté par la #239) ; enregistrer la dernière adresse en flash ; une adresse fixe réservée dans la box (chaque emprunteur devrait la régler).
+
+**Conséquences** — US-FW-006 CA-13 et US-FW-023 CA-8. Un `connect()` vers l'ancienne adresse, désormais muette, peut encore bloquer `loop()` 5 s s'il part avant la réponse. Dettes : « Hub à une autre adresse : non constaté sur l'Advance », « Hub qui bouge pendant le login du démarrage », « Sons et photos après un changement d'adresse du PC ».

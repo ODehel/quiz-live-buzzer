@@ -2,6 +2,7 @@
 
 - **Couche** : logique (`lib/startup/`) et adaptateur (`src/`, `WiFiUDP`)
 - **Statut** : **CA-1 à CA-7 tenus en logique depuis le 2026-12-26** (tranches 2 et 3 en une PR, choix d'Olivier : `feat(config): pair the buzzer over Bluetooth from Angular`, décision #262) ; adaptateur `WiFiUdpDiscoverySocket` **constaté sur l'Advance** contre un vrai hub (smoke test du 2026-12-27 : CA-1 à CA-6, et la recherche sans fin de CA-7 ; le Wi-Fi perdu pendant la recherche ne l'est pas). Rédigée le 2026-12-19 (décision #239).
+- **CA-8 ajouté le 2027-01-01** (décision #274) : le hub est cherché de nouveau pendant une coupure. Tenu en logique ; à constater sur l'Advance
 - **Dépend du hub** : **oui**, sa réponse UDP (US-023 du hub, codée : `{"service":"buzzolive-hub","port":<port>}`). Ce port est celui du TLS, le seul du hub (US-FW-025).
 
 ## User story
@@ -19,9 +20,10 @@ Le 2026-12-18, Olivier a essayé la configuration par point d'accès (US-FW-022,
 1. la **demande** du buzzer, diffusée sur le réseau après la connexion au Wi-Fi (CA-1, CA-2) ;
 2. la **lecture de la réponse** du hub et l'adresse retenue (CA-3 à CA-5) ;
 3. l'**usage** de cette adresse par le login et le WebSocket (CA-6) ;
-4. l'**attente** sans fin tant qu'aucun hub ne répond (CA-7).
+4. l'**attente** sans fin tant qu'aucun hub ne répond (CA-7) ;
+5. la **recherche pendant une coupure**, pour un hub revenu à une autre adresse (CA-8).
 
-**Hors périmètre** : la réponse du hub (dépôt `quiz-live-server`) ; le pare-feu de Windows sur le PC de l'emprunteur (constat 5) ; une nouvelle découverte après une coupure en partie (constat 3) ; l'écran pendant la recherche (constat 4).
+**Hors périmètre** : la réponse du hub (dépôt `quiz-live-server`) ; le pare-feu de Windows sur le PC de l'emprunteur (constat 5) ; l'écran pendant la recherche (constat 4).
 
 ## Contrat attendu du hub
 
@@ -41,20 +43,22 @@ Choix de Claude (constats reportés d'office : démarrage, hors partie jouée), 
 | CA-3 | logique | Un paquet arrive en réponse | Il est **valide** si c'est, en 128 octets au plus, **un seul** objet JSON (blancs JSON permis autour, dont un `\n` final ; tout autre octet après l'objet : invalide) dont `service` vaut exactement la chaîne `buzzolive-hub` et dont `port` est un **nombre entier JSON** de **1 à 65535** (`3000.0`, `"3000"` : invalides) ; les autres clés sont **ignorées**. Le buzzer retient alors l'**adresse source** du paquet et ce port, et cesse de diffuser |
 | CA-4 | logique | Un paquet invalide arrive (autre texte, JSON illisible, `service` différent, `port` absent, non entier ou hors bornes, plus de 128 octets) | Il est **ignoré** : ni adresse retenue, ni message, ni arrêt des demandes |
 | CA-5 | logique | Plusieurs réponses valides arrivent | La **première** lue est retenue, les autres sont ignorées (un seul hub par réseau, constat 2) |
-| CA-6 | logique | Une adresse est retenue | Le login (`POST https://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`wss://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'au prochain redémarrage ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
+| CA-6 | logique | Une adresse est retenue | Le login (`POST https://<adresse>:<port>/api/v1/token`, US-FW-005 CA-3) et le WebSocket (`wss://<adresse>:<port>/ws`) utilisent **cette** adresse et ce port, jusqu'à ce que CA-8 en adopte une autre ; aucun hôte ni port n'est lu dans la configuration enregistrée (US-FW-022 CA-7) ni compilé (US-FW-022 CA-18) |
 | CA-7 | logique | Aucun hub ne répond | Le buzzer **réessaie sans fin** (CA-2), `setup()` restant bloquant (dette « `setup()` bloquant pendant l'init »). Si le **Wi-Fi tombe** pendant la recherche, il revient à l'attente du Wi-Fi (US-FW-022 CA-11), puis reprend la recherche, comme le login (CDC §9 : il tente indéfiniment, sans jamais s'éliminer) ; l'écran d'init reste ; seul un Wi-Fi perdu plus de 30 s ramène l'écran d'appairage (US-FW-024 CA-8) |
+| CA-8 | logique | Une connexion au hub est **perdue**, ou un essai de connexion échoue, après le démarrage | À chaque tour de `loop()`, **sans le bloquer**, le buzzer cherche le hub comme au démarrage (mêmes demande, port, période d'**une seconde au moins** et règles de réponse : CA-1 à CA-4), la première demande partant aussitôt. Une réponse venue de **l'adresse et du port connus** ne change rien : les essais continuent (US-FW-006 CA-8). Une réponse venue d'une **autre adresse ou d'un autre port** est **adoptée** : le WebSocket est rouvert vers elle aussitôt, le login suivant y va aussi ; aucune autre adresse n'est adoptée pendant les **15 s** qui suivent. La recherche **cesse** dès qu'un WebSocket est ouvert, et reprend à la perte suivante. Un `connect()` vers un hôte muet bloque `loop()` (US-FW-006 CA-8) : aucune demande ne part pendant ce temps |
 
 **Preuves** (décision #262), suites `test_hub_discovery` (sauf mention), port UDP et horloge simulés :
 
 | CA | Code | Preuve |
 |---|---|---|
-| CA-1, CA-2 | `HubDiscovery::Find` | `AsksTheWholeNetworkForTheHubAtOnce`, `AsksAgainEverySecondUntilTheHubAnswers` (une socket, demandes à 0, 1, 2 et 3 s), `NetworkStartupTest.SearchesTheHubOnlyOnceTheWifiIsThere` (`test_network_startup`) |
+| CA-1, CA-2 | `HubDiscovery::Find`, `HubSearch::Poll` | `AsksTheWholeNetworkForTheHubAtOnce`, `AsksAgainEverySecondUntilTheHubAnswers` (une socket, demandes à 0, 1, 2 et 3 s), `NetworkStartupTest.SearchesTheHubOnlyOnceTheWifiIsThere` (`test_network_startup`) |
 | CA-3, CA-4 | `HubAddressIn` (`HubAnswer.h`) | les tests de lecture de la réponse (127, 128 et 129 octets, port 0, 1, 65535 et 65536, décimale, texte, octet après l'objet, `service` autre), `IgnoresAnInvalidAnswer`, `ReadsTheAnswerBehindAnInvalidPacketInTheSameTurn` |
-| CA-5 | `HubDiscovery` | `KeepsTheFirstOfTwoValidAnswers`, `ClosesTheSocketOnceTheHubIsFound` |
+| CA-5 | `HubDiscovery`, `HubSearch` | `KeepsTheFirstOfTwoValidAnswers`, `ClosesTheSocketOnceTheHubIsFound` |
 | CA-6 | `HttpTokenFetcher`, `WebSocketConnectionOpener` (`src/`, sans test natif) | `HttpTokenFetcherTest.PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadAtTheLogin` |
 | CA-7 | `StationConnection::WaitUntilConnected`, appelé à chaque tour de la recherche | `WaitsForALostWifiThenAsksAgain`, `ShowsThePairingScreenWhenTheWifiIsLostForThirtySeconds` |
+| CA-8 | `HubRelocation` (`lib/connection/`), `HubSearch`, `HubLocation` ; `WebSocketConnectionOpener::Open` (`src/`, sans test natif) | `test_hub_relocation` : `ReconnectsAtOnceToTheHubThatAnswersFromAnotherAddress`, `FollowsTheHubToAnotherPort`, `LeavesTheConnectionAloneWhenTheHubAnswersFromTheSameAddress`, `AsksNothingBeforeALoss`, `StopsAskingOnceAConnectionIsEstablished`, `FollowsTheHubAgainAtTheNextLoss`, `LeavesFifteenSecondsToAnAdoptedAddressBeforeMovingAgain`, `AsksBeforeTheTurnOfTheSession` |
 
-La socket est lue toutes les 100 ms (choix de Claude). Le port série écrit `Hub found at <adresse>:<port>.`. Reste à constater : un buzzer qui trouve le hub, et le hub lancé **après** le buzzer.
+Au démarrage, la socket est lue toutes les 100 ms (choix de Claude). Le port série écrit `Hub found at <adresse>:<port>.`. Reste à constater : un buzzer qui trouve le hub, et le hub lancé **après** le buzzer.
 
 ## Découpage proposé
 
@@ -64,12 +68,12 @@ La socket est lue toutes les 100 ms (choix de Claude). Le port série écrit `Hu
 ## Constats reportés
 
 1. **Choix de Claude, à confirmer côté hub** : port 47 000, texte de la demande, forme de la réponse, 1 s entre deux demandes, 128 octets au plus. Rien de cela n'est observable en partie.
-2. **Plusieurs hubs sur le même réseau** : le premier qui répond gagne (CA-5). Un seul hub par box : non traité. *À rouvrir* si deux hubs doivent cohabiter (alors : nom du hub dans la réponse).
-3. **Adresse retenue jusqu'au redémarrage** (CA-6) : une coupure du WebSocket en partie (US-FW-005, US-FW-015) reprend vers la même adresse, sans nouvelle découverte. Si le PC change d'adresse en cours de soirée (bail DHCP de la box), il faut rallumer les buzzers. *À rouvrir* si c'est constaté.
+2. **Plusieurs hubs sur le même réseau** : le premier qui répond gagne (CA-5). Un seul hub par box : non traité. Pendant une coupure, le buzzer peut essayer l'autre, puis revenir au sien 15 s après au plus tôt (CA-8). *À rouvrir* si deux hubs doivent cohabiter (alors : nom du hub dans la réponse).
+3. **Adresse du hub changée** (décision #274, remplace « jusqu'au redémarrage ») : suivie pendant une coupure (CA-8). Reste figée si le hub bouge **entre** la recherche du démarrage et le premier login réussi : `setup()` réessaie la même adresse sans fin, il faut alors rallumer le buzzer (`DEBTS.md`). Les `url` de sons et de photos portent l'adresse que le hub écrit, pas celle-ci.
 4. **Écran pendant la recherche** : l'écran d'init (« Connexion… ») reste, sans libellé propre ; un buzzer qui ne trouve pas le hub ne le dit pas. *À rouvrir* au premier emprunt si l'attente intrigue (piste : « Recherche du hub… » sous « Connexion… »).
 5. **Pare-feu de Windows** : le hub sur le PC de l'emprunteur doit recevoir l'UDP 47 000 et le TCP de son port HTTPS ; si le Wi-Fi de la maison est classé « public » dans Windows, Windows bloque par défaut. Hors firmware : à traiter dans la notice d'installation du hub (`quiz-live-server`).
 6. **Diffusion et isolement des clients** : certaines box isolent les clients Wi-Fi entre eux (« isolement », réseau **invité** surtout) ; la diffusion et la réponse ne passent alors pas. *À constater* au premier essai chez un emprunteur ; parade : ne pas utiliser le réseau invité.
-7. **Sécurité** : n'importe quelle machine du réseau peut répondre et se faire passer pour le hub ; le buzzer refuse alors son certificat et ne lui envoie rien (US-FW-025 CA-8), mais il garde cette adresse et la réessaie sans fin jusqu'au redémarrage (constat 3). Acceptable sur le Wi-Fi d'une maison (WPA2), cible « soirée entre proches ».
+7. **Sécurité** : n'importe quelle machine du réseau peut répondre et se faire passer pour le hub ; le buzzer refuse alors son certificat et ne lui envoie rien (US-FW-025 CA-8), mais au démarrage il garde cette adresse et la réessaie sans fin (constat 3). Pendant une coupure, il peut passer à cette adresse, y être refusé, puis revenir au hub 15 s après au plus tôt (CA-8). Acceptable sur le Wi-Fi d'une maison (WPA2), cible « soirée entre proches ».
 
 ## Sources
 

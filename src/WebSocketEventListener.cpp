@@ -14,7 +14,7 @@ void WebSocketEventListener::Begin()
             buzzerEventTranslator.TranslateBuzzerEvent({BuzzerEventType::TextReceived, std::string(reinterpret_cast<char *>(payload), length)});
             break;
         case WStype_DISCONNECTED:
-            // La bibliothèque l'émet aussi, au tour suivant, pour un essai de connexion raté : `ConnectionEventHandler` n'en fait rien.
+            // La bibliothèque l'émet aussi, au tour suivant, pour un essai de connexion raté : `HubRelocation` cherche alors le hub, `ConnectionEventHandler` n'en fait rien.
             buzzerEventTranslator.TranslateBuzzerEvent({BuzzerEventType::Disconnected, ""});
             break;
         default:
