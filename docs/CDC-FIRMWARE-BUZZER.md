@@ -111,6 +111,7 @@ La liaison est le WebSocket vers le hub : hub arrêté et Wi-Fi coupé sont trai
 
 - La **temporisation** et le **déclenchement** des tentatives sont **délégués à la couche réseau** (`src/`) : une tentative toutes les **5 s**, **sans limite** de nombre ni de durée.
 - La logique testable reçoit deux signaux : la **perte de la connexion établie** (après un `auth_success`) commence la coupure ; l'**`auth_success`** suivant la termine et remet le buzzer **Inerte** : le hub rejoue la question encore ouverte, qui le réarme. Une tentative ratée entre les deux ne change rien.
+- **Hub revenu à une autre adresse** : pendant la coupure, le buzzer cherche aussi le hub sur le réseau ; s'il répond d'ailleurs, la tentative suivante part vers cette adresse (US-FW-023 CA-8, décision #274).
 - **Pendant la coupure** : les appuis sont ignorés, le mode est conservé, l'écran de coupure reste (§8.2).
 - **Avant le premier `auth_success`** (§9), une connexion fermée n'est pas une coupure : l'écran d'init reste et le buzzer réessaie.
 - **Seul arrêt définitif** : un `401` ou un `400` au login (« Connexion refusée »), jusqu'au redémarrage.
