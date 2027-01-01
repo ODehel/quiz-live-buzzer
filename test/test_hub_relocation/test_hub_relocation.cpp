@@ -136,6 +136,17 @@ TEST_F(HubRelocationTest, ReconnectsAtOnceToTheHubThatAnswersFromAnotherAddress)
     EXPECT_EQ(connectionOpener.openedTowards, std::vector<HubAddress>{NewHub});
 }
 
+// Le hub est resté où il était : la connexion en cours d'essai n'est pas abandonnée.
+TEST_F(HubRelocationTest, LeavesTheConnectionAloneWhenTheHubAnswersFromTheSameAddress)
+{
+    socket.Schedule(300, HubAnswerText, OldHub.host);
+
+    hubRelocation.OnConnectionLost();
+    RunUntil(300);
+
+    EXPECT_TRUE(connectionOpener.openedTowards.empty());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
