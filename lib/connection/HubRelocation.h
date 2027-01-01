@@ -38,7 +38,7 @@ public:
     void PollSession() override
     {
         const std::optional<HubAddress> hub = hubSearch.Poll();
-        if (!hub)
+        if (!hub || *hub == hubLocation.Get())
             return;
         hubLocation.Set(*hub);
         connectionOpener.Open();
