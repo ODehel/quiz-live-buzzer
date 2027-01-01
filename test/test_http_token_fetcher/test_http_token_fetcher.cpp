@@ -3,14 +3,17 @@
 
 #include <ostream>
 #include <string>
+#include "../mocks/ConfigurationFakes.h"
 #include "../mocks/StartupMocks.h"
 #include "HttpTokenFetcher.h"
+#include "HubLocation.h"
 #include "TokenAcquisition.h"
 
 using ::testing::Return;
 
 const BuzzerConfiguration AnyConfiguration{"Maison", "wifi-secret", "buzzer01", "secret", "any-fingerprint"};
-const HubAddress AnyHub{"192.168.0.12", 3000};
+FakeTaskLock hubLock;
+const HubLocation AnyHub{hubLock};
 const char *const BodyWithToken = "{\"token\":\"any-token\",\"expires_in\":3600,\"token_type\":\"Bearer\"}";
 
 // US-FW-025 CA-1, US-FW-022 CA-8, US-FW-023 CA-6 : le login part en HTTPS vers le hub trouvé sur le réseau, avec le compte enregistré ; `setup()` remplit les deux après la construction.
@@ -18,10 +21,10 @@ TEST(HttpTokenFetcherTest, PostsTheSavedAccountToTheLoginRouteOfTheFoundHubReadA
 {
     MockHttpPoster mockHttpPoster;
     BuzzerConfiguration configuration;
-    HubAddress hub;
+    HubLocation hub{hubLock};
     HttpTokenFetcher httpTokenFetcher{mockHttpPoster, configuration, hub};
     configuration = BuzzerConfiguration{"Maison", "wifi-secret", "buzzer01", "secret", "any-fingerprint"};
-    hub = HubAddress{"192.168.0.12", 65535};
+    hub.Set(HubAddress{"192.168.0.12", 65535});
 
     EXPECT_CALL(mockHttpPoster, PostJson("https://192.168.0.12:65535/api/v1/token", "{\"username\":\"buzzer01\",\"password\":\"secret\"}"))
         .WillOnce(Return(HttpResponse{200, BodyWithToken}));

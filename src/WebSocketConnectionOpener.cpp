@@ -17,5 +17,6 @@ void WebSocketConnectionOpener::Open()
 {
     PinnedWebSocketsNetwork::UseHubFingerprint(hubFingerprint);
     // Sans empreinte pour la bibliothèque : c'est sa couche réseau, la nôtre, qui la vérifie, à chaque reconnexion comprise.
+    const HubAddress hub = hubLocation.Get();
     client.beginSSL(hub.host.c_str(), hub.port, path);
 }
