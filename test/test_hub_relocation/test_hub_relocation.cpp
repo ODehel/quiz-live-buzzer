@@ -147,6 +147,13 @@ TEST_F(HubRelocationTest, LeavesTheConnectionAloneWhenTheHubAnswersFromTheSameAd
     EXPECT_TRUE(connectionOpener.openedTowards.empty());
 }
 
+TEST_F(HubRelocationTest, AsksNothingBeforeALoss)
+{
+    RunUntil(3000);
+
+    EXPECT_EQ(socket.openCount, 0);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
