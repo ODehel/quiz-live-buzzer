@@ -16,7 +16,11 @@ namespace PinnedHandshake
     inline Outcome Connect(TlsPeer &peer, const char *host, uint16_t port, int32_t timeoutMilliseconds, const std::string &hubFingerprint)
     {
         peer.Open(host, port, timeoutMilliseconds);
-        peer.Presents(hubFingerprint);
+        if (!peer.Presents(hubFingerprint))
+        {
+            peer.Close();
+            return Outcome::Refused;
+        }
         return Outcome::Accepted;
     }
 }
