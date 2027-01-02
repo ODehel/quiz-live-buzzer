@@ -62,7 +62,7 @@ Rien de ce qui suit n'est un CA : ce sont des constats consignés dans `DEBTS.md
 - **Image illisible** : le comportement quand une image ne se décode pas n'est pas spécifié (la réaction serait omise, comme CA-7, sans que la logique le sache aujourd'hui). À rouvrir avec le stockage des images.
 - **Joueur sans réponse et reconnexion** : `player_answer` d'un joueur sans réponse (`null` ou absent) n'est pas précisé par le hub, et l'état « a buzzé » effacé par une reconnexion donne « sans réponse » à un joueur qui avait buzzé (US-FW-013, constats reportés ; US-FW-012 CA-7). Non corrigé.
 - **Configuration du personnage (CA-9) à revoir** : depuis la décision #262, rien n'est compilé dans la configuration du buzzer et `secrets.h.example` n'existe plus, alors que CA-9 demande une constante de compilation portée par ce fichier. Le CA n'est pas modifié : où régler le modèle est à trancher avant le `feat`.
-- **Hub** : `question_result` et `buzz_invalidated` sont émis depuis le 2026-11-30. L'intégration réelle reste non vérifiée.
+- **Hub** : `question_result` et `buzz_invalidated` sont émis depuis le 2026-11-30.
 
 ## Sources
 

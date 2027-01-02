@@ -5662,7 +5662,7 @@ Alternatives écartées :
 **Choix d'Olivier** (carte, 2027-01-02) — retirer le script.
 
 **Décisions** (de Claude) —
-- **Les smokes encore à jouer visent le vrai hub** : US-FW-012 à 017 et la dette des écrans de coupure. Les constats datés faits avec le faux hub restent tels quels.
+- **Les smokes encore à jouer visent le vrai hub** : US-FW-011 à 021, le jalon « ambiance de partie » et la dette des écrans de coupure. Les constats datés faits avec le faux hub restent tels quels.
 - **Le statut du chrono de la rapidité est corrigé** : le smoke du 2026-12-25, sur l'Advance, n'avait été consigné ni dans US-FW-012 ni dans `DEBTS.md`.
 
 **Écartés** — lui donner un certificat : une réservation Windows, et un buzzer à réappairer à chaque bascule. Ajouter la durée comme prévu : sans effet. Corriger seulement les docs : le script resterait inutilisable.
