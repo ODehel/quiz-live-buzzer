@@ -5593,3 +5593,18 @@ Alternatives écartées :
 **Écartés** — une constante partagée passée par `main.cpp` : le test ne verrait pas une autre valeur donnée à l'appel. Un test qui lit le texte de `main.cpp` : il casserait au moindre renommage.
 
 **Conséquences** — dette « Perte silencieuse du hub » réduite à l'adaptateur. L'intervalle de reconnexion et le délai entre deux logins (5 s chacun) restent dans `main.cpp`, figés par aucun test : ajouté à la dette « Reconnexion : preuves manquantes ».
+
+## #279 — refactor(connection): prove the hub certificate check without a board
+
+**Date** : 2027-01-02. **Contexte** — le contrôle du certificat du hub (US-FW-025 CA-7, CA-8) était écrit d'un bloc dans `src/PinnedTlsClient.cpp`, qu'aucun test natif ne compile. Une condition inversée ou une fermeture oubliée n'aurait été vue que sur une carte.
+
+**Choix d'Olivier** — la cible (chat du projet, 2027-01-01). Les choix ci-dessous sont de Claude, sans question posée.
+
+**Décisions** —
+- **`PinnedHandshake` (`lib/connection/`) porte l'ordre du contrôle**, derrière le port `TlsPeer` (ouvrir, comparer l'empreinte, fermer), et rend une de trois issues : acceptée, refusée, injoignable. `PinnedTlsClient` est ce port pour le framework ; il garde les délais, la mesure de durée et les lignes série, inchangées.
+- **`PinnedTlsClient` ne rend un succès que sur `Accepted`** ; la valeur par défaut, jamais atteinte, est un échec.
+- **Type `refactor`** : comportement inchangé. Un smoke test est tout de même demandé, le code étant de sécurité.
+
+**Écartés** — recalculer le SHA-256 dans `lib/` pour le tester aussi : il remplacerait un `verify` du framework déjà constaté sur les deux cartes par du code de sécurité à nous. Mettre les lignes série dans `lib/` : elles portent le tas et la pile de l'ESP32.
+
+**Conséquences** — la dette « `PinnedTlsClient` et `PinnedWebSocketsNetwork` sans test natif » est réduite à l'adaptateur et à `verify`.

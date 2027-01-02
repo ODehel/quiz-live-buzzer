@@ -56,10 +56,10 @@
 | CA-4 | `BuzzerConfiguration::hubFingerprint`, `IsSha256Fingerprint`, `ConfigurationStore` | `HubFingerprint/ConfigurationFieldBoundTest` (0, 63, 64, 65 chiffres, minuscules, majuscules, caractère non hexadécimal, octet nul), `SavesTheFiveFieldsInOneBlock`, `LoadsTheSavedConfigurationUnchanged` |
 | CA-5 | `ConfigurationWrite`, `BluetoothIdentity` | `SavesTheWrittenHubFingerprint`, `TheLongestConfigurationFitsInAWrite`, `WithoutAHubFingerprintGivesTheSavedAccountAlone` |
 | CA-6 | `ConfigurationWrite` | `FieldOutOfItsBoundsTest` (quatre cas `hubFingerprint` : rien d'enregistré, champ notifié, pas de redémarrage), `KeepsTheSavedAccountWhenOnlyTheWifiIsWritten` et `AHubFingerprintWrittenAsNullKeepsTheSavedOne` (gardée), `WithoutAValidHubFingerprintTest` |
-| CA-7, CA-8 | `PinnedTlsClient` (`src/`) : `setInsecure()`, puis `verify(empreinte, nullptr)` du framework avant que `connect` ne rende un succès ; sinon `stop()` et 0 | `verify` constaté sur les deux cartes par l'essai de la tranche 1 (2026-12-25 et 26 : bonne empreinte acceptée, mauvaise refusée sans octet applicatif, dates ignorées) ; statut négatif rendu `Failed` : `FailsEvenWhenTheBodyCarriesAToken` ; la classe elle-même : compilée, smoke test |
+| CA-7, CA-8 | `PinnedHandshake` (`lib/connection/`) : ouvrir, contrôler l'empreinte, fermer si elle diffère ; `PinnedTlsClient` (`src/`) appelle `setInsecure()` à sa construction, lui prête `connect`, `verify(empreinte, nullptr)` et `stop()` du framework, et ne rend un succès que sur `Accepted` | `PinnedHandshakeTest.*` (`test_pinned_handshake`) ; `verify` constaté sur les deux cartes par l'essai de la tranche 1 (2026-12-25 et 26 : bonne empreinte acceptée, mauvaise refusée sans octet applicatif, dates ignorées) ; statut négatif rendu `Failed` : `FailsEvenWhenTheBodyCarriesAToken` ; `PinnedTlsClient` : compilé, smoke test |
 | CA-9 | `ConfigurationStore::Load` sans valeur, donc `NetworkStartup` affiche l'écran d'appairage existant | `ShowsThePairingScreenAloneWithoutAHubFingerprint`, `SixKeyBlockTest.IsNotAValidConfiguration` |
 
-**Écart avec les « Preuves attendues »** : pas de test natif de la comparaison d'empreinte sur des certificats fixes. Elle est faite par `verify` du framework, que les tests natifs ne lient pas.
+**Écart avec les « Preuves attendues »** : pas de test natif de la comparaison d'empreinte sur des certificats fixes. Elle est faite par `verify` du framework, que les tests natifs ne lient pas. L'ordre du contrôle autour d'elle est prouvé en natif depuis la décision #279.
 
 **Flash et RAM statique** (CI) :
 
