@@ -21,8 +21,9 @@ namespace BoundedHttpPost
                "\r\nConnection: close\r\n\r\n" + body;
     }
 
-    inline HttpResponse Send(HttpConnection &connection, const std::string &url, const std::string &body, Clock &, Sleeper &sleeper, unsigned long timeoutMilliseconds)
+    inline HttpResponse Send(HttpConnection &connection, const std::string &url, const std::string &body, Clock &clock, Sleeper &sleeper, unsigned long timeoutMilliseconds)
     {
+        const unsigned long startedAt = clock.NowMilliseconds();
         const std::optional<HttpsUrl> target = HttpsUrl::Parse(url);
         connection.Open(target->host, target->port, timeoutMilliseconds);
         connection.Write(RequestText(*target, body));
@@ -31,6 +32,8 @@ namespace BoundedHttpPost
         std::string received;
         while (!reader.IsEnded())
         {
+            if (clock.NowMilliseconds() - startedAt >= timeoutMilliseconds)
+                return HttpResponse{HttpResponseReader::failedStatus, ""};
             uint8_t bytes[256];
             const size_t count = connection.Read(bytes, sizeof(bytes));
             received.append(reinterpret_cast<const char *>(bytes), reader.Receive(bytes, count));
