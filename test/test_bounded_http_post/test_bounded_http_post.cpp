@@ -50,6 +50,39 @@ TEST_F(BoundedHttpPostTest, ReturnsTheStatusAndTheBodyOfTheAnswer)
     EXPECT_EQ(TokenBody, response.body);
 }
 
+class AnswerThatStopsTest : public BoundedHttpPostTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+// Le hub se tait, connexion ouverte : sans cette borne, le buzzer resterait sur « Connexion… » sans fin.
+TEST_P(AnswerThatStopsTest, GivesUpWhenTheTimeIsUp)
+{
+    hub.answer = {{200, GetParam()}};
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ(Timeout, clock.NowMilliseconds());
+}
+
+INSTANTIATE_TEST_SUITE_P(Answers, AnswerThatStopsTest, ::testing::Values("", "HTTP/1.1 200 OK\r\ncontent-le", TokenHead, TokenHead + "{\"token\""));
+
+// Un délai qui repart à chaque morceau ne finirait jamais.
+TEST_F(BoundedHttpPostTest, GivesUpWhenTheTimeIsUpEvenIfBytesKeepComing)
+{
+    hub.answer = {{0, "HTTP/1.1 200 OK\r\ncontent-length: 10\r\n\r\n"}};
+    for (unsigned long at = 0; at < 2 * Timeout; at += 1000)
+        hub.answer.push_back({at, "x"});
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ(Timeout, clock.NowMilliseconds());
+}
+
+TEST_F(BoundedHttpPostTest, KeepsAnAnswerThatEndsJustBeforeTheTimeIsUp)
+{
+    hub.answer = {{0, TokenHead}, {Timeout - 10, TokenBody}};
+
+    EXPECT_EQ(200, Post().status);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
