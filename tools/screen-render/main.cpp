@@ -1,13 +1,17 @@
 // Dessine les écrans du buzzer en PNG sur un PC (Linux) : `GfxScreen`, inchangé, dessine sur une dalle en mémoire (`MemoryPanel.h`).
-// Usage : `screen-render <dossier de sortie>` ; un PNG de 800 × 480 par écran, nommé d'après l'écran. Code de sortie 1 si un PNG n'a pas pu être écrit.
+// Usage : `screen-render <dossier de sortie> <dossier des images des réactions>` (`scripts/generate-reaction-images.py`) ; un PNG de 800 × 480 par écran, nommé d'après l'écran. Code de sortie 1 si un PNG n'a pas pu être écrit.
 // Les textes sont ceux des producteurs (`DisplayState`, `ScreenPresenter`) quand ils sont fixes ; le reste (questions, noms, scores) est une donnée plausible de partie.
 #include "GfxScreen.h"
 #include "MemoryPanel.h"
 #include "PhotoSamples.h"
 #include "Overloaded.h"
+#include "Reaction.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <variant>
@@ -243,13 +247,58 @@ namespace
         }
         return failures;
     }
+
+    std::vector<uint8_t> ReadFile(const std::filesystem::path &path)
+    {
+        std::ifstream file(path, std::ios::binary);
+        return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    }
+
+    // Les dix réactions du personnage (US-FW-014 CA-10, CA-11), lues dans le catalogue du buzzer : un fichier que le générateur n'écrit pas fait échouer le programme.
+    // Une image coupée au milieu est refusée sans toucher à l'écran (CA-7).
+    int RenderReactions(MemoryDevice &lcd, const std::filesystem::path &outputDirectory, const std::filesystem::path &imageDirectory)
+    {
+        int failures = 0;
+        for (const Situation situation : {Situation::RightAnswer, Situation::WrongAnswer, Situation::NoAnswer, Situation::Eliminated})
+        {
+            for (const Reaction &reaction : Reactions::For(situation))
+            {
+                GfxScreen screen(lcd);
+                screen.Display(TopBar::ForPlayer("Léa"), TextScreen{"Question 3"});
+                const std::vector<uint8_t> png = ReadFile(imageDirectory / reaction.image);
+                lcd.TakeWriteCounts();
+                const bool cutImageShown = screen.ShowReaction(TopBar::ForPlayer("Léa"), reaction.label, png.data(), png.size() / 2);
+                const std::vector<uint32_t> writes = lcd.TakeWriteCounts();
+                if (cutImageShown || std::any_of(writes.begin(), writes.end(), [](uint32_t count) { return count > 0; }))
+                {
+                    std::fprintf(stderr, "L'image coupée de %s n'a pas été refusée, ou l'écran a changé\n", reaction.image.c_str());
+                    ++failures;
+                }
+                if (!screen.ShowReaction(TopBar::ForPlayer("Léa"), reaction.label, png.data(), png.size()))
+                {
+                    std::fprintf(stderr, "La réaction %s n'a pas pu être dessinée\n", reaction.image.c_str());
+                    ++failures;
+                }
+                const std::filesystem::path path = outputDirectory / ("reaction-" + reaction.image);
+                if (WritePng(lcd, path))
+                    std::printf("%s\n", path.string().c_str());
+                else
+                {
+                    std::fprintf(stderr, "Échec de l'écriture de %s\n", path.string().c_str());
+                    ++failures;
+                }
+                lcd.unloadFont();
+            }
+        }
+        return failures;
+    }
 }
 
 int main(int argc, char **argv)
 {
-    if (argc != 2)
+    if (argc != 3)
     {
-        std::fprintf(stderr, "Usage : %s <dossier de sortie>\n", argv[0]);
+        std::fprintf(stderr, "Usage : %s <dossier de sortie> <dossier des images des réactions>\n", argv[0]);
         return 1;
     }
     const std::filesystem::path outputDirectory = argv[1];
@@ -276,5 +325,6 @@ int main(int argc, char **argv)
         lcd.unloadFont();
     }
     failures += RenderPhotos(lcd, outputDirectory);
+    failures += RenderReactions(lcd, outputDirectory, argv[2]);
     return failures == 0 ? 0 : 1;
 }
