@@ -5777,3 +5777,21 @@ Alternatives écartées :
 **Écartés** — script manuel ; un numéro commun aux trois dépôts (rythmes différents, firmware flashé à la main) ; la version dans le `platformio.ini` (les deux projets l'auraient répétée).
 
 **Conséquences** — la PR de release est créée avec `GITHUB_TOKEN` : la CI n'y tourne pas d'elle-même (limite de GitHub) ; elle ne touche que des fichiers de version. Le PC d'Olivier verra la version au prochain flashage, la ligne est à constater sur une carte.
+
+## #291 — docs(specs): align the game intro, media, sound and HTTPS specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-019, 020 et 021 étaient « Partielles » alors que tout y est codé. Elles disaient `game_started` et `question_media` « à ajouter au hub », D5 « jamais constatée », les sons « non câblés », le fond « noir » ; US-FW-021 tenait en 83 Ko d'états empilés. US-FW-025 gardait sa demande au hub et son découpage, faits depuis. Tranche (f) du n° 11 de l'audit du 2027-01-01.
+
+**Choix d'Olivier** (2027-01-01) — les sessions de l'audit des specs, dans l'ordre recommandé.
+
+**Décisions** (de Claude) —
+- **Même règle qu'en #285 à #289** : un CA ne dit que le comportement actuel, chaque statut dit ce qui est testé, ce qui a été vu, où et quand. Les quatre US sont « Implémentée ».
+- **La réaction du personnage sort de US-FW-019 CA-5 et de US-FW-020 CA-4** : US-FW-014 CA-6 porte déjà la règle « tout écran remplace la réaction ». Ces deux US n'attendent donc pas de code, contrairement à US-FW-015 CA-5, dont c'est tout le sujet.
+- **Les constats gardent leur numéro**, même vidés : le code, les tests et `DEBTS.md` les citent. Deux sont marqués « Retiré » (hub muet et faux hub).
+- **Aucun comportement n'est décidé ici.** Sont écrits tels quels : le buzzer Inerte à l'`auth_success` (#264), `game_completed` rejoué après D4, la tâche propre du son, l'ampli coupé au démarrage, une écriture sans empreinte refusée quand aucune n'est enregistrée.
+- **L'audit est corrigé sur trois points** : D5 et l'abandon ont été vus sur l'Advance le 2026-12-31 (#277) ; le contrôle du certificat a un test natif (#279) ; l'écran du son a son test de zones inactives (`AWaitingScreenDeactivatesTheZones`).
+- **La dette de la photo est scindée** : « Photo ou son avant la question : preuves manquantes » garde ce qui reste à voir ; chaque défaut connu a son entrée « Photo d'une question : … », avec son propre pas.
+
+**Écartés** — garder « Partielle » pour les sons parce que le Basic est muet : ses broches sont celles de la dalle, aucun code ne l'y changera. Corriger des commentaires de `src/` ou de `test/` : une PR `docs` n'y touche pas.
+
+**Conséquences** — restent à constater : un nom de quiz long, D5 atténuée, un chargement de photo ou de son qui échoue par le réseau, la liaison perdue pendant un son, un son après le renouvellement du jeton, quatre buzzers qui sonnent ensemble. Il ne reste de l'audit des specs que US-FW-014, qui attend le choix d'Olivier sur les réactions.
