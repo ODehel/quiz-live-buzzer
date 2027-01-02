@@ -159,6 +159,7 @@ namespace
             {"time-up", player, TimeUpScreen{"Question 4"}},
             {"ranking", player, rankingScreen},
             {"ranking-without-buzzer-row", player, RankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Jérôme", 90}, {3, "Maëlle", 70}}}}, // le buzzer est sur le podium ou inconnu : aucune ligne à lui (US-FW-017 CA-4)
+            {"ranking-missing-character", secondAccount.WithPlayerName("Léa \U0001F600"), RankingScreen{"Classement provisoire", {{1, "Hélène", 120}, {2, "Léa \U0001F600", 90}, {3, "Maëlle", 70}}}}, // un émoji dans un nom : « ? » dans le bandeau et sur la ligne (US-FW-008 CA-10)
             {"podium", player, PodiumScreen{"Classement final", podiumRows}},
             {"podium-buzzer-row", player, PodiumScreen{"Classement final", podiumRows, tiedBuzzerRow}},
             {"podium-two-players", player, PodiumScreen{"Classement final", {{1, "Hélène", 160}, {2, "Jérôme", 130}}}},
