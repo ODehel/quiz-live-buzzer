@@ -5777,3 +5777,22 @@ Alternatives écartées :
 **Écartés** — script manuel ; un numéro commun aux trois dépôts (rythmes différents, firmware flashé à la main) ; la version dans le `platformio.ini` (les deux projets l'auraient répétée).
 
 **Conséquences** — la PR de release est créée avec `GITHUB_TOKEN` : la CI n'y tourne pas d'elle-même (limite de GitHub) ; elle ne touche que des fichiers de version. Le PC d'Olivier verra la version au prochain flashage, la ligne est à constater sur une carte.
+
+## #292 — docs(specs): settle where the character images live and where the model is set
+
+**Date** : 2027-01-02. **Contexte** — US-FW-014 (réactions du personnage) est la seule US du firmware non implémentée (#276). Deux trous l'empêchaient d'être codée : le stockage des images, et CA-9, qui fixait le modèle du personnage par une constante de compilation que #262 a rendue impossible (rien n'est compilé, la configuration arrive par Bluetooth). *Le code vient après cette PR.*
+
+**Choix d'Olivier** (2027-01-02, cartes) —
+- **Les réactions sont gardées.** Images : **LittleFS, Advance seulement** (écartés : Basic et Advance ; tableaux C dans l'application).
+- **Le modèle se règle à l'appairage Angular** et vit dans la `nvs` (écartés : une constante de build par env, deux firmwares ; le déduire de la parité de `quiz_buzzer_NN`).
+
+**Décisions** (choix de Claude) —
+- **CA-11** : vingt PNG de 300 px (363 470 o) gravés dans la partition `spiffs` par `uploadfs`, comme les sons système (#254), décodés à l'affichage. Avec les sons : environ 832 Kio sur les 4 Mo de l'Advance.
+- **CA-9** : champ `"character"` (`"male"` ou `"female"`), facultatif, dans l'écriture `configuration` de US-FW-024 ; absent = valeur gardée ; jamais reçu = masculin ; autre valeur = fautive. Constat 16 ajouté à US-FW-024, sans toucher à ses CA (ils se complètent au `feat`).
+- **Image absente ou illisible** : aucune réaction, l'écran du résultat s'affiche d'emblée (CA-7, CA-11). C'était non spécifié.
+- **CA-12 (nouveau)** : le Basic n'a aucune réaction (application à ≈ 94 %, `spiffs` réservée aux jingles) ; il enregistre quand même le réglage.
+- **Dettes** : « US-FW-014 CA-9 : personnage réglé à la compilation » supprimée (soldée) ; « stockage et décodage des images » réduite à la mesure du décodage sur la carte.
+
+**Écartés** — coder le champ `character` dans cette PR (`docs` seule) ; un personnage par joueur (toujours en dette, #57).
+
+**Conséquences** — à faire, dans l'ordre : `feat` firmware (champ, `nvs`, tirage, minuterie, dessin, images), puis Angular (US-ANG-012 : choix du personnage à l'appairage). Les images PNG sont à générer depuis `docs/mockups/avatars/*.svg` (recadrage 1,35 centré à 50 % × 40 %), aucun script n'existe encore. Rien n'est à constater sur la dalle : aucun code n'a changé.
