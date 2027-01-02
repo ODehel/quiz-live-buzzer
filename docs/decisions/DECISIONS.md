@@ -5649,7 +5649,7 @@ Alternatives écartées :
 - **5 s en tout, au démarrage comme en jeu** (US-FW-005 CA-8), une seule constante. La poignée de main mesurée sur l'Advance dure de 355 à 678 ms (US-FW-025), non mesurée sur le Basic ; un échec du démarrage est réessayé 5 s plus tard.
 - **`HTTPClient` est remplacé** par `BoundedHttpPost` (`lib/startup/`), testé en natif, sur `PinnedTlsClient` et le lecteur de réponse des sons et des photos (`HttpResponseReader`).
 - **Une connexion ou un envoi commencé n'est pas coupé** : le framework ne le permet pas, soit environ 10 s au pire. Une connexion qui finit après les 5 s n'envoie rien : le hub ne reçoit plus le login tardif d'un appel abandonné.
-- **Une réponse incomplète est un échec**, même un `401` : le login est réessayé.
+- **Une réponse incomplète ou de plus de 2 Kio est un échec**, même un `401` : le login est réessayé. Le plafond protège la mémoire.
 
 **Écartés** — borner seulement la lecture du corps en gardant `HTTPClient` : les en-têtes resteraient sans borne totale, et rien ne serait testé. Transmettre l'abandon à la tâche : un signal partagé de plus, pour au plus 5 s gagnées.
 
