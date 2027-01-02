@@ -44,6 +44,7 @@ public:
     // les propositions redeviennent tactiles (`TappableZonesScreen`) et aucune zone n'est choisie (`RetainingScreen`).
     void RestoreScreenBeforePress() override
     {
+        buzzedState.Reset();
         screen.Display(visibleTopBar.Current(), screenBeforePress);
     }
 };
