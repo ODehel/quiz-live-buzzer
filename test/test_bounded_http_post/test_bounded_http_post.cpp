@@ -109,6 +109,52 @@ TEST_F(BoundedHttpPostTest, SendsNothingToAnUnreachableHub)
     EXPECT_EQ("", hub.sent);
 }
 
+class BrokenAnswerTest : public BoundedHttpPostTest, public ::testing::WithParamInterface<std::string>
+{
+};
+
+// Un échec se sait tout de suite : l'essai suivant n'attend pas la fin du délai.
+TEST_P(BrokenAnswerTest, FailsAtOnceWhenTheHubClosesTheConnection)
+{
+    hub.answer = {{0, GetParam()}};
+    hub.closesAt = 100;
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ(100, clock.NowMilliseconds());
+}
+
+INSTANTIATE_TEST_SUITE_P(Answers, BrokenAnswerTest, ::testing::Values("", "HTTP/1.1 200 OK\r\ncontent-le", TokenHead, TokenHead + "{\"token\""));
+
+TEST_F(BoundedHttpPostTest, FailsAtOnceOnAnAnswerThatIsNotHttp)
+{
+    hub.answer = {{0, "SSH-2.0-OpenSSH\r\n"}};
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ(0, clock.NowMilliseconds());
+}
+
+TEST_F(BoundedHttpPostTest, ReadsTheWholeAnswerOfAConnectionAlreadyClosed)
+{
+    hub.answer = {{0, TokenHead + TokenBody}};
+    hub.closesAt = 0;
+
+    EXPECT_EQ(TokenBody, Post().body);
+}
+
+TEST_F(BoundedHttpPostTest, ReadsNoAnswerWhenTheRequestDidNotLeave)
+{
+    hub.writable = false;
+    hub.answer = {{0, TokenHead + TokenBody}};
+
+    EXPECT_EQ(-1, Post().status);
+}
+
+TEST_F(BoundedHttpPostTest, NeverConnectsToAnUrlThatIsNotHttps)
+{
+    EXPECT_EQ(-1, Post("http://192.168.0.12:3001/api/v1/token").status);
+    EXPECT_EQ("", hub.host);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
