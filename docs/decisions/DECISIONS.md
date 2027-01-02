@@ -5748,7 +5748,21 @@ Alternatives écartées :
 
 **Conséquences** — restent à constater : le renouvellement contre le vrai hub, un `400` au login, le Wi-Fi coupé pendant les réessais ou la recherche, le `POST` borné à 5 s, le hub à une autre adresse. Changer `DISCOVERY_PORT` côté hub le rendrait introuvable : le port est compilé dans le buzzer.
 
----
+## #289 — docs(specs): align the text, top bar and waiting screen specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-008, 009 et 010 étaient « Partielles » alors que tout y est codé. Elles empilaient les tranches (« visé », « non implémenté », « jamais vu sur la dalle »), des débordements supprimés par #224, des zones de 380 × 190 px d'avant #107 et un écran « Connecté » remplacé par D4 (#81). Tranche (c) du n° 11 de l'audit du 2027-01-01.
+
+**Choix d'Olivier** (2027-01-01) — les sessions de l'audit des specs, dans l'ordre recommandé.
+
+**Décisions** (de Claude) —
+- **Même règle qu'en #285 à #288** : un CA ne dit que le comportement actuel, chaque statut dit ce qui est testé, ce qui a été vu, où et quand. Les trois US sont « Implémentée » : aucun de leurs CA n'attend du code.
+- **Aucun comportement n'est décidé ici.** Sont écrits tels quels : l'init qui revient après l'écran d'appairage (US-FW-024 CA-9), le buzzer Inerte à l'`auth_success` (#264), les zones tactiles à partir de y 120 (#107), les polices lissées (#142).
+- **Des constats oubliés sont repris.** Le smoke du 2026-12-06 avait montré `– — “ ”` et le `?` d'un `Ÿ` sur la dalle ; celui du 2026-12-27, l'init sans Wi-Fi. Les specs et l'audit les disaient encore à voir.
+- **Dettes supprimées** : « Polices en 1 bit, convertisseur maison » (soldée par #142), « Bandeau du haut : troncature, habillage et écran de refus » (son seul reste, l'affichage d'un `TopBar` en échec de test, passe dans « Bandeau : preuves manquantes »), « US-FW-009 CA-7 : statut à 210 px, preuve à 180 px » et « Entrées qui grossissent à chaque tranche ». Deux citations d'US-FW-020 sont corrigées avec elles.
+
+**Écartés** — corriger `src/fonts/README.md` ou un commentaire de `src/` : une PR `docs` n'y touche pas.
+
+**Conséquences** — restent à constater : un texte coupé par « … » dans sa zone, une proposition gardée sur une ligne par une police plus petite, un `?` dans un nom, l'écart de 10 px avant le titre, les couleurs 5 à 9, l'init qui revient quand le Wi-Fi est rejoint, D3 contre le vrai hub. Un seul smoke peut les regrouper.
 
 ## #290 — chore(release): version the firmware with release-please, starting at 0.1.0
 
