@@ -5790,7 +5790,7 @@ Alternatives écartées :
 - **Les constats gardent leur numéro**, même vidés : le code, les tests et `DEBTS.md` les citent. Deux sont marqués « Retiré » (hub muet et faux hub).
 - **Aucun comportement n'est décidé ici.** Sont écrits tels quels : le buzzer Inerte à l'`auth_success` (#264), `game_completed` rejoué après D4, la tâche propre du son, l'ampli coupé au démarrage, une écriture sans empreinte refusée quand aucune n'est enregistrée.
 - **L'audit est corrigé sur trois points** : D5 et l'abandon ont été vus sur l'Advance le 2026-12-31 (#277) ; le contrôle du certificat a un test natif (#279) ; l'écran du son a son test de zones inactives (`AWaitingScreenDeactivatesTheZones`).
-- **La dette de la photo est coupée en deux** : « Photo ou son avant la question : preuves manquantes » garde ce qui reste à voir, « Photo d'une question : défauts connus » ce qui reste à corriger.
+- **La dette de la photo est scindée** : « Photo ou son avant la question : preuves manquantes » garde ce qui reste à voir ; chaque défaut connu a son entrée « Photo d'une question : … », avec son propre pas.
 
 **Écartés** — garder « Partielle » pour les sons parce que le Basic est muet : ses broches sont celles de la dalle, aucun code ne l'y changera. Corriger des commentaires de `src/` ou de `test/` : une PR `docs` n'y touche pas.
 
