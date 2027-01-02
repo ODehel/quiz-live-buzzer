@@ -2,10 +2,12 @@
 #include <gmock/gmock.h>
 #include <optional>
 #include <string>
-#include <tuple>
 #include <vector>
 #include "DisplayState.h"
 #include "Reaction.h"
+#include "ReactionPlayer.h"
+#include "../mocks/ReactionFakes.h"
+#include "../mocks/ScreenMocks.h"
 
 // La situation d'un joueur (US-FW-014 CA-1, CA-2, CA-4, CA-7), lue dans le message et dans l'état « ce buzzer a buzzé ».
 namespace
@@ -99,6 +101,164 @@ TEST(ReactionsTest, NoAnswerHasOneReaction)
 TEST(ReactionsTest, AnEliminationHasOneReaction)
 {
     EXPECT_EQ((std::vector<Reaction>{{"Aïe !", "sonne.png"}}), Reactions::For(Situation::Eliminated));
+}
+
+// Le joueur de réactions contre la dalle (CA-3 à CA-7, CA-12). L'heure est celle du tour de `loop()`, comme pour le clignotement (US-FW-016 CA-1).
+class ReactionPlayerTest : public ::testing::Test
+{
+protected:
+    const TopBar lea = TopBar::ForPlayer("Léa");
+    const ScreenModel result = TextScreen{"Bonne réponse : B"};
+    const ScreenModel ranking = RankingScreen{"Classement provisoire", {{1, "Léa", 10}}};
+
+    RecordingScreen screen;
+    testing::StrictMock<MockRegionRedrawer> regionRedrawer;
+    FakeReactionDisplay reactionDisplay;
+    FakeRandomSource randomSource;
+    ReactionPlayer player{screen, regionRedrawer, reactionDisplay, randomSource};
+
+    // Un résultat reçu pendant le tour commencé à `turn`.
+    void ReactAt(unsigned long turn, Situation situation = Situation::RightAnswer)
+    {
+        player.ReactBeforeTheNextScreen(situation);
+        player.Display(lea, result);
+        player.Animate(turn);
+    }
+};
+
+TEST_F(ReactionPlayerTest, AScreenWithoutAReactionIsShownAtOnce)
+{
+    player.Display(lea, result);
+
+    EXPECT_EQ(std::vector<ScreenModel>{result}, screen.screens);
+    EXPECT_TRUE(reactionDisplay.reactions.empty());
+}
+
+TEST_F(ReactionPlayerTest, TheReactionIsShownUnderTheTopBarInsteadOfTheScreen)
+{
+    ReactAt(5000);
+
+    EXPECT_EQ((std::vector<Reaction>{{"Bravo !", "ravi.png"}}), reactionDisplay.reactions);
+    EXPECT_EQ(std::vector<TopBar>{lea}, reactionDisplay.topBars);
+    EXPECT_TRUE(screen.screens.empty());
+}
+
+TEST_F(ReactionPlayerTest, TheReactionIsDrawnAmongAllThoseOfTheSituation)
+{
+    randomSource.drawn = 2;
+
+    ReactAt(0, Situation::WrongAnswer);
+
+    EXPECT_EQ(3u, randomSource.lastCount);
+    EXPECT_EQ((std::vector<Reaction>{{"Oh non…", "depite.png"}}), reactionDisplay.reactions);
+}
+
+// CA-5, les deux côtés de la borne.
+TEST_F(ReactionPlayerTest, TheScreenStillWaitsAfter1999Milliseconds)
+{
+    ReactAt(5000);
+
+    player.Animate(6999);
+
+    EXPECT_TRUE(screen.screens.empty());
+}
+
+TEST_F(ReactionPlayerTest, TheScreenIsShownOnceWithItsTopBarAfter2000Milliseconds)
+{
+    ReactAt(5000);
+
+    player.Animate(7000);
+    player.Animate(7001);
+
+    EXPECT_EQ(std::vector<ScreenModel>{result}, screen.screens);
+    EXPECT_EQ(std::vector<TopBar>{lea}, screen.topBars);
+}
+
+TEST_F(ReactionPlayerTest, TheReactionLastsAsLongWhenTheClockOverflows)
+{
+    const unsigned long start = static_cast<unsigned long>(0) - 1000;
+    ReactAt(start);
+
+    player.Animate(999);
+    EXPECT_TRUE(screen.screens.empty());
+
+    player.Animate(1000);
+    EXPECT_EQ(std::vector<ScreenModel>{result}, screen.screens);
+}
+
+// CA-6 : l'écran suivant remplace la réaction, l'écran qui attendait n'est jamais posé.
+TEST_F(ReactionPlayerTest, AnotherScreenReplacesTheReactionAndTheWaitingScreen)
+{
+    ReactAt(0);
+    player.Animate(1000);
+
+    player.Display(lea, ranking);
+    player.Animate(2000);
+
+    EXPECT_EQ(std::vector<ScreenModel>{ranking}, screen.screens);
+}
+
+TEST_F(ReactionPlayerTest, ANewReactionReplacesTheOneBeforeAndLastsItsOwnTime)
+{
+    ReactAt(0, Situation::Eliminated);
+
+    ReactAt(1500, Situation::WrongAnswer);
+    player.Animate(3499);
+    EXPECT_EQ((std::vector<Reaction>{{"Aïe !", "sonne.png"}, {"Raté…", "decu.png"}}), reactionDisplay.reactions);
+    EXPECT_TRUE(screen.screens.empty());
+
+    player.Animate(3500);
+    EXPECT_EQ(std::vector<ScreenModel>{result}, screen.screens);
+}
+
+// CA-7, CA-11 : sans image, l'écran d'emblée, même quand il interrompt une réaction, et une seule fois.
+TEST_F(ReactionPlayerTest, AReactionWithoutImageShowsTheScreenAtOnce)
+{
+    ReactAt(0);
+    reactionDisplay.hasImages = false;
+
+    ReactAt(1000);
+    player.Animate(3000);
+
+    EXPECT_EQ(std::vector<ScreenModel>{result}, screen.screens);
+}
+
+// CA-12 : le Basic n'a pas d'images.
+TEST_F(ReactionPlayerTest, ABoardWithoutImagesShowsTheScreenAtOnce)
+{
+    NoReactionDisplay noReactionDisplay;
+    ReactionPlayer playerWithoutImages{screen, regionRedrawer, noReactionDisplay, randomSource};
+
+    playerWithoutImages.ReactBeforeTheNextScreen(Situation::RightAnswer);
+    playerWithoutImages.Display(lea, result);
+
+    EXPECT_EQ(std::vector<ScreenModel>{result}, screen.screens);
+}
+
+// L'écran qui attend est déjà animé par `RetainingScreen` : ses redessins ne paraissent pas sur la réaction (le mock strict refuse tout appel).
+TEST_F(ReactionPlayerTest, NoRegionIsRedrawnOverTheReaction)
+{
+    ReactAt(0);
+
+    player.RedrawHighlightedZone(MarkedZonesScreen{}, BlinkPhase::Off);
+    player.RedrawBanner(SpeedResultScreen{}, BlinkPhase::Off);
+}
+
+TEST_F(ReactionPlayerTest, TheRegionsAreRedrawnWithoutAReaction)
+{
+    EXPECT_CALL(regionRedrawer, RedrawHighlightedZone(MarkedZonesScreen{}, BlinkPhase::Off));
+    EXPECT_CALL(regionRedrawer, RedrawCountdown(testing::Matcher<const ZonesScreen &>(ZonesScreen{})));
+    EXPECT_CALL(regionRedrawer, RedrawCountdown(MarkedZonesScreen{}, BlinkPhase::Off));
+    EXPECT_CALL(regionRedrawer, RedrawCountdown(testing::Matcher<const SpeedOpeningScreen &>(SpeedOpeningScreen{})));
+    EXPECT_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const StatusBannerScreen &>(StatusBannerScreen{}), BlinkPhase::Off));
+    EXPECT_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const SpeedResultScreen &>(SpeedResultScreen{}), BlinkPhase::Off));
+
+    player.RedrawHighlightedZone(MarkedZonesScreen{}, BlinkPhase::Off);
+    player.RedrawCountdown(ZonesScreen{});
+    player.RedrawCountdown(MarkedZonesScreen{}, BlinkPhase::Off);
+    player.RedrawCountdown(SpeedOpeningScreen{});
+    player.RedrawBanner(StatusBannerScreen{}, BlinkPhase::Off);
+    player.RedrawBanner(SpeedResultScreen{}, BlinkPhase::Off);
 }
 
 int main(int argc, char **argv)
