@@ -20,10 +20,25 @@ struct Reaction
 
 namespace Reactions
 {
-inline const std::vector<Reaction> &For(Situation)
+// Les réactions d'une situation (CDC §8.2), une au moins : l'une d'elles est tirée au sort.
+inline const std::vector<Reaction> &For(Situation situation)
 {
-    static const std::vector<Reaction> none{{"", ""}};
-    return none;
+    static const std::vector<Reaction> rightAnswer{{"Bravo !", "ravi.png"}, {"Excellent !", "hilare.png"}, {"Magnifique !", "amoureux.png"}, {"Facile !", "malin.png"}, {"Et voilà !", "taquin.png"}};
+    static const std::vector<Reaction> wrongAnswer{{"Raté…", "decu.png"}, {"Zut !", "en-colere.png"}, {"Oh non…", "depite.png"}};
+    static const std::vector<Reaction> noAnswer{{"Pas de réponse", "endormi.png"}};
+    static const std::vector<Reaction> eliminated{{"Aïe !", "sonne.png"}};
+    switch (situation)
+    {
+    case Situation::RightAnswer:
+        return rightAnswer;
+    case Situation::WrongAnswer:
+        return wrongAnswer;
+    case Situation::NoAnswer:
+        return noAnswer;
+    case Situation::Eliminated:
+        break;
+    }
+    return eliminated;
 }
 }
 
