@@ -5742,7 +5742,8 @@ Alternatives écartées :
 - **Les trois US sont « Implémentée »** : aucun de leurs CA n'attend du code.
 - **Aucun comportement n'est décidé ici.** Sont écrits tels quels : la recherche du hub dans la séquence de démarrage ; les 5 s du login en jeu comptées depuis son lancement ; un résultat déjà prêt pris même lu après 5 s (#80) ; la lecture JSON de la réponse du hub, plus large que US-FW-023 CA-3.
 - **Le smoke du 2026-11-25 compte pour ce qu'il a montré** : le login en jeu et le renouvellement sur le Basic, en HTTP, derrière un proxy. Ni le vrai hub, ni l'Advance.
+- **La dette « `auth_refresh` sur `token_expiring_soon` : chemin mort » est renommée** « Renouvellement du token : jamais constaté contre le vrai hub », et ses citations avec elle, dont celle d'US-FW-021 (seule ligne touchée de cette US). Un titre devenu faux se renomme : la règle de #277, qui le gardait, ne vaut plus.
 
-**Écartés** — renommer la dette « `auth_refresh` sur `token_expiring_soon` : chemin mort », au titre devenu faux : US-FW-021, hors de cette tranche, la cite.
+**Écartés** — resserrer la lecture JSON de la réponse du hub : du code pour un cas qu'il n'envoie jamais.
 
 **Conséquences** — restent à constater : le renouvellement contre le vrai hub, un `400` au login, le Wi-Fi coupé pendant les réessais ou la recherche, le `POST` borné à 5 s, le hub à une autre adresse. Changer `DISCOVERY_PORT` côté hub le rendrait introuvable : le port est compilé dans le buzzer.
