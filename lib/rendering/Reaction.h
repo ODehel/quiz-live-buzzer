@@ -20,10 +20,23 @@ struct Reaction
 
 namespace Reactions
 {
-// Les réactions d'une situation (CDC §8.2), une au moins : l'une d'elles est tirée au sort. Les deux modèles ont les mêmes, chacun avec son visage (CA-9) : `ravi.png`, `ravi-f.png`.
+// La fin du nom d'une image, qui dit son modèle : `ravi.png`, `ravi-f.png`.
+inline const char *ImageEnd(CharacterModel model)
+{
+    switch (model)
+    {
+    case CharacterModel::Male:
+        return ".png";
+    case CharacterModel::Female:
+        return "-f.png";
+    }
+    return "";
+}
+
+// Les réactions d'une situation (CDC §8.2), une au moins : l'une d'elles est tirée au sort. Les deux modèles ont les mêmes, chacun avec son visage (CA-9).
 inline std::vector<Reaction> For(Situation situation, CharacterModel model)
 {
-    const std::string end = model == CharacterModel::Female ? "-f.png" : ".png";
+    const std::string end = ImageEnd(model);
     switch (situation)
     {
     case Situation::RightAnswer:
