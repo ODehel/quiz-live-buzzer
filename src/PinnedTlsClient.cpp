@@ -2,6 +2,7 @@
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include "PinnedHandshake.h"
 #include "PinnedTlsClient.h"
 
 namespace
@@ -19,28 +20,43 @@ PinnedTlsClient::PinnedTlsClient(const std::string &hubFingerprint) : hubFingerp
     setHandshakeTimeout(HandshakeTimeoutSeconds);
 }
 
+bool PinnedTlsClient::Open(const char *host, uint16_t port, int32_t timeoutMilliseconds)
+{
+    _timeout = timeoutMilliseconds;
+    // Pas `connect(host, port)` ni sa variante à délai : elles rappellent les `connect` virtuels, donc `ConnectPinned`. Aucune autorité, aucun certificat client.
+    return WiFiClientSecure::connect(host, port, nullptr, nullptr, nullptr) == 1;
+}
+
+bool PinnedTlsClient::Presents(const std::string &fingerprint)
+{
+    // Sans nom d'hôte : `verify` le chercherait dans le certificat, qui n'est lié à aucune adresse (constat 4).
+    return verify(fingerprint.c_str(), nullptr);
+}
+
+void PinnedTlsClient::Close()
+{
+    stop();
+}
+
 int PinnedTlsClient::ConnectPinned(const char *host, uint16_t port, int32_t timeoutMilliseconds)
 {
     const unsigned long startedAt = millis();
-    _timeout = timeoutMilliseconds;
-    // Pas `connect(host, port)` ni sa variante à délai : elles rappellent les `connect` virtuels, donc cette fonction. Aucune autorité, aucun certificat client.
-    if (WiFiClientSecure::connect(host, port, nullptr, nullptr, nullptr) != 1)
+    switch (PinnedHandshake::Connect(*this, host, port, timeoutMilliseconds, hubFingerprint))
     {
+    case PinnedHandshake::Outcome::Unreachable:
         Serial.printf("TLS: could not connect to %s:%u.\n", host, static_cast<unsigned>(port));
         return 0;
-    }
-    // Sans nom d'hôte : `verify` le chercherait dans le certificat, qui n'est lié à aucune adresse (constat 4).
-    if (!verify(hubFingerprint.c_str(), nullptr))
-    {
-        stop();
+    case PinnedHandshake::Outcome::Refused:
         Serial.printf("TLS: certificate refused from %s:%u, nothing sent.\n", host, static_cast<unsigned>(port));
         return 0;
+    case PinnedHandshake::Outcome::Accepted:
+        // Jamais `heap_caps_get_largest_free_block` : il parcourt le tas interruptions coupées et a déclenché le chien de garde.
+        Serial.printf("TLS: connected to %s:%u in %lu ms, certificate accepted. Free internal heap: %u, lowest %u. Stack left: %u.\n", host, static_cast<unsigned>(port),
+                      millis() - startedAt, static_cast<unsigned>(heap_caps_get_free_size(InternalHeap)), static_cast<unsigned>(heap_caps_get_minimum_free_size(InternalHeap)),
+                      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+        return 1;
     }
-    // Jamais `heap_caps_get_largest_free_block` : il parcourt le tas interruptions coupées et a déclenché le chien de garde.
-    Serial.printf("TLS: connected to %s:%u in %lu ms, certificate accepted. Free internal heap: %u, lowest %u. Stack left: %u.\n", host, static_cast<unsigned>(port),
-                  millis() - startedAt, static_cast<unsigned>(heap_caps_get_free_size(InternalHeap)), static_cast<unsigned>(heap_caps_get_minimum_free_size(InternalHeap)),
-                  static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
-    return 1;
+    return 0; // jamais atteint ; un succès se dit, il n'est pas la valeur par défaut
 }
 
 int PinnedTlsClient::connect(IPAddress ip, uint16_t port)
