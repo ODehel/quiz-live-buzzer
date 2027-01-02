@@ -28,6 +28,7 @@ public:
 
     void AcknowledgeAnswer(char value) override
     {
+        buzzedStateBeforePress = buzzedState;
         screenBeforePress = lastScreenReader.LastScreen();
         const ScreenModel screenModel = presenter.ScreenForTappedAnswer(value);
         if (!std::holds_alternative<ScreenUnchanged>(screenModel))
