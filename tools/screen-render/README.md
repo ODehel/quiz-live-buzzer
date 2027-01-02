@@ -16,7 +16,7 @@ pio run -e screen-render
 .pio/build/screen-render/program screens reactions
 ```
 
-Le second dossier est celui des images du personnage (US-FW-014 CA-11), les mêmes que sur la carte. Les PNG sont écrits dans `screens/` (créé au besoin) ; le programme rend 1 si un PNG n'a pas pu être écrit, si une réaction n'a pas pu être dessinée ou si une image coupée n'a pas été refusée.
+Le second dossier est celui des images du personnage (US-FW-014 CA-11), les mêmes que sur la carte. Les PNG sont écrits dans `screens/` (créé au besoin) ; le programme rend 1 si un PNG n'a pas pu être écrit, si une réaction n'a pas pu être dessinée ou si une image coupée ou altérée n'a pas été refusée.
 
 En CI, le job `screen-render` fait la même chose, compare les PNG aux références et les publie dans l'artefact `buzzer-screens` du run
 (onglet *Summary* du run GitHub Actions), que la comparaison passe ou non.
