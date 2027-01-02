@@ -5829,4 +5829,4 @@ Alternatives écartées :
 
 **Écartés** — une variante de `ScreenModel` pour la réaction : chaque visiteur aurait dû la traiter, et la coupure l'aurait retenue. Une minuterie dans `LcdRenderer` : elle n'aurait pas vu l'appui local.
 
-**Conséquences** — US-FW-015 et US-FW-016 passent à « Implémentée ». Rien n'est vu sur la carte : durée du dessin, mémoire et lecture de la partition sont au smoke test. Une carte déjà en service demande un `uploadfs` avec les sons **et** les images ; sans lui, elle joue comme avant.
+**Conséquences** — US-FW-015 et US-FW-016 passent à « Implémentée ». Vu sur une Advance le 2027-01-02 contre le vrai hub (25 assertions sur 25, 8 observations conformes) : dessin de 217 à 246 ms, tas libre stable. Une carte déjà en service demande un `uploadfs` avec les sons **et** les images ; sans lui, elle joue comme avant.
