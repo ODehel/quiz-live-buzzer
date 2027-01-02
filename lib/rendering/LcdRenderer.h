@@ -68,6 +68,7 @@ public:
         const ScreenModel screenModel = presenter.ScreenFor(message, ScreenContext{armedModeReader.IsArmed(), buzzedState.HasBuzzed(), retainedOpening, retainedQuestionHeader, topBar.account});
         if (std::holds_alternative<ScreenUnchanged>(screenModel))
             return;
+        RequestTheReactionTo(message);
         screen.Display(topBar, screenModel);
         RequestOrCancelThePhotoFor(message);
         // Un message ignoré ne touche rien de ce qui suit, ni `buzz_unlocked` ; la réponse à un `auth_refresh` n'arrive pas jusqu'ici : `ConnectionEventHandler` la retient (US-FW-007 CA-6).
@@ -87,6 +88,15 @@ public:
     }
 
 private:
+    // L'état « a buzzé » est lu à la réception (US-FW-014 CA-2, CA-5). Un message sans situation ne demande rien : son écran s'affiche d'emblée (CA-7).
+    void RequestTheReactionTo(const HubMessage &message)
+    {
+        if (!reactionRequests)
+            return;
+        if (const std::optional<Situation> situation = presenter.SituationFor(message, buzzedState.HasBuzzed()))
+            reactionRequests->ReactBeforeTheNextScreen(*situation);
+    }
+
     // L'écran qui vient d'être affiché est l'attente d'une photo : son chargement est demandé ; tout autre écran l'annule, y compris celui d'un son (US-FW-020 CA-3, CA-8).
     void RequestOrCancelThePhotoFor(const HubMessage &message)
     {

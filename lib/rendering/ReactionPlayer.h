@@ -69,8 +69,7 @@ public:
         screen.Display(ended.topBar, ended.screenModel);
     }
 
-    // Seuls la bonne réponse d'un QCM et « Validé » clignotent parmi les écrans qui attendent une réaction ; aucun n'a de chrono qui décompte.
-
+    // Parmi les écrans qui attendent une réaction, seuls la bonne réponse d'un QCM et « Validé » sont redessinés par région ; aucun n'a de chrono qui décompte.
     void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
     {
         if (!waiting)
