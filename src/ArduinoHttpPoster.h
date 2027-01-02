@@ -2,17 +2,24 @@
 #define ARDUINO_HTTP_POSTER_H
 
 #include <string>
+#include "Clock.h"
 #include "HttpPoster.h"
+#include "Sleeper.h"
 
 // Le `POST` HTTPS du login, sur `PinnedTlsClient` : un hub au certificat différent est un hub injoignable (statut négatif), rien ne lui est envoyé (US-FW-025 CA-8).
+// Borné en tout à `timeoutMilliseconds` (`BoundedHttpPost`), sauf une connexion déjà commencée, qui va au bout de ses propres délais (5 s de TCP, 5 s de poignée de main) puis n'envoie rien.
 // L'empreinte est lue à chaque appel : `setup()` la remplit après la construction des objets globaux.
 class ArduinoHttpPoster : public HttpPoster
 {
 private:
     const std::string &hubFingerprint;
+    Clock &clock;
+    Sleeper &sleeper;
+    const unsigned long timeoutMilliseconds;
 
 public:
-    explicit ArduinoHttpPoster(const std::string &hubFingerprint) : hubFingerprint(hubFingerprint)
+    ArduinoHttpPoster(const std::string &hubFingerprint, Clock &clock, Sleeper &sleeper, unsigned long timeoutMilliseconds)
+        : hubFingerprint(hubFingerprint), clock(clock), sleeper(sleeper), timeoutMilliseconds(timeoutMilliseconds)
     {
     }
 

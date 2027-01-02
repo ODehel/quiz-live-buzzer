@@ -149,7 +149,11 @@ LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedSt
 BuzzerConfiguration buzzerConfiguration;
 FreeRtosTaskLock hubLocationLock;
 HubLocation hubLocation{hubLocationLock};
-ArduinoHttpPoster arduinoHttpPoster{buzzerConfiguration.hubFingerprint};
+// La borne de tout login, au démarrage comme en jeu (US-FW-005 CA-8) : au-delà, c'est un échec et le `POST` s'arrête, même celui d'un login abandonné.
+constexpr unsigned long LOGIN_TIMEOUT_MS = 5000;
+ArduinoClock arduinoClock;
+ArduinoSleeper arduinoSleeper;
+ArduinoHttpPoster arduinoHttpPoster{buzzerConfiguration.hubFingerprint, arduinoClock, arduinoSleeper, LOGIN_TIMEOUT_MS};
 HttpTokenFetcher httpTokenFetcher{arduinoHttpPoster, buzzerConfiguration, hubLocation};
 // Passe par `tappableZonesScreen` pour que les zones tactiles restent masquées sur l'écran de refus.
 LoginOutcomeDisplay loginOutcomeDisplay{tappableZonesScreen};
@@ -162,9 +166,7 @@ NetworkHalt networkHalt{connectionCloser};
 LoginRefusalHalt loginRefusalHalt{loginOutcomeDisplay, networkHalt};
 // Le login en jeu (à chaque ouverture du WebSocket après la première, au renouvellement) tourne dans une tâche, borné à 5 s depuis son lancement (US-FW-005 CA-8, CA-9) :
 // `loop()` continue pendant ce temps. Le login de `setup()` reste bloquant (`TokenAcquisition`).
-constexpr unsigned long LOGIN_TIMEOUT_MS = 5000;
 TaskAsyncLogin taskAsyncLogin{httpTokenFetcher};
-ArduinoClock arduinoClock;
 // Le bouton rouge seul est filtré contre les rebonds (US-FW-001 CA-9) ; le tactile ne l'est pas.
 DebouncedButtonReader debouncedPhysicalButtonReader{physicalButtonReader, arduinoClock};
 // Le jeton accepté par le hub (US-FW-021 CA-12, constat 11) : alimenté par le sender (jeton envoyé) et le gestionnaire de connexion (ouverture, `auth_success`).
@@ -224,7 +226,6 @@ SessionPollingNetworkLoop sessionPollingNetworkLoop{webSocketEventListener, hubR
 constexpr unsigned long LOGIN_RETRY_DELAY_MS = 5000;
 // US-FW-006 CA-8 : 5 s fixes entre deux tentatives de reconnexion (la bibliothèque rouvre toutes les 500 ms par défaut).
 constexpr unsigned long RECONNECT_INTERVAL_MS = 5000;
-ArduinoSleeper arduinoSleeper;
 PollingSleeper pollingSleeper{arduinoSleeper, bluetoothConfiguration};
 #ifdef BOARD_CROWPANEL_ADVANCE
 // L'attente du contrôleur (0x30) et du tactile (0x5D) au démarrage, 5 s au plus (décision #249). Logique dans `lib/board/`.
