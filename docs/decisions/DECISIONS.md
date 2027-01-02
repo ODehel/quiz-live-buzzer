@@ -5814,3 +5814,19 @@ Alternatives écartées :
 **Écartés** — coder le champ `character` dans cette PR (`docs` seule) ; un personnage par joueur (toujours en dette, #57).
 
 **Conséquences** — à faire, dans l'ordre : `feat` firmware (champ, `nvs`, tirage, minuterie, dessin, images), puis Angular (US-ANG-012 : choix du personnage à l'appairage). Les images PNG sont à générer depuis `docs/mockups/avatars/*.svg` (recadrage 1,35 centré à 50 % × 40 %), aucun script n'existe encore. Rien n'est à constater sur la dalle : aucun code n'a changé.
+
+## #293 — feat(rendering): show the reaction of the character before a result
+
+**Date** : 2027-01-02. **Contexte** — US-FW-014 cadrée par #292 : aucune réaction n'existait. L'US entière (réactions, réglage Bluetooth, écran Angular) ne tient pas dans une PR.
+
+**Décisions** (de Claude) —
+- **Trois tranches** : les réactions de bout en bout avec le personnage masculin, valeur par défaut de CA-9 (celle-ci) ; le champ `character` et le modèle féminin (firmware) ; le choix à l'appairage (Angular). Le joueur voit quelque chose dès la première.
+- **`ReactionPlayer` est un décorateur de `Screen`, contre la dalle**, sous `RetainingScreen` et `TappableZonesScreen`. Ceux-ci reçoivent le résultat à la réception : zones inactives, coupure qui atténue le résultat et non l'image, appui local qui remplace la réaction, sans code de plus chez eux.
+- **La durée part de l'heure du tour** où le message est reçu (#59) : 2000 ms, multiple de la période du clignotement, donc un résultat qui paraît allumé.
+- **Le PNG est le médaillon entier** (fond blanc, coins transparents) : la carte n'a pas de masque à calculer. Il est décodé hors de l'écran, en PSRAM : pas de dessin progressif, et une image illisible ne laisse aucune trace.
+- **Fond violet et non noir** (CA-11 corrigé) : le « fond noir » datait d'avant la palette (#128).
+- **Les images ne sont pas versionnées**, comme les sons (#144) : un script les génère depuis les SVG des maquettes ; la CI les génère aussi et compare les dix réactions dessinées à des références.
+
+**Écartés** — une variante de `ScreenModel` pour la réaction : chaque visiteur aurait dû la traiter, et la coupure l'aurait retenue. Une minuterie dans `LcdRenderer` : elle n'aurait pas vu l'appui local.
+
+**Conséquences** — US-FW-015 et US-FW-016 passent à « Implémentée ». Rien n'est vu sur la carte : durée du dessin, mémoire et lecture de la partition sont au smoke test. Une carte déjà en service demande un `uploadfs` avec les sons **et** les images ; sans lui, elle joue comme avant.

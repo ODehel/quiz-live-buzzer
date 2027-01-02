@@ -1,7 +1,7 @@
 # US-FW-016 — Animer l'écran
 
 - **Couche** : rendu
-- **Statut** : Partielle (état au 2027-01-02, décision #286) : tout est implémenté sauf la part « réaction » de CA-7, qui attend US-FW-014. La logique est testée en natif ; les redessins partiels sont prouvés en pixels par `tools/screen-render/redraw-check.cpp`. **Vu sur la dalle** : le clignotement de la zone et le chrono des QCM sur le Basic (2026-12-19 et 2026-12-22) et sur l'Advance (2026-12-22 et 2026-12-23), le chrono du SPEED sur l'Advance (2026-12-25). **Restent à constater** : le clignotement des bandeaux « À toi ! » et « Validé », et le chrono figé de « Buzz envoyé ». Sur le Basic, l'image se déchire encore parfois pendant un clignotement (CA-10). L'historique est dans `DECISIONS.md` (#56, #128, #207, #208, #221, #241, #246 à #248, #251, #252, #258).
+- **Statut** : Implémentée (état au 2027-01-02, décisions #286 et #293). La logique est testée en natif ; les redessins partiels sont prouvés en pixels par `tools/screen-render/redraw-check.cpp`. **Vu sur la dalle** : le clignotement de la zone et le chrono des QCM sur le Basic (2026-12-19 et 2026-12-22) et sur l'Advance (2026-12-22 et 2026-12-23), le chrono du SPEED sur l'Advance (2026-12-25). **Restent à constater** : le clignotement des bandeaux « À toi ! » et « Validé », et le chrono figé de « Buzz envoyé ». Sur le Basic, l'image se déchire encore parfois pendant un clignotement (CA-10). L'historique est dans `DECISIONS.md` (#56, #128, #207, #208, #221, #241, #246 à #248, #251, #252, #258).
 - **Dépend du hub** : aucun message : les effets naissent du temps qui passe, pas d'un message. Aucun contrat du hub n'est lu pour cette US.
 
 ## User story
