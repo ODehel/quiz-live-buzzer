@@ -33,6 +33,15 @@ TEST_F(PinnedHandshakeTest, AcceptsTheHubWhoseCertificateHasThePairedFingerprint
     EXPECT_EQ(Connect(), PinnedHandshake::Outcome::Accepted);
 }
 
+TEST_F(PinnedHandshakeTest, ClosesTheConnectionWhenTheCertificateHasAnotherFingerprint)
+{
+    EXPECT_CALL(peer, Open).WillOnce(::testing::Return(true));
+    EXPECT_CALL(peer, Presents).WillOnce(::testing::Return(false));
+    EXPECT_CALL(peer, Close);
+
+    EXPECT_EQ(Connect(), PinnedHandshake::Outcome::Refused);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

@@ -9,7 +9,8 @@ namespace PinnedHandshake
 {
     enum class Outcome
     {
-        Accepted
+        Accepted,
+        Refused
     };
 
     inline Outcome Connect(TlsPeer &peer, const char *host, uint16_t port, int32_t timeoutMilliseconds, const std::string &hubFingerprint)
