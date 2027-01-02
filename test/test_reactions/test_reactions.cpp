@@ -1,7 +1,11 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 #include <optional>
+#include <string>
+#include <tuple>
+#include <vector>
 #include "DisplayState.h"
+#include "Reaction.h"
 
 // La situation d'un joueur (US-FW-014 CA-1, CA-2, CA-4, CA-7), lue dans le message et dans l'état « ce buzzer a buzzé ».
 namespace
@@ -72,6 +76,29 @@ TEST(SituationTest, AResultWithoutACorrectAnswerHasNoSituation)
 TEST(SituationTest, AnotherMessageHasNoSituation)
 {
     EXPECT_EQ(std::nullopt, DisplayState{}.SituationFor(HubMessage{"question_open"}.WithCorrect(true).WithCorrectAnswer("B"), HasBuzzed));
+}
+
+// CA-3, CA-4, CA-10 : les réactions de chaque situation, leur libellé et le fichier de leur visage ; « Aïe ! » n'est que celle d'un buzz invalidé (décision #27).
+TEST(ReactionsTest, ARightAnswerHasFiveReactions)
+{
+    const std::vector<Reaction> expected{{"Bravo !", "ravi.png"}, {"Excellent !", "hilare.png"}, {"Magnifique !", "amoureux.png"}, {"Facile !", "malin.png"}, {"Et voilà !", "taquin.png"}};
+    EXPECT_EQ(expected, Reactions::For(Situation::RightAnswer));
+}
+
+TEST(ReactionsTest, AWrongAnswerHasThreeReactions)
+{
+    const std::vector<Reaction> expected{{"Raté…", "decu.png"}, {"Zut !", "en-colere.png"}, {"Oh non…", "depite.png"}};
+    EXPECT_EQ(expected, Reactions::For(Situation::WrongAnswer));
+}
+
+TEST(ReactionsTest, NoAnswerHasOneReaction)
+{
+    EXPECT_EQ((std::vector<Reaction>{{"Pas de réponse", "endormi.png"}}), Reactions::For(Situation::NoAnswer));
+}
+
+TEST(ReactionsTest, AnEliminationHasOneReaction)
+{
+    EXPECT_EQ((std::vector<Reaction>{{"Aïe !", "sonne.png"}}), Reactions::For(Situation::Eliminated));
 }
 
 int main(int argc, char **argv)
