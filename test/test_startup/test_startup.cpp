@@ -314,7 +314,6 @@ class StartupAndLoopTest : public ::testing::Test
 protected:
     static constexpr unsigned long RetryDelayMilliseconds = 5000;
     static constexpr unsigned long ReconnectIntervalMilliseconds = 4321;
-    static constexpr HeartbeatSettings Heartbeat{7001, 1302, 5};
 
     MockTokenFetcher mockTokenFetcher;
     MockSleeper mockSleeper;
@@ -324,7 +323,7 @@ protected:
     LoginOutcomeDisplay loginOutcomeDisplay{mockScreen};
     MockTokenUpdater mockTokenUpdater;
     MockConnectionOpener mockConnectionOpener;
-    StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, mockTokenUpdater, mockConnectionOpener, ReconnectIntervalMilliseconds, Heartbeat};
+    StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, mockTokenUpdater, mockConnectionOpener, ReconnectIntervalMilliseconds};
 
     MockConnectionCloser mockConnectionCloser;
     NetworkHalt networkHalt{mockConnectionCloser};
@@ -378,12 +377,13 @@ TEST_F(StartupAndLoopTest, OpensTheWebSocketWithTheTokenOnceTheLoginSucceeds)
     EXPECT_FALSE(startupSequence.IsHalted());
 }
 
-// US-FW-006 CA-12 : le ping est réglé avant l'ouverture, comme l'intervalle de reconnexion, pour que la première connexion le porte déjà.
-TEST_F(StartupAndLoopTest, SetsTheHeartbeatBeforeOpeningTheWebSocket)
+// US-FW-006 CA-12 : les valeurs de production, écrites en clair (un ping toutes les 15 s, un pong sous 3 s, coupure au 2e oubli : un hub muet est coupé environ 21 s après).
+// Le ping est réglé avant l'ouverture, comme l'intervalle de reconnexion, pour que la première connexion le porte déjà.
+TEST_F(StartupAndLoopTest, SetsTheProductionHeartbeatBeforeOpeningTheWebSocket)
 {
     EXPECT_CALL(mockTokenFetcher, Fetch()).WillOnce(Return(LoginResult{LoginStatus::Success, "any-token"}));
     ::testing::InSequence sequence;
-    EXPECT_CALL(mockConnectionOpener, SetHeartbeat(IsTheHeartbeat(Heartbeat))).Times(1);
+    EXPECT_CALL(mockConnectionOpener, SetHeartbeat(IsTheHeartbeat(HeartbeatSettings{15000, 3000, 2}))).Times(1);
     EXPECT_CALL(mockConnectionOpener, Open()).Times(1);
 
     startupSequence.Run();

@@ -19,17 +19,22 @@ enum class StartupOutcome
 class StartupSequence
 {
 private:
+    // US-FW-006 CA-12 : un hub muet (PC en veille ou débranché) est coupé environ 21 s après le début du silence : un ping toutes les 15 s, deux pongs manqués de 3 s chacun.
+    static constexpr unsigned long PingIntervalMilliseconds = 15000;
+    static constexpr unsigned long PongTimeoutMilliseconds = 3000;
+    static constexpr unsigned int MissedPongsBeforeDisconnect = 2;
+    static constexpr HeartbeatSettings Heartbeat{PingIntervalMilliseconds, PongTimeoutMilliseconds, MissedPongsBeforeDisconnect};
+
     TokenAcquisition &tokenAcquisition;
     LoginOutcomeDisplay &loginOutcomeDisplay;
     TokenUpdater &tokenUpdater;
     ConnectionOpener &connectionOpener;
     const unsigned long reconnectIntervalMilliseconds;
-    const HeartbeatSettings heartbeat;
     bool halted = false;
 
 public:
-    StartupSequence(TokenAcquisition &tokenAcquisition, LoginOutcomeDisplay &loginOutcomeDisplay, TokenUpdater &tokenUpdater, ConnectionOpener &connectionOpener, unsigned long reconnectIntervalMilliseconds, const HeartbeatSettings &heartbeat)
-        : tokenAcquisition(tokenAcquisition), loginOutcomeDisplay(loginOutcomeDisplay), tokenUpdater(tokenUpdater), connectionOpener(connectionOpener), reconnectIntervalMilliseconds(reconnectIntervalMilliseconds), heartbeat(heartbeat)
+    StartupSequence(TokenAcquisition &tokenAcquisition, LoginOutcomeDisplay &loginOutcomeDisplay, TokenUpdater &tokenUpdater, ConnectionOpener &connectionOpener, unsigned long reconnectIntervalMilliseconds)
+        : tokenAcquisition(tokenAcquisition), loginOutcomeDisplay(loginOutcomeDisplay), tokenUpdater(tokenUpdater), connectionOpener(connectionOpener), reconnectIntervalMilliseconds(reconnectIntervalMilliseconds)
     {
     }
 
@@ -44,7 +49,7 @@ public:
         }
         tokenUpdater.UpdateToken(login.token);
         connectionOpener.SetReconnectInterval(reconnectIntervalMilliseconds);
-        connectionOpener.SetHeartbeat(heartbeat);
+        connectionOpener.SetHeartbeat(Heartbeat);
         connectionOpener.Open();
         return StartupOutcome::Started;
     }

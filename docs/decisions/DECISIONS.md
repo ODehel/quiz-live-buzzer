@@ -5578,3 +5578,18 @@ Alternatives écartées :
 **Écartés** — retirer les notes de méthode sur les commits `red:` (elles ne sont pas soldées, elles ne demandent simplement aucun code) ; corriger dans cette PR les commentaires de code périmés (documentation seule).
 
 **Conséquences** — trois dettes ont atteint leur condition de réouverture et le disent : `DimmedScreen` (un écran remplit deux champs), égalité des modèles d'écran (deux champs sans test), préambule de la CI (quatre jobs). Les US et jalons qui citaient une dette supprimée sont corrigés ; les décisions et les sessions passées ne le sont pas.
+
+## #278 — refactor(connection): pin the production heartbeat values
+
+**Date** : 2027-01-01. **Contexte** — les valeurs `{15000, 3000, 2}` de US-FW-006 CA-12 vivaient dans `main.cpp`, qu'aucun test natif ne compile ; le test en donnait d'autres (`{7001, 1302, 5}`). Une faute de frappe aurait laissé la suite verte.
+
+**Choix d'Olivier** — la cible (chat du projet, 2027-01-01). Les choix ci-dessous sont de Claude, sans question posée.
+
+**Décisions** —
+- **Les trois valeurs vont dans `StartupSequence`**, comme les autres durées de `lib/startup/`, et le paramètre du constructeur disparaît : `main.cpp` ne peut plus en passer d'autres. **Révise la #265** sur ce point. Le test les écrit en clair.
+- **Type `refactor`, pas `test`** : deux fichiers de production changent, à comportement égal.
+- **L'empreinte TLS (US-FW-025 CA-7, CA-8) n'est pas dans cette PR** : son contrôle appelle `verify` du framework dans `src/PinnedTlsClient.cpp`. Le tester demande d'extraire un port dans du code de sécurité, donc un smoke test.
+
+**Écartés** — une constante partagée passée par `main.cpp` : le test ne verrait pas une autre valeur donnée à l'appel. Un test qui lit le texte de `main.cpp` : il casserait au moindre renommage.
+
+**Conséquences** — dette « Perte silencieuse du hub » réduite à l'adaptateur. L'intervalle de reconnexion et le délai entre deux logins (5 s chacun) restent dans `main.cpp`, figés par aucun test : ajouté à la dette « Reconnexion : preuves manquantes ».
