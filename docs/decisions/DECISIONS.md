@@ -5711,8 +5711,7 @@ Alternatives écartées :
 - **Statuts** : US-FW-017 passe à « Implémentée ». US-FW-015, 016 et 018 restent « Partielles » pour la seule part qui attend les réactions (US-FW-014) ; US-FW-018 garde aussi `game_end`, repoussé (décision #100).
 - **Aucun comportement n'est décidé ici** : la spec suit le code. Le modèle d'écran ne porte donc pas le clignotement, c'est l'animateur qui le décide (US-FW-016 CA-5).
 - **Le classement intermédiaire est rejoué** à un buzzer qui se reconnecte (hub US-019 CA-50) : le constat disait le contraire.
-- **Deux commentaires de `src/GfxScreen.h`** disaient le chrono SPEED « pas encore dessiné » : corrigés ici, sans ligne de code changée. #285 les avait laissés en dette.
 
-**Écartés** — passer US-FW-015 et 016 à « Implémentée » : un de leurs CA n'a pas de code.
+**Écartés** — passer US-FW-015 et 016 à « Implémentée » : un de leurs CA n'a pas de code. Corriger les deux commentaires périmés de `src/GfxScreen.h` : même raison qu'en #285, la dette reste.
 
 **Conséquences** — restent à constater : les bandeaux « À toi ! » et « Validé » qui clignotent, la ligne du buzzer sous le podium, un classement rejoué après une coupure, et l'atténuation de six écrans (US-FW-015). `DEBTS.md` est réaligné.
