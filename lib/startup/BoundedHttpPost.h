@@ -18,6 +18,7 @@
 namespace BoundedHttpPost
 {
     constexpr unsigned long PollPeriodMilliseconds = 10;
+    constexpr size_t MaxBodyBytes = 2048; // une réponse de login tient en quelques centaines d'octets
 
     inline std::string RequestText(const HttpsUrl &target, const std::string &body)
     {
@@ -25,7 +26,7 @@ namespace BoundedHttpPost
                "\r\nConnection: close\r\n\r\n" + body;
     }
 
-    // Statut négatif (`HttpResponseReader::failedStatus`) : hub injoignable, réponse illisible ou incomplète, temps écoulé. Une connexion qui a pris tout le temps n'envoie rien.
+    // Statut négatif (`HttpResponseReader::failedStatus`) : hub injoignable, réponse illisible, incomplète ou trop longue, temps écoulé. Une connexion qui a pris tout le temps n'envoie rien.
     inline HttpResponse Send(HttpConnection &connection, const std::string &url, const std::string &body, Clock &clock, Sleeper &sleeper, unsigned long timeoutMilliseconds)
     {
         const unsigned long startedAt = clock.NowMilliseconds();
@@ -50,7 +51,7 @@ namespace BoundedHttpPost
                 reader.OnConnectionClosed();
             else if (count == 0)
                 sleeper.Sleep(PollPeriodMilliseconds);
-            if (reader.Status() == HttpResponseReader::failedStatus)
+            if (reader.Status() == HttpResponseReader::failedStatus || received.size() > MaxBodyBytes)
                 return failed;
         }
         return reader.IsComplete() ? HttpResponse{*reader.Status(), received} : failed;
