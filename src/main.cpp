@@ -37,6 +37,10 @@
 #include "TappableZonesScreen.h"
 #include "Palette.h"
 #include "RetainingScreen.h"
+#include "AnimatorSequence.h"
+#include "ArduinoRandomSource.h"
+#include "ReactionDisplay.h"
+#include "ReactionPlayer.h"
 #include "Gt911TouchReader.h"
 #include "TouchPanelProfile.h"
 #include "ButtonPin.h"
@@ -52,6 +56,7 @@
 #include "AmplifiedSoundPlayer.h"
 #include "BufferedSampleOutput.h"
 #include "I2sSpeaker.h"
+#include "LittleFsReactionDisplay.h"
 #include "LittleFsSoundFiles.h"
 #include "JingleDownloader.h"
 #include "PhotoLoader.h"
@@ -126,12 +131,21 @@ constexpr int BoardButtonPin = ButtonPins::Basic;
 ArduinoGpioPinReader pinBuzzReader(BoardButtonPin);
 Gt911TouchReader gt911{BoardTouch};
 GfxScreen gfxScreen{lcd};
+// La réaction du personnage devant un résultat ou une élimination (US-FW-014) : contre la dalle, sous les deux décorateurs qui suivent, qui reçoivent l'écran suivant sans attendre sa fin.
+#ifdef BOARD_CROWPANEL_ADVANCE
+LittleFsReactionDisplay reactionDisplay{gfxScreen};
+#else
+// Le Basic n'a pas les images (CA-12).
+NoReactionDisplay reactionDisplay;
+#endif
+ArduinoRandomSource arduinoRandomSource;
+ReactionPlayer reactionPlayer{gfxScreen, gfxScreen, reactionDisplay, arduinoRandomSource};
 // Les zones tactiles suivent l'affichage : actives seulement quand les propositions A–D sont à l'écran (CDC §8.2).
-TappableZonesScreen tappableZonesScreen{gfxScreen, PanelWidth, PanelHeight};
+TappableZonesScreen tappableZonesScreen{reactionPlayer, PanelWidth, PanelHeight};
 // Retient le dernier écran affiché, quel qu'en soit le producteur (message du hub ou feedback local), pour l'atténuer sous l'écran de coupure
 // (US-FW-015 CA-2) ; `LcdRenderer` et `ScreenLocalFeedback` passent par lui, le refus du login (terminal) reste direct. Il retient aussi les propositions de la question,
 // que `LcdRenderer` lui fait effacer (US-FW-013 CA-6).
-RetainingScreen retainingScreen{tappableZonesScreen, gfxScreen};
+RetainingScreen retainingScreen{tappableZonesScreen, reactionPlayer};
 TouchZoneReader touchZoneReader{tappableZonesScreen.Zones()};
 TouchButtonReader touchButtonReader{gt911, touchZoneReader};
 // Le bandeau du haut visible, partagé : `LcdRenderer` l'écrit, `ScreenLocalFeedback` le lit (US-FW-009 CA-3).
@@ -248,8 +262,9 @@ HubFollowingSleeper loginRetrySleeper{pollingSleeper, hubSearch, hubLocation};
 TokenAcquisition tokenAcquisition{httpTokenFetcher, stationConnection, loginRetrySleeper, LOGIN_RETRY_DELAY_MS};
 // Séquence de `setup()` après le Wi-Fi (US-FW-005) et tour de `loop()` : leur logique vit dans `lib/startup/`, ici on les câble.
 StartupSequence startupSequence{tokenAcquisition, loginOutcomeDisplay, tokenSessionMessageSender, webSocketConnectionOpener, RECONNECT_INTERVAL_MS};
-// L'heure du tour est lue une fois et donnée à `retainingScreen`, l'animateur qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
-BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, retainingScreen};
+// L'heure du tour est lue une fois et donnée à `reactionPlayer`, qui pose l'écran suivant à la fin d'une réaction (US-FW-014 CA-5), puis à `retainingScreen`, qui fait clignoter la zone en évidence (US-FW-016 CA-1 à CA-3).
+AnimatorSequence screenAnimators{reactionPlayer, retainingScreen};
+BuzzerLoop buzzerLoop{bluetoothConfiguration, startupSequence, networkHalt, sessionPollingNetworkLoop, buttonPressDetector, touchPressDetector, arduinoClock, screenAnimators};
 
 HubDiscovery hubDiscovery{hubSearch, stationConnection, pollingSleeper};
 NetworkStartup networkStartup{configurationStore, stationConnection, hubDiscovery, pairingScreenDisplay};
@@ -266,6 +281,7 @@ void setup()
     WiFi.persistent(false);
     Serial.begin(115200);
     Serial.println(FirmwareVersionMessage().c_str());
+    lcdRenderer.UseReactionRequests(reactionPlayer);
 #ifdef BOARD_CROWPANEL_ADVANCE
     // Avant tout `WiFi.begin` aussi : la mémoire du Wi-Fi est en PSRAM (`boards/advance/platformio.ini`), ce qui interdit les tampons d'émission dynamiques qu'Arduino choisit sinon (US-FW-025 constat 10).
     WiFi.useStaticBuffers(true);
@@ -297,7 +313,7 @@ void setup()
     if (soundFiles.Begin())
         Serial.println("Sound files mounted.");
     else
-        Serial.println("Sound files not mounted (run uploadfs): the system sounds stay mute.");
+        Serial.println("Sound files not mounted (run uploadfs): no system sound, no reaction of the character.");
 #endif
     lcd.fillScreen(Palette::Background);
     LogHeap("boot-screen");

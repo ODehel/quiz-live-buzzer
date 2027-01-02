@@ -11,11 +11,12 @@ Thumbs.db
 
 # Ancien fichier local des identifiants : plus lu par le build depuis US-FW-022 CA-18 (décision #235) ; ignoré pour qu'une copie restée sur un PC ne soit pas versionnée
 src/secrets.h
-# Sons système générés par scripts/generate-system-sounds.py (décision #144)
+# Sons système générés par scripts/generate-system-sounds.py (décision #144) et images des réactions, par scripts/generate-reaction-images.py (décision #293)
 /data/
 # Rendus de tools/screen-render et différences de scripts/compare-screens.py (décision #217)
 /screens/
 /screens-diff/
+/reactions/
 # Écrits par la recompilation des bibliothèques de l'Advance (custom_sdkconfig)
 /boards/advance/.dummy/
 /boards/advance/managed_components/
