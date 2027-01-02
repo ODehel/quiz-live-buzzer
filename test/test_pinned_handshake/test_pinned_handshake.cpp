@@ -42,6 +42,13 @@ TEST_F(PinnedHandshakeTest, ClosesTheConnectionWhenTheCertificateHasAnotherFinge
     EXPECT_EQ(Connect(), PinnedHandshake::Outcome::Refused);
 }
 
+TEST_F(PinnedHandshakeTest, NeverReadsACertificateWhenTheHubIsUnreachable)
+{
+    EXPECT_CALL(peer, Open).WillOnce(::testing::Return(false));
+
+    EXPECT_EQ(Connect(), PinnedHandshake::Outcome::Unreachable);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
