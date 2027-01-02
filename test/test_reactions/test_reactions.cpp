@@ -4,8 +4,13 @@
 #include <string>
 #include <vector>
 #include "DisplayState.h"
+#include "LcdRenderer.h"
 #include "Reaction.h"
 #include "ReactionPlayer.h"
+#include "RetainingScreen.h"
+#include "ScreenLocalFeedback.h"
+#include "TappableZonesScreen.h"
+#include "../mocks/GameMocks.h"
 #include "../mocks/ReactionFakes.h"
 #include "../mocks/ScreenMocks.h"
 
@@ -259,6 +264,184 @@ TEST_F(ReactionPlayerTest, TheRegionsAreRedrawnWithoutAReaction)
     player.RedrawCountdown(SpeedOpeningScreen{});
     player.RedrawBanner(StatusBannerScreen{}, BlinkPhase::Off);
     player.RedrawBanner(SpeedResultScreen{}, BlinkPhase::Off);
+}
+
+// Les messages du hub jusqu'à la dalle, câblés comme dans `main.cpp` : ce qui déclenche, retient ou remplace une réaction.
+class ReactionWiringTest : public ::testing::Test
+{
+protected:
+    RecordingScreen panel;
+    testing::NiceMock<MockRegionRedrawer> regionRedrawer;
+    FakeReactionDisplay reactionDisplay;
+    FakeRandomSource randomSource;
+    ReactionPlayer reactionPlayer{panel, regionRedrawer, reactionDisplay, randomSource};
+    TappableZonesScreen tappableZonesScreen{reactionPlayer, 800, 480};
+    RetainingScreen retainingScreen{tappableZonesScreen, reactionPlayer};
+    testing::NiceMock<MockArmedModeReader> armedModeReader;
+    VisibleTopBar visibleTopBar;
+    BuzzedState buzzedState;
+    LcdRenderer lcdRenderer{retainingScreen, armedModeReader, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
+    ScreenLocalFeedback localFeedback{retainingScreen, visibleTopBar, retainingScreen, buzzedState};
+
+    void SetUp() override
+    {
+        lcdRenderer.UseReactionRequests(reactionPlayer);
+    }
+
+    // Un tour de `loop()` après les messages, dans l'ordre de `main.cpp`.
+    void TurnAt(unsigned long now)
+    {
+        reactionPlayer.Animate(now);
+        retainingScreen.Animate(now);
+    }
+
+    std::vector<std::string> ShownLabels() const
+    {
+        std::vector<std::string> labels;
+        for (const Reaction &reaction : reactionDisplay.reactions)
+            labels.push_back(reaction.label);
+        return labels;
+    }
+};
+
+TEST_F(ReactionWiringTest, TheResultOfAnMcqQuestionWaitsForTheReaction)
+{
+    lcdRenderer.Apply(McqResult().WithCorrect(true).WithPlayerAnswer("B"));
+    TurnAt(0);
+    EXPECT_EQ(std::vector<std::string>{"Bravo !"}, ShownLabels());
+    EXPECT_TRUE(panel.screens.empty());
+
+    TurnAt(2000);
+    ASSERT_EQ(1u, panel.screens.size());
+    EXPECT_EQ("Bonne réponse : B\nVotre réponse : B", std::get<TextScreen>(panel.screens[0]).text.Plain());
+}
+
+// CA-2 : l'état « ce buzzer a buzzé » est celui de la réception.
+TEST_F(ReactionWiringTest, TheLoserOfASpeedQuestionSeesAWrongAnswer)
+{
+    buzzedState.MarkBuzzed();
+
+    lcdRenderer.Apply(SpeedResult().WithCorrect(false));
+
+    EXPECT_EQ(std::vector<std::string>{"Raté…"}, ShownLabels());
+}
+
+TEST_F(ReactionWiringTest, AResultWithoutSituationIsShownAtOnce)
+{
+    lcdRenderer.Apply(McqResult().WithPlayerAnswer("B"));
+
+    EXPECT_TRUE(reactionDisplay.reactions.empty());
+    EXPECT_EQ(1u, panel.screens.size());
+}
+
+// CA-4 et CA-6, le cas réel du dernier joueur invalidé (US-012 CA-25) : le résultat suit de quelques millisecondes.
+TEST_F(ReactionWiringTest, TheResultThatFollowsAnInvalidatedBuzzReplacesItsReaction)
+{
+    buzzedState.MarkBuzzed();
+    lcdRenderer.Apply(HubMessage{"buzz_invalidated"});
+    TurnAt(0);
+
+    lcdRenderer.Apply(SpeedResult().WithCorrect(false));
+    TurnAt(10);
+    TurnAt(2000);
+    EXPECT_EQ((std::vector<std::string>{"Aïe !", "Raté…"}), ShownLabels());
+    EXPECT_TRUE(panel.screens.empty());
+
+    TurnAt(2010);
+    ASSERT_EQ(1u, panel.screens.size());
+    EXPECT_TRUE(std::holds_alternative<SpeedResultScreen>(panel.screens[0]));
+}
+
+TEST_F(ReactionWiringTest, TheEliminationScreenFollowsItsReaction)
+{
+    lcdRenderer.Apply(HubMessage{"buzz_invalidated"});
+    TurnAt(0);
+    TurnAt(2000);
+
+    ASSERT_EQ(1u, panel.screens.size());
+    EXPECT_EQ("Raté…\nÉliminé pour cette question", std::get<TextScreen>(panel.screens[0]).text.Plain());
+}
+
+TEST_F(ReactionWiringTest, AMessageWithoutScreenNeitherInterruptsNorProlongsTheReaction)
+{
+    lcdRenderer.Apply(SpeedResult().WithCorrect(true));
+    TurnAt(0);
+
+    lcdRenderer.Apply(HubMessage{"timer_tick"}.WithRemainingSeconds(3));
+    lcdRenderer.Apply(HubMessage{"unknown_type"});
+    TurnAt(1000);
+    EXPECT_TRUE(panel.screens.empty());
+
+    TurnAt(2000);
+    EXPECT_EQ(1u, panel.screens.size());
+}
+
+// CA-6, US-FW-018 CA-7.
+TEST_F(ReactionWiringTest, ThePodiumReplacesTheReactionAndTheResult)
+{
+    lcdRenderer.Apply(SpeedResult().WithCorrect(true));
+    TurnAt(0);
+
+    lcdRenderer.Apply(HubMessage{"game_completed"}.WithRanking({}));
+    TurnAt(1000);
+    TurnAt(2000);
+
+    ASSERT_EQ(1u, panel.screens.size());
+    EXPECT_TRUE(std::holds_alternative<PodiumScreen>(panel.screens[0]));
+}
+
+// US-FW-015 CA-5 : la coupure atténue le résultat qui attendait, pas l'image.
+TEST_F(ReactionWiringTest, ALostConnectionReplacesTheReactionAndDimsTheWaitingResult)
+{
+    lcdRenderer.Apply(SpeedResult().WithCorrect(true));
+    TurnAt(0);
+    TurnAt(1000);
+
+    lcdRenderer.ShowLinkLost();
+    TurnAt(2000);
+
+    ASSERT_EQ(1u, panel.screens.size());
+    EXPECT_EQ("La Loire", std::get<ConnectionLostScreen>(panel.screens[0]).dimmed.answer);
+}
+
+// Un buzzer resté armé dont le joueur appuie pendant la réaction (constat « Appui local pendant une réaction »).
+TEST_F(ReactionWiringTest, ALocalPressReplacesTheReactionAndTheWaitingScreen)
+{
+    lcdRenderer.Apply(SpeedResult().WithCorrect(true));
+    TurnAt(0);
+
+    localFeedback.AcknowledgeBuzz();
+    TurnAt(2000);
+
+    ASSERT_EQ(1u, panel.screens.size());
+    EXPECT_TRUE(std::holds_alternative<BuzzSentScreen>(panel.screens[0]));
+}
+
+// CA-8.
+TEST_F(ReactionWiringTest, TheZonesAreInactiveDuringTheReaction)
+{
+    lcdRenderer.Apply(HubMessage{"question_choices"}.WithChoices({"Monet", "Manet", "Renoir", "Cézanne"}));
+    ASSERT_EQ(4u, tappableZonesScreen.Zones().size());
+
+    lcdRenderer.Apply(McqResult().WithCorrect(false));
+
+    EXPECT_EQ(std::vector<std::string>{"Pas de réponse"}, ShownLabels());
+    EXPECT_TRUE(tappableZonesScreen.Zones().empty());
+}
+
+// US-FW-016 CA-4, CA-7 : le résultat paraît allumé à la fin de la réaction, puis clignote.
+TEST_F(ReactionWiringTest, TheResultStartsLitAfterTheReactionAndBlinks)
+{
+    lcdRenderer.Apply(SpeedResult().WithCorrect(true));
+    for (unsigned long now = 0; now < 2000; now += 100)
+        TurnAt(now);
+    EXPECT_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const SpeedResultScreen &>(testing::_), BlinkPhase::Off)).Times(0);
+    for (unsigned long now = 2000; now < 2500; now += 100)
+        TurnAt(now);
+    testing::Mock::VerifyAndClearExpectations(&regionRedrawer);
+
+    EXPECT_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const SpeedResultScreen &>(testing::_), BlinkPhase::Off)).Times(1);
+    TurnAt(2500);
 }
 
 int main(int argc, char **argv)

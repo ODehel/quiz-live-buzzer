@@ -10,6 +10,7 @@
 #include "LinkStateDisplay.h"
 #include "MessageRenderer.h"
 #include "PhotoRequests.h"
+#include "ReactionRequests.h"
 #include "RetainedZonesEraser.h"
 #include "Screen.h"
 #include "ScreenPresenter.h"
@@ -32,6 +33,8 @@ private:
     std::string retainedQuestionHeader;
     // Le chargeur de la photo d'une question (US-FW-020 CA-3, CA-8) ; absent sur le Basic, dont l'écran n'affiche que l'attente.
     PhotoRequests *photoRequests = nullptr;
+    // Le personnage du buzzer, qui réagit avant l'écran d'un résultat ou d'une élimination (US-FW-014).
+    ReactionRequests *reactionRequests = nullptr;
 
 public:
     LcdRenderer(Screen &screen, const ArmedModeReader &armedModeReader, VisibleTopBar &visibleTopBar, BuzzedState &buzzedState, RetainedZonesEraser &retainedZonesEraser,
@@ -44,6 +47,11 @@ public:
     void UsePhotoRequests(PhotoRequests &requests)
     {
         photoRequests = &requests;
+    }
+
+    void UseReactionRequests(ReactionRequests &requests)
+    {
+        reactionRequests = &requests;
     }
 
     void Apply(const HubMessage &message) override
