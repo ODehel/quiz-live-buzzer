@@ -750,7 +750,7 @@ private:
         return topBarHeight;
     }
 
-    // L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-5, CA-15) : sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche ; le chrono de US-FW-012 CA-3 n'y est pas encore dessiné, voir DEBTS.md)
+    // L'écran d'ouverture d'une question de rapidité (US-FW-012 CA-1, CA-5, CA-15) : sous le bandeau du haut, l'en-tête de 60 px (« Question N » à gauche ; le chrono de US-FW-012 CA-3 à droite)
     // séparé de la bande par un trait, la zone du titre (800 x 280 px, texte centré) puis le pied de 80 px. Les hauteurs sont celles de `SpeedOpeningScreen`, partagées
     // avec les écrans qui porteront la même zone du titre (« À toi ! », « X a buzzé »).
     void ShowSpeedOpening(const TopBar &topBar, const SpeedOpeningScreen &screen)
@@ -784,7 +784,7 @@ private:
         lcd.drawFastHLine(0, top + HeaderBand::Height - 1, lcd.width(), Palette::White);
     }
 
-    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décisions #118 et #129 S7) : sous le bandeau du haut, l'en-tête de 60 px sur `#4a27d6` avec son trait, « Buzz envoyé » en or précédé d'une coche (le chrono figé de US-FW-012 CA-3 n'y est pas encore dessiné, voir DEBTS.md),
+    // « Buzz envoyé » (US-FW-012 CA-6, CA-15, décisions #118 et #129 S7) : sous le bandeau du haut, l'en-tête de 60 px sur `#4a27d6` avec son trait, « Buzz envoyé » en or précédé d'une coche (à droite, le chrono figé de US-FW-012 CA-3),
     // puis dans la bande restante le bouton enfoncé de 120 px (disque rouge plat, anneau blanc, halo or) au-dessus du libellé en 38 px lavande. Le groupe (bouton, écart, ligne du libellé) est centré sur la hauteur de la bande,
     // le bouton et le libellé sur la largeur de la dalle ; la taille du libellé (celle des pieds), l'écart et ce centrage sont des choix de session (la spec ne donne que les 120 px). Le titre n'est pas redessiné.
     void ShowBuzzSent(const TopBar &topBar, const BuzzSentScreen &screen)

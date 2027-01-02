@@ -5699,3 +5699,20 @@ Alternatives écartées :
 **Écartés** — garder l'historique dans les statuts : il cachait l'état réel. Corriger les commentaires périmés de `src/GfxScreen.h` : du code de production, hors d'une PR de documentation.
 
 **Conséquences** — restent à constater : le chrono figé sur « Buzz envoyé », le temps sur « À toi ! », l'élimination gardée par un invalidé, un nom tronqué, les couleurs 4 et 8 du choix du joueur. `DEBTS.md` est réaligné sur ces constats.
+
+## #286 — docs(specs): align the cut-off and ranking screen specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-015 à 018 décrivaient encore des écrans « non constatés sur la dalle », des tests « à écrire » qui existent, et un hub qui n'émet pas `intermediate_ranking` ni `buzzer_username`. La dette des écrans de coupure disait le rouge et le rose « jamais vus sur la dalle » : le smoke du 2026-12-06 (décision #136) les a montrés tous les deux.
+
+**Choix d'Olivier** (2027-01-01) — les sessions du lot de l'audit, dans l'ordre recommandé ; celle-ci est la tranche (e) du n° 11.
+
+**Décisions** (de Claude) —
+- **Même règle qu'en #285** : un CA ne dit que le comportement actuel, chaque statut dit ce qui est testé, ce qui a été vu et quand.
+- **Statuts** : US-FW-017 passe à « Implémentée ». US-FW-015, 016 et 018 restent « Partielles » pour la seule part qui attend les réactions (US-FW-014) ; US-FW-018 garde aussi `game_end`, repoussé (décision #100).
+- **Aucun comportement n'est décidé ici** : la spec suit le code. Le modèle d'écran ne porte donc pas le clignotement, c'est l'animateur qui le décide (US-FW-016 CA-5).
+- **Le classement intermédiaire est rejoué** à un buzzer qui se reconnecte (hub US-019 CA-50) : le constat disait le contraire.
+- **Deux commentaires de `src/GfxScreen.h`** disaient le chrono SPEED « pas encore dessiné » : corrigés ici, sans ligne de code changée. #285 les avait laissés en dette.
+
+**Écartés** — passer US-FW-015 et 016 à « Implémentée » : un de leurs CA n'a pas de code.
+
+**Conséquences** — restent à constater : les bandeaux « À toi ! » et « Validé » qui clignotent, la ligne du buzzer sous le podium, un classement rejoué après une coupure, et l'atténuation de six écrans (US-FW-015). `DEBTS.md` est réaligné.
