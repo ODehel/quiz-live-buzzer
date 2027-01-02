@@ -8,7 +8,8 @@
 
 // Un texte ramené à une largeur, sur une ligne : le nom du joueur du bandeau du haut (`TopBarName`, US-FW-009 CA-5), d'une ligne du classement (`RankingLayout`,
 // US-FW-017 CA-3), d'une marche du podium (`PodiumLayout`, US-FW-018 CA-3) et de « X a buzzé » (`StatusBannerText`).
-// Les codes que la police n'a pas y sont remplacés par un `?` avant la mesure (`GlyphFilter`, US-FW-008 CA-10) : `GfxScreen` dessine le bandeau et le classement sans `TextLayout`. Les largeurs sont celles du `TextMeasurer`, en pixels, à la taille de police donnée.
+// Les codes que la police n'a pas y sont remplacés par un `?` avant la mesure (`GlyphFilter`, US-FW-008 CA-10) : `GfxScreen` dessine le bandeau et le classement sans `TextLayout`.
+// Les largeurs sont celles du `TextMeasurer`, en pixels, à la taille de police donnée.
 namespace EllipsizedText
 {
     inline constexpr const char *Ellipsis = "…";

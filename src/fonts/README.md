@@ -20,7 +20,7 @@ Les mêmes trois tailles en niveaux de gris (8 bits d'alpha), au format VLW de P
 | `OswaldRegular38Vlw.h` | `OswaldRegular38Vlw` | 104 869 |
 | `OswaldRegular48Vlw.h` | `OswaldRegular48Vlw` | 163 538 |
 
-**233 glyphes** comme le GFXfont (US-FW-008 CA-11) : U+0020-U+00FF, dont les contrôles U+007F-U+009F qui reçoivent le glyphe de `?`, plus `Œ œ – — ’ “ ” … €`. `Ÿ` n'y est pas (le GFXfont ne l'a pas non plus, `GlyphFilter` le remplace par `?`). Tout autre code est dessiné par LovyanGFX comme un blanc.
+**233 glyphes** comme le GFXfont (US-FW-008 CA-11) : U+0020-U+00FF, dont les contrôles U+007F-U+009F qui reçoivent le glyphe de `?`, plus `Œ œ – — ’ “ ” … €`. `Ÿ` n'y est pas (le GFXfont ne l'a pas non plus, `GlyphFilter` le remplace par `?`). Tout autre code est dessiné par LovyanGFX comme un cadre vide (vu au rendu sur PC, décision #280).
 
 **Mêmes mesures que le GFXfont** : l'avance de chaque glyphe est celle du GFXfont (même chargement monochrome, `(advance.x + 32) >> 6`) ; l'en-tête reçoit la montée et la descente du GFXfont, ce qui donne à LovyanGFX (`maxAscent + maxDescent`) la même hauteur de ligne et la même ligne de base. `GfxFontMetrics` et `TextLayout` restent donc valables sans lecteur de métriques VLW. Un bitmap lissé qui dépasse l'enveloppe est rogné.
 
@@ -72,4 +72,4 @@ La sortie est déterministe pour une version de FreeType donnée ; les en-têtes
 - Rendu monochrome (`FT_LOAD_TARGET_MONO`), pas de lissage : à ces tailles, les bords sont crénelés.
 - Un code absent de la police (les contrôles 0x7F à 0x9F) reçoit le glyphe de `?`, comme le suppose `ReadFontMetrics` (`lib/rendering/GfxFontMetrics.h`).
 - `yAdvance` est la hauteur de ligne native d'Oswald (environ 1,48 em) : l'interligne se règle à l'affichage, pas ici.
-- Hors Latin-1, seuls les codes de `EXTRA_CODES` ont un glyphe ; tout autre code est dessiné par LovyanGFX comme un blanc de 7 px. Les textes mis en page par `TextLayout` n'en contiennent plus : `GlyphFilter` les remplace par un `?` avant la mise en page (US-FW-008 CA-10, décision #75) ; le nom du bandeau du haut, dessiné sans `TextLayout`, n'est pas filtré (voir `DEBTS.md`, « Remplacement des codes sans glyphe »).
+- Hors Latin-1, seuls les codes de `EXTRA_CODES` ont un glyphe ; tout autre code est dessiné par LovyanGFX comme un blanc de 7 px. Les textes mis en page par `TextLayout` n'en contiennent plus : `GlyphFilter` les remplace par un `?` avant la mise en page (US-FW-008 CA-10, décision #75) ; ceux que `EllipsizedText` ramène à une largeur (les noms du bandeau du haut et du classement, dessinés sans `TextLayout`) non plus (décision #280).

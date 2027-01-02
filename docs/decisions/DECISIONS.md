@@ -5608,3 +5608,18 @@ Alternatives écartées :
 **Écartés** — recalculer le SHA-256 dans `lib/` pour le tester aussi : il remplacerait un `verify` du framework déjà constaté sur les deux cartes par du code de sécurité à nous. Mettre les lignes série dans `lib/` : elles portent le tas et la pile de l'ESP32.
 
 **Conséquences** — la dette « `PinnedTlsClient` et `PinnedWebSocketsNetwork` sans test natif » est réduite à l'adaptateur et à `verify`.
+
+## #280 — fix(rendering): show a question mark for a missing character in a name
+
+**Date** : 2027-01-02. **Contexte** — un code que la police n'a pas (émoji, accent décomposé) doit devenir un `?` (US-FW-008 CA-10). `GfxScreen` dessine le nom du bandeau du haut et ceux des lignes du classement sans `TextLayout`, donc sans le filtre : le rendu sur PC y montre un cadre vide. L'audit du 2027-01-01 n'avait relevé que le bandeau ; US-FW-017 (constat 12) promettait déjà le `?` au classement.
+
+**Choix d'Olivier** (carte, 2027-01-02) — corriger le bandeau et le classement, sans smoke sur carte : tests natifs et image de référence.
+
+**Décisions** (de Claude) —
+- **Le filtre est à l'entrée de `EllipsizedText::Fit`**, par où passent tous les noms (bandeau, classement, podium, « X a buzzé ») : un seul endroit, et la largeur mesurée est celle du texte dessiné. **Révise la #84 et la #116**, qui mesuraient le nom brut.
+- **Effet de bord voulu** : un code de contrôle, retiré par le filtre, ne compte plus pour un `?` ; un nom qui en contient n'est plus coupé trop tôt.
+- **Le titre du lot** (`filter the player name of the top bar`) est remplacé : il ne disait ni le classement ni ce que voit le joueur.
+
+**Écartés** — filtrer dans `GfxScreen` : non testé en natif, et la mesure resterait celle du nom brut. Filtrer dans `TopBarName` et `RankingLayout` : la même règle à deux endroits. Filtrer à la réception : le modèle porte le nom du hub, et la police est un fait de l'affichage.
+
+**Conséquences** — la partie « texte hors filtre » de la dette « Remplacement des codes sans glyphe » est soldée. Le saut de ligne reste gardé par le filtre (constat de US-FW-012), et le `?` n'est pas constaté sur la dalle.
