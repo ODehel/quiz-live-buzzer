@@ -67,7 +67,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Chaque tranche contient s
 ## 6. Constats reportés d'office (hors partie jouée, comportement actuel écrit tel quel)
 
 - **`answer_received` sans propositions retenues.** Aucun client ne l'envoie : l'appui exige des zones affichées (`TappableZonesScreen.h`) et le hub ne répond qu'à un `answer`. Depuis la cible 3 (décision #121) les propositions sont effacées à l'`auth_success` d'une connexion et à `question_open` : un accusé reçu ensuite affiche son en-tête sans zones, jamais des propositions d'une question d'avant.
-- **`question_choices` sans `question_index`.** Faux hub seul (`scripts/fake-hub.ps1`) ; le hub l'émet. L'en-tête vaut « Question » (`DisplayState::QuestionHeaderFor`).
+- **`question_choices` sans `question_index`.** Faux hub seul (retiré, décision #283) ; le hub l'émet. L'en-tête vaut « Question » (`DisplayState::QuestionHeaderFor`).
 - **`points_earned` absent, non entier ou inférieur à 1.** Le bandeau affiche « Validé » seul (US-FW-013 CA-7). Le hub envoie au moins 1 au gagnant ; le code lit le champ depuis la décision #122.
 - **`correct_answer` SPEED d'une seule lettre de `A` à `D`.** Lu comme un MCQ (US-FW-013 CA-1, A6) : sans zones (effacées à `question_open`), texte sur deux lignes. Le hub l'accepte (US-005 CA-12) ; le script de smoke n'en crée pas.
 - **`correct_answer` MCQ `null` ou absent.** Écran inchangé (US-FW-013 CA-10). Le hub peut l'émettre (`default-game-pilot.ts:168`) mais la création exige une réponse parmi les propositions.

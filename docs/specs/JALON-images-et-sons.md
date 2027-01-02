@@ -51,7 +51,7 @@ Pire cas cumulé : environ 4 Mo de PSRAM sur 8 (tampon d'écran compris), quelqu
 
 ## 4. Tranches
 
-Hub d'abord pour l'émission (session de cadrage hub, puis `feat(websocket)`), mais les tranches firmware F1 et F2 **ne dépendent ni du hub ni de la carte** (faux hub, lecteur factice) :
+Hub d'abord pour l'émission (session de cadrage hub, puis `feat(websocket)`), mais les tranches firmware F1 et F2 **ne dépendent ni du hub ni de la carte** (faux hub, retiré depuis par la décision #283, et lecteur factice) :
 
 | # | Titre du commit | Contenu | Smoke test |
 |---|---|---|---|

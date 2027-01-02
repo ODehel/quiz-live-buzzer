@@ -63,7 +63,7 @@ Le hub est cadré dans sa propre session (tranches hub du cadrage : `docs(specs)
 
 ## 7. Tranches ordonnées
 
-Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dépendent de la définition du contrat côté hub** (les messages sont testés en natif sur des trames construites à la main ; le **smoke** passe par le faux hub, `scripts/fake-hub.ps1`, tant que les tranches 4 et 5 du hub ne sont pas livrées). Le script de smoke est hors dépôt (précédent PR #176 et décision #136).
+Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dépendent de la définition du contrat côté hub** (les messages sont testés en natif sur des trames construites à la main ; le **smoke** passe par le faux hub, `scripts/fake-hub.ps1`, tant que les tranches 4 et 5 du hub ne sont pas livrées ; **périmé** : faux hub retiré, décision #283). Le script de smoke est hors dépôt (précédent PR #176 et décision #136).
 
 | # | Titre de commit | Type | Écrans | CA visés | Préalable | Smoke |
 |---|---|---|---|---|---|---|
@@ -90,7 +90,7 @@ Une ligne par tranche, une PR chacune, dans cet ordre. Les tranches 2 et 3 **dé
 9. **Buzzer sans siège ou absent de la liste** : trois lignes seules.
 10. **Éliminé** : silence total, rien reçu (US-FW-006 CA-9).
 11. **Noms longs** tronqués par « … » selon les largeurs réelles (US-FW-018 CA-3, US-FW-008 CA-1).
-12. **Smoke futur** : touches `game_started` (`p`, `r`, `s`, faites le 2026-12-06) et `intermediate_ranking` (`t` à `z`, faites le 2026-12-06 avec la tranche 3) au faux hub (`scripts/fake-hub.ps1`).
+12. **Smoke futur** (**périmé** : faux hub retiré, décision #283, le vrai hub émet les deux messages) : touches `game_started` (`p`, `r`, `s`, faites le 2026-12-06) et `intermediate_ranking` (`t` à `z`, faites le 2026-12-06 avec la tranche 3) au faux hub (`scripts/fake-hub.ps1`).
 13. **Temps total** : non affiché.
 
 ## 9. Dettes nommées par le jalon

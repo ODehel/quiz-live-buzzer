@@ -101,7 +101,7 @@ Détail, condition de réouverture : `DEBTS.md`, « Première partie réelle : c
 - **A5** : un buzzer physique et N noms de participants : le podium porte N lignes ; la partie de la tranche 3 a 2 participants (le buzzer physique et le buzzer simulé), le podium porte deux lignes (#109).
 - **A6** : une `correct_answer` SPEED d'une seule lettre A à D est lue comme un MCQ ; le script de contenu n'en crée pas.
 - **A7** : le hub ne coupe pas la session à l'expiration du token ; `JWT_EXPIRATION` plus grand pour une partie longue.
-- **A8** : `fake-hub.ps1` non étendu dans ce cadrage ; à étendre avec les `feat` de rendu.
+- **A8** : `fake-hub.ps1` non étendu dans ce cadrage ; **périmé** : retiré (décision #283).
 - **A9** : le mode est lu avant l'aiguillage (décision #5) ; « Trop tard » n'est pas lu en SPEED sans buzz.
 
 ## 7. Surplus pour une session suivante (S1 à S5)

@@ -5654,3 +5654,17 @@ Alternatives écartées :
 **Écartés** — borner seulement la lecture du corps en gardant `HTTPClient` : les en-têtes resteraient sans borne totale, et rien ne serait testé. Transmettre l'abandon à la tâche : un signal partagé de plus, pour au plus 5 s gagnées.
 
 **Conséquences** — les dettes « `setup()` bloquant pendant l'init », « `POST` du login en cours vers l'ancienne adresse » et « Login du token » sont réduites. Une réponse en `Transfer-Encoding: chunked` n'est plus lue ; le hub (Fastify) envoie un `Content-Length`. Non constaté sur la carte.
+
+## #283 — chore(scripts): remove the fake hub
+
+**Date** : 2027-01-02. **Contexte** — la cible était d'ajouter la durée aux messages de `scripts/fake-hub.ps1` (n° 10 du lot de l'audit du 2027-01-01), pour jouer le smoke du chrono de la rapidité (US-FW-012 CA-16). Le script ne parle que HTTP, et le buzzer n'accepte plus qu'un hub en TLS au certificat épinglé (#263) : aucun buzzer ne peut s'y connecter. Le vrai hub émet les mêmes messages, durées comprises (`docs/protocol/messages.json`).
+
+**Choix d'Olivier** (carte, 2027-01-02) — retirer le script.
+
+**Décisions** (de Claude) —
+- **Les smokes encore à jouer visent le vrai hub** : US-FW-011 à 021, le jalon « ambiance de partie » et la dette des écrans de coupure. Les constats datés faits avec le faux hub restent tels quels.
+- **Le statut du chrono de la rapidité est corrigé** : le smoke du 2026-12-25, sur l'Advance, n'avait été consigné ni dans US-FW-012 ni dans `DEBTS.md`.
+
+**Écartés** — lui donner un certificat : une réservation Windows, et un buzzer à réappairer à chaque bascule. Ajouter la durée comme prévu : sans effet. Corriger seulement les docs : le script resterait inutilisable.
+
+**Conséquences** — les deux dettes du faux hub sont supprimées. Le dépôt n'a plus d'outil pour envoyer une trame binaire, un ping à la demande ou un message en fragments (US-FW-004 CA-12, constaté le 2026-11-23), ni un message que le vrai hub n'émet pas ; le script se retrouve dans l'historique git, à `c4ae577`.
