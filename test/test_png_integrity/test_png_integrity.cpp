@@ -14,6 +14,7 @@ namespace
                 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
     }
 
+    // Volontairement recopié de la production : un oracle écrit à part, pour fabriquer des blocs aux CRC justes (le PNG en dur de `ValidPng` épingle, lui, le polynôme).
     uint32_t Crc32(const uint8_t *bytes, size_t size)
     {
         uint32_t crc = 0xFFFFFFFF;
