@@ -168,8 +168,8 @@ jobs:
           { echo "esp32-tearing-probe :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/tearing-probe-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Le firmware de la CrowPanel Advance (décision #251) : un projet PlatformIO à part (Arduino 3.3.9, ESP-IDF 5.5.4), dans un job, un dossier de paquets et un cache à lui : celui du Basic
-  # (Arduino 2.0.17) ne partage rien avec lui. Le build prouve qu'il compile ; l'image, le tactile et le bouton se constatent au smoke test sur la carte. La garde des identifiants compilés
-  # (US-FW-022 CA-18) est dans `esp32-build` : elle lit `src/` et `lib/`, communs aux deux.
+  # (Arduino 2.0.17) ne partage rien avec lui. Le build prouve qu'il compile ; l'image, le tactile et le bouton se constatent au smoke test sur la carte. Les étapes sont dans
+  # `.github/actions/build-advance`, communes avec la release (décision #295).
   esp32-advance-build:
     runs-on: ubuntu-26.04
     # À froid : plus de 1 Go à télécharger, et les bibliothèques de l'ESP-IDF à recompiler (`custom_sdkconfig`, décision #253).
@@ -177,30 +177,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Build the Advance
+        id: build
+        uses: ./.github/actions/build-advance
+
+      # Pour essayer une PR sur une carte sans rien compiler : le même zip que celui d'une release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: boards/advance/platformio.ini
-
-      # Le `core_dir` de `boards/advance/platformio.ini`, et la trace des réglages recompilés : sans elle, tout est recompilé à chaque run.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.platformio-adv
-            boards/advance/sdkconfig.defaults
-          key: platformio-adv-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
-
-      # Pas celui des autres jobs : avec lui, la construction échoue après la recompilation des bibliothèques (`scripts/require-pioarduino-core.py`).
-      - name: Install the pioarduino PlatformIO Core
-        run: pip install pioarduino==6.1.19
-
-      # La commande du poste d'Olivier, sans l'envoi. Un binaire plus gros que la partition `factory` fait échouer le build.
-      - name: Build the esp32-advance environment
-        run: |
-          set -o pipefail
-          pio run -d boards/advance -e esp32-advance | tee "$RUNNER_TEMP/esp32-advance-build.log"
-          { echo "esp32-advance :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-advance-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          path: ${{ steps.build.outputs.zip }}
+          archive: false
+          if-no-files-found: error
 
   # Outillage (décision #214) : les écrans du buzzer dessinés en PNG par `GfxScreen` sur une dalle en mémoire (env `screen-render`, Linux seulement),
   # comparés au pixel exact aux références de tools/screen-render/references (décision #217) et publiés en artefact.

@@ -1,0 +1,61 @@
+name: Build the Advance
+description: Construit le firmware de la CrowPanel Advance et le zip à flasher (docs/INSTALLATION-BUZZER.md).
+
+# Une seule construction pour la CI et pour la release (décision #295) : le zip publié est celui que chaque PR a déjà su produire.
+# La garde des identifiants compilés (US-FW-022 CA-18) est dans le job `esp32-build` de ci.yml : elle lit `src/` et `lib/`, communs aux deux cartes.
+outputs:
+  zip:
+    description: Chemin du zip à flasher, depuis la racine du dépôt.
+    value: ${{ steps.zip.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: boards/advance/platformio.ini
+
+    # Le `core_dir` de `boards/advance/platformio.ini`, et la trace des réglages recompilés : sans elle, tout est recompilé à chaque run.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.platformio-adv
+          boards/advance/sdkconfig.defaults
+        key: platformio-adv-${{ runner.os }}-${{ hashFiles('boards/advance/platformio.ini') }}
+
+    # Pas celui des autres jobs : avec lui, la construction échoue après la recompilation des bibliothèques (`scripts/require-pioarduino-core.py`).
+    - name: Install the pioarduino PlatformIO Core and resvg-py
+      shell: bash
+      run: pip install pioarduino==6.1.19 -r scripts/requirements-generate-reaction-images.txt
+
+    # La commande du poste d'Olivier, sans l'envoi. Un binaire plus gros que la partition `factory` fait échouer le build.
+    - name: Build the esp32-advance environment
+      shell: bash
+      run: |
+        pio run -d boards/advance -e esp32-advance | tee "$RUNNER_TEMP/esp32-advance-build.log"
+        { echo "esp32-advance :"; grep -E '^(RAM|Flash):' "$RUNNER_TEMP/esp32-advance-build.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+    # Les sons système ET les images des réactions : l'image LittleFS remplace toute la partition `spiffs`.
+    - name: Build the LittleFS image
+      shell: bash
+      run: |
+        python3 scripts/generate-system-sounds.py
+        python3 scripts/generate-reaction-images.py
+        pio run -d boards/advance -e esp32-advance -t buildfs
+
+    # La commande de la notice ne donne pas la taille de la flash : esptool garde celle écrite dans le bootloader.
+    - name: Check the flash size of the bootloader
+      shell: bash
+      run: ~/.platformio-adv/penv/bin/esptool image-info boards/advance/.pio/build/esp32-advance/bootloader.bin | grep 'Flash size: 16MB'
+
+    # Quatre fichiers, pas un seul fusionné : `esptool merge-bin` comble les trous, et effacerait la `nvs` d'un buzzer déjà appairé.
+    - name: Zip the files to flash
+      id: zip
+      shell: bash
+      run: |
+        zip_path="buzzer-advance-$(cat version.txt).zip"
+        build=boards/advance/.pio/build/esp32-advance
+        zip --junk-paths "$zip_path" "$build"/{bootloader,partitions,firmware,littlefs}.bin docs/INSTALLATION-BUZZER.md
+        echo "path=$zip_path" >> "$GITHUB_OUTPUT"

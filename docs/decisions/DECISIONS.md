@@ -5844,3 +5844,18 @@ Alternatives écartées :
 **Écartés** — ajouter le modèle enregistré à `identity` : le contrat (US-FW-024 CA-3) ne donne que le compte, et Angular peut n'envoyer `character` que s'il a été choisi. À rouvrir si son écran doit montrer le réglage actuel.
 
 **Conséquences** — un Angular actuel, qui n'envoie pas le champ, appaire le buzzer comme avant. Angular (US-ANG-012) doit écrire `"character": "male"` ou `"female"` dans `configuration` et savoir nommer le champ refusé. US-FW-014 passe à « Implémentée ». Le féminin et le réglage restent à constater sur une carte.
+
+## #295 — feat(release): attach the firmware to each release
+
+**Date** : 2027-01-02. **Contexte** — *Demande d'Olivier : livrer en continu, `main` seule, un artefact à chaque release.* Installer un buzzer demandait de cloner le dépôt, d'installer le PlatformIO de pioarduino et de tout compiler, puis de penser à graver les sons et les images.
+
+**Décisions** (de Claude) —
+- **Un zip par release, `buzzer-advance-X.Y.Z.zip`** : `bootloader.bin`, `partitions.bin`, `firmware.bin`, `littlefs.bin` (sons système et images des réactions) et la notice `docs/INSTALLATION-BUZZER.md`. Une seule commande `esptool` installe un buzzer neuf ou met à jour un buzzer appairé.
+- **Pas d'image unique** : `esptool merge-bin` comble les trous avec des `0xFF`, et effacerait la `nvs` (Wi-Fi, compte, empreinte du hub). Un test compare les adresses de la notice à `partitions-advance.csv` et vérifie qu'aucun fichier ne couvre la `nvs`.
+- **`boot_app0.bin` laissé de côté** : PlatformIO l'écrit en `0xe000` pour choisir un emplacement d'OTA, et cette table n'en a pas.
+- **Construit dans le workflow de release-please**, comme l'image du hub (sa décision #323) : une release créée avec `GITHUB_TOKEN` ne déclenche aucun autre workflow.
+- **Une action composite, `.github/actions/build-advance`**, commune à la CI et à la release : chaque PR produit le zip, joint à son run, et l'on peut essayer une PR sur une carte sans compiler.
+
+**Écartés** — le Basic : carte de développement, sans sons ni réactions, qu'Olivier compile sur son PC ; à rouvrir si quelqu'un doit en installer un. Installer depuis le navigateur (`esptool-js`) : rien à télécharger, mais quatre fichiers et quatre adresses à saisir à la main. L'OTA : pas de partition pour elle (décision #255).
+
+**Conséquences** — la dette « gravure hors CI » des sons et des images est retirée. Rien de secret dans le zip : la configuration vient de l'appairage, et la CI refuse un identifiant compilé (US-FW-022 CA-18). La publication et la notice restent à constater, en dette.
