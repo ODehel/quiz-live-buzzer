@@ -120,7 +120,7 @@ TEST_P(BrokenAnswerTest, FailsAtOnceWhenTheHubClosesTheConnection)
     hub.closesAt = 100;
 
     EXPECT_EQ(-1, Post().status);
-    EXPECT_EQ(100, clock.NowMilliseconds());
+    EXPECT_EQ(100u, clock.NowMilliseconds());
 }
 
 INSTANTIATE_TEST_SUITE_P(Answers, BrokenAnswerTest, ::testing::Values("", "HTTP/1.1 200 OK\r\ncontent-le", TokenHead, TokenHead + "{\"token\""));
@@ -130,7 +130,7 @@ TEST_F(BoundedHttpPostTest, FailsAtOnceOnAnAnswerThatIsNotHttp)
     hub.answer = {{0, "SSH-2.0-OpenSSH\r\n"}};
 
     EXPECT_EQ(-1, Post().status);
-    EXPECT_EQ(0, clock.NowMilliseconds());
+    EXPECT_EQ(0u, clock.NowMilliseconds());
 }
 
 TEST_F(BoundedHttpPostTest, ReadsTheWholeAnswerOfAConnectionAlreadyClosed)
