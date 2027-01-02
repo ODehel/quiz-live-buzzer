@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "AnimatorSequence.h"
+#include "CharacterModel.h"
 #include "DisplayState.h"
 #include "LcdRenderer.h"
 #include "Reaction.h"
@@ -102,23 +103,33 @@ TEST(SituationTest, AnotherMessageHasNoSituation)
 TEST(ReactionsTest, ARightAnswerHasFiveReactions)
 {
     const std::vector<Reaction> expected{{"Bravo !", "ravi.png"}, {"Excellent !", "hilare.png"}, {"Magnifique !", "amoureux.png"}, {"Facile !", "malin.png"}, {"Et voilà !", "taquin.png"}};
-    EXPECT_EQ(expected, Reactions::For(Situation::RightAnswer));
+    EXPECT_EQ(expected, Reactions::For(Situation::RightAnswer, CharacterModel::Male));
 }
 
 TEST(ReactionsTest, AWrongAnswerHasThreeReactions)
 {
     const std::vector<Reaction> expected{{"Raté…", "decu.png"}, {"Zut !", "en-colere.png"}, {"Oh non…", "depite.png"}};
-    EXPECT_EQ(expected, Reactions::For(Situation::WrongAnswer));
+    EXPECT_EQ(expected, Reactions::For(Situation::WrongAnswer, CharacterModel::Male));
 }
 
 TEST(ReactionsTest, NoAnswerHasOneReaction)
 {
-    EXPECT_EQ((std::vector<Reaction>{{"Pas de réponse", "endormi.png"}}), Reactions::For(Situation::NoAnswer));
+    EXPECT_EQ((std::vector<Reaction>{{"Pas de réponse", "endormi.png"}}), Reactions::For(Situation::NoAnswer, CharacterModel::Male));
 }
 
 TEST(ReactionsTest, AnEliminationHasOneReaction)
 {
-    EXPECT_EQ((std::vector<Reaction>{{"Aïe !", "sonne.png"}}), Reactions::For(Situation::Eliminated));
+    EXPECT_EQ((std::vector<Reaction>{{"Aïe !", "sonne.png"}}), Reactions::For(Situation::Eliminated, CharacterModel::Male));
+}
+
+// CA-9, CA-10 : les mêmes réactions et les mêmes libellés, avec le visage de l'autre modèle.
+TEST(ReactionsTest, TheFemaleCharacterHasTheSameReactionsWithItsOwnImages)
+{
+    EXPECT_EQ((std::vector<Reaction>{{"Bravo !", "ravi-f.png"}, {"Excellent !", "hilare-f.png"}, {"Magnifique !", "amoureux-f.png"}, {"Facile !", "malin-f.png"}, {"Et voilà !", "taquin-f.png"}}),
+              Reactions::For(Situation::RightAnswer, CharacterModel::Female));
+    EXPECT_EQ((std::vector<Reaction>{{"Raté…", "decu-f.png"}, {"Zut !", "en-colere-f.png"}, {"Oh non…", "depite-f.png"}}), Reactions::For(Situation::WrongAnswer, CharacterModel::Female));
+    EXPECT_EQ((std::vector<Reaction>{{"Pas de réponse", "endormi-f.png"}}), Reactions::For(Situation::NoAnswer, CharacterModel::Female));
+    EXPECT_EQ((std::vector<Reaction>{{"Aïe !", "sonne-f.png"}}), Reactions::For(Situation::Eliminated, CharacterModel::Female));
 }
 
 // Le joueur de réactions contre la dalle (CA-3 à CA-7, CA-12). L'heure est celle du tour de `loop()`, comme pour le clignotement (US-FW-016 CA-1).
@@ -133,7 +144,8 @@ protected:
     testing::StrictMock<MockRegionRedrawer> regionRedrawer;
     FakeReactionDisplay reactionDisplay;
     FakeRandomSource randomSource;
-    ReactionPlayer player{screen, regionRedrawer, reactionDisplay, randomSource};
+    CharacterModel character = CharacterModel::Male;
+    ReactionPlayer player{screen, regionRedrawer, reactionDisplay, randomSource, character};
 
     // Un résultat reçu pendant le tour commencé à `turn`.
     void ReactAt(unsigned long turn, Situation situation = Situation::RightAnswer)
@@ -169,6 +181,16 @@ TEST_F(ReactionPlayerTest, TheReactionIsDrawnAmongAllThoseOfTheSituation)
 
     EXPECT_EQ(3u, randomSource.lastCount);
     EXPECT_EQ((std::vector<Reaction>{{"Oh non…", "depite.png"}}), reactionDisplay.reactions);
+}
+
+// CA-9 : le personnage est lu quand il réagit, la configuration n'étant chargée qu'après la construction (`setup()`).
+TEST_F(ReactionPlayerTest, TheReactionIsThatOfTheCharacterOfTheBuzzer)
+{
+    character = CharacterModel::Female;
+
+    ReactAt(0);
+
+    EXPECT_EQ((std::vector<Reaction>{{"Bravo !", "ravi-f.png"}}), reactionDisplay.reactions);
 }
 
 // CA-5, les deux côtés de la borne.
@@ -245,7 +267,7 @@ TEST_F(ReactionPlayerTest, AReactionWithoutImageShowsTheScreenAtOnce)
 TEST_F(ReactionPlayerTest, ABoardWithoutImagesShowsTheScreenAtOnce)
 {
     NoReactionDisplay noReactionDisplay;
-    ReactionPlayer playerWithoutImages{screen, regionRedrawer, noReactionDisplay, randomSource};
+    ReactionPlayer playerWithoutImages{screen, regionRedrawer, noReactionDisplay, randomSource, character};
 
     playerWithoutImages.ReactBeforeTheNextScreen(Situation::RightAnswer);
     playerWithoutImages.Display(lea, result);
@@ -287,7 +309,8 @@ protected:
     testing::NiceMock<MockRegionRedrawer> regionRedrawer;
     FakeReactionDisplay reactionDisplay;
     FakeRandomSource randomSource;
-    ReactionPlayer reactionPlayer{panel, regionRedrawer, reactionDisplay, randomSource};
+    const CharacterModel character = CharacterModel::Male;
+    ReactionPlayer reactionPlayer{panel, regionRedrawer, reactionDisplay, randomSource, character};
     TappableZonesScreen tappableZonesScreen{reactionPlayer, 800, 480};
     RetainingScreen retainingScreen{tappableZonesScreen, reactionPlayer};
     testing::NiceMock<MockArmedModeReader> armedModeReader;

@@ -69,12 +69,24 @@ TEST_F(ConfigurationStoreTest, ASavedConfigurationOutOfItsBoundsIsAbsent)
     EXPECT_FALSE(store.Load().has_value());
 }
 
-// Le format du bloc (CA-17) : cinq clés, dont l'empreinte du hub (US-FW-025 CA-4), sans son adresse, qui se cherche sur le réseau (US-FW-023).
-TEST_F(ConfigurationStoreTest, SavesTheFiveFieldsInOneBlock)
+// Le format du bloc (CA-17) : six clés, dont l'empreinte du hub (US-FW-025 CA-4), sans son adresse, qui se cherche sur le réseau (US-FW-023), et le personnage (US-FW-014 CA-9).
+TEST_F(ConfigurationStoreTest, SavesTheSixFieldsInOneBlock)
 {
     store.Save(ValidConfiguration());
 
-    EXPECT_EQ(storage.block, R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret","hubFingerprint":")" + HubFingerprint + R"("})");
+    EXPECT_EQ(storage.block, R"({"wifiSsid":"Maison","wifiPassword":"wifi-secret","accountName":"quiz_buzzer_01","accountPassword":"account-secret","hubFingerprint":")" + HubFingerprint + R"(","character":"male"})");
+}
+
+TEST_F(ConfigurationStoreTest, LoadsTheSavedFemaleCharacter)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.character = CharacterModel::Female;
+    store.Save(configuration);
+
+    const std::optional<BuzzerConfiguration> loaded = store.Load();
+
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(loaded->character, CharacterModel::Female);
 }
 
 struct SixKeyBlock
@@ -205,6 +217,42 @@ INSTANTIATE_TEST_SUITE_P(
                       [](const std::string &validBlock) { return Changed(validBlock, [](JsonDocument &document) { document["accountPassword"] = nullptr; }); }}),
     [](const ::testing::TestParamInfo<UnusableBlock> &info)
     { return std::string(info.param.name); });
+
+struct SavedCharacter
+{
+    const char *name;
+    void (*change)(JsonDocument &document);
+};
+
+std::ostream &operator<<(std::ostream &out, const SavedCharacter &savedCharacter)
+{
+    return out << savedCharacter.name;
+}
+
+class WithoutAUsableSavedCharacterTest : public ConfigurationStoreTest, public ::testing::WithParamInterface<SavedCharacter>
+{
+};
+
+// US-FW-014 CA-9 : un buzzer appairé avant ce réglage reste configuré, et masculin ; le personnage ne rend jamais une configuration inutilisable.
+TEST_P(WithoutAUsableSavedCharacterTest, TheConfigurationIsLoadedWithTheMaleCharacter)
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.character = CharacterModel::Female;
+    store.Save(configuration);
+    storage.block = Changed(*storage.block, GetParam().change);
+
+    const std::optional<BuzzerConfiguration> loaded = store.Load();
+
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(*loaded, ValidConfiguration());
+}
+
+INSTANTIATE_TEST_SUITE_P(ConfigurationStoreTest, WithoutAUsableSavedCharacterTest,
+                         ::testing::Values(SavedCharacter{"Missing", [](JsonDocument &document) { document.remove("character"); }},
+                                           SavedCharacter{"Unknown", [](JsonDocument &document) { document["character"] = "robot"; }},
+                                           SavedCharacter{"Number", [](JsonDocument &document) { document["character"] = 1; }}),
+                         [](const ::testing::TestParamInfo<SavedCharacter> &info)
+                         { return std::string(info.param.name); });
 
 int main(int argc, char **argv)
 {

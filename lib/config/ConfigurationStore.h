@@ -30,6 +30,7 @@ public:
 
     // La configuration enregistrée, même invalide, pour le Bluetooth (US-FW-024 CA-3, CA-4). Absente ou illisible : sans valeur.
     // Un champ manquant ou d'un autre type est lu vide ; une clé inconnue est ignorée, dont `hubHost` et `hubPort` des anciens blocs à six clés (constat 23).
+    // Sans personnage enregistré, ou un autre que les deux modèles : masculin, la configuration reste utilisable (US-FW-014 CA-9).
     // Chaque texte est relu avec sa longueur : un octet 0x00 revient tel quel, sans couper le champ (aucune normalisation).
     std::optional<BuzzerConfiguration> LoadAsSaved()
     {
@@ -39,10 +40,11 @@ public:
         const std::string noText;
         return BuzzerConfiguration{document[FieldKey(ConfigurationField::WifiSsid)] | noText, document[FieldKey(ConfigurationField::WifiPassword)] | noText,
                                    document[FieldKey(ConfigurationField::AccountName)] | noText, document[FieldKey(ConfigurationField::AccountPassword)] | noText,
-                                   document[FieldKey(ConfigurationField::HubFingerprint)] | noText};
+                                   document[FieldKey(ConfigurationField::HubFingerprint)] | noText,
+                                   CharacterModelNamed(document[FieldKey(ConfigurationField::Character)] | noText).value_or(CharacterModel::Male)};
     }
 
-    // Les cinq champs en un seul bloc, écrit d'un coup (CA-17).
+    // Les six champs en un seul bloc, écrit d'un coup (CA-17).
     void Save(const BuzzerConfiguration &configuration)
     {
         JsonDocument document;
@@ -51,6 +53,7 @@ public:
         document[FieldKey(ConfigurationField::AccountName)] = configuration.accountName;
         document[FieldKey(ConfigurationField::AccountPassword)] = configuration.accountPassword;
         document[FieldKey(ConfigurationField::HubFingerprint)] = configuration.hubFingerprint;
+        document[FieldKey(ConfigurationField::Character)] = CharacterModelName(configuration.character);
         std::string block;
         serializeJson(document, block);
         storage.Write(block);

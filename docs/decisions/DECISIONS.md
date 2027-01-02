@@ -5830,3 +5830,17 @@ Alternatives écartées :
 **Écartés** — une variante de `ScreenModel` pour la réaction : chaque visiteur aurait dû la traiter, et la coupure l'aurait retenue. Une minuterie dans `LcdRenderer` : elle n'aurait pas vu l'appui local.
 
 **Conséquences** — US-FW-015 et US-FW-016 passent à « Implémentée ». Vu sur une Advance le 2027-01-02 contre le vrai hub (25 assertions sur 25, 8 observations conformes) : dessin de 217 à 246 ms, tas libre stable. Une carte déjà en service demande un `uploadfs` avec les sons **et** les images ; sans lui, elle joue comme avant.
+
+## #294 — feat(config): set the character of the buzzer when pairing it
+
+**Date** : 2027-01-02. **Contexte** — deuxième tranche de US-FW-014 (#293) : CA-9, le modèle du personnage réglé à l'appairage (#292), n'avait aucun code.
+
+**Décisions** (de Claude) —
+- **Un type `CharacterModel`, pas un texte** : `BuzzerConfiguration` ne peut porter que masculin ou féminin. L'écriture refuse tout autre texte ou type (`character` dans `invalid`, dernier de l'ordre) ; `null` vaut absent, comme les autres champs facultatifs.
+- **La `nvs` ne juge pas le personnage** : absent ou inconnu, il est lu masculin. Un buzzer appairé avant cette version garde sa configuration ; un défaut d'affichage ne doit pas renvoyer à l'écran d'appairage.
+- **Le modèle est lu à chaque réaction**, par référence dans la configuration, comme l'empreinte du hub : elle n'est chargée que par `setup()`, après la construction de `ReactionPlayer`.
+- **Dix références `reaction-*-f`** : le visage féminin est comparé au pixel près en CI avant d'être vu sur une carte.
+
+**Écartés** — ajouter le modèle enregistré à `identity` : le contrat (US-FW-024 CA-3) ne donne que le compte, et Angular peut n'envoyer `character` que s'il a été choisi. À rouvrir si son écran doit montrer le réglage actuel.
+
+**Conséquences** — un Angular actuel, qui n'envoie pas le champ, appaire le buzzer comme avant. Angular (US-ANG-012) doit écrire `"character": "male"` ou `"female"` dans `configuration` et savoir nommer le champ refusé. US-FW-014 passe à « Implémentée ». Le féminin et le réglage restent à constater sur une carte.

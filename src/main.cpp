@@ -131,6 +131,9 @@ constexpr int BoardButtonPin = ButtonPins::Basic;
 ArduinoGpioPinReader pinBuzzReader(BoardButtonPin);
 Gt911TouchReader gt911{BoardTouch};
 GfxScreen gfxScreen{lcd};
+// La configuration avec laquelle le buzzer joue (Wi-Fi, compte, empreinte du hub, personnage : US-FW-022 CA-8, US-FW-025 CA-4, US-FW-014 CA-9), lue dans la partition `nvs`.
+// Remplie par `setup()` ; les réactions, le login et le WebSocket la lisent quand elle sert, après.
+BuzzerConfiguration buzzerConfiguration;
 // La réaction du personnage devant un résultat ou une élimination (US-FW-014) : contre la dalle, sous les deux décorateurs qui suivent, qui reçoivent l'écran suivant sans attendre sa fin.
 #ifdef BOARD_CROWPANEL_ADVANCE
 LittleFsReactionDisplay reactionDisplay{gfxScreen};
@@ -139,7 +142,7 @@ LittleFsReactionDisplay reactionDisplay{gfxScreen};
 NoReactionDisplay reactionDisplay;
 #endif
 ArduinoRandomSource arduinoRandomSource;
-ReactionPlayer reactionPlayer{gfxScreen, gfxScreen, reactionDisplay, arduinoRandomSource};
+ReactionPlayer reactionPlayer{gfxScreen, gfxScreen, reactionDisplay, arduinoRandomSource, buzzerConfiguration.character};
 // Les zones tactiles suivent l'affichage : actives seulement quand les propositions A–D sont à l'écran (CDC §8.2).
 TappableZonesScreen tappableZonesScreen{reactionPlayer, PanelWidth, PanelHeight};
 // Retient le dernier écran affiché, quel qu'en soit le producteur (message du hub ou feedback local), pour l'atténuer sous l'écran de coupure
@@ -159,9 +162,7 @@ WebSocketMessageSender messageSender{MessageSerializer{}, client};
 PhysicalButtonReader physicalButtonReader{pinBuzzReader};
 BuzzerBehavior buzzerBehavior{messageSender, localFeedback};
 LcdRenderer lcdRenderer{retainingScreen, buzzerBehavior, visibleTopBar, buzzedState, retainingScreen, retainingScreen};
-// La configuration avec laquelle le buzzer joue (Wi-Fi, compte, empreinte du hub : US-FW-022 CA-8, US-FW-025 CA-4), lue dans la partition `nvs`, et le hub trouvé sur le réseau (US-FW-023 CA-6).
-// Remplis par `setup()` ; le login et le WebSocket les lisent quand ils servent, après.
-BuzzerConfiguration buzzerConfiguration;
+// Le hub trouvé sur le réseau (US-FW-023 CA-6), rempli par `setup()` ; le login et le WebSocket le lisent quand il sert, après.
 FreeRtosTaskLock hubLocationLock;
 HubLocation hubLocation{hubLocationLock};
 // La borne de tout login, au démarrage comme en jeu (US-FW-005 CA-8) : au-delà, c'est un échec et le `POST` s'arrête, même celui d'un login abandonné.

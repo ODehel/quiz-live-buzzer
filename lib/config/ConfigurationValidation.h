@@ -8,7 +8,7 @@
 #include <vector>
 #include "BuzzerConfiguration.h"
 
-// Dans l'ordre de US-FW-024 CA-5, puis `hubFingerprint` (US-FW-025 CA-6) : `ConfigurationWrite` trie les champs fautifs avec lui.
+// Dans l'ordre de US-FW-024 CA-5, puis `hubFingerprint` (US-FW-025 CA-6) et `character` (US-FW-014 CA-9) : `ConfigurationWrite` trie les champs fautifs avec lui.
 enum class ConfigurationField
 {
     WifiSsid,
@@ -16,6 +16,7 @@ enum class ConfigurationField
     AccountName,
     AccountPassword,
     HubFingerprint,
+    Character,
 };
 
 // Le nom d'un champ dans le JSON : le bloc enregistré (US-FW-022 CA-17) et le contrat Bluetooth (US-FW-024 : `configuration`, `result`).
@@ -33,6 +34,8 @@ inline const char *FieldKey(ConfigurationField field)
         return "accountPassword";
     case ConfigurationField::HubFingerprint:
         return "hubFingerprint";
+    case ConfigurationField::Character:
+        return "character";
     }
     return "";
 }
