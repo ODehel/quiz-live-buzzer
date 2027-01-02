@@ -18,6 +18,7 @@ private:
     BuzzedState &buzzedState;
     ScreenPresenter presenter;
     ScreenModel screenBeforePress = ScreenUnchanged{};
+    BuzzedState buzzedStateBeforePress;
 
 public:
     ScreenLocalFeedback(Screen &screen, const VisibleTopBar &visibleTopBar, const LastScreenReader &lastScreenReader, BuzzedState &buzzedState)
@@ -35,6 +36,7 @@ public:
 
     void AcknowledgeBuzz() override
     {
+        buzzedStateBeforePress = buzzedState;
         buzzedState.MarkBuzzed();
         screenBeforePress = lastScreenReader.LastScreen();
         screen.Display(visibleTopBar.Current(), presenter.ScreenForBuzzSent());
@@ -44,7 +46,7 @@ public:
     // les propositions redeviennent tactiles (`TappableZonesScreen`) et aucune zone n'est choisie (`RetainingScreen`).
     void RestoreScreenBeforePress() override
     {
-        buzzedState.Reset();
+        buzzedState = buzzedStateBeforePress;
         screen.Display(visibleTopBar.Current(), screenBeforePress);
     }
 };
