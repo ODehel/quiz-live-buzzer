@@ -10,7 +10,7 @@
 // Le login en jeu, hors de la boucle de réception : chaque `Start()` lance une tâche FreeRTOS qui exécute l'appel bloquant de `TokenFetcher`
 // (`HttpTokenFetcher` sur `ArduinoHttpPoster`) pendant que `loop()` continue de tourner. La tâche écrit son résultat dans un état partagé
 // (`LoginRun`) que `Poll()` lit une fois `finished` posé ; `Abandon()` lâche cet état, la tâche finit seule et son résultat n'est lu par personne.
-// Le `POST` d'un login abandonné n'est pas interrompu : il va au bout de son délai (celui du framework) et son résultat est jeté.
+// Le `POST` d'un login abandonné n'est pas interrompu, mais `ArduinoHttpPoster` le borne : il finit peu après, et n'envoie rien s'il n'est pas encore connecté au bout de ses 5 s.
 class TaskAsyncLogin : public AsyncLogin
 {
 public:

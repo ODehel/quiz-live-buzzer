@@ -5638,3 +5638,19 @@ Alternatives écartées :
 **Écartés** — ne poser l'état qu'après un envoi réussi : `LocalFeedback` devrait apprendre l'issue de l'envoi, une méthode de plus pour le même résultat.
 
 **Conséquences** — la dette « « A buzzé » posé même si le `buzz` n'est pas parti » est supprimée. Non constaté sur la dalle.
+
+## #282 — fix(startup): bound the login POST and the abandoned task
+
+**Date** : 2027-01-02. **Contexte** — le `POST` du login reposait sur `HTTPClient` : 5 s de connexion, 5 s de poignée de main TLS, puis 5 s **sans donnée** pour les en-têtes, un délai qui repart à chaque ligne. Ensuite, un corps annoncé qui s'arrête en route, connexion ouverte, était attendu **sans limite**, lu dans Arduino 2.0.17 et aussi 3.3.9 (la dette ne parlait que du Basic). Au démarrage, le buzzer restait sur « Connexion… » ; en jeu, la tâche d'un login abandonné ne finissait pas et gardait sa pile et sa connexion TLS.
+
+**Choix d'Olivier** (2027-01-01) — la cible, n° 9 du lot de l'audit.
+
+**Décisions** (de Claude) —
+- **5 s en tout, au démarrage comme en jeu** (US-FW-005 CA-8), une seule constante. La poignée de main mesurée sur l'Advance dure de 355 à 678 ms (US-FW-025), non mesurée sur le Basic ; un échec du démarrage est réessayé 5 s plus tard.
+- **`HTTPClient` est remplacé** par `BoundedHttpPost` (`lib/startup/`), testé en natif, sur `PinnedTlsClient` et le lecteur de réponse des sons et des photos (`HttpResponseReader`).
+- **Une connexion ou un envoi commencé n'est pas coupé** : le framework ne le permet pas, soit environ 10 s au pire. Une connexion qui finit après les 5 s n'envoie rien : le hub ne reçoit plus le login tardif d'un appel abandonné.
+- **Une réponse incomplète ou de plus de 2 Kio est un échec**, même un `401` : le login est réessayé. Le plafond protège la mémoire.
+
+**Écartés** — borner seulement la lecture du corps en gardant `HTTPClient` : les en-têtes resteraient sans borne totale, et rien ne serait testé. Transmettre l'abandon à la tâche : un signal partagé de plus, pour au plus 5 s gagnées.
+
+**Conséquences** — les dettes « `setup()` bloquant pendant l'init », « `POST` du login en cours vers l'ancienne adresse » et « Login du token » sont réduites. Une réponse en `Transfer-Encoding: chunked` n'est plus lue ; le hub (Fastify) envoie un `Content-Length`. Non constaté sur la carte.
