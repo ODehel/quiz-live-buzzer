@@ -5787,7 +5787,7 @@ Alternatives écartées :
 - **Le modèle se règle à l'appairage Angular** et vit dans la `nvs` (écartés : une constante de build par env, deux firmwares ; le déduire de la parité de `quiz_buzzer_NN`).
 
 **Décisions** (choix de Claude) —
-- **CA-11** : vingt PNG de 300 px (363 470 o) gravés dans la partition `spiffs` par `uploadfs`, comme les sons système (#254), décodés à l'affichage. Avec les sons : environ 832 Kio sur les 4 Mo de l'Advance.
+- **CA-11** : vingt PNG de 300 px (363 470 o) gravés dans la partition `spiffs` par `uploadfs`, comme les sons système (#254), décodés à l'affichage. Avec les sons : environ 832 Kio sur les 4 Mo de la partition `spiffs` de l'Advance (flash de 16 Mo).
 - **CA-9** : champ `"character"` (`"male"` ou `"female"`), facultatif, dans l'écriture `configuration` de US-FW-024 ; absent = valeur gardée ; jamais reçu = masculin ; autre valeur = fautive. Constat 16 ajouté à US-FW-024, sans toucher à ses CA (ils se complètent au `feat`).
 - **Image absente ou illisible** : aucune réaction, l'écran du résultat s'affiche d'emblée (CA-7, CA-11). C'était non spécifié.
 - **CA-12 (nouveau)** : le Basic n'a aucune réaction (application à ≈ 94 %, `spiffs` réservée aux jingles) ; il enregistre quand même le réglage.
