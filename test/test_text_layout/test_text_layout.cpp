@@ -880,6 +880,18 @@ TEST(TopBarNameTest, ACharacterThatDoesNotFitIsDroppedWholeNotLeftAsItsFirstByte
     EXPECT_EQ(FitTheTopBarName("Jean-Baptiste Alexandre Du—Wolf"), "Jean-Baptiste Alexandre Du…");
 }
 
+// US-FW-008 CA-10 : `GfxScreen` dessine ce texte tel quel, sans `TextLayout` ; un code que la police n'a pas y laisserait un blanc.
+TEST(TopBarNameTest, ACharacterWithoutAGlyphIsShownAsAQuestionMark)
+{
+    EXPECT_EQ(FitTheTopBarName("Léa \U0001F600"), "Léa ?");
+}
+
+// Un code de contrôle n'est pas dessiné : il ne prend pas de place. « Camille » (81 px) remplit déjà la colonne d'une dalle de 321 px.
+TEST(TopBarNameTest, AControlCodeTakesNoRoomInTheColumn)
+{
+    EXPECT_EQ(FitTheTopBarName("Cam\tille", 321), "Camille");
+}
+
 // Ce que `GfxScreen::DrawTextIn` fait d'un texte dans une bande de toute la largeur de la dalle (800 px) : la mise en page de `TextLayout` dans la bande moins
 // la marge de `TextArea::Margin` de chaque côté, avec les largeurs réelles des trois polices.
 static TextLines PlaceInAFullWidthBand(const std::string &text, int bandHeight)

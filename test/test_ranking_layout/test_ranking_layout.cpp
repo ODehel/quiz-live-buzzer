@@ -116,7 +116,8 @@ INSTANTIATE_TEST_SUITE_P(
         std::make_pair(std::string{"Jean-Baptiste Dupont-Martin"}, std::string{"Jean-Baptiste Dupont-Martin"}),
         std::make_pair(std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais V."}, std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais V."}),
         std::make_pair(std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais-Duponts"}, std::string{"Marie-Charlotte de la Tour d'Auvergne-Lauragais-D…"}),
-        std::make_pair(std::string(40, 'W'), std::string(24, 'W') + "…")));
+        std::make_pair(std::string(40, 'W'), std::string(24, 'W') + "…"),
+        std::make_pair(std::string{"Léa \U0001F600"}, std::string{"Léa ?"}))); // US-FW-008 CA-10 : la ligne est dessinée sans `TextLayout`
 
 // US-FW-017 CA-9 : trois lignes au plus, plus celle du buzzer. Une quatrième ligne d'un modèle n'est pas dessinée (les trois couleurs de place sont les seules) ; la ligne du buzzer, elle, reste.
 TEST_F(RankingLayoutTest, OnlyThreeRowsAreLaidOutPlusTheRowOfTheBuzzer)
