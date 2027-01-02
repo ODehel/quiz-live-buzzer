@@ -138,3 +138,9 @@ TEST(PngIntegrityTest, AChunkLengthBeyondTheFileIsRefusedWhateverItsSize)
         EXPECT_FALSE(Intact(exact)) << "length " << declared;
     }
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
