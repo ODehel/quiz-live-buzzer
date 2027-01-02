@@ -35,3 +35,9 @@ TEST(FirmwareVersion, StartupLineIsTheLabelThenTheVersionThenAFullStop)
     EXPECT_TRUE(std::regex_match(line, std::regex("Firmware version " + SemVerPattern + R"(\.)"))) << line;
     EXPECT_NE(std::string::npos, line.find(std::string(" ") + FirmwareVersion + "."));
 }
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
