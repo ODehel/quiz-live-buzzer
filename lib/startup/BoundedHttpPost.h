@@ -25,15 +25,20 @@ namespace BoundedHttpPost
     {
         const unsigned long startedAt = clock.NowMilliseconds();
         const std::optional<HttpsUrl> target = HttpsUrl::Parse(url);
-        connection.Open(target->host, target->port, timeoutMilliseconds);
+        const auto timeIsUp = [&clock, startedAt, timeoutMilliseconds]
+        { return clock.NowMilliseconds() - startedAt >= timeoutMilliseconds; };
+        const HttpResponse failed{HttpResponseReader::failedStatus, ""};
+
+        if (!connection.Open(target->host, target->port, timeoutMilliseconds) || timeIsUp())
+            return failed;
         connection.Write(RequestText(*target, body));
 
         HttpResponseReader reader;
         std::string received;
         while (!reader.IsEnded())
         {
-            if (clock.NowMilliseconds() - startedAt >= timeoutMilliseconds)
-                return HttpResponse{HttpResponseReader::failedStatus, ""};
+            if (timeIsUp())
+                return failed;
             uint8_t bytes[256];
             const size_t count = connection.Read(bytes, sizeof(bytes));
             received.append(reinterpret_cast<const char *>(bytes), reader.Receive(bytes, count));
