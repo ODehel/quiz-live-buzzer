@@ -70,11 +70,11 @@ Ordre de travail : ordre numérique, la logique avant le rendu. Une US vide est 
 | US | Titre | Couche | Dépend du hub | Statut |
 |---|---|---|---|---|
 | [US-FW-001](US-FW-001-detecter-un-appui.md) | Détecter un appui | Logique | — | Implémentée |
-| [US-FW-002](US-FW-002-repondre-a-une-question-a-choix-multiples.md) | Répondre à une question à choix multiples | Logique | US-011 (émis depuis le jalon hub du 2026-11-30) | Partielle (CA-2 réécrit et CA-11 implémentés le 2026-11-30 : décision #101) |
-| [US-FW-003](US-FW-003-buzzer-sur-une-question-de-rapidite.md) | Buzzer sur une question de rapidité | Logique | US-012 (émis depuis le jalon hub du 2026-11-30) | Implémentée en partie (CA-12 implémenté le 2026-11-30 : décision #101 ; CA-13, buzzer invalidé qui ne s'arme pas, spécifié le 2026-12-02, décision #112 ; implémenté et testé en natif le 2026-12-02, décision #113, non constaté sur le matériel) |
-| [US-FW-004](US-FW-004-dialoguer-avec-le-hub.md) | Dialoguer avec le hub | Logique | US-009 | Partielle |
+| [US-FW-002](US-FW-002-repondre-a-une-question-a-choix-multiples.md) | Répondre à une question à choix multiples | Logique | US-011 | Implémentée (CA-10 et CA-11 non constatés sur le matériel) |
+| [US-FW-003](US-FW-003-buzzer-sur-une-question-de-rapidite.md) | Buzzer sur une question de rapidité | Logique | US-012 | Implémentée (CA-11 et CA-13 non constatés sur le matériel) |
+| [US-FW-004](US-FW-004-dialoguer-avec-le-hub.md) | Dialoguer avec le hub | Logique | US-009, US-011, US-012, US-021 | Implémentée |
 | [US-FW-005](US-FW-005-demarrer-et-sauthentifier.md) | Démarrer et s'authentifier | Logique | US-003, US-009 | Partielle |
-| [US-FW-006](US-FW-006-se-reconnecter-ou-etre-elimine.md) | Se reconnecter jusqu'au retour du hub | Logique | US-009, US-019 | Partielle |
+| [US-FW-006](US-FW-006-se-reconnecter-ou-etre-elimine.md) | Se reconnecter jusqu'au retour du hub | Logique | US-009, US-019 | Implémentée (CA-13 à constater sur l'Advance) |
 | [US-FW-007](US-FW-007-garder-la-session-ouverte.md) | Garder la session ouverte | Logique | US-021 (non implémentée : chemin mort de bout en bout) | Implémentée |
 | [US-FW-008](US-FW-008-afficher-des-textes-lisibles.md) | Afficher des textes lisibles | Rendu | — | Partielle (jalon 3 « écrans des maquettes », décision #128 : CA-6, CA-9 implémentés en tranche 2, décision #131, dessin non constaté sur la dalle) |
 | [US-FW-009](US-FW-009-bandeau-du-haut.md) | Bandeau du haut | Rendu | US-009, US-010, US-019 | Partielle (nom du joueur, CA-2 : décision #268, non constaté sur la dalle ; jalon 3 « écrans des maquettes », décision #128 : CA-6, CA-8 ; visés, non implémentés) |

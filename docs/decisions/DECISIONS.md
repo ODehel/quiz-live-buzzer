@@ -5715,3 +5715,18 @@ Alternatives écartées :
 **Écartés** — passer US-FW-015 et 016 à « Implémentée » : un de leurs CA n'a pas de code. Corriger les deux commentaires périmés de `src/GfxScreen.h` : même raison qu'en #285, la dette reste.
 
 **Conséquences** — restent à constater : les bandeaux « À toi ! » et « Validé » qui clignotent, la ligne du buzzer sous le podium, un classement rejoué après une coupure, et l'atténuation de six écrans (US-FW-015). `DEBTS.md` est réaligné.
+
+## #287 — docs(specs): align the press and connection specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-001 à 004 et 006 disaient encore le bouton rouge « non branché », l'appui SPEED « jamais vu », `buzz_locked` non aiguillé et les messages de question « jamais émis par le hub ». Le smoke du 2026-12-22 a pourtant montré le bouton sur l'Advance, celui du 2026-12-29 la reconnexion, et `docs/protocol/messages.json` porte tous ces messages.
+
+**Choix d'Olivier** (2027-01-01) — les sessions de l'audit des specs, dans l'ordre recommandé.
+
+**Décisions** (de Claude) —
+- **Même règle qu'en #285** : un CA ne dit que le comportement actuel, chaque statut dit ce qui est testé, ce qui a été vu et quand. Les mutations jouées quittent les preuves : elles restent dans git.
+- **Les cinq US passent à « Implémentée »** : aucun de leurs CA n'attend du code. Ce qui reste à voir sur une carte est nommé dans le statut.
+- **Aucun comportement n'est décidé ici** : la spec suit le code. `auth_success` remet donc le buzzer à Inerte (US-FW-004 CA-4 disait « aucun effet sur le mode »), et `game_started` et `game_abandoned` désarment aussi (US-FW-002 CA-11).
+
+**Écartés** — garder « Partielle » pour un CA codé mais pas encore vu sur une carte : ce mot veut dire qu'une partie n'est pas implémentée (`docs/specs/README.md`).
+
+**Conséquences** — restent à constater : un second buzz après `buzz_unlocked`, un invalidé qui reste Inerte, plusieurs doigts sur l'écran, le hub revenu à une autre adresse, un PC en veille et le Wi-Fi coupé.
