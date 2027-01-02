@@ -2,6 +2,8 @@
 #define REACTION_PLAYER_H
 
 #include <optional>
+#include <utility>
+#include <vector>
 #include "RandomSource.h"
 #include "ReactionDisplay.h"
 #include "ReactionRequests.h"
@@ -20,6 +22,17 @@ private:
     ReactionDisplay &reactionDisplay;
     RandomSource &randomSource;
 
+    // L'écran qui attend la fin de la réaction, avec le bandeau du haut de sa réception. Son départ est l'heure du premier tour qui suit : celle, lue avant le réseau, du tour où le message est arrivé (US-FW-016 CA-3).
+    struct WaitingForTheEnd
+    {
+        TopBar topBar;
+        ScreenModel screenModel;
+        std::optional<unsigned long> startedAt = std::nullopt;
+    };
+
+    std::optional<Situation> requested;
+    std::optional<WaitingForTheEnd> waiting;
+
 public:
     // La même pour les dix réactions (CA-5). Un multiple de la période du clignotement (1000 ms, US-FW-016 CA-4) : l'écran qui attendait paraît allumé.
     static constexpr unsigned long DurationMilliseconds = 2000;
@@ -29,22 +42,39 @@ public:
     {
     }
 
-    void ReactBeforeTheNextScreen(Situation) override
+    void ReactBeforeTheNextScreen(Situation situation) override
     {
+        requested = situation;
     }
 
     void Display(const TopBar &topBar, const ScreenModel &screenModel) override
     {
-        screen.Display(topBar, screenModel);
+        waiting.reset();
+        const std::optional<Situation> situation = std::exchange(requested, std::nullopt);
+        if (situation && reactionDisplay.ShowReaction(topBar, Draw(*situation)))
+            waiting = WaitingForTheEnd{topBar, screenModel};
+        else
+            screen.Display(topBar, screenModel);
     }
 
-    void Animate(unsigned long) override
+    void Animate(unsigned long nowMilliseconds) override
     {
+        if (!waiting)
+            return;
+        if (!waiting->startedAt)
+            waiting->startedAt = nowMilliseconds;
+        if (nowMilliseconds - *waiting->startedAt < DurationMilliseconds)
+            return;
+        const WaitingForTheEnd ended = *std::exchange(waiting, std::nullopt);
+        screen.Display(ended.topBar, ended.screenModel);
     }
+
+    // Seuls la bonne réponse d'un QCM et « Validé » clignotent parmi les écrans qui attendent une réaction ; aucun n'a de chrono qui décompte.
 
     void RedrawHighlightedZone(const MarkedZonesScreen &screenModel, BlinkPhase phase) override
     {
-        regionRedrawer.RedrawHighlightedZone(screenModel, phase);
+        if (!waiting)
+            regionRedrawer.RedrawHighlightedZone(screenModel, phase);
     }
 
     void RedrawCountdown(const ZonesScreen &screenModel) override
@@ -69,7 +99,15 @@ public:
 
     void RedrawBanner(const SpeedResultScreen &screenModel, BlinkPhase phase) override
     {
-        regionRedrawer.RedrawBanner(screenModel, phase);
+        if (!waiting)
+            regionRedrawer.RedrawBanner(screenModel, phase);
+    }
+
+private:
+    const Reaction &Draw(Situation situation)
+    {
+        const std::vector<Reaction> &reactions = Reactions::For(situation);
+        return reactions[randomSource.Below(reactions.size())];
     }
 };
 
