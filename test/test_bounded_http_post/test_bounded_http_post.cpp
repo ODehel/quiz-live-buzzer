@@ -172,6 +172,17 @@ TEST_F(BoundedHttpPostTest, MeasuresItsTimeAcrossTheOverflowOfTheClock)
     EXPECT_EQ(200, Post().status);
 }
 
+// Le refus doit arriver tel quel : pris pour un `200` sans jeton, il serait réessayé sans fin.
+TEST_F(BoundedHttpPostTest, ReturnsTheStatusOfARefusal)
+{
+    hub.answer = {{0, "HTTP/1.1 401 Unauthorized\r\ncontent-length: 2\r\n\r\n{}"}};
+
+    const HttpResponse response = Post();
+
+    EXPECT_EQ(401, response.status);
+    EXPECT_EQ("{}", response.body);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
