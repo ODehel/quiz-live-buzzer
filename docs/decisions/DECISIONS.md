@@ -5668,3 +5668,18 @@ Alternatives écartées :
 **Écartés** — lui donner un certificat : une réservation Windows, et un buzzer à réappairer à chaque bascule. Ajouter la durée comme prévu : sans effet. Corriger seulement les docs : le script resterait inutilisable.
 
 **Conséquences** — les deux dettes du faux hub sont supprimées. Le dépôt n'a plus d'outil pour envoyer une trame binaire, un ping à la demande ou un message en fragments (US-FW-004 CA-12, constaté le 2026-11-23), ni un message que le vrai hub n'émet pas ; le script se retrouve dans l'historique git, à `c4ae577`.
+
+## #284 — docs(specs): align the pairing specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-024 CA-5 promettait les champs fautifs dans `result` pour une écriture de plus de 512 octets. L'audit du 2027-01-01 l'a classé non tenu : la pile Bluetooth refuse l'écriture avant que le buzzer ne la lise. C'était le dernier CA non tenu hors réactions du personnage (US-FW-014, US-FW-015 CA-5).
+
+**Choix d'Olivier** (2027-01-01) — les sessions du lot de l'audit, dans l'ordre recommandé ; celle-ci est la tranche (g) du n° 11.
+
+**Décisions** (de Claude) —
+- **Le CA suit le code** : au-delà de 512 octets, rien n'est enregistré et `result` ne notifie rien. Le navigateur refuse lui-même avant tout envoi (spécification Web Bluetooth) : aucun code du buzzer ne pourrait répondre à Angular.
+- **La garde de `ConfigurationWrite` est gardée**, avec son test : sans elle, un autre adaptateur lirait une écriture sans borne.
+- **US-FW-022 et US-FW-024 sont réalignées** dans la même PR : cinq champs et cinq clés au lieu de quatre, `account` au lieu de `accountName` dans `identity`, l'écran d'appairage au lieu du mode configuration retiré, l'empreinte du hub absente parmi les refus de CA-5.
+
+**Écartés** — agrandir l'attribut pour recevoir l'écriture et répondre : 512 octets est la taille maximale d'un attribut Bluetooth.
+
+**Conséquences** — la dette « Bluetooth : écriture de plus de 512 octets refusée sans `result` » est supprimée. US-ANG-012 constat 7 (dépôt Angular) annonce encore une réponse du buzzer dans ce cas : à corriger là-bas.
