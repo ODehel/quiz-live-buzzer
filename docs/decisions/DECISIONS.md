@@ -5683,3 +5683,19 @@ Alternatives écartées :
 **Écartés** — agrandir l'attribut pour recevoir l'écriture et répondre : 512 octets est la taille maximale d'un attribut Bluetooth.
 
 **Conséquences** — la dette « Bluetooth : écriture de plus de 512 octets refusée sans `result` » est supprimée. US-ANG-012 constat 7 (dépôt Angular) annonce encore une réponse du buzzer dans ce cas : à corriger là-bas.
+
+## #285 — docs(specs): align the question screen specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-011 à 013 étaient encore « Partielles » et « non constatées sur la dalle », alors que leurs 46 CA sont codés et que les smokes des 6, 19, 22, 23 et 25 décembre ont montré presque tous leurs écrans. Le tableau des CA empilait les rendus successifs (or, double cadre, cadre rouge, écrans monochromes) et citait des tests supprimés.
+
+**Choix d'Olivier** (2027-01-01) — les sessions du lot de l'audit, dans l'ordre recommandé ; celle-ci est la tranche (d) du n° 11.
+
+**Décisions** (de Claude) —
+- **Un CA ne dit que le comportement actuel** : les rendus remplacés sont retirés du texte. Leur histoire reste dans ce fichier et dans git.
+- **Les trois US passent à « Implémentée »** : chaque statut dit ce qui est testé, ce qui a été vu sur la dalle, et quand. Un écran revu depuis sa dernière observation le dit aussi (« avant le clignotement »).
+- **Aucun comportement n'est décidé ici** : quand la spec et le code se contredisaient, la spec suit le code. `game_abandoned` rejoint ainsi les messages qui effacent la question et les propositions retenues (décision #271).
+- **Le buzzer invalidé qui se reconnecte** retrouve l'élimination : le hub rejoue `question_open` puis `buzz_invalidated`. Le constat disait le contraire.
+
+**Écartés** — garder l'historique dans les statuts : il cachait l'état réel. Corriger les commentaires périmés de `src/GfxScreen.h` : du code de production, hors d'une PR de documentation.
+
+**Conséquences** — restent à constater : le chrono figé sur « Buzz envoyé », le temps sur « À toi ! », l'élimination gardée par un invalidé, un nom tronqué, les couleurs 4 et 8 du choix du joueur. `DEBTS.md` est réaligné sur ces constats.
