@@ -183,6 +183,22 @@ TEST_F(BoundedHttpPostTest, ReturnsTheStatusOfARefusal)
     EXPECT_EQ("{}", response.body);
 }
 
+// Un jeton tient en quelques centaines d'octets : au-delà du plafond, la réponse n'est pas gardée en mémoire.
+TEST_F(BoundedHttpPostTest, KeepsABodyOfTwoKibibytes)
+{
+    hub.answer = {{0, "HTTP/1.1 200 OK\r\ncontent-length: 2048\r\n\r\n" + std::string(2048, 'x')}};
+
+    EXPECT_EQ(2048u, Post().body.size());
+}
+
+TEST_F(BoundedHttpPostTest, FailsAtOnceOnABodyOfMoreThanTwoKibibytes)
+{
+    hub.answer = {{0, "HTTP/1.1 200 OK\r\ncontent-length: 2049\r\n\r\n" + std::string(2049, 'x')}};
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ(0u, clock.NowMilliseconds());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
