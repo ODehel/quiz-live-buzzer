@@ -264,7 +264,7 @@ namespace
     }
 
     // Les vingt réactions, dix par personnage (US-FW-014 CA-10, CA-11), lues dans le catalogue du buzzer : un fichier que le générateur n'écrit pas fait échouer le programme.
-    // Une image coupée au milieu est refusée sans toucher à l'écran (CA-7).
+    // Une image coupée au milieu, ou dont un octet du milieu est altéré, est refusée sans toucher à l'écran (CA-7).
     int RenderReactions(MemoryDevice &lcd, const std::filesystem::path &outputDirectory, const std::filesystem::path &imageDirectory)
     {
         int failures = 0;
@@ -281,6 +281,15 @@ namespace
                 if (cutImageShown || std::any_of(writes.begin(), writes.end(), [](uint32_t count) { return count > 0; }))
                 {
                     std::fprintf(stderr, "L'image coupée de %s n'a pas été refusée, ou l'écran a changé\n", reaction.image.c_str());
+                    ++failures;
+                }
+                std::vector<uint8_t> damaged = png;
+                damaged[damaged.size() / 2] ^= 0x01;
+                const bool damagedImageShown = screen.ShowReaction(TopBar::ForPlayer("Léa"), reaction.label, damaged.data(), damaged.size());
+                const std::vector<uint32_t> damagedWrites = lcd.TakeWriteCounts();
+                if (damagedImageShown || std::any_of(damagedWrites.begin(), damagedWrites.end(), [](uint32_t count) { return count > 0; }))
+                {
+                    std::fprintf(stderr, "L'image altérée de %s n'a pas été refusée, ou l'écran a changé\n", reaction.image.c_str());
                     ++failures;
                 }
                 if (!screen.ShowReaction(TopBar::ForPlayer("Léa"), reaction.label, png.data(), png.size()))

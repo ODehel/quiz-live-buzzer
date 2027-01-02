@@ -13,6 +13,7 @@
 #include "Palette.h"
 #include "PhotoDisplay.h"
 #include "PhotoLayout.h"
+#include "PngIntegrity.h"
 #include "PodiumLayout.h"
 #include "ProportionalTextMeasurer.h"
 #include "QuestionTitleLayout.h"
@@ -154,9 +155,11 @@ public:
     }
 
     // Une réaction du personnage (US-FW-014 CA-11) : l'image, un PNG de `size` octets dont les coins arrondis sont transparents, est décodée hors de l'écran (en PSRAM sur la carte), sur la couleur du fond, puis posée d'un coup.
-    // Faux si elle ne se décode pas ou si la mémoire manque : l'écran n'a alors pas changé (CA-7).
+    // Faux si elle est abîmée (CRC d'un bloc faux, que le décodeur ne contrôle pas), si elle ne se décode pas ou si la mémoire manque : l'écran n'a alors pas changé (CA-7).
     bool ShowReaction(const TopBar &topBar, const std::string &label, const uint8_t *png, size_t size)
     {
+        if (!PngIntegrity::IsIntact(png, size))
+            return false;
         lgfx::LGFX_Sprite medallion(&lcd);
         medallion.setPsram(true);
         medallion.setColorDepth(lgfx::rgb565_2Byte);
