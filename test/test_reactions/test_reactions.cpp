@@ -42,6 +42,18 @@ TEST(SituationTest, AnMcqResultThatIsNotCorrectIsAWrongAnswerWhenThePlayerAnswer
     EXPECT_EQ(Situation::WrongAnswer, DisplayState{}.SituationFor(McqResult().WithCorrect(false).WithPlayerAnswer("C"), HasNotBuzzed));
 }
 
+// `player_answer` est repris tel quel, même hors `A` à `D` (US-FW-013 CA-2) : un texte, même vide, est une réponse.
+TEST(SituationTest, AnMcqAnswerThatIsNotALetterOfTheQuestionIsStillAnAnswer)
+{
+    EXPECT_EQ(Situation::WrongAnswer, DisplayState{}.SituationFor(McqResult().WithCorrect(false).WithPlayerAnswer("E"), HasNotBuzzed));
+    EXPECT_EQ(Situation::WrongAnswer, DisplayState{}.SituationFor(McqResult().WithCorrect(false).WithPlayerAnswer(""), HasNotBuzzed));
+}
+
+TEST(SituationTest, AnMcqResultThatIsCorrectIsARightAnswerEvenWithoutPlayerAnswer)
+{
+    EXPECT_EQ(Situation::RightAnswer, DisplayState{}.SituationFor(McqResult().WithCorrect(true), HasNotBuzzed));
+}
+
 TEST(SituationTest, AnMcqResultWithoutPlayerAnswerIsNoAnswerWhateverTheBuzzedState)
 {
     EXPECT_EQ(Situation::NoAnswer, DisplayState{}.SituationFor(McqResult().WithCorrect(false), HasNotBuzzed));
