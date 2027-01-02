@@ -1,17 +1,43 @@
 #ifndef BOUNDED_HTTP_POST_H
 #define BOUNDED_HTTP_POST_H
 
+#include <cstdint>
+#include <optional>
 #include <string>
 #include "Clock.h"
 #include "HttpConnection.h"
 #include "HttpPoster.h"
+#include "HttpResponseReader.h"
+#include "HttpsUrl.h"
 #include "Sleeper.h"
 
 namespace BoundedHttpPost
 {
-    inline HttpResponse Send(HttpConnection &, const std::string &, const std::string &, Clock &, Sleeper &, unsigned long)
+    constexpr unsigned long PollPeriodMilliseconds = 10;
+
+    inline std::string RequestText(const HttpsUrl &target, const std::string &body)
     {
-        return HttpResponse{-1, ""};
+        return "POST " + target.path + " HTTP/1.1\r\nHost: " + target.authority + "\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) +
+               "\r\nConnection: close\r\n\r\n" + body;
+    }
+
+    inline HttpResponse Send(HttpConnection &connection, const std::string &url, const std::string &body, Clock &, Sleeper &sleeper, unsigned long timeoutMilliseconds)
+    {
+        const std::optional<HttpsUrl> target = HttpsUrl::Parse(url);
+        connection.Open(target->host, target->port, timeoutMilliseconds);
+        connection.Write(RequestText(*target, body));
+
+        HttpResponseReader reader;
+        std::string received;
+        while (!reader.IsEnded())
+        {
+            uint8_t bytes[256];
+            const size_t count = connection.Read(bytes, sizeof(bytes));
+            received.append(reinterpret_cast<const char *>(bytes), reader.Receive(bytes, count));
+            if (count == 0)
+                sleeper.Sleep(PollPeriodMilliseconds);
+        }
+        return HttpResponse{*reader.Status(), received};
     }
 }
 
