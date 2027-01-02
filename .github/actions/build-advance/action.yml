@@ -48,7 +48,8 @@ runs:
     # La commande de la notice ne donne pas la taille de la flash : esptool garde celle écrite dans le bootloader.
     - name: Check the flash size of the bootloader
       shell: bash
-      run: ~/.platformio-adv/penv/bin/esptool image-info boards/advance/.pio/build/esp32-advance/bootloader.bin | grep 'Flash size: 16MB'
+      run: |
+        ~/.platformio-adv/penv/bin/esptool image-info boards/advance/.pio/build/esp32-advance/bootloader.bin | grep 'Flash size: 16MB'
 
     # Quatre fichiers, pas un seul fusionné : `esptool merge-bin` comble les trous, et effacerait la `nvs` d'un buzzer déjà appairé.
     - name: Zip the files to flash
