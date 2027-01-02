@@ -147,7 +147,15 @@ public:
     // en SPEED, qui ne le porte pas, dans l'état « ce buzzer a buzzé », comme le verdict.
     std::optional<Situation> SituationFor(const HubMessage &message, bool buzzerBuzzed) const
     {
-        return std::nullopt;
+        if (message.Type() == "buzz_invalidated")
+            return Situation::Eliminated;
+        if (IsSpeedResult(message))
+            return SituationOf(SpeedVerdictFor(message, buzzerBuzzed));
+        if (!IsMcqResult(message) || !message.HasCorrect())
+            return std::nullopt;
+        if (message.Correct())
+            return Situation::RightAnswer;
+        return message.HasPlayerAnswer() ? Situation::WrongAnswer : Situation::NoAnswer;
     }
 
     // Le libellé de la bonne réponse : au-dessus de la réponse attendue d'un résultat SPEED (US-FW-013 CA-11), avant les deux points de l'en-tête d'un résultat MCQ (CA-2).
@@ -306,6 +314,20 @@ public:
     }
 
 private:
+    static Situation SituationOf(SpeedVerdict verdict)
+    {
+        switch (verdict)
+        {
+        case SpeedVerdict::Validated:
+            return Situation::RightAnswer;
+        case SpeedVerdict::Missed:
+            return Situation::WrongAnswer;
+        case SpeedVerdict::Over:
+            break;
+        }
+        return Situation::NoAnswer;
+    }
+
     // « Question » seul : une question sans numéro connu.
     static std::string QuestionLabelWithoutNumber()
     {
