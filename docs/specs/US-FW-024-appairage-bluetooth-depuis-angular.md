@@ -126,7 +126,7 @@ Code en `lib/config/`, **appelé par rien dans `src/`** : la tranche 5 crée l'a
 | CA-7 | `DelayedRestart` (2 s, partagé avec la page de US-FW-022) : une écriture valide repart de maintenant ; une invalide n'y touche pas (constat 10) | `AValidWriteDuringTheWaitPostponesTheRestart`, `AValidWriteDuringTheWaitIsSavedAgain`, `AnInvalidWriteDuringTheWaitKeepsTheRestartAlreadyPlanned` |
 | CA-11 (logique) | `ConfigurationMailbox` : `Deposit` (tâche Bluetooth) et `Take` (tâche principale) sous un `TaskLock`, une écriture à la fois, la dernière gagne ; `BluetoothConfiguration::Poll` traite dans la tâche principale. Les appels de `Poll` dans `setup()` et `loop()` : tranche 5 | `ConfigurationMailboxTest.*` |
 
-Le bloc `nvs` garde ses six clés (décision #239) : une écriture valide remplace le Wi-Fi, et le compte s'il est donné, et garde l'hôte et le port du hub tels qu'enregistrés (vides et `0` sans bloc) ; le firmware de `main` les lit encore pour le login jusqu'à US-FW-023 (constat 11).
+Le bloc `nvs` gardait alors ses six clés d'origine, hôte et port du hub compris (décision #239) : une écriture valide remplace le Wi-Fi, et le compte s'il est donné, et garde l'hôte et le port du hub tels qu'enregistrés (vides et `0` sans bloc) ; le firmware de `main` les lit encore pour le login jusqu'à US-FW-023 (constat 11).
 
 ## Tranche 5 : câblage (2026-12-26, décision #262)
 
