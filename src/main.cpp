@@ -46,6 +46,7 @@
 #include "Backlight.h"
 #include "BoardReadinessMessage.h"
 #include "BoardWakeUp.h"
+#include "FirmwareVersion.h"
 #include "WireBoardController.h"
 #include "WireI2cDevice.h"
 #include "AmplifiedSoundPlayer.h"
@@ -264,6 +265,7 @@ void setup()
     // Avant tout `WiFi.begin` : le pilote Wi-Fi garde le Wi-Fi de la maison en RAM (`esp_wifi_set_storage(WIFI_STORAGE_RAM)` à son initialisation), jamais dans son espace de la partition `nvs` (US-FW-022 constat 18).
     WiFi.persistent(false);
     Serial.begin(115200);
+    Serial.println(FirmwareVersionMessage().c_str());
 #ifdef BOARD_CROWPANEL_ADVANCE
     // Avant tout `WiFi.begin` aussi : la mémoire du Wi-Fi est en PSRAM (`boards/advance/platformio.ini`), ce qui interdit les tampons d'émission dynamiques qu'Arduino choisit sinon (US-FW-025 constat 10).
     WiFi.useStaticBuffers(true);
