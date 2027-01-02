@@ -39,7 +39,7 @@ namespace BoundedHttpPost
 
         HttpResponseReader reader;
         std::string received;
-        while (!reader.IsComplete())
+        while (!reader.IsEnded())
         {
             if (timeIsUp())
                 return failed;
@@ -47,12 +47,14 @@ namespace BoundedHttpPost
             uint8_t bytes[256];
             const size_t count = connection.Read(bytes, sizeof(bytes));
             received.append(reinterpret_cast<const char *>(bytes), reader.Receive(bytes, count));
-            if (reader.Status() == HttpResponseReader::failedStatus || (count == 0 && !open))
-                return failed;
-            if (count == 0)
+            if (count == 0 && open)
                 sleeper.Sleep(PollPeriodMilliseconds);
+            else if (count == 0)
+                reader.OnConnectionClosed();
+            if (reader.Status() == HttpResponseReader::failedStatus)
+                return failed;
         }
-        return HttpResponse{*reader.Status(), received};
+        return reader.IsComplete() ? HttpResponse{*reader.Status(), received} : failed;
     }
 }
 
