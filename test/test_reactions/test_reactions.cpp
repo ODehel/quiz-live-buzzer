@@ -3,6 +3,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "AnimatorSequence.h"
 #include "DisplayState.h"
 #include "LcdRenderer.h"
 #include "Reaction.h"
@@ -444,6 +445,35 @@ TEST_F(ReactionWiringTest, TheResultStartsLitAfterTheReactionAndBlinks)
 
     TurnAt(2500);
     EXPECT_EQ(BlinkPhase::Off, lastPhase);
+}
+
+// L'heure du tour est donnée à plusieurs animateurs, dans l'ordre : la fin de la réaction pose le résultat avant que son clignotement soit calculé (CA-5).
+TEST(AnimatorSequenceTest, TheTurnIsGivenToTheFirstAnimatorThenToTheSecond)
+{
+    class RecordingAnimator : public ScreenAnimator
+    {
+    private:
+        std::vector<std::string> &calls;
+        const std::string name;
+
+    public:
+        RecordingAnimator(std::vector<std::string> &calls, std::string name) : calls(calls), name(std::move(name))
+        {
+        }
+
+        void Animate(unsigned long nowMilliseconds) override
+        {
+            calls.push_back(name + " at " + std::to_string(nowMilliseconds));
+        }
+    };
+    std::vector<std::string> calls;
+    RecordingAnimator first{calls, "first"};
+    RecordingAnimator second{calls, "second"};
+    AnimatorSequence sequence{first, second};
+
+    sequence.Animate(1234);
+
+    EXPECT_THAT(calls, testing::ElementsAre("first at 1234", "second at 1234"));
 }
 
 int main(int argc, char **argv)
