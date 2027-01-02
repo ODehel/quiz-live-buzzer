@@ -167,7 +167,6 @@ TEST_F(BoundedHttpPostTest, ReadsUntilTheHubClosesAnAnswerWithoutLength)
 TEST_F(BoundedHttpPostTest, MeasuresItsTimeAcrossTheOverflowOfTheClock)
 {
     clock.SetNow(static_cast<unsigned long>(-1000));
-    hub.openingTakes = 2000;
     hub.answer = {{0, TokenHead + TokenBody}};
 
     EXPECT_EQ(200, Post().status);
