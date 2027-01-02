@@ -5622,4 +5622,4 @@ Alternatives écartées :
 
 **Écartés** — filtrer dans `GfxScreen` : non testé en natif, et la mesure resterait celle du nom brut. Filtrer dans `TopBarName` et `RankingLayout` : la même règle à deux endroits. Filtrer à la réception : le modèle porte le nom du hub, et la police est un fait de l'affichage.
 
-**Conséquences** — la partie « texte hors filtre » de la dette « Remplacement des codes sans glyphe » est soldée. Le saut de ligne reste gardé par le filtre (constat de US-FW-012), et le `?` n'est pas constaté sur la dalle.
+**Conséquences** — la partie « texte hors filtre » de la dette « Remplacement des codes sans glyphe » est soldée. Le saut de ligne reste gardé par le filtre (constat de US-FW-012), et le `?` dans un nom n'est pas constaté sur la dalle.
