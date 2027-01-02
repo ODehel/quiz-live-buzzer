@@ -1,9 +1,11 @@
-# Mises à jour de version des actions de .github/workflows/ci.yml (décision #97).
+# Mises à jour de version des actions des workflows (décision #97) et de l'action composite de l'Advance (décision #295), que « / » seul ne couvre pas.
 # Ne couvre pas PlatformIO, gcovr, Python ni le runner : voir DEBTS.md, « Dépendances flottantes ».
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/build-advance"
     schedule:
       interval: "weekly"
       day: "monday"

@@ -67,6 +67,30 @@ class AdvanceTable(unittest.TestCase):
         self.assertIn("board_build.partitions = partitions-no-ota.csv", read("platformio.ini"))
 
 
+class AdvanceInstallation(unittest.TestCase):
+    """La commande de la notice écrit chaque fichier à sa place et ne touche pas à la `nvs` d'un buzzer déjà appairé (US-FW-022 CA-17)."""
+
+    def setUp(self):
+        self.partitions = read_table("partitions-advance.csv")
+        command = re.search(r"^.*write-flash (.+)$", read("docs/INSTALLATION-BUZZER.md"), re.MULTILINE).group(1).split()
+        self.offsets = {name: int(offset, 16) for offset, name in zip(command[::2], command[1::2])}
+
+    def test_each_file_goes_where_the_card_reads_it(self):
+        self.assertEqual(self.offsets, {
+            "bootloader.bin": 0x0,
+            "partitions.bin": 0x8000,
+            "firmware.bin": self.partitions["factory"]["offset"],
+            "littlefs.bin": self.partitions["spiffs"]["offset"],
+        })
+
+    def test_the_configuration_of_a_paired_buzzer_is_not_written(self):
+        nvs = self.partitions["nvs"]
+        # Les deux premiers fichiers n'ont pas de partition : la table tient dans un secteur, juste avant la `nvs`.
+        self.assertEqual(self.offsets["partitions.bin"] + DATA_ALIGNMENT, nvs["offset"])
+        for name in ("firmware.bin", "littlefs.bin"):
+            self.assertGreaterEqual(self.offsets[name], nvs["offset"] + nvs["size"], name)
+
+
 class BasicTable(unittest.TestCase):
     def test_the_layout_fits_in_4_mib_without_overlap(self):
         check_layout(self, read_table("partitions-no-ota.csv"), 4 * MIB)
