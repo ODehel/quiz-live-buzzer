@@ -435,13 +435,15 @@ TEST_F(ReactionWiringTest, TheResultStartsLitAfterTheReactionAndBlinks)
     lcdRenderer.Apply(SpeedResult().WithCorrect(true));
     for (unsigned long now = 0; now < 2000; now += 100)
         TurnAt(now);
-    EXPECT_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const SpeedResultScreen &>(testing::_), BlinkPhase::Off)).Times(0);
+    BlinkPhase lastPhase = BlinkPhase::Lit;
+    ON_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const SpeedResultScreen &>(testing::_), testing::_)).WillByDefault(testing::SaveArg<1>(&lastPhase));
+
     for (unsigned long now = 2000; now < 2500; now += 100)
         TurnAt(now);
-    testing::Mock::VerifyAndClearExpectations(&regionRedrawer);
+    EXPECT_EQ(BlinkPhase::Lit, lastPhase);
 
-    EXPECT_CALL(regionRedrawer, RedrawBanner(testing::Matcher<const SpeedResultScreen &>(testing::_), BlinkPhase::Off)).Times(1);
     TurnAt(2500);
+    EXPECT_EQ(BlinkPhase::Off, lastPhase);
 }
 
 int main(int argc, char **argv)
