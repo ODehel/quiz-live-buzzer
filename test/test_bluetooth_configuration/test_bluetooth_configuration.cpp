@@ -553,7 +553,7 @@ TEST_F(BluetoothConfigurationTest, AWriteWithoutCharacterKeepsTheSavedOne)
 {
     store.Save(FemaleConfiguration());
 
-    Write(ValidWifiOnly);
+    Write(ValidWifiAndFingerprint);
 
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
     EXPECT_EQ(store.LoadAsSaved()->character, CharacterModel::Female);
