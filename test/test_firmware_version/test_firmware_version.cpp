@@ -21,13 +21,11 @@ TEST(FirmwareVersion, SemanticVersionFormatRefusesWhatIsNot)
         EXPECT_FALSE(std::regex_match(notSemVer, SemVer)) << notSemVer;
 }
 
-// Le texte est vérifié par ses bouts (début, version, point final), pas recopié : la version change à chaque release.
+// La forme complète est fixée, pas recopiée : libellé, une espace, la version, un point final (la version change à chaque release).
 TEST(FirmwareVersion, StartupLineIsTheLabelThenTheVersionThenAFullStop)
 {
     const std::string line = FirmwareVersionMessage();
 
-    EXPECT_EQ(0u, line.rfind("Firmware version ", 0));
-    EXPECT_NE(std::string::npos, line.find(FirmwareVersion));
-    EXPECT_EQ('.', line.back());
-    EXPECT_EQ(std::string("Firmware version ").size() + std::string(FirmwareVersion).size() + 1, line.size());
+    EXPECT_TRUE(std::regex_match(line, std::regex(R"(Firmware version (\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)\.)"))) << line;
+    EXPECT_NE(std::string::npos, line.find(std::string(" ") + FirmwareVersion + "."));
 }
