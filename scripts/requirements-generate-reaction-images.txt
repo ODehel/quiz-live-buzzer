@@ -1,0 +1,2 @@
+# Dépendance de scripts/generate-reaction-images.py (US-FW-014 CA-11) : rendu des SVG, roues binaires pour Windows et Linux.
+resvg-py==0.6.0
