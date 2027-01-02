@@ -83,6 +83,32 @@ TEST_F(BoundedHttpPostTest, KeepsAnAnswerThatEndsJustBeforeTheTimeIsUp)
     EXPECT_EQ(200, Post().status);
 }
 
+// La poignée de main a pris tout le temps : l'appelant a déjà abandonné ce login, le hub ne doit pas le recevoir.
+TEST_F(BoundedHttpPostTest, SendsNothingWhenTheConnectionTookAllTheTime)
+{
+    hub.openingTakes = Timeout;
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ("", hub.sent);
+}
+
+TEST_F(BoundedHttpPostTest, GivesTheConnectionNoMoreThanItsOwnTime)
+{
+    hub.openingTakes = Timeout - 10;
+    hub.answer = {{0, TokenHead + TokenBody}};
+
+    EXPECT_EQ(200, Post().status);
+    EXPECT_EQ(Timeout, hub.openingTimeout);
+}
+
+TEST_F(BoundedHttpPostTest, SendsNothingToAnUnreachableHub)
+{
+    hub.reachable = false;
+
+    EXPECT_EQ(-1, Post().status);
+    EXPECT_EQ("", hub.sent);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
