@@ -159,6 +159,20 @@ TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressShowsTheOpenQuestionAgainA
     screenLocalFeedback.RestoreScreenBeforePress();
 }
 
+TEST(ScreenLocalFeedbackTest, RestoreScreenBeforePressForgetsTheBuzzThatWasNotSent)
+{
+    testing::NiceMock<MockScreen> mockScreen;
+    VisibleTopBar visibleTopBar;
+    FakeLastScreen lastScreen;
+    BuzzedState buzzedState;
+    ScreenLocalFeedback screenLocalFeedback{mockScreen, visibleTopBar, lastScreen, buzzedState};
+
+    screenLocalFeedback.AcknowledgeBuzz();
+    screenLocalFeedback.RestoreScreenBeforePress();
+
+    EXPECT_FALSE(buzzedState.HasBuzzed());
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

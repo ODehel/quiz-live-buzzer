@@ -1594,6 +1594,19 @@ TEST_F(UnsentPressRenderingTest, ABuzzThatIsNotSentBringsTheOpenQuestionScreenBa
     EXPECT_TRUE(buzzerBehavior.IsArmed());
 }
 
+// US-FW-003 CA-11, de l'appui au résultat : le hub n'a jamais vu ce buzz, le joueur n'a donc rien raté.
+TEST_F(UnsentPressRenderingTest, AWrongResultAfterABuzzThatIsNotSentSaysThatTheQuestionIsOver)
+{
+    handler.OnMessageReceived(AuthSuccessOfQuizBuzzer01);
+    handler.OnMessageReceived("{\"type\":\"question_open\",\"title\":\"Quel est le plus long fleuve ?\"}");
+    ON_CALL(mockHubMessageSender, SendBuzz()).WillByDefault(::testing::Return(false));
+    buzzerBehavior.OnBuzzPressed();
+
+    EXPECT_CALL(mockScreen, Display(topBar, ScreenModel{SpeedResultScreen{"Question terminée", "Bonne réponse", "Le Nil", SpeedVerdict::Over}})).Times(1);
+
+    handler.OnMessageReceived("{\"type\":\"question_result\",\"correct_answer\":\"Le Nil\",\"correct\":false}");
+}
+
 TEST_F(UnsentPressRenderingTest, TheConnectionLostScreenAfterAnUnsentAnswerDimsTheQuestionAsItWas)
 {
     ArmAnMcqQuestion();
