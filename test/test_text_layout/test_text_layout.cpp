@@ -703,7 +703,7 @@ TEST(TextLayoutRealFontTest, DashesAndCurlyQuotationMarksShouldBeMeasuredWithThe
     EXPECT_EQ(measurer.Width("”", 0), 10);
 }
 
-// Les mêmes neuf glyphes dans les deux grandes polices, où un `?` fait 18 px (Oswald 38 px) et 23 px (Oswald 48 px).
+// Les neuf glyphes hors Latin-1 des deux tests ci-dessus, dans les deux grandes polices, où un `?` fait 18 px (Oswald 38 px) et 23 px (Oswald 48 px).
 TEST(TextLayoutRealFontTest, GlyphsBeyondLatin1ShouldBeMeasuredWithTheirRealWidthAt38Pixels)
 {
     const ProportionalTextMeasurer measurer = ThreeRealFonts();
