@@ -254,14 +254,23 @@ namespace
         return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
     }
 
-    // Les dix réactions du personnage (US-FW-014 CA-10, CA-11), lues dans le catalogue du buzzer : un fichier que le générateur n'écrit pas fait échouer le programme.
+    // Les réactions d'une situation, celles du personnage masculin puis celles du féminin (US-FW-014 CA-9).
+    std::vector<Reaction> ReactionsOfBothCharacters(Situation situation)
+    {
+        std::vector<Reaction> reactions = Reactions::For(situation, CharacterModel::Male);
+        const std::vector<Reaction> female = Reactions::For(situation, CharacterModel::Female);
+        reactions.insert(reactions.end(), female.begin(), female.end());
+        return reactions;
+    }
+
+    // Les vingt réactions, dix par personnage (US-FW-014 CA-10, CA-11), lues dans le catalogue du buzzer : un fichier que le générateur n'écrit pas fait échouer le programme.
     // Une image coupée au milieu est refusée sans toucher à l'écran (CA-7).
     int RenderReactions(MemoryDevice &lcd, const std::filesystem::path &outputDirectory, const std::filesystem::path &imageDirectory)
     {
         int failures = 0;
         for (const Situation situation : {Situation::RightAnswer, Situation::WrongAnswer, Situation::NoAnswer, Situation::Eliminated})
         {
-            for (const Reaction &reaction : Reactions::For(situation))
+            for (const Reaction &reaction : ReactionsOfBothCharacters(situation))
             {
                 GfxScreen screen(lcd);
                 screen.Display(TopBar::ForPlayer("Léa"), TextScreen{"Question 3"});

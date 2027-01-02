@@ -4,6 +4,7 @@
 #include <optional>
 #include <utility>
 #include <vector>
+#include "CharacterModel.h"
 #include "RandomSource.h"
 #include "ReactionDisplay.h"
 #include "ReactionRequests.h"
@@ -21,6 +22,8 @@ private:
     RegionRedrawer &regionRedrawer;
     ReactionDisplay &reactionDisplay;
     RandomSource &randomSource;
+    // Lu à chaque réaction : la configuration du buzzer n'est chargée qu'après la construction (CA-9).
+    const CharacterModel &character;
 
     // L'écran qui attend la fin de la réaction, avec le bandeau du haut de sa réception. Son départ est l'heure du premier tour qui suit : celle, lue avant le réseau, du tour où le message est arrivé (US-FW-016 CA-3).
     struct WaitingForTheEnd
@@ -37,8 +40,8 @@ public:
     // La même pour les dix réactions (CA-5). Un multiple de la période du clignotement (1000 ms, US-FW-016 CA-4) : l'écran qui attendait paraît allumé.
     static constexpr unsigned long DurationMilliseconds = 2000;
 
-    ReactionPlayer(Screen &screen, RegionRedrawer &regionRedrawer, ReactionDisplay &reactionDisplay, RandomSource &randomSource)
-        : screen(screen), regionRedrawer(regionRedrawer), reactionDisplay(reactionDisplay), randomSource(randomSource)
+    ReactionPlayer(Screen &screen, RegionRedrawer &regionRedrawer, ReactionDisplay &reactionDisplay, RandomSource &randomSource, const CharacterModel &character)
+        : screen(screen), regionRedrawer(regionRedrawer), reactionDisplay(reactionDisplay), randomSource(randomSource), character(character)
     {
     }
 
@@ -103,9 +106,9 @@ public:
     }
 
 private:
-    const Reaction &Draw(Situation situation)
+    Reaction Draw(Situation situation)
     {
-        const std::vector<Reaction> &reactions = Reactions::For(situation);
+        const std::vector<Reaction> reactions = Reactions::For(situation, character);
         return reactions[randomSource.Below(reactions.size())];
     }
 };

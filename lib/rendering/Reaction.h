@@ -3,10 +3,10 @@
 
 #include <string>
 #include <vector>
+#include "CharacterModel.h"
 #include "Situation.h"
 
 // Une réaction du personnage (US-FW-014 CA-3, CA-10) : ce qu'elle dit et le fichier de son visage, un PNG à la racine de la partition `spiffs` (`scripts/generate-reaction-images.py`).
-// Personnage masculin, celui d'un buzzer qui n'a jamais reçu de réglage (CA-9) ; le féminin viendra avec le champ `character` de l'appairage.
 struct Reaction
 {
     std::string label;
@@ -20,25 +20,22 @@ struct Reaction
 
 namespace Reactions
 {
-// Les réactions d'une situation (CDC §8.2), une au moins : l'une d'elles est tirée au sort.
-inline const std::vector<Reaction> &For(Situation situation)
+// Les réactions d'une situation (CDC §8.2), une au moins : l'une d'elles est tirée au sort. Les deux modèles ont les mêmes, chacun avec son visage (CA-9) : `ravi.png`, `ravi-f.png`.
+inline std::vector<Reaction> For(Situation situation, CharacterModel model)
 {
-    static const std::vector<Reaction> rightAnswer{{"Bravo !", "ravi.png"}, {"Excellent !", "hilare.png"}, {"Magnifique !", "amoureux.png"}, {"Facile !", "malin.png"}, {"Et voilà !", "taquin.png"}};
-    static const std::vector<Reaction> wrongAnswer{{"Raté…", "decu.png"}, {"Zut !", "en-colere.png"}, {"Oh non…", "depite.png"}};
-    static const std::vector<Reaction> noAnswer{{"Pas de réponse", "endormi.png"}};
-    static const std::vector<Reaction> eliminated{{"Aïe !", "sonne.png"}};
+    const std::string end = model == CharacterModel::Female ? "-f.png" : ".png";
     switch (situation)
     {
     case Situation::RightAnswer:
-        return rightAnswer;
+        return {{"Bravo !", "ravi" + end}, {"Excellent !", "hilare" + end}, {"Magnifique !", "amoureux" + end}, {"Facile !", "malin" + end}, {"Et voilà !", "taquin" + end}};
     case Situation::WrongAnswer:
-        return wrongAnswer;
+        return {{"Raté…", "decu" + end}, {"Zut !", "en-colere" + end}, {"Oh non…", "depite" + end}};
     case Situation::NoAnswer:
-        return noAnswer;
+        return {{"Pas de réponse", "endormi" + end}};
     case Situation::Eliminated:
         break;
     }
-    return eliminated;
+    return {{"Aïe !", "sonne" + end}};
 }
 }
 
