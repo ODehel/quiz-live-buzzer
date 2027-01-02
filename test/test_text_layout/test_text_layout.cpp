@@ -703,6 +703,37 @@ TEST(TextLayoutRealFontTest, DashesAndCurlyQuotationMarksShouldBeMeasuredWithThe
     EXPECT_EQ(measurer.Width("”", 0), 10);
 }
 
+// Les mêmes neuf glyphes dans les deux grandes polices, où un `?` fait 18 px (Oswald 38 px) et 23 px (Oswald 48 px).
+TEST(TextLayoutRealFontTest, GlyphsBeyondLatin1ShouldBeMeasuredWithTheirRealWidthAt38Pixels)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    EXPECT_EQ(measurer.Width("Œ", 1), 26);
+    EXPECT_EQ(measurer.Width("œ", 1), 26);
+    EXPECT_EQ(measurer.Width("’", 1), 7);
+    EXPECT_EQ(measurer.Width("…", 1), 21);
+    EXPECT_EQ(measurer.Width("€", 1), 19);
+    EXPECT_EQ(measurer.Width("–", 1), 21);
+    EXPECT_EQ(measurer.Width("—", 1), 39);
+    EXPECT_EQ(measurer.Width("“", 1), 13);
+    EXPECT_EQ(measurer.Width("”", 1), 12);
+}
+
+TEST(TextLayoutRealFontTest, GlyphsBeyondLatin1ShouldBeMeasuredWithTheirRealWidthAt48Pixels)
+{
+    const ProportionalTextMeasurer measurer = ThreeRealFonts();
+
+    EXPECT_EQ(measurer.Width("Œ", 0), 33);
+    EXPECT_EQ(measurer.Width("œ", 0), 33);
+    EXPECT_EQ(measurer.Width("’", 0), 9);
+    EXPECT_EQ(measurer.Width("…", 0), 27);
+    EXPECT_EQ(measurer.Width("€", 0), 24);
+    EXPECT_EQ(measurer.Width("–", 0), 27);
+    EXPECT_EQ(measurer.Width("—", 0), 49);
+    EXPECT_EQ(measurer.Width("“", 0), 17);
+    EXPECT_EQ(measurer.Width("”", 0), 16);
+}
+
 // Même titre tout en majuscules (les majuscules sont les glyphes les plus larges d'un texte réel).
 static const char *const RealisticUppercaseTitle =
     "QUEL NAVIGATEUR PORTUGAIS, NÉ À SABROSA EN 1480, A CONDUIT LA PREMIÈRE EXPÉDITION À FAIRE LE TOUR DE "
