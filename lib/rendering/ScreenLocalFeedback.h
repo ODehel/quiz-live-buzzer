@@ -45,6 +45,7 @@ public:
 
     // L'écran qu'avait le joueur au moment de l'appui, relevé avant le feedback (US-FW-002 CA-10, US-FW-003 CA-11) : pour une question à choix multiples,
     // les propositions redeviennent tactiles (`TappableZonesScreen`) et aucune zone n'est choisie (`RetainingScreen`).
+    // L'état « a buzzé » revient lui aussi à celui d'avant l'appui, pas à faux : un buzz parti plus tôt dans la question compte toujours (US-FW-003 CA-11, décision #281).
     void RestoreScreenBeforePress() override
     {
         buzzedState = buzzedStateBeforePress;

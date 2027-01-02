@@ -5623,3 +5623,18 @@ Alternatives écartées :
 **Écartés** — filtrer dans `GfxScreen` : non testé en natif, et la mesure resterait celle du nom brut. Filtrer dans `TopBarName` et `RankingLayout` : la même règle à deux endroits. Filtrer à la réception : le modèle porte le nom du hub, et la police est un fait de l'affichage.
 
 **Conséquences** — la partie « texte hors filtre » de la dette « Remplacement des codes sans glyphe » est soldée. Le saut de ligne reste gardé par le filtre (constat de US-FW-012), et le `?` dans un nom n'est pas constaté sur la dalle.
+
+## #281 — fix(rendering): restore the buzzed flag when the buzz is not sent
+
+**Date** : 2027-01-02. **Contexte** — l'appui pose « ce buzzer a buzzé » avant l'envoi (US-FW-012 CA-7). Si le `buzz` ne part pas, le buzzer se réarme et l'écran revient (#91), mais l'état restait posé : un `question_result` faux donnait « Raté » à un joueur dont le hub n'a jamais vu le buzz. Le CDC ne disait rien du cas.
+
+**Choix d'Olivier** (2027-01-02) — la cible, n° 6 du lot de l'audit du 2027-01-01 ; et, sur carte, pas de smoke : le hub réel ne peut pas faire échouer un envoi sans couper la liaison, et la coupure efface déjà l'état.
+
+**Décisions** (de Claude) —
+- **L'état revient à sa valeur d'avant l'appui**, pas à faux comme le proposait la dette : un joueur dont un premier buzz est parti, réarmé par `buzz_unlocked`, puis dont le second ne part pas, a bien buzzé (limite de la #112, inchangée).
+- **L'état est relevé à chaque appui**, réponse MCQ comprise, comme l'écran : sinon le retour après une réponse non envoyée rendrait l'état d'un appui plus ancien. Aucun effet visible aujourd'hui : un résultat MCQ ne lit pas cet état.
+- **US-FW-003 CA-11 et US-FW-012 CA-7** sont complétés dans la même PR.
+
+**Écartés** — ne poser l'état qu'après un envoi réussi : `LocalFeedback` devrait apprendre l'issue de l'envoi, une méthode de plus pour le même résultat.
+
+**Conséquences** — la dette « « A buzzé » posé même si le `buzz` n'est pas parti » est supprimée. Non constaté sur la dalle.
