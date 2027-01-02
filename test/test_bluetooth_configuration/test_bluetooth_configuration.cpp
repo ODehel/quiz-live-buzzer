@@ -122,7 +122,7 @@ TEST_F(BluetoothConfigurationTest, ReplacesAValidSavedAccountWithTheWrittenOne)
     EXPECT_EQ(store.LoadAsSaved()->accountPassword, "other-account-secret");
 }
 
-// Le JSON écrit par Angular, pour les cinq champs donnés.
+// L'écriture la plus complète, pour les champs donnés : avec le personnage.
 std::string WriteOf(const BuzzerConfiguration &fields)
 {
     JsonDocument document;
@@ -131,6 +131,7 @@ std::string WriteOf(const BuzzerConfiguration &fields)
     document["accountName"] = fields.accountName;
     document["accountPassword"] = fields.accountPassword;
     document["hubFingerprint"] = fields.hubFingerprint;
+    document["character"] = CharacterModelName(fields.character);
     std::string written;
     serializeJson(document, written);
     return written;
@@ -345,10 +346,10 @@ TEST_F(BluetoothConfigurationTest, AWriteOf512BytesIsSaved)
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
 }
 
-// US-FW-025 CA-5 : les cinq champs à leur longueur maximale tiennent dans les 512 octets, sans caractère que JSON échappe.
+// US-FW-025 CA-5, US-FW-014 CA-9 : les six champs à leur longueur maximale tiennent dans les 512 octets, sans caractère que JSON échappe.
 TEST_F(BluetoothConfigurationTest, TheLongestConfigurationFitsInAWrite)
 {
-    const std::string longest = WriteOf(BuzzerConfiguration{std::string(32, 's'), std::string(63, 'p'), std::string(64, 'n'), std::string(72, 'a'), HubFingerprint});
+    const std::string longest = WriteOf(BuzzerConfiguration{std::string(32, 's'), std::string(63, 'p'), std::string(64, 'n'), std::string(72, 'a'), HubFingerprint, CharacterModel::Female});
 
     Write(longest);
 
@@ -510,6 +511,96 @@ TEST_F(BluetoothConfigurationTest, AnAccountWrittenAsNullKeepsTheSavedAccount)
     ASSERT_TRUE(store.LoadAsSaved().has_value());
     EXPECT_EQ(store.LoadAsSaved()->accountName, "quiz_buzzer_01");
     EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+}
+
+// Un buzzer déjà appairé, réglé au féminin.
+BuzzerConfiguration FemaleConfiguration()
+{
+    BuzzerConfiguration configuration = ValidConfiguration();
+    configuration.character = CharacterModel::Female;
+    return configuration;
+}
+
+// Une écriture du Wi-Fi seul, avec le personnage donné en JSON.
+std::string WriteWithCharacter(const std::string &characterJson)
+{
+    return R"({"wifiSsid":"Bureau","wifiPassword":"bureau-secret","character":)" + characterJson + "}";
+}
+
+// US-FW-014 CA-9 : le personnage choisi à l'appairage remplace celui enregistré, dans les deux sens.
+TEST_F(BluetoothConfigurationTest, SavesTheWrittenFemaleCharacter)
+{
+    store.Save(ValidConfiguration());
+
+    Write(WriteWithCharacter(R"("female")"));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+    EXPECT_EQ(store.LoadAsSaved()->character, CharacterModel::Female);
+}
+
+TEST_F(BluetoothConfigurationTest, SavesTheWrittenMaleCharacter)
+{
+    store.Save(FemaleConfiguration());
+
+    Write(WriteWithCharacter(R"("male")"));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+    EXPECT_EQ(store.LoadAsSaved()->character, CharacterModel::Male);
+}
+
+// US-FW-014 CA-9 : l'écriture d'un Angular qui ne connaît pas le champ.
+TEST_F(BluetoothConfigurationTest, AWriteWithoutCharacterKeepsTheSavedOne)
+{
+    store.Save(FemaleConfiguration());
+
+    Write(ValidWifiOnly);
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+    EXPECT_EQ(store.LoadAsSaved()->character, CharacterModel::Female);
+}
+
+TEST_F(BluetoothConfigurationTest, AWriteWithoutCharacterMakesANewBuzzerMale)
+{
+    Write(ValidWrite);
+
+    ASSERT_TRUE(store.LoadAsSaved().has_value());
+    EXPECT_EQ(store.LoadAsSaved()->character, CharacterModel::Male);
+}
+
+// Un champ à null n'est pas écrit, comme les autres champs facultatifs.
+TEST_F(BluetoothConfigurationTest, ACharacterWrittenAsNullKeepsTheSavedOne)
+{
+    store.Save(FemaleConfiguration());
+
+    Write(WriteWithCharacter("null"));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"saved":true})"});
+    EXPECT_EQ(store.LoadAsSaved()->character, CharacterModel::Female);
+}
+
+class InvalidCharacterTest : public BluetoothConfigurationTest, public ::testing::WithParamInterface<const char *>
+{
+};
+
+// US-FW-014 CA-9, US-FW-024 CA-5.
+TEST_P(InvalidCharacterTest, NotifiesTheCharacterAndSavesNothing)
+{
+    store.Save(ValidConfiguration());
+
+    Write(WriteWithCharacter(GetParam()));
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["character"]})"});
+    EXPECT_EQ(storage.writeCount, 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(BluetoothConfigurationTest, InvalidCharacterTest, ::testing::Values(R"("robot")", R"("Female")", R"("")", "1", "true", R"(["female"])"));
+
+// US-FW-024 CA-5 : `character` est le dernier champ de l'ordre du contrat.
+TEST_F(BluetoothConfigurationTest, NotifiesTheInvalidCharacterAfterTheOtherFields)
+{
+    Write(R"({"character":"robot","wifiPassword":"short","wifiSsid":""})");
+
+    EXPECT_EQ(notifier.notified, std::vector<std::string>{R"({"invalid":["wifiSsid","wifiPassword","accountName","accountPassword","hubFingerprint","character"]})"});
 }
 
 int main(int argc, char **argv)
