@@ -16,7 +16,7 @@
 // L'empreinte SHA-256 du certificat d'un hub, comme il la publie : 64 chiffres hexadécimaux en minuscules (US-FW-025 CA-4).
 inline const std::string HubFingerprint = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-// Une configuration dont les cinq champs sont valides (US-FW-022 CA-7, US-FW-025 CA-4).
+// Une configuration dont les champs sont valides (US-FW-022 CA-7, US-FW-025 CA-4), jamais réglée en personnage : masculin (US-FW-014 CA-9).
 inline BuzzerConfiguration ValidConfiguration()
 {
     return BuzzerConfiguration{"Maison", "wifi-secret", "quiz_buzzer_01", "account-secret", HubFingerprint};
@@ -25,7 +25,7 @@ inline BuzzerConfiguration ValidConfiguration()
 inline bool operator==(const BuzzerConfiguration &left, const BuzzerConfiguration &right)
 {
     return left.wifiSsid == right.wifiSsid && left.wifiPassword == right.wifiPassword && left.accountName == right.accountName &&
-           left.accountPassword == right.accountPassword && left.hubFingerprint == right.hubFingerprint;
+           left.accountPassword == right.accountPassword && left.hubFingerprint == right.hubFingerprint && left.character == right.character;
 }
 
 // Le stockage d'un seul bloc, en mémoire : le test lit ou remplace le bloc enregistré.
