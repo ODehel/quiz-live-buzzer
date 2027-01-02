@@ -5730,3 +5730,20 @@ Alternatives écartées :
 **Écartés** — garder « Partielle » pour un CA codé mais pas encore vu sur une carte : ce mot veut dire qu'une partie n'est pas implémentée (`docs/specs/README.md`).
 
 **Conséquences** — restent à constater : un second buzz après `buzz_unlocked`, un invalidé qui reste Inerte, plusieurs doigts sur l'écran, le hub revenu à une autre adresse, un PC en veille et le Wi-Fi coupé.
+
+## #288 — docs(specs): align the startup and session specs with the code
+
+**Date** : 2027-01-02. **Contexte** — US-FW-005 était encore « Partielle » et empilait des états contradictoires (« non implémentés », « jamais constaté ») ; US-FW-007 disait le hub sans US-021, qu'il implémente ; US-FW-023 attendait encore la confirmation d'un contrat que le hub a livré (US-023). Tranche (b) du n° 11 de l'audit du 2027-01-01.
+
+**Choix d'Olivier** (2027-01-01) — les sessions de l'audit des specs, dans l'ordre recommandé.
+
+**Décisions** (de Claude) —
+- **Même règle qu'en #285 et #287** : un CA ne dit que le comportement actuel, chaque statut dit ce qui est testé, ce qui a été vu, où et quand ; les mutations jouées restent dans git.
+- **Les trois US sont « Implémentée »** : aucun de leurs CA n'attend du code.
+- **Aucun comportement n'est décidé ici.** Sont écrits tels quels : la recherche du hub dans la séquence de démarrage ; les 5 s du login en jeu comptées depuis son lancement ; un résultat déjà prêt pris même lu après 5 s (#80) ; la lecture JSON de la réponse du hub, plus large que US-FW-023 CA-3.
+- **Le smoke du 2026-11-25 compte pour ce qu'il a montré** : le login en jeu et le renouvellement sur le Basic, en HTTP, derrière un proxy. Ni le vrai hub, ni l'Advance.
+- **La dette « `auth_refresh` sur `token_expiring_soon` : chemin mort » est renommée** « Renouvellement du token : jamais constaté contre le vrai hub », et ses citations avec elle, dont celle d'US-FW-021 (seule ligne touchée de cette US). Un titre devenu faux se renomme : la règle de #277, qui le gardait, ne vaut plus.
+
+**Écartés** — resserrer la lecture JSON de la réponse du hub : du code pour un cas qu'il n'envoie jamais.
+
+**Conséquences** — restent à constater : le renouvellement contre le vrai hub, un `400` au login, le Wi-Fi coupé pendant les réessais ou la recherche, le `POST` borné à 5 s, le hub à une autre adresse. Changer `DISCOVERY_PORT` côté hub le rendrait introuvable : le port est compilé dans le buzzer.
