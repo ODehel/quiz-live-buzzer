@@ -5750,7 +5750,7 @@ Alternatives écartées :
 
 ---
 
-## #289 — chore(release): version the firmware with release-please, starting at 0.1.0
+## #290 — chore(release): version the firmware with release-please, starting at 0.1.0
 
 **Date** : 2027-01-02. **Contexte** — *Demande d'Olivier : un numéro de version conventionnel dans les trois dépôts.* Le firmware n'en avait aucun, ni tag ni journal des changements. Les commits sont déjà conventionnels. Règle choisie par Olivier pour les trois dépôts (décision #316 du hub).
 
