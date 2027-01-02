@@ -12,7 +12,7 @@
 #include "ConfigurationValidation.h"
 
 // La lecture de l'écriture `configuration` du contrat Bluetooth (US-FW-024 CA-4 à CA-6) : la configuration à enregistrer,
-// ou les champs fautifs dans l'ordre wifiSsid, wifiPassword, accountName, accountPassword (CA-5), hubFingerprint (US-FW-025 CA-6).
+// ou les champs fautifs dans l'ordre wifiSsid, wifiPassword, accountName, accountPassword (CA-5), hubFingerprint (US-FW-025 CA-6), character (US-FW-014 CA-9).
 class ConfigurationWrite
 {
 public:
@@ -34,8 +34,8 @@ private:
 public:
     using Reading = std::variant<BuzzerConfiguration, std::vector<ConfigurationField>>;
 
-    // `saved` : la configuration telle qu'enregistrée (`ConfigurationStore::LoadAsSaved`). Le compte et l'empreinte du hub, s'ils ne sont pas écrits, en sont repris ;
-    // sans elle, vides. Un champ à null n'est pas écrit ; un champ d'un autre type qu'un texte est lu vide.
+    // `saved` : la configuration telle qu'enregistrée (`ConfigurationStore::LoadAsSaved`). Le compte, l'empreinte du hub et le personnage, s'ils ne sont pas écrits, en sont repris ;
+    // sans elle, le compte et l'empreinte sont vides, le personnage masculin. Un champ à null n'est pas écrit ; un champ d'un autre type qu'un texte est lu vide.
     static Reading Read(const std::string &written, const std::optional<BuzzerConfiguration> &saved)
     {
         JsonDocument document;
@@ -61,6 +61,13 @@ public:
         // Sans compte entier écrit, le compte enregistré n'est gardé que s'il est valide ; un seul de ses deux champs écrit ne compte pas.
         if (!isAccountWritten && (isNameWritten || isPasswordWritten || !HasValidAccount(configuration)))
             MarkTheWholeAccountInvalid(invalidFields);
+        if (!document[FieldKey(ConfigurationField::Character)].isNull())
+        {
+            if (const std::optional<CharacterModel> character = CharacterModelNamed(document[FieldKey(ConfigurationField::Character)] | noText))
+                configuration.character = *character;
+            else
+                invalidFields.push_back(ConfigurationField::Character);
+        }
         if (!invalidFields.empty())
             return invalidFields;
         return configuration;
