@@ -5752,7 +5752,7 @@ Alternatives écartées :
 
 ## #289 — chore(release): version the firmware with release-please, starting at 0.1.0
 
-**Date** : 2027-01-02. **Contexte** — *Demande d'Olivier : un numéro de version conventionnel dans les trois dépôts.* Le firmware n'en avait aucun, ni tag ni journal des changements. Les commits sont déjà conventionnels. Règle choisie par Olivier pour les trois dépôts (décision #315 du hub).
+**Date** : 2027-01-02. **Contexte** — *Demande d'Olivier : un numéro de version conventionnel dans les trois dépôts.* Le firmware n'en avait aucun, ni tag ni journal des changements. Les commits sont déjà conventionnels. Règle choisie par Olivier pour les trois dépôts (décision #316 du hub).
 
 **Décisions** (de Claude) —
 - **SemVer, départ `0.1.0`**, version indépendante de celles du hub et d'Angular. Montée automatique par release-please : à chaque fusion sur `main`, il ouvre ou met à jour une PR de release (`version.txt`, `CHANGELOG.md`, la constante ci-dessous), puis le tag `vX.Y.Z` à sa fusion, faite par Olivier. En `0.x`, `feat` et un changement incompatible montent le mineur, `fix` le correctif ; `chore`, `docs`, `refactor`, `test` ne montent rien. `bootstrap-sha` : le premier journal ne couvre que les commits postérieurs à cette PR.
