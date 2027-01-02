@@ -155,6 +155,24 @@ TEST_F(BoundedHttpPostTest, NeverConnectsToAnUrlThatIsNotHttps)
     EXPECT_EQ("", hub.host);
 }
 
+// Sans `Content-Length`, la fermeture marque la fin du corps.
+TEST_F(BoundedHttpPostTest, ReadsUntilTheHubClosesAnAnswerWithoutLength)
+{
+    hub.answer = {{0, "HTTP/1.1 200 OK\r\n\r\n"}, {50, TokenBody}};
+    hub.closesAt = 100;
+
+    EXPECT_EQ(TokenBody, Post().body);
+}
+
+TEST_F(BoundedHttpPostTest, MeasuresItsTimeAcrossTheOverflowOfTheClock)
+{
+    clock.SetNow(static_cast<unsigned long>(-1000));
+    hub.openingTakes = 2000;
+    hub.answer = {{0, TokenHead + TokenBody}};
+
+    EXPECT_EQ(200, Post().status);
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
