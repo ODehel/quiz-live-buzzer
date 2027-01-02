@@ -10,11 +10,13 @@ il reçoit un `lgfx::LGFX_Device` posé sur une dalle en mémoire (`MemoryPanel.
 Linux ou WSL seulement (LovyanGFX ne compile pour un PC qu'avec `LGFX_LINUX_FB`, qui n'existe pas sous Windows) :
 
 ```sh
+pip install --only-binary :all: -r scripts/requirements-generate-reaction-images.txt
+python3 scripts/generate-reaction-images.py reactions
 pio run -e screen-render
-.pio/build/screen-render/program screens
+.pio/build/screen-render/program screens reactions
 ```
 
-Les PNG sont écrits dans `screens/` (créé au besoin) ; le programme rend 1 si un PNG n'a pas pu être écrit.
+Le second dossier est celui des images du personnage (US-FW-014 CA-11), les mêmes que sur la carte. Les PNG sont écrits dans `screens/` (créé au besoin) ; le programme rend 1 si un PNG n'a pas pu être écrit, si une réaction n'a pas pu être dessinée ou si une image coupée n'a pas été refusée.
 
 En CI, le job `screen-render` fait la même chose, compare les PNG aux références et les publie dans l'artefact `buzzer-screens` du run
 (onglet *Summary* du run GitHub Actions), que la comparaison passe ou non.
@@ -43,7 +45,7 @@ Un changement voulu du dessin fait échouer la comparaison : c'est attendu. Pour
 
    ```sh
    pio run -e screen-render
-   .pio/build/screen-render/program screens
+   .pio/build/screen-render/program screens reactions
    python3 scripts/compare-screens.py screens --update
    ```
 
@@ -100,7 +102,7 @@ Un texte réaliste et les textes extrêmes qui tiennent échouent, eux, au premi
   et les trois écrans de configuration D6 du 2026-12-17 (`configuration`, `configuration-321-bytes`, `configuration-without-card`, décision #233). Total : 25 + 7 + 1 + 5 + 6 + 3 = 47 références ; `mcq-highlighted`, `mcq-answer-received`, `mcq-result` et `mcq-result-correct` (avec leurs `-off`) sont redessinés le 2026-12-19 (cadre et étiquette du joueur, décision #241), avec quatre nouvelles : `mcq-highlighted-bottom-colour-10` (et son `-off`), `mcq-highlighted-without-colour`, `mcq-result-unanswered` : 54 références ; et les huit `mcq-countdown*` du 2026-12-21 (le chrono de l'en-tête, décision #247) : 62 références.  Puis `question-sound-listen` et `connection-lost-question-sound` du 2026-12-24 (l'écran « Écoute bien ! », décision #256) : 64 références. Puis `question-image-wait`, `question-photo-wide` et `question-photo-portrait` du 2026-12-24 (l'attente et la photo d'une question, décision #257) : 67 références ; les deux photos sont des JPEG de mire (`PhotoSamples.h`, généré par `generate-photo-samples.py` avec Pillow) décodés pour de bon par LovyanGFX.
   Les trois écrans D6 sont retirés le 2026-12-26 avec la page au téléphone (US-FW-024 CA-10, décision #262) ; `pairing`, l'écran d'appairage (CA-8), est ajouté et validé à l'œil.
   Les sept références du chrono de la rapidité du 2026-12-25 (décision #258 : `speed-opening-countdown`, `-urgent`, `-zero`, `speed-buzz-sent-countdown`, `speed-someone-buzzed-countdown`, `-urgent`, `-long-name`) sont validées à l'œil de même.
-  Les deux `game-intro-player-name*` du 2026-12-30 (le nom du joueur derrière la pastille du compte, entier puis coupé, décision #268) le sont aussi : 76 références. Puis `podium-buzzer-row` et `connection-lost-podium-buzzer-row` du 2026-12-31 (la ligne d'un buzzer à égalité au-delà de la 3e place, sous le podium, vive puis atténuée) : 78 références. Puis `ranking-missing-character` du 2027-01-02 (un émoji dans un nom, rendu « ? » dans le bandeau et au classement, décision #280) : 79 références.
+  Les deux `game-intro-player-name*` du 2026-12-30 (le nom du joueur derrière la pastille du compte, entier puis coupé, décision #268) le sont aussi : 76 références. Puis `podium-buzzer-row` et `connection-lost-podium-buzzer-row` du 2026-12-31 (la ligne d'un buzzer à égalité au-delà de la 3e place, sous le podium, vive puis atténuée) : 78 références. Puis `ranking-missing-character` du 2027-01-02 (un émoji dans un nom, rendu « ? » dans le bandeau et au classement, décision #280) : 79 références. Puis les dix `reaction-*` du 2027-01-02 (les réactions du personnage masculin, décision #293) : 89 références.
 - **Même compilateur que la CI pour mettre à jour** : le rendu est déterministe au pixel pour un build donné ; un autre compilateur ou d'autres
   options pourraient en théorie déplacer un pixel (non observé : un rendu par g++ 13 en `-O1`, hors PlatformIO, a les mêmes pixels que les références).
 - **Écrans figés** : un seul état par image. Les écrans qui clignotent ont leur phase éteinte (`*-off`), mais la suite du clignotement dans le temps n'a pas d'image.

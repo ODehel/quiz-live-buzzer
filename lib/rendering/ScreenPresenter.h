@@ -98,6 +98,12 @@ public:
         return TextScreen{text};
     }
 
+    // La situation que le personnage du buzzer joue avant l'écran de ce message (US-FW-014 CA-1, CA-2, CA-4) ; vide : aucune réaction.
+    std::optional<Situation> SituationFor(const HubMessage &message, bool buzzerBuzzed) const
+    {
+        return displayState.SituationFor(message, buzzerBuzzed);
+    }
+
     // Le bandeau du haut de l'écran que ce message produit (US-FW-009 CA-1 à CA-3 et CA-9) : un `auth_success` crée celui du compte de son `username` (`TopBar::ForAccount`), en gardant le nom du joueur quand ce compte est celui du bandeau visible (reconnexion) ;
     // `game_started` et `game_resumed` y mettent le nom du joueur, ou y remettent le compte quand le buzzer n'a pas de joueur ; tout autre message garde le bandeau visible, même nom, même liaison, même couleur.
     TopBar TopBarFor(const HubMessage &message, const TopBar &visibleTopBar) const

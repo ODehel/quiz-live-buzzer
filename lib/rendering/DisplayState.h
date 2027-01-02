@@ -8,6 +8,7 @@
 #include "Countdown.h"
 #include "HubMessage.h"
 #include "Palette.h"
+#include "Situation.h"
 #include "SpeedVerdict.h"
 
 class DisplayState
@@ -140,6 +141,21 @@ public:
         if (message.Correct())
             return SpeedVerdict::Validated;
         return buzzerBuzzed ? SpeedVerdict::Missed : SpeedVerdict::Over;
+    }
+
+    // La situation du joueur, que joue son personnage (US-FW-014 CA-1, CA-2, CA-4) ; vide : le message ne la dit pas, aucune réaction (CA-7). En MCQ, « sans réponse » se lit dans `player_answer` ;
+    // en SPEED, qui ne le porte pas, dans l'état « ce buzzer a buzzé », comme le verdict.
+    std::optional<Situation> SituationFor(const HubMessage &message, bool buzzerBuzzed) const
+    {
+        if (message.Type() == "buzz_invalidated")
+            return Situation::Eliminated;
+        if (IsSpeedResult(message))
+            return SituationOf(SpeedVerdictFor(message, buzzerBuzzed));
+        if (!IsMcqResult(message) || !message.HasCorrect())
+            return std::nullopt;
+        if (message.Correct())
+            return Situation::RightAnswer;
+        return message.HasPlayerAnswer() ? Situation::WrongAnswer : Situation::NoAnswer;
     }
 
     // Le libellé de la bonne réponse : au-dessus de la réponse attendue d'un résultat SPEED (US-FW-013 CA-11), avant les deux points de l'en-tête d'un résultat MCQ (CA-2).
@@ -298,6 +314,20 @@ public:
     }
 
 private:
+    static Situation SituationOf(SpeedVerdict verdict)
+    {
+        switch (verdict)
+        {
+        case SpeedVerdict::Validated:
+            return Situation::RightAnswer;
+        case SpeedVerdict::Missed:
+            return Situation::WrongAnswer;
+        case SpeedVerdict::Over:
+            break;
+        }
+        return Situation::NoAnswer;
+    }
+
     // « Question » seul : une question sans numéro connu.
     static std::string QuestionLabelWithoutNumber()
     {

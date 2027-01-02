@@ -108,6 +108,12 @@ private:
     static const int stepCornerRadius = 12;
     static const int crownWidth = 32;
 
+    // Une réaction du personnage (US-FW-014 CA-11, décision #57) : le médaillon de 300 px à 48 px du bord gauche, puis le libellé dans la colonne de 364 px ; l'un et l'autre centrés en hauteur sous le bandeau du haut.
+    static const int medallionSize = 300;
+    static const int medallionLeft = 48;
+    static const int reactionLabelLeft = 388;
+    static const int reactionLabelWidth = 364;
+
     lgfx::LGFX_Device &lcd;
     const lgfx::GFXfont *fonts[3]; // de la plus grande taille (0) à la plus petite : mesure et repli si le VLW ne se charge pas
     const uint8_t *smoothFonts[3]; // les mêmes tailles, en VLW lissé : la police dessinée
@@ -145,6 +151,25 @@ public:
         const bool drawn = lcd.drawJpg(jpeg, static_cast<uint32_t>(size), placement.windowX, placement.windowY, 0, 0, 0, 0, placement.scale, placement.scale);
         lcd.clearClipRect();
         return drawn;
+    }
+
+    // Une réaction du personnage (US-FW-014 CA-11) : l'image, un PNG de `size` octets dont les coins arrondis sont transparents, est décodée hors de l'écran (en PSRAM sur la carte), sur la couleur du fond, puis posée d'un coup.
+    // Faux si elle ne se décode pas ou si la mémoire manque : l'écran n'a alors pas changé (CA-7).
+    bool ShowReaction(const TopBar &topBar, const std::string &label, const uint8_t *png, size_t size)
+    {
+        lgfx::LGFX_Sprite medallion(&lcd);
+        medallion.setPsram(true);
+        medallion.setColorDepth(lgfx::rgb565_2Byte);
+        if (!medallion.createSprite(medallionSize, medallionSize))
+            return false;
+        medallion.fillScreen(Palette::Background);
+        if (!medallion.drawPng(png, static_cast<uint32_t>(size), 0, 0))
+            return false;
+        const int areaTop = ClearAndDrawTopBar(topBar);
+        const int areaHeight = lcd.height() - areaTop;
+        medallion.pushSprite(medallionLeft, areaTop + (areaHeight - medallionSize) / 2);
+        DrawTextIn(label, reactionLabelLeft, areaTop, reactionLabelWidth, areaHeight);
+        return true;
     }
 
     void Display(const TopBar &topBar, const ScreenModel &screenModel) override

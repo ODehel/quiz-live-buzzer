@@ -45,10 +45,11 @@ jobs:
           echo "OSWALD_TTF=$RUNNER_TEMP/Oswald-Regular.ttf" >> "$GITHUB_ENV"
 
       # Les 6 tests de generate-vlw-font.py lisent la police avec freetype-py (roue binaire, FreeType embarquée) ;
-      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217).
-      - name: Install freetype-py and Pillow
+      # ceux de compare-screens.py écrivent et lisent des PNG avec Pillow, épinglé dans scripts/requirements-compare-screens.txt (décision #217) ;
+      # ceux de generate-reaction-images.py dessinent les SVG avec resvg-py (décision #293).
+      - name: Install freetype-py, Pillow and resvg-py
         run: |
-          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-compare-screens.txt
+          pip install --only-binary :all: freetype-py==2.5.1 -r scripts/requirements-compare-screens.txt -r scripts/requirements-generate-reaction-images.txt
 
       # Tests des scripts Python (unittest). Un test ignoré (`skipUnless`) laisse unittest vert : la sortie contient
       # « skipped=N » dans ce cas, et l'étape échoue (décision #176).
@@ -225,17 +226,19 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio==${{ env.PLATFORMIO_VERSION }}
 
-      # Même fichier que native-tests (tests de compare-screens.py) : une seule version de Pillow.
-      - name: Install Pillow
+      # Mêmes fichiers que native-tests : une seule version de Pillow et de resvg-py.
+      - name: Install Pillow and resvg-py
         run: |
-          pip install --only-binary :all: -r scripts/requirements-compare-screens.txt
+          pip install --only-binary :all: -r scripts/requirements-compare-screens.txt -r scripts/requirements-generate-reaction-images.txt
 
       - name: Build the screen-render environment
         run: pio run -e screen-render
 
+      # Les images des réactions du personnage sont générées comme pour la carte (US-FW-014 CA-11), puis décodées et dessinées par `GfxScreen`.
       - name: Draw the screens as PNG images
         run: |
-          .pio/build/screen-render/program screens
+          python3 scripts/generate-reaction-images.py reactions
+          .pio/build/screen-render/program screens reactions
           echo "$(ls screens/*.png | wc -l) PNG dessinés" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Chaque référence doit avoir son rendu et chaque rendu sa référence, de même taille et identique au pixel près (aucune tolérance).
