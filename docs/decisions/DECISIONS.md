@@ -5747,3 +5747,19 @@ Alternatives écartées :
 **Écartés** — resserrer la lecture JSON de la réponse du hub : du code pour un cas qu'il n'envoie jamais.
 
 **Conséquences** — restent à constater : le renouvellement contre le vrai hub, un `400` au login, le Wi-Fi coupé pendant les réessais ou la recherche, le `POST` borné à 5 s, le hub à une autre adresse. Changer `DISCOVERY_PORT` côté hub le rendrait introuvable : le port est compilé dans le buzzer.
+
+---
+
+## #290 — chore(release): version the firmware with release-please, starting at 0.1.0
+
+**Date** : 2027-01-02. **Contexte** — *Demande d'Olivier : un numéro de version conventionnel dans les trois dépôts.* Le firmware n'en avait aucun, ni tag ni journal des changements. Les commits sont déjà conventionnels. Règle choisie par Olivier pour les trois dépôts (décision #316 du hub).
+
+**Décisions** (de Claude) —
+- **SemVer, départ `0.1.0`**, version indépendante de celles du hub et d'Angular. Montée automatique par release-please : à chaque fusion sur `main`, il ouvre ou met à jour une PR de release (`version.txt`, `CHANGELOG.md`, la constante ci-dessous), puis le tag `vX.Y.Z` à sa fusion, faite par Olivier. En `0.x`, `feat` et un changement incompatible montent le mineur, `fix` le correctif ; `chore`, `docs`, `refactor`, `test` ne montent rien. `bootstrap-sha` : le premier journal ne couvre que les commits postérieurs à cette PR.
+- **Pas de `package.json`** : `release-type: simple` (fichier `version.txt`) et `extra-files` pour la constante `FirmwareVersion` de `lib/version/FirmwareVersion.h`, réécrite par le marqueur `x-release-please-version`. Un seul fichier de lib, donc vu par les deux projets (Basic et Advance) sans rien changer à leurs `platformio.ini`.
+- **Affichage** : la ligne `Firmware version X.Y.Z.` sur le port série, juste après `Serial.begin`. Rien dans le protocole : le hub et Angular ne savent pas quelle version tourne sur un buzzer (choix d'Olivier, à rouvrir avec l'OTA).
+- **GITHUB_TOKEN**, pas de jeton dédié, comme le hub : `main` n'est pas protégée ici non plus, la PR de release reste fusionnable sans CI.
+
+**Écartés** — script manuel ; un numéro commun aux trois dépôts (rythmes différents, firmware flashé à la main) ; la version dans le `platformio.ini` (les deux projets l'auraient répétée).
+
+**Conséquences** — la PR de release est créée avec `GITHUB_TOKEN` : la CI n'y tourne pas d'elle-même (limite de GitHub) ; elle ne touche que des fichiers de version. Le PC d'Olivier verra la version au prochain flashage, la ligne est à constater sur une carte.
