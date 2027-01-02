@@ -16,7 +16,7 @@ public:
     virtual bool Write(const std::string &text) = 0;
     // Copie dans `bytes` au plus `capacity` octets déjà reçus et rend leur nombre, sans attendre ; 0 si rien n'est arrivé.
     virtual size_t Read(uint8_t *bytes, size_t capacity) = 0;
-    // Faux une fois la connexion fermée et tous ses octets lus.
+    // Faux une fois la connexion fermée et tous ses octets lus. Une fermeture que l'adaptateur ne voit pas laisse vrai : l'appelant garde son délai.
     virtual bool IsOpen() = 0;
 };
 

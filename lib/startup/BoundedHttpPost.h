@@ -43,14 +43,13 @@ namespace BoundedHttpPost
         {
             if (timeIsUp())
                 return failed;
-            const bool open = connection.IsOpen(); // avant la lecture : ce qui arrive entre les deux n'est pas perdu
             uint8_t bytes[256];
             const size_t count = connection.Read(bytes, sizeof(bytes));
             received.append(reinterpret_cast<const char *>(bytes), reader.Receive(bytes, count));
-            if (count == 0 && open)
-                sleeper.Sleep(PollPeriodMilliseconds);
-            else if (count == 0)
+            if (count == 0 && !connection.IsOpen())
                 reader.OnConnectionClosed();
+            else if (count == 0)
+                sleeper.Sleep(PollPeriodMilliseconds);
             if (reader.Status() == HttpResponseReader::failedStatus)
                 return failed;
         }
